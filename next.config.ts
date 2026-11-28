@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { storageRemoteHostname } from "@/lib/storage/public-urls";
+import {
+  NEON_STORAGE_REMOTE_HOST_PATTERN,
+  storageRemoteHostname,
+} from "@/lib/storage/public-urls";
 
 const appRoot = path.dirname(fileURLToPath(import.meta.url));
 
@@ -14,6 +17,7 @@ const devAllowedOrigins =
   fromEnv.length > 0 ? fromEnv : ["192.168.2.130"];
 
 const storageHost = storageRemoteHostname();
+const bucket = process.env.NEON_STORAGE_BUCKET?.trim() ?? "adria-images";
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -36,12 +40,17 @@ const nextConfig: NextConfig = {
   images: {
     minimumCacheTTL: 31536000,
     remotePatterns: [
+      {
+        protocol: "https",
+        hostname: NEON_STORAGE_REMOTE_HOST_PATTERN,
+        pathname: `/${bucket}/**`,
+      },
       ...(storageHost
         ? [
             {
               protocol: "https" as const,
               hostname: storageHost,
-              pathname: "/**",
+              pathname: `/${bucket}/**`,
             },
           ]
         : []),

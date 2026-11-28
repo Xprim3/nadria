@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
 import { firstRow, requireSql, rowsAsArray } from "@/lib/db";
+import { normalizeNoticeKind } from "@/lib/notice";
 import { getGalleryImageUrl, getMenuImageUrl } from "@/lib/storage/public-urls";
 
 export type Restaurant = {
@@ -20,6 +21,7 @@ export type Restaurant = {
   impressum_content: string | null;
   datenschutz_content: string | null;
   show_notices: boolean;
+  show_daily_menu: boolean;
   about_image_path: string | null;
   about_detail_image_path: string | null;
   aboutImageUrl: string | null;
@@ -74,6 +76,7 @@ export type Notice = {
   starts_on: string | null;
   ends_on: string | null;
   is_active: boolean;
+  kind: string;
   image_path: string | null;
   imageUrl: string | null;
 };
@@ -110,6 +113,7 @@ function withRestaurantUrls(data: Record<string, unknown>): Restaurant {
   const restaurant = {
     ...data,
     show_notices: Boolean(data.show_notices ?? true),
+    show_daily_menu: Boolean(data.show_daily_menu ?? false),
     about_image_path: (data.about_image_path as string | null) ?? null,
     about_detail_image_path:
       (data.about_detail_image_path as string | null) ?? null,
@@ -149,7 +153,8 @@ export async function getRestaurant() {
     select
       id, name, tagline, story, phone, email, address_line, city, postal_code,
       country, maps_url, social_instagram, social_facebook, impressum_content,
-      datenschutz_content, show_notices, about_image_path, about_detail_image_path,
+      datenschutz_content, show_notices, show_daily_menu, about_image_path,
+      about_detail_image_path,
       promo_modal_enabled, promo_modal_image_path, promo_modal_link_url
     from restaurant
     limit 1
@@ -166,7 +171,8 @@ export async function getRestaurant() {
     returning
       id, name, tagline, story, phone, email, address_line, city, postal_code,
       country, maps_url, social_instagram, social_facebook, impressum_content,
-      datenschutz_content, show_notices, about_image_path, about_detail_image_path,
+      datenschutz_content, show_notices, show_daily_menu, about_image_path,
+      about_detail_image_path,
       promo_modal_enabled, promo_modal_image_path, promo_modal_link_url
   `;
 
@@ -230,13 +236,14 @@ export async function getNotices() {
   const restaurant = await getRestaurant();
   const sql = requireSql();
   const rows = await sql`
-    select id, restaurant_id, title, body, starts_on, ends_on, is_active, image_path
+    select id, restaurant_id, title, body, starts_on, ends_on, is_active, kind, image_path
     from notice
     where restaurant_id = ${restaurant.id}
     order by created_at desc
   `;
   return rowsAsArray<Omit<Notice, "imageUrl">>(rows).map((notice) => ({
     ...notice,
+    kind: normalizeNoticeKind(notice.kind),
     imageUrl: getGalleryImageUrl(notice.image_path),
   }));
 }

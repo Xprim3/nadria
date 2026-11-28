@@ -3,7 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { getAdminClient, getRestaurant } from "@/lib/admin/data";
 import { firstRow, requireSql, rowsAsArray } from "@/lib/db";
-import { parsePromoStoragePaths } from "@/lib/promo-poster-upload";
+import { normalizeNoticeKind } from "@/lib/notice";
+import {
+  parsePromoStoragePaths,
+  promoPosterSelectionErrors,
+  promoPosterStoragePath,
+} from "@/lib/promo-poster-upload";
 import { getMenuPdfPath } from "@/lib/storage/public-urls";
 import {
   deleteObject,
@@ -59,6 +64,10 @@ function nullableTime(formData: FormData, key: string) {
 
 function selected(formData: FormData, key: string) {
   return formData.get(key) === "on";
+}
+
+function noticeKind(formData: FormData) {
+  return normalizeNoticeKind(text(formData, "kind") || "strip");
 }
 
 function revalidateAdmin() {
@@ -167,7 +176,7 @@ export async function createMenuItem(formData: FormData) {
   const name = text(formData, "name");
   if (!categoryId || !name) throw new Error("Category and item name are required.");
 
-  const image_path = await uploadImage("menu", formData.get("image"));
+  const image_path = await uploadImage("items", formData.get("image"));
   await sql`
     insert into menu_item (
       category_id, name, description, price_cents, image_path,
@@ -198,7 +207,7 @@ export async function updateMenuItem(formData: FormData) {
   }
 
   const currentImagePath = nullableText(formData, "current_image_path");
-  const uploadedImagePath = await uploadImage("menu", formData.get("image"));
+  const uploadedImagePath = await uploadImage("items", formData.get("image"));
   await sql`
     update menu_item
     set
@@ -328,7 +337,7 @@ export async function createNotice(formData: FormData) {
 
   await sql`
     insert into notice (
-      restaurant_id, title, body, starts_on, ends_on, is_active, image_path
+      restaurant_id, title, body, starts_on, ends_on, is_active, kind, image_path
     )
     values (
       ${restaurant.id}::uuid,
@@ -337,6 +346,7 @@ export async function createNotice(formData: FormData) {
       ${nullableDate(formData, "starts_on")},
       ${nullableDate(formData, "ends_on")},
       ${selected(formData, "is_active")},
+      ${noticeKind(formData)},
       ${image_path}
     )
   `;
@@ -360,6 +370,7 @@ export async function updateNotice(formData: FormData) {
       starts_on = ${nullableDate(formData, "starts_on")},
       ends_on = ${nullableDate(formData, "ends_on")},
       is_active = ${selected(formData, "is_active")},
+      kind = ${noticeKind(formData)},
       image_path = ${uploadedImagePath ?? currentImagePath}
     where id = ${id}::uuid
   `;
@@ -567,6 +578,7 @@ export async function updateRestaurantSettings(formData: FormData) {
       impressum_content = ${nullableText(formData, "impressum_content")},
       datenschutz_content = ${nullableText(formData, "datenschutz_content")},
       show_notices = ${selected(formData, "show_notices")},
+      show_daily_menu = ${selected(formData, "show_daily_menu")},
       about_image_path = ${uploadedAboutImagePath ?? restaurant.about_image_path},
       about_detail_image_path = ${
         uploadedAboutDetailImagePath ?? restaurant.about_detail_image_path
@@ -582,23 +594,41 @@ export async function updateRestaurantSettings(formData: FormData) {
   revalidateAdmin();
 }
 
-export async function removeUploadedPromoPaths(paths: string[]) {
-  await getAdminClient();
-  await deleteObjects(paths);
-}
-
-export async function uploadPromoPosterFiles(formData: FormData) {
+/** Server-side upload + DB insert for promo posters (no browser S3). */
+export async function createPromoPosterFromForm(
+  formData: FormData,
+): Promise<{ ok: true } | { ok: false; error: string }> {
   await getAdminClient();
   const files = formData
     .getAll("promo_image")
-    .filter((entry): entry is File => entry instanceof File && entry.size > 0);
-  const paths: string[] = [];
-  for (const file of files) {
-    const path = imagePath("promo", file);
-    await uploadFile(path, file);
-    paths.push(path);
+    .filter((entry): entry is File => entry instanceof File);
+  const problems = promoPosterSelectionErrors(files);
+  if (problems.length > 0) {
+    return { ok: false, error: problems.join(" ") };
   }
-  return paths;
+
+  const link = formData.get("link_url");
+  const linkUrl = typeof link === "string" && link.trim() ? link.trim() : null;
+  const isActive = formData.get("is_active") === "on";
+  const uploaded: string[] = [];
+
+  try {
+    for (const file of files) {
+      const path = promoPosterStoragePath(file.name);
+      await uploadFile(path, file);
+      uploaded.push(path);
+    }
+    return await createPromoPoster({
+      storagePaths: uploaded,
+      linkUrl,
+      isActive,
+    });
+  } catch (error) {
+    await deleteObjects(uploaded);
+    const message =
+      error instanceof Error ? error.message : "Could not upload posters.";
+    return { ok: false, error: message };
+  }
 }
 
 export async function createPromoPoster(input: {

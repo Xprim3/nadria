@@ -2,6 +2,7 @@ import { weekdayLabel } from "@/lib/format";
 import { getOpenStatus, type OpenStatusResult } from "@/lib/open-status";
 import type { PublicPromoPoster } from "@/lib/promo";
 import { firstRow, getSql, rowsAsArray } from "@/lib/db";
+import { isStripNoticeKind, normalizeNoticeKind } from "@/lib/notice";
 import { getGalleryImageUrl, getMenuImageUrl } from "@/lib/storage/public-urls";
 
 export type RestaurantRow = {
@@ -23,6 +24,7 @@ export type RestaurantRow = {
   impressum_content: string | null;
   datenschutz_content: string | null;
   show_notices: boolean;
+  show_daily_menu: boolean;
   about_image_path: string | null;
   about_detail_image_path: string | null;
   aboutImageUrl: string | null;
@@ -68,6 +70,7 @@ export type NoticeRow = {
   starts_on: string | null;
   ends_on: string | null;
   is_active: boolean;
+  kind: string;
   image_path: string | null;
   imageUrl: string | null;
 };
@@ -154,8 +157,10 @@ function formatHoursLine(h: HoursRow) {
   return "Geschlossen";
 }
 
-function filterNotices(rows: NoticeRow[]): NoticeRow[] {
-  return rows.filter((n) => n.is_active);
+function filterStripNotices(rows: NoticeRow[]): NoticeRow[] {
+  return rows.filter(
+    (n) => n.is_active && isStripNoticeKind(n.kind),
+  );
 }
 
 function mapActivePromoPosters(
@@ -202,7 +207,8 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
       select
         id, name, tagline, story, phone, email, address_line, city, postal_code,
         country, latitude, longitude, maps_url, social_instagram, social_facebook,
-        impressum_content, datenschutz_content, show_notices, about_image_path,
+        impressum_content, datenschutz_content, show_notices, show_daily_menu,
+        about_image_path,
         about_detail_image_path, promo_modal_enabled, promo_modal_image_path,
         promo_modal_link_url
       from restaurant
@@ -216,7 +222,7 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
     const [noticesQ, hoursQ, galleryQ, catsQ, reviewsQ, postersQ] =
       await Promise.all([
         sql`
-          select id, title, body, starts_on, ends_on, is_active, image_path
+          select id, title, body, starts_on, ends_on, is_active, kind, image_path
           from notice
           where restaurant_id = ${rid}
           order by created_at desc
@@ -261,11 +267,15 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
     const noticeRows = rowsAsArray<Omit<NoticeRow, "imageUrl">>(noticesQ).map(
       (notice) => ({
         ...notice,
+        kind: normalizeNoticeKind(notice.kind),
         imageUrl: getGalleryImageUrl(notice.image_path),
       }),
     );
-    const notices = filterNotices(noticeRows);
-    const heroNotice = noticeRows.find((notice) => notice.is_active) ?? null;
+    const notices = filterStripNotices(noticeRows);
+    const heroNotice =
+      noticeRows.find(
+        (notice) => notice.is_active && normalizeNoticeKind(notice.kind) === "hero",
+      ) ?? null;
 
     const hoursByDay = [0, 1, 2, 3, 4, 5, 6].map((day) => {
       const row = hours.find((h) => h.day_of_week === day);
@@ -339,6 +349,7 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
         | "promoModalImageUrl"
       >),
       show_notices: Boolean(restaurantRaw.show_notices ?? true),
+      show_daily_menu: Boolean(restaurantRaw.show_daily_menu ?? false),
       promo_modal_enabled: Boolean(restaurantRaw.promo_modal_enabled ?? false),
     };
 

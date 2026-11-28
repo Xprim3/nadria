@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  createPromoPoster,
-  removeUploadedPromoPaths,
-  uploadPromoPosterFiles,
-} from "@/app/admin/actions";
+import { createPromoPosterFromForm } from "@/app/admin/actions";
 import { Field, inputClass } from "@/components/admin/AdminUi";
 import {
   promoPosterSelectionErrors,
@@ -39,34 +35,13 @@ export function AddPromoPosterForm() {
     setFileErrors(problems);
     if (problems.length > 0) return;
 
-    const link = formData.get("link_url");
-    const linkUrl = typeof link === "string" && link.trim() ? link.trim() : null;
-    const isActive = formData.get("is_active") === "on";
-
     submitting.current = true;
     setPending(true);
-    const uploaded: string[] = [];
+    setProgress(promoUploadProgressLabel(files.length, files.length));
 
     try {
-      for (let index = 0; index < files.length; index += 1) {
-        setProgress(promoUploadProgressLabel(index + 1, files.length));
-      }
-
-      const uploadData = new FormData();
-      for (const file of files) {
-        uploadData.append("promo_image", file);
-      }
-      const paths = await uploadPromoPosterFiles(uploadData);
-      uploaded.push(...paths);
-
-      setProgress("Saving…");
-      const result = await createPromoPoster({
-        storagePaths: uploaded,
-        linkUrl,
-        isActive,
-      });
+      const result = await createPromoPosterFromForm(formData);
       if (!result.ok) {
-        await removeUploadedPromoPaths(uploaded);
         setFormError(result.error);
         return;
       }
@@ -74,7 +49,6 @@ export function AddPromoPosterForm() {
       form.reset();
       router.refresh();
     } catch (error) {
-      await removeUploadedPromoPaths(uploaded);
       unstable_rethrow(error);
       setFormError(
         error instanceof Error ? error.message : "Could not save posters.",

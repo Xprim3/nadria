@@ -22,6 +22,7 @@ create table if not exists public.restaurant (
   impressum_content text,
   datenschutz_content text,
   show_notices boolean not null default true,
+  show_daily_menu boolean not null default false,
   about_image_path text,
   about_detail_image_path text,
   promo_modal_enabled boolean not null default false,
@@ -74,10 +75,14 @@ create table if not exists public.notice (
   starts_on date,
   ends_on date,
   is_active boolean not null default true,
+  kind text not null default 'strip',
   image_path text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create index if not exists notice_restaurant_kind_idx
+  on public.notice (restaurant_id, kind, created_at desc);
 
 create table if not exists public.gallery_image (
   id uuid primary key default gen_random_uuid(),
