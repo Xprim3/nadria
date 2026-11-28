@@ -2,8 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { getAdminClient, getRestaurant } from "@/lib/admin/data";
+import { firstRow, requireSql, rowsAsArray } from "@/lib/db";
 import { parsePromoStoragePaths } from "@/lib/promo-poster-upload";
-import { getMenuPdfPath } from "@/lib/supabase/public-urls";
+import { getMenuPdfPath } from "@/lib/storage/public-urls";
+import {
+  deleteObject,
+  deleteObjects,
+  uploadFile,
+} from "@/lib/storage/s3";
 
 const ADMIN_PATHS = [
   "/",
@@ -67,25 +73,20 @@ function menuPdfKind(formData: FormData) {
   return kind;
 }
 
-function imagePath(bucket: "menu" | "gallery", file: File, folder?: string) {
+function imagePath(folder: string, file: File) {
   const rawExt = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
   const ext = rawExt.replace(/[^a-z0-9]/g, "") || "jpg";
-  return `${folder ?? bucket}/${crypto.randomUUID()}.${ext}`;
+  return `${folder}/${crypto.randomUUID()}.${ext}`;
 }
 
 async function uploadImage(
-  bucket: "menu" | "gallery",
+  folder: string,
   file: FormDataEntryValue | null,
-  folder?: string,
 ) {
   if (!(file instanceof File) || file.size === 0) return null;
-  const { supabase } = await getAdminClient();
-  const path = imagePath(bucket, file, folder);
-  const { error } = await supabase.storage.from(bucket).upload(path, file, {
-    cacheControl: "3600",
-    upsert: false,
-  });
-  if (error) throw new Error(error.message);
+  await getAdminClient();
+  const path = imagePath(folder, file);
+  await uploadFile(path, file);
   return path;
 }
 
@@ -107,86 +108,88 @@ export async function updateMenuPdf(formData: FormData) {
     throw new Error("PDF file is required.");
   }
 
-  const { supabase } = await getAdminClient();
-  const { error } = await supabase.storage
-    .from("menu")
-    .upload(getMenuPdfPath(kind), file, {
-      cacheControl: "3600",
-      contentType: "application/pdf",
-      upsert: true,
-    });
-
-  if (error) throw new Error(error.message);
+  await getAdminClient();
+  await uploadFile(getMenuPdfPath(kind), file);
   revalidateAdmin();
 }
 
 export async function createCategory(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
   const restaurant = await getRestaurant();
+  const sql = requireSql();
   const name = text(formData, "name");
   if (!name) throw new Error("Category name is required.");
 
-  const { error } = await supabase.from("menu_category").insert({
-    restaurant_id: restaurant.id,
-    name,
-    description: nullableText(formData, "description"),
-    sort_order: intValue(formData, "sort_order"),
-  });
-  if (error) throw new Error(error.message);
+  await sql`
+    insert into menu_category (restaurant_id, name, description, sort_order)
+    values (
+      ${restaurant.id},
+      ${name},
+      ${nullableText(formData, "description")},
+      ${intValue(formData, "sort_order")}
+    )
+  `;
   revalidateAdmin();
 }
 
 export async function updateCategory(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
+  const sql = requireSql();
   const id = text(formData, "id");
   const name = text(formData, "name");
   if (!id || !name) throw new Error("Category id and name are required.");
 
-  const { error } = await supabase
-    .from("menu_category")
-    .update({
-      name,
-      description: nullableText(formData, "description"),
-      sort_order: intValue(formData, "sort_order"),
-    })
-    .eq("id", id);
-  if (error) throw new Error(error.message);
+  await sql`
+    update menu_category
+    set
+      name = ${name},
+      description = ${nullableText(formData, "description")},
+      sort_order = ${intValue(formData, "sort_order")}
+    where id = ${id}::uuid
+  `;
   revalidateAdmin();
 }
 
 export async function deleteCategory(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
+  const sql = requireSql();
   const id = text(formData, "id");
   if (!id) throw new Error("Category id is required.");
 
-  const { error } = await supabase.from("menu_category").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  await sql`delete from menu_category where id = ${id}::uuid`;
   revalidateAdmin();
 }
 
 export async function createMenuItem(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
+  const sql = requireSql();
   const categoryId = text(formData, "category_id");
   const name = text(formData, "name");
   if (!categoryId || !name) throw new Error("Category and item name are required.");
 
   const image_path = await uploadImage("menu", formData.get("image"));
-  const { error } = await supabase.from("menu_item").insert({
-    category_id: categoryId,
-    name,
-    description: nullableText(formData, "description"),
-    price_cents: priceToCents(text(formData, "price")),
-    image_path,
-    is_available: selected(formData, "is_available"),
-    is_featured: selected(formData, "is_featured"),
-    sort_order: intValue(formData, "sort_order"),
-  });
-  if (error) throw new Error(error.message);
+  await sql`
+    insert into menu_item (
+      category_id, name, description, price_cents, image_path,
+      is_available, is_featured, sort_order
+    )
+    values (
+      ${categoryId}::uuid,
+      ${name},
+      ${nullableText(formData, "description")},
+      ${priceToCents(text(formData, "price"))},
+      ${image_path},
+      ${selected(formData, "is_available")},
+      ${selected(formData, "is_featured")},
+      ${intValue(formData, "sort_order")}
+    )
+  `;
   revalidateAdmin();
 }
 
 export async function updateMenuItem(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
+  const sql = requireSql();
   const id = text(formData, "id");
   const categoryId = text(formData, "category_id");
   const name = text(formData, "name");
@@ -196,176 +199,217 @@ export async function updateMenuItem(formData: FormData) {
 
   const currentImagePath = nullableText(formData, "current_image_path");
   const uploadedImagePath = await uploadImage("menu", formData.get("image"));
-  const { error } = await supabase
-    .from("menu_item")
-    .update({
-      category_id: categoryId,
-      name,
-      description: nullableText(formData, "description"),
-      price_cents: priceToCents(text(formData, "price")),
-      image_path: uploadedImagePath ?? currentImagePath,
-      is_available: selected(formData, "is_available"),
-      is_featured: selected(formData, "is_featured"),
-      sort_order: intValue(formData, "sort_order"),
-    })
-    .eq("id", id);
-  if (error) throw new Error(error.message);
+  await sql`
+    update menu_item
+    set
+      category_id = ${categoryId}::uuid,
+      name = ${name},
+      description = ${nullableText(formData, "description")},
+      price_cents = ${priceToCents(text(formData, "price"))},
+      image_path = ${uploadedImagePath ?? currentImagePath},
+      is_available = ${selected(formData, "is_available")},
+      is_featured = ${selected(formData, "is_featured")},
+      sort_order = ${intValue(formData, "sort_order")}
+    where id = ${id}::uuid
+  `;
   revalidateAdmin();
 }
 
 export async function deleteMenuItem(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
+  const sql = requireSql();
   const id = text(formData, "id");
   const imagePathValue = nullableText(formData, "image_path");
   if (!id) throw new Error("Item id is required.");
 
-  const { error } = await supabase.from("menu_item").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  await sql`delete from menu_item where id = ${id}::uuid`;
   if (imagePathValue) {
-    await supabase.storage.from("menu").remove([imagePathValue]);
+    await deleteObject(imagePathValue);
   }
   revalidateAdmin();
 }
 
 export async function updateOpeningHour(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
   const restaurant = await getRestaurant();
+  const sql = requireSql();
   const isClosed = selected(formData, "is_closed");
   const dayOfWeek = intValue(formData, "day_of_week");
   const openTime = isClosed ? null : nullableTime(formData, "open_time");
   const closeTime = isClosed ? null : nullableTime(formData, "close_time");
-  const secondOpenTime = isClosed ? null : nullableTime(formData, "second_open_time");
-  const secondCloseTime = isClosed ? null : nullableTime(formData, "second_close_time");
-  const { error } = await supabase.from("opening_hours").upsert(
-    {
-      restaurant_id: restaurant.id,
-      day_of_week: dayOfWeek,
-      is_closed: isClosed,
-      open_time: openTime,
-      close_time: closeTime,
-      second_open_time: secondOpenTime,
-      second_close_time: secondCloseTime,
-    },
-    { onConflict: "restaurant_id,day_of_week" },
-  );
-  if (error) throw new Error(error.message);
+  const secondOpenTime = isClosed
+    ? null
+    : nullableTime(formData, "second_open_time");
+  const secondCloseTime = isClosed
+    ? null
+    : nullableTime(formData, "second_close_time");
+
+  await sql`
+    insert into opening_hours (
+      restaurant_id, day_of_week, is_closed, open_time, close_time,
+      second_open_time, second_close_time
+    )
+    values (
+      ${restaurant.id}::uuid,
+      ${dayOfWeek},
+      ${isClosed},
+      ${openTime},
+      ${closeTime},
+      ${secondOpenTime},
+      ${secondCloseTime}
+    )
+    on conflict (restaurant_id, day_of_week)
+    do update set
+      is_closed = excluded.is_closed,
+      open_time = excluded.open_time,
+      close_time = excluded.close_time,
+      second_open_time = excluded.second_open_time,
+      second_close_time = excluded.second_close_time
+  `;
   revalidateAdmin();
 }
 
 export async function copyOpeningHoursToWeek(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
   const restaurant = await getRestaurant();
+  const sql = requireSql();
   const sourceDay = intValue(formData, "source_day", 1);
 
-  const { data: source, error: sourceError } = await supabase
-    .from("opening_hours")
-    .select("is_closed, open_time, close_time, second_open_time, second_close_time")
-    .eq("restaurant_id", restaurant.id)
-    .eq("day_of_week", sourceDay)
-    .maybeSingle();
+  const sourceRows = await sql`
+    select is_closed, open_time, close_time, second_open_time, second_close_time
+    from opening_hours
+    where restaurant_id = ${restaurant.id}::uuid and day_of_week = ${sourceDay}
+    limit 1
+  `;
+  const source = firstRow<{
+    is_closed: boolean;
+    open_time: string | null;
+    close_time: string | null;
+    second_open_time: string | null;
+    second_close_time: string | null;
+  }>(sourceRows);
 
-  if (sourceError) throw new Error(sourceError.message);
   if (!source) throw new Error("Please save the source day first.");
 
-  const rows = [1, 2, 3, 4, 5, 6].map((day) => ({
-    restaurant_id: restaurant.id,
-    day_of_week: day,
-    is_closed: source.is_closed,
-    open_time: source.is_closed ? null : source.open_time,
-    close_time: source.is_closed ? null : source.close_time,
-    second_open_time: source.is_closed ? null : source.second_open_time,
-    second_close_time: source.is_closed ? null : source.second_close_time,
-  }));
-
-  const { error } = await supabase.from("opening_hours").upsert(rows, {
-    onConflict: "restaurant_id,day_of_week",
-  });
-  if (error) throw new Error(error.message);
+  for (const day of [1, 2, 3, 4, 5, 6]) {
+    await sql`
+      insert into opening_hours (
+        restaurant_id, day_of_week, is_closed, open_time, close_time,
+        second_open_time, second_close_time
+      )
+      values (
+        ${restaurant.id}::uuid,
+        ${day},
+        ${source.is_closed},
+        ${source.is_closed ? null : source.open_time},
+        ${source.is_closed ? null : source.close_time},
+        ${source.is_closed ? null : source.second_open_time},
+        ${source.is_closed ? null : source.second_close_time}
+      )
+      on conflict (restaurant_id, day_of_week)
+      do update set
+        is_closed = excluded.is_closed,
+        open_time = excluded.open_time,
+        close_time = excluded.close_time,
+        second_open_time = excluded.second_open_time,
+        second_close_time = excluded.second_close_time
+    `;
+  }
   revalidateAdmin();
 }
 
 export async function createNotice(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
   const restaurant = await getRestaurant();
+  const sql = requireSql();
   const title = text(formData, "title");
   if (!title) throw new Error("Notice title is required.");
-  const image_path = await uploadImage("gallery", formData.get("image"), "notices");
+  const image_path = await uploadImage("notices", formData.get("image"));
 
-  const { error } = await supabase.from("notice").insert({
-    restaurant_id: restaurant.id,
-    title,
-    body: nullableText(formData, "body"),
-    starts_on: nullableDate(formData, "starts_on"),
-    ends_on: nullableDate(formData, "ends_on"),
-    is_active: selected(formData, "is_active"),
-    image_path,
-  });
-  if (error) throw new Error(error.message);
+  await sql`
+    insert into notice (
+      restaurant_id, title, body, starts_on, ends_on, is_active, image_path
+    )
+    values (
+      ${restaurant.id}::uuid,
+      ${title},
+      ${nullableText(formData, "body")},
+      ${nullableDate(formData, "starts_on")},
+      ${nullableDate(formData, "ends_on")},
+      ${selected(formData, "is_active")},
+      ${image_path}
+    )
+  `;
   revalidateAdmin();
 }
 
 export async function updateNotice(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
+  const sql = requireSql();
   const id = text(formData, "id");
   const title = text(formData, "title");
   const currentImagePath = nullableText(formData, "current_image_path");
   if (!id || !title) throw new Error("Notice id and title are required.");
-  const uploadedImagePath = await uploadImage("gallery", formData.get("image"), "notices");
+  const uploadedImagePath = await uploadImage("notices", formData.get("image"));
 
-  const { error } = await supabase
-    .from("notice")
-    .update({
-      title,
-      body: nullableText(formData, "body"),
-      starts_on: nullableDate(formData, "starts_on"),
-      ends_on: nullableDate(formData, "ends_on"),
-      is_active: selected(formData, "is_active"),
-      image_path: uploadedImagePath ?? currentImagePath,
-    })
-    .eq("id", id);
-  if (error) throw new Error(error.message);
+  await sql`
+    update notice
+    set
+      title = ${title},
+      body = ${nullableText(formData, "body")},
+      starts_on = ${nullableDate(formData, "starts_on")},
+      ends_on = ${nullableDate(formData, "ends_on")},
+      is_active = ${selected(formData, "is_active")},
+      image_path = ${uploadedImagePath ?? currentImagePath}
+    where id = ${id}::uuid
+  `;
   if (uploadedImagePath && currentImagePath) {
-    await supabase.storage.from("gallery").remove([currentImagePath]);
+    await deleteObject(currentImagePath);
   }
   revalidateAdmin();
 }
 
 export async function deleteNotice(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
+  const sql = requireSql();
   const id = text(formData, "id");
   const imagePathValue = nullableText(formData, "image_path");
   if (!id) throw new Error("Notice id is required.");
 
-  const { error } = await supabase.from("notice").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  await sql`delete from notice where id = ${id}::uuid`;
   if (imagePathValue) {
-    await supabase.storage.from("gallery").remove([imagePathValue]);
+    await deleteObject(imagePathValue);
   }
   revalidateAdmin();
 }
 
 export async function createReview(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
   const restaurant = await getRestaurant();
+  const sql = requireSql();
   const quote = text(formData, "quote");
   const name = text(formData, "name");
   if (!quote || !name) throw new Error("Review text and guest name are required.");
 
-  const { error } = await supabase.from("review").insert({
-    restaurant_id: restaurant.id,
-    quote,
-    name,
-    detail: nullableText(formData, "detail"),
-    is_active: selected(formData, "is_active"),
-    sort_order: intValue(formData, "sort_order"),
-  });
-
-  if (error) throw new Error(error.message);
+  await sql`
+    insert into review (
+      restaurant_id, quote, name, detail, is_active, sort_order
+    )
+    values (
+      ${restaurant.id}::uuid,
+      ${quote},
+      ${name},
+      ${nullableText(formData, "detail")},
+      ${selected(formData, "is_active")},
+      ${intValue(formData, "sort_order")}
+    )
+  `;
   revalidateAdmin();
 }
 
 export async function updateReview(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
+  const sql = requireSql();
   const id = text(formData, "id");
   const quote = text(formData, "quote");
   const name = text(formData, "name");
@@ -373,34 +417,33 @@ export async function updateReview(formData: FormData) {
     throw new Error("Review id, text, and guest name are required.");
   }
 
-  const { error } = await supabase
-    .from("review")
-    .update({
-      quote,
-      name,
-      detail: nullableText(formData, "detail"),
-      is_active: selected(formData, "is_active"),
-      sort_order: intValue(formData, "sort_order"),
-    })
-    .eq("id", id);
-
-  if (error) throw new Error(error.message);
+  await sql`
+    update review
+    set
+      quote = ${quote},
+      name = ${name},
+      detail = ${nullableText(formData, "detail")},
+      is_active = ${selected(formData, "is_active")},
+      sort_order = ${intValue(formData, "sort_order")}
+    where id = ${id}::uuid
+  `;
   revalidateAdmin();
 }
 
 export async function deleteReview(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
+  const sql = requireSql();
   const id = text(formData, "id");
   if (!id) throw new Error("Review id is required.");
 
-  const { error } = await supabase.from("review").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  await sql`delete from review where id = ${id}::uuid`;
   revalidateAdmin();
 }
 
 export async function createGalleryImage(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
   const restaurant = await getRestaurant();
+  const sql = requireSql();
   const area = galleryArea(formData);
   const images = formData
     .getAll("image")
@@ -412,146 +455,150 @@ export async function createGalleryImage(formData: FormData) {
 
   if (area === "static") {
     const slot = Math.min(4, Math.max(1, intValue(formData, "static_slot", 1)));
-    const storage_path = await uploadImage("gallery", images[0], "static");
+    const storage_path = await uploadImage("static", images[0]);
     if (!storage_path) throw new Error("Image is required.");
 
-    const { data: existing, error: existingError } = await supabase
-      .from("gallery_image")
-      .select("id, storage_path")
-      .eq("restaurant_id", restaurant.id)
-      .eq("sort_order", slot)
-      .like("storage_path", "static/%");
-    if (existingError) throw new Error(existingError.message);
+    const existing = await sql`
+      select id, storage_path
+      from gallery_image
+      where restaurant_id = ${restaurant.id}::uuid
+        and sort_order = ${slot}
+        and storage_path like 'static/%'
+    `;
 
-    const existingIds = (existing ?? []).map((image) => image.id);
-    const existingPaths = (existing ?? []).map((image) => image.storage_path);
+    const existingRows = rowsAsArray<{ id: string; storage_path: string }>(
+      existing,
+    );
+    const existingIds = existingRows.map((row) => row.id);
+    const existingPaths = existingRows.map((row) => row.storage_path);
     if (existingIds.length > 0) {
-      const { error: deleteError } = await supabase
-        .from("gallery_image")
-        .delete()
-        .in("id", existingIds);
-      if (deleteError) throw new Error(deleteError.message);
+      await sql`delete from gallery_image where id = any(${existingIds}::uuid[])`;
     }
     if (existingPaths.length > 0) {
-      await supabase.storage.from("gallery").remove(existingPaths);
+      await deleteObjects(existingPaths);
     }
 
-    const { error } = await supabase.from("gallery_image").insert({
-      restaurant_id: restaurant.id,
-      storage_path,
-      caption,
-      sort_order: slot,
-    });
-    if (error) throw new Error(error.message);
+    await sql`
+      insert into gallery_image (restaurant_id, storage_path, caption, sort_order)
+      values (${restaurant.id}::uuid, ${storage_path}, ${caption}, ${slot})
+    `;
     revalidateAdmin();
     return;
   }
 
-  const rows = await Promise.all(
-    images.map(async (image, index) => {
-      const storage_path = await uploadImage("gallery", image, area);
-      if (!storage_path) throw new Error("Image is required.");
-
-      return {
-        restaurant_id: restaurant.id,
-        storage_path,
-        caption,
-        sort_order: sortOrder + index,
-      };
-    }),
-  );
-
-  const { error } = await supabase.from("gallery_image").insert(rows);
-  if (error) throw new Error(error.message);
+  for (let index = 0; index < images.length; index += 1) {
+    const image = images[index];
+    const storage_path = await uploadImage(area, image);
+    if (!storage_path) throw new Error("Image is required.");
+    await sql`
+      insert into gallery_image (restaurant_id, storage_path, caption, sort_order)
+      values (${restaurant.id}::uuid, ${storage_path}, ${caption}, ${sortOrder + index})
+    `;
+  }
   revalidateAdmin();
 }
 
 export async function updateGalleryImage(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
+  const sql = requireSql();
   const id = text(formData, "id");
   const currentPath = nullableText(formData, "current_storage_path");
   if (!id) throw new Error("Image id is required.");
 
   const uploadedPath = await uploadImage(
-    "gallery",
-    formData.get("image"),
     galleryFolderFromPath(currentPath),
+    formData.get("image"),
   );
-  const { error } = await supabase
-    .from("gallery_image")
-    .update({
-      storage_path: uploadedPath ?? currentPath,
-      caption: nullableText(formData, "caption"),
-      sort_order: intValue(formData, "sort_order"),
-    })
-    .eq("id", id);
-  if (error) throw new Error(error.message);
+  await sql`
+    update gallery_image
+    set
+      storage_path = ${uploadedPath ?? currentPath},
+      caption = ${nullableText(formData, "caption")},
+      sort_order = ${intValue(formData, "sort_order")}
+    where id = ${id}::uuid
+  `;
   revalidateAdmin();
 }
 
 export async function deleteGalleryImage(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
+  const sql = requireSql();
   const id = text(formData, "id");
   const storagePath = nullableText(formData, "storage_path");
   if (!id) throw new Error("Image id is required.");
 
-  const { error } = await supabase.from("gallery_image").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  await sql`delete from gallery_image where id = ${id}::uuid`;
   if (storagePath) {
-    await supabase.storage.from("gallery").remove([storagePath]);
+    await deleteObject(storagePath);
   }
   revalidateAdmin();
 }
 
 export async function updateRestaurantSettings(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
   const restaurant = await getRestaurant();
+  const sql = requireSql();
   const name = text(formData, "name");
   if (!name) throw new Error("Restaurant name is required.");
   const uploadedAboutImagePath = await uploadImage(
-    "gallery",
-    formData.get("about_image"),
     "about",
+    formData.get("about_image"),
   );
   const uploadedAboutDetailImagePath = await uploadImage(
-    "gallery",
-    formData.get("about_detail_image"),
     "about",
+    formData.get("about_detail_image"),
   );
 
-  const { error } = await supabase
-    .from("restaurant")
-    .update({
-      name,
-      tagline: nullableText(formData, "tagline"),
-      story: nullableText(formData, "story"),
-      phone: nullableText(formData, "phone"),
-      email: nullableText(formData, "email"),
-      address_line: nullableText(formData, "address_line"),
-      city: nullableText(formData, "city"),
-      postal_code: nullableText(formData, "postal_code"),
-      country: nullableText(formData, "country") ?? "Germany",
-      maps_url: nullableText(formData, "maps_url"),
-      social_instagram: nullableText(formData, "social_instagram"),
-      social_facebook: nullableText(formData, "social_facebook"),
-      impressum_content: nullableText(formData, "impressum_content"),
-      datenschutz_content: nullableText(formData, "datenschutz_content"),
-      show_notices: selected(formData, "show_notices"),
-      about_image_path: uploadedAboutImagePath ?? restaurant.about_image_path,
-      about_detail_image_path:
-        uploadedAboutDetailImagePath ?? restaurant.about_detail_image_path,
-    })
-    .eq("id", restaurant.id);
-  if (error) throw new Error(error.message);
+  await sql`
+    update restaurant
+    set
+      name = ${name},
+      tagline = ${nullableText(formData, "tagline")},
+      story = ${nullableText(formData, "story")},
+      phone = ${nullableText(formData, "phone")},
+      email = ${nullableText(formData, "email")},
+      address_line = ${nullableText(formData, "address_line")},
+      city = ${nullableText(formData, "city")},
+      postal_code = ${nullableText(formData, "postal_code")},
+      country = ${nullableText(formData, "country") ?? "Germany"},
+      maps_url = ${nullableText(formData, "maps_url")},
+      social_instagram = ${nullableText(formData, "social_instagram")},
+      social_facebook = ${nullableText(formData, "social_facebook")},
+      impressum_content = ${nullableText(formData, "impressum_content")},
+      datenschutz_content = ${nullableText(formData, "datenschutz_content")},
+      show_notices = ${selected(formData, "show_notices")},
+      about_image_path = ${uploadedAboutImagePath ?? restaurant.about_image_path},
+      about_detail_image_path = ${
+        uploadedAboutDetailImagePath ?? restaurant.about_detail_image_path
+      }
+    where id = ${restaurant.id}::uuid
+  `;
   if (uploadedAboutImagePath && restaurant.about_image_path) {
-    await supabase.storage.from("gallery").remove([restaurant.about_image_path]);
+    await deleteObject(restaurant.about_image_path);
   }
   if (uploadedAboutDetailImagePath && restaurant.about_detail_image_path) {
-    await supabase.storage
-      .from("gallery")
-      .remove([restaurant.about_detail_image_path]);
+    await deleteObject(restaurant.about_detail_image_path);
   }
   revalidateAdmin();
+}
+
+export async function removeUploadedPromoPaths(paths: string[]) {
+  await getAdminClient();
+  await deleteObjects(paths);
+}
+
+export async function uploadPromoPosterFiles(formData: FormData) {
+  await getAdminClient();
+  const files = formData
+    .getAll("promo_image")
+    .filter((entry): entry is File => entry instanceof File && entry.size > 0);
+  const paths: string[] = [];
+  for (const file of files) {
+    const path = imagePath("promo", file);
+    await uploadFile(path, file);
+    paths.push(path);
+  }
+  return paths;
 }
 
 export async function createPromoPoster(input: {
@@ -559,8 +606,9 @@ export async function createPromoPoster(input: {
   linkUrl: string | null;
   isActive: boolean;
 }) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
   const restaurant = await getRestaurant();
+  const sql = requireSql();
   const parsed = parsePromoStoragePaths(input?.storagePaths);
   if (!parsed.ok) return parsed;
 
@@ -569,73 +617,78 @@ export async function createPromoPoster(input: {
       ? input.linkUrl.trim()
       : null;
 
-  const { error } = await supabase.from("promo_poster").insert(
-    parsed.paths.map((storage_path) => ({
-      restaurant_id: restaurant.id,
-      storage_path,
-      link_url: linkUrl,
-      is_active: input.isActive === true,
-    })),
-  );
-  if (error) {
-    try {
-      await supabase.storage.from("gallery").remove(parsed.paths);
-    } catch {
-      // The browser also deletes these objects. Keep the insert error.
+  try {
+    for (const storage_path of parsed.paths) {
+      await sql`
+        insert into promo_poster (restaurant_id, storage_path, link_url, is_active)
+        values (
+          ${restaurant.id}::uuid,
+          ${storage_path},
+          ${linkUrl},
+          ${input.isActive === true}
+        )
+      `;
     }
-    return { ok: false as const, error: error.message };
+  } catch (error) {
+    try {
+      await deleteObjects(parsed.paths);
+    } catch {
+      // Keep the insert error.
+    }
+    const message =
+      error instanceof Error ? error.message : "Could not save posters.";
+    return { ok: false as const, error: message };
   }
   revalidateAdmin();
   return { ok: true as const };
 }
 
 export async function updatePromoPoster(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
   const restaurant = await getRestaurant();
+  const sql = requireSql();
   const id = text(formData, "id");
   if (!id) throw new Error("Poster id is required.");
 
-  const { error } = await supabase
-    .from("promo_poster")
-    .update({
-      link_url: nullableText(formData, "link_url"),
-      is_active: selected(formData, "is_active"),
-    })
-    .eq("id", id)
-    .eq("restaurant_id", restaurant.id);
-  if (error) throw new Error(error.message);
+  await sql`
+    update promo_poster
+    set
+      link_url = ${nullableText(formData, "link_url")},
+      is_active = ${selected(formData, "is_active")}
+    where id = ${id}::uuid and restaurant_id = ${restaurant.id}::uuid
+  `;
   revalidateAdmin();
 }
 
 export async function deletePromoPoster(formData: FormData) {
-  const { supabase } = await getAdminClient();
+  await getAdminClient();
   const restaurant = await getRestaurant();
+  const sql = requireSql();
   const id = text(formData, "id");
   if (!id) throw new Error("Poster id is required.");
 
-  const { data, error: readError } = await supabase
-    .from("promo_poster")
-    .select("id, storage_path")
-    .eq("id", id)
-    .eq("restaurant_id", restaurant.id)
-    .maybeSingle();
-  if (readError) throw new Error(readError.message);
+  const rows = await sql`
+    select id, storage_path
+    from promo_poster
+    where id = ${id}::uuid and restaurant_id = ${restaurant.id}::uuid
+    limit 1
+  `;
+  const data = firstRow<{ id: string; storage_path: string }>(rows);
   if (!data) throw new Error("Poster not found.");
 
-  const { error } = await supabase
-    .from("promo_poster")
-    .delete()
-    .eq("id", id)
-    .eq("restaurant_id", restaurant.id);
-  if (error) throw new Error(error.message);
+  await sql`
+    delete from promo_poster
+    where id = ${id}::uuid and restaurant_id = ${restaurant.id}::uuid
+  `;
 
-  const { count, error: countError } = await supabase
-    .from("promo_poster")
-    .select("id", { count: "exact", head: true })
-    .eq("storage_path", data.storage_path);
-  if (countError) throw new Error(countError.message);
+  const countRows = await sql`
+    select count(*)::int as count
+    from promo_poster
+    where storage_path = ${data.storage_path}
+  `;
+  const count = firstRow<{ count: number }>(countRows)?.count ?? 0;
   if (!count && data.storage_path) {
-    await supabase.storage.from("gallery").remove([data.storage_path]);
+    await deleteObject(data.storage_path);
   }
   revalidateAdmin();
 }

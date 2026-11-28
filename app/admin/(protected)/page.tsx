@@ -124,7 +124,7 @@ export default async function AdminDashboardPage() {
 
       <AdminPanel
         title="How publishing works"
-        description="The site reads from your Supabase project. You stay in control; no code deploys needed for content."
+        description="The site reads from your Neon Postgres database. You stay in control; no code deploys needed for content."
       >
         <p className="text-sm leading-6 text-zinc-600">
           Saved changes appear on the public restaurant website after a short refresh.

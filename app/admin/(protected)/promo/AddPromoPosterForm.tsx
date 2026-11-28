@@ -1,28 +1,20 @@
 "use client";
 
-import { createPromoPoster } from "@/app/admin/actions";
+import {
+  createPromoPoster,
+  removeUploadedPromoPaths,
+  uploadPromoPosterFiles,
+} from "@/app/admin/actions";
 import { Field, inputClass } from "@/components/admin/AdminUi";
 import {
   promoPosterSelectionErrors,
-  promoPosterStoragePath,
   promoUploadProgressLabel,
 } from "@/lib/promo-poster-upload";
-import { createClient } from "@/lib/supabase/client";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 const submitClass =
   "inline-flex items-center justify-center rounded-xl bg-gradient-to-b from-zinc-800 to-zinc-900 px-4 py-2 text-sm font-medium text-white shadow-md shadow-zinc-900/20 transition hover:from-zinc-700 hover:to-zinc-800 disabled:cursor-not-allowed disabled:opacity-60";
-
-async function removeUploadedPaths(paths: string[]) {
-  if (paths.length === 0) return;
-  try {
-    const supabase = createClient();
-    await supabase.storage.from("gallery").remove(paths);
-  } catch {
-    // Best-effort. A failed delete must not hide the original error.
-  }
-}
 
 export function AddPromoPosterForm() {
   const router = useRouter();
@@ -56,25 +48,16 @@ export function AddPromoPosterForm() {
     const uploaded: string[] = [];
 
     try {
-      const supabase = createClient();
       for (let index = 0; index < files.length; index += 1) {
-        const file = files[index];
         setProgress(promoUploadProgressLabel(index + 1, files.length));
-        const path = promoPosterStoragePath(file.name);
-        const { error: uploadError } = await supabase.storage
-          .from("gallery")
-          .upload(path, file, {
-            cacheControl: "3600",
-            contentType: file.type,
-            upsert: false,
-          });
-        if (uploadError) {
-          await removeUploadedPaths(uploaded);
-          setFileErrors([`${file.name}: ${uploadError.message}`]);
-          return;
-        }
-        uploaded.push(path);
       }
+
+      const uploadData = new FormData();
+      for (const file of files) {
+        uploadData.append("promo_image", file);
+      }
+      const paths = await uploadPromoPosterFiles(uploadData);
+      uploaded.push(...paths);
 
       setProgress("Saving…");
       const result = await createPromoPoster({
@@ -83,7 +66,7 @@ export function AddPromoPosterForm() {
         isActive,
       });
       if (!result.ok) {
-        await removeUploadedPaths(uploaded);
+        await removeUploadedPromoPaths(uploaded);
         setFormError(result.error);
         return;
       }
@@ -91,7 +74,7 @@ export function AddPromoPosterForm() {
       form.reset();
       router.refresh();
     } catch (error) {
-      await removeUploadedPaths(uploaded);
+      await removeUploadedPromoPaths(uploaded);
       unstable_rethrow(error);
       setFormError(
         error instanceof Error ? error.message : "Could not save posters.",

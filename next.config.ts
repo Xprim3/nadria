@@ -1,12 +1,9 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { storageRemoteHostname } from "@/lib/storage/public-urls";
 
 const appRoot = path.dirname(fileURLToPath(import.meta.url));
-
-const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
-  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
-  : null;
 
 /** Dev only: extra hostnames/IPs allowed for HMR when not using localhost (comma-separated). Defaults to your LAN IP if unset. */
 const fromEnv =
@@ -16,17 +13,17 @@ const fromEnv =
 const devAllowedOrigins =
   fromEnv.length > 0 ? fromEnv : ["192.168.2.130"];
 
+const storageHost = storageRemoteHostname();
+
 const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       bodySizeLimit: "50mb",
     },
   },
-  // Lets phones / other machines on the LAN use dev + hot reload (see allowedDevOrigins in Next.js docs)
   ...(process.env.NODE_ENV === "development"
     ? { allowedDevOrigins: devAllowedOrigins }
     : {}),
-  // Prefer this project when a parent directory also has a lockfile
   turbopack: {
     root: appRoot,
   },
@@ -37,16 +34,14 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    // Serve images directly so remote Supabase assets do not depend on
-    // Vercel's image optimization quota in production.
-    unoptimized: true,
+    minimumCacheTTL: 31536000,
     remotePatterns: [
-      ...(supabaseHost
+      ...(storageHost
         ? [
             {
               protocol: "https" as const,
-              hostname: supabaseHost,
-              pathname: "/storage/v1/object/public/**",
+              hostname: storageHost,
+              pathname: "/**",
             },
           ]
         : []),

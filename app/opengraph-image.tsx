@@ -1,6 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { ImageResponse } from "next/og";
-import { BRAND_LOGO_SRC } from "@/lib/brand-logo";
-import { getSiteUrl } from "@/lib/seo";
 
 export const size = {
   width: 1200,
@@ -9,8 +9,14 @@ export const size = {
 
 export const contentType = "image/png";
 
+function brandLogoDataUrl() {
+  const filePath = path.join(process.cwd(), "public", "images", "brand-logo.png");
+  const data = readFileSync(filePath);
+  return `data:image/png;base64,${data.toString("base64")}`;
+}
+
 export default function OpenGraphImage() {
-  const logoUrl = `${getSiteUrl()}${BRAND_LOGO_SRC}`;
+  const logoUrl = brandLogoDataUrl();
 
   return new ImageResponse(
     (
