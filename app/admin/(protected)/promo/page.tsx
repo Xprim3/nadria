@@ -58,7 +58,7 @@ export default async function AdminPromoPage() {
                         alt="Promo poster"
                         width={144}
                         height={144}
-                        className="h-auto max-h-36 w-auto max-w-full object-contain"
+                        className="block h-auto max-h-36 w-full max-w-full object-contain"
                       />
                     ) : (
                       <p className="px-2 text-center text-xs text-zinc-500">
