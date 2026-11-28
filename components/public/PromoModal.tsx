@@ -70,8 +70,8 @@ function PosterImage({
       alt="Aktuelle Aktion"
       width={720}
       height={960}
-      className="h-auto max-h-[min(78vh,820px)] w-auto max-w-full object-contain"
-      sizes="(min-width: 768px) 420px, 88vw"
+      className="block h-auto max-h-[min(78vh,820px)] w-full max-w-full"
+      sizes="(min-width: 640px) 416px, min(92vw, 26rem)"
       {...(priority ? { priority: true } : { loading: "lazy" as const })}
     />
   );
@@ -271,7 +271,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
           </svg>
         </button>
         <div
-          className={`overflow-hidden rounded-2xl bg-white shadow-[0_24px_60px_rgba(28,25,23,0.35)] ring-1 ring-stone-950/10 ${
+          className={`overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(28,25,23,0.35)] ring-1 ring-white/80 ${
             multiple ? "relative" : ""
           }`}
         >
@@ -302,7 +302,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
                           href={poster.linkUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block max-w-full"
+                          className="block w-full"
                           onClick={onPosterLinkClick}
                         >
                           {image}
@@ -364,7 +364,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
               href={primary.linkUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="block"
+              className="block w-full"
               onClick={close}
             >
               {singlePoster}
