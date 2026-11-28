@@ -1,18 +1,24 @@
+"use client";
+
 import NextImage, { type ImageProps } from "next/image";
+import { useState } from "react";
 
-function isRemoteImageSource(src: ImageProps["src"]) {
-  return typeof src === "string" && /^https?:\/\//.test(src);
-}
+/** Drops broken remote storage images instead of breaking layout. */
+export default function AppImage(props: ImageProps) {
+  const { onError, ...rest } = props;
+  const [failed, setFailed] = useState(false);
 
-/**
- * Remote CDN/storage images can be served directly when Vercel image
- * transformations are unavailable or quota-limited.
- */
-export default function AppImage({ unoptimized, ...props }: ImageProps) {
+  if (failed || !rest.src) {
+    return null;
+  }
+
   return (
     <NextImage
-      {...props}
-      unoptimized={unoptimized ?? isRemoteImageSource(props.src)}
+      {...rest}
+      onError={(event) => {
+        setFailed(true);
+        onError?.(event);
+      }}
     />
   );
 }

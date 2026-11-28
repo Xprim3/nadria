@@ -110,22 +110,41 @@ export default async function AdminSettingsPage() {
           title="Homepage sections"
           description="Choose which optional content blocks should appear on the public homepage."
         >
-          <label className="flex items-start gap-3 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 text-sm text-zinc-700">
-            <input
-              className="mt-1"
-              name="show_notices"
-              type="checkbox"
-              defaultChecked={restaurant.show_notices}
-            />
-            <span>
-              <span className="block font-semibold text-zinc-900">
-                Show notices section
+          <div className="grid gap-3">
+            <label className="flex items-start gap-3 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 text-sm text-zinc-700">
+              <input
+                className="mt-1"
+                name="show_notices"
+                type="checkbox"
+                defaultChecked={restaurant.show_notices}
+              />
+              <span>
+                <span className="block font-semibold text-zinc-900">
+                  Show notices section
+                </span>
+                <span className="mt-1 block text-zinc-500">
+                  Turn this off when you do not have current announcements.
+                </span>
               </span>
-              <span className="mt-1 block text-zinc-500">
-                Turn this off when you do not have current announcements.
+            </label>
+            <label className="flex items-start gap-3 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 text-sm text-zinc-700">
+              <input
+                className="mt-1"
+                name="show_daily_menu"
+                type="checkbox"
+                defaultChecked={restaurant.show_daily_menu}
+              />
+              <span>
+                <span className="block font-semibold text-zinc-900">
+                  Show hosted menu PDFs
+                </span>
+                <span className="mt-1 block text-zinc-500">
+                  When enabled, menu cards link to your uploaded PDFs in object
+                  storage instead of DigMenu and Skanom.
+                </span>
               </span>
-            </span>
-          </label>
+            </label>
+          </div>
         </AdminPanel>
 
         <AdminPanel title="Contact and location">

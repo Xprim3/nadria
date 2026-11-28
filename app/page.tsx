@@ -14,6 +14,7 @@ import { SiteFooter } from "@/components/public/SiteFooter";
 import { SiteHeader } from "@/components/public/SiteHeader";
 import { StorySection } from "@/components/public/StorySection";
 import { loadPublicSiteData } from "@/lib/data/public-site";
+import { getMenuPdfUrl } from "@/lib/storage/public-urls";
 import { loadPublicSeo } from "@/lib/data/public-seo";
 import { getSiteUrl } from "@/lib/seo";
 import type { Metadata } from "next";
@@ -102,7 +103,11 @@ export default async function Home() {
         <StorySection restaurant={restaurant} />
         <GallerySection items={data.gallery} />
         <FeaturedSection items={data.featuredItems} />
-        <MenuSection restaurant={restaurant} />
+        <MenuSection
+          restaurant={restaurant}
+          dineInPdfUrl={getMenuPdfUrl("dineIn")}
+          deliveryPdfUrl={getMenuPdfUrl("delivery")}
+        />
         <ReservationDeliverySection
           telHref={data.telHref}
           mailtoHref={data.mailtoHref}

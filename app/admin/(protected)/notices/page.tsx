@@ -14,6 +14,7 @@ import {
 import { NoticeRichTextEditor } from "@/components/admin/NoticeRichTextEditor";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { getNotices } from "@/lib/admin/data";
+import { NOTICE_KIND_OPTIONS } from "@/lib/notice";
 
 export const metadata = { title: "Notices" };
 export const dynamic = "force-dynamic";
@@ -42,6 +43,15 @@ export default async function AdminNoticesPage() {
           </Field>
           <Field label="Image">
             <input className={inputClass} name="image" type="file" accept="image/*" />
+          </Field>
+          <Field label="Placement">
+            <select className={inputClass} name="kind" defaultValue="strip">
+              {NOTICE_KIND_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </Field>
           <div className="flex items-end gap-4">
             <label className="mb-2 flex items-center gap-2 text-sm text-stone-700">
@@ -113,6 +123,19 @@ export default async function AdminNoticesPage() {
                   </Field>
                   <Field label="Replace image">
                     <input className={inputClass} name="image" type="file" accept="image/*" />
+                  </Field>
+                  <Field label="Placement">
+                    <select
+                      className={inputClass}
+                      name="kind"
+                      defaultValue={notice.kind}
+                    >
+                      {NOTICE_KIND_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
                   </Field>
                   <div className="flex items-end gap-2">
                     <label className="mb-2 flex items-center gap-2 text-sm text-stone-700">

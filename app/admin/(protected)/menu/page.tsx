@@ -6,7 +6,7 @@ import {
   inputClass,
 } from "@/components/admin/AdminUi";
 import { SubmitButton } from "@/components/admin/SubmitButton";
-import { getMenuPdfUrl } from "@/lib/supabase/public-urls";
+import { getMenuPdfUrl } from "@/lib/storage/public-urls";
 
 export const metadata = { title: "Menu PDFs" };
 export const dynamic = "force-dynamic";

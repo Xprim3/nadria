@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { getGalleryImageUrl, getMenuImageUrl } from "@/lib/supabase/public-urls";
+import { auth } from "@/lib/auth/server";
+import { firstRow, requireSql, rowsAsArray } from "@/lib/db";
+import { normalizeNoticeKind } from "@/lib/notice";
+import { getGalleryImageUrl, getMenuImageUrl } from "@/lib/storage/public-urls";
 
 export type Restaurant = {
   id: string;
@@ -19,6 +21,7 @@ export type Restaurant = {
   impressum_content: string | null;
   datenschutz_content: string | null;
   show_notices: boolean;
+  show_daily_menu: boolean;
   about_image_path: string | null;
   about_detail_image_path: string | null;
   aboutImageUrl: string | null;
@@ -73,6 +76,7 @@ export type Notice = {
   starts_on: string | null;
   ends_on: string | null;
   is_active: boolean;
+  kind: string;
   image_path: string | null;
   imageUrl: string | null;
 };
@@ -96,50 +100,20 @@ export type Review = {
   sort_order: number;
 };
 
-export async function getAdminClient() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/admin/login");
-  }
-
-  return { supabase, user };
-}
-
-export async function getRestaurant() {
-  const { supabase } = await getAdminClient();
-  const { data, error } = await supabase
-    .from("restaurant")
-    .select(
-      "id, name, tagline, story, phone, email, address_line, city, postal_code, country, maps_url, social_instagram, social_facebook, impressum_content, datenschutz_content, show_notices, about_image_path, about_detail_image_path, promo_modal_enabled, promo_modal_image_path, promo_modal_link_url",
-    )
-    .limit(1)
-    .maybeSingle();
-
-  if (error) throw new Error(error.message);
-  if (data) {
-    return withRestaurantUrls(data);
-  }
-
-  const { data: created, error: createError } = await supabase
-    .from("restaurant")
-    .insert({ name: "Restaurant", country: "Germany" })
-    .select(
-      "id, name, tagline, story, phone, email, address_line, city, postal_code, country, maps_url, social_instagram, social_facebook, impressum_content, datenschutz_content, show_notices, about_image_path, about_detail_image_path, promo_modal_enabled, promo_modal_image_path, promo_modal_link_url",
-    )
-    .single();
-
-  if (createError) throw new Error(createError.message);
-  return withRestaurantUrls(created);
-}
+export type PromoPoster = {
+  id: string;
+  restaurant_id: string;
+  storage_path: string;
+  link_url: string | null;
+  is_active: boolean;
+  imageUrl: string | null;
+};
 
 function withRestaurantUrls(data: Record<string, unknown>): Restaurant {
   const restaurant = {
     ...data,
     show_notices: Boolean(data.show_notices ?? true),
+    show_daily_menu: Boolean(data.show_daily_menu ?? false),
     about_image_path: (data.about_image_path as string | null) ?? null,
     about_detail_image_path:
       (data.about_detail_image_path as string | null) ?? null,
@@ -160,39 +134,82 @@ function withRestaurantUrls(data: Record<string, unknown>): Restaurant {
   };
 }
 
+export async function getAdminClient() {
+  if (!auth) {
+    redirect("/admin/login");
+  }
+  const { data: session } = await auth.getSession();
+  if (!session?.user) {
+    redirect("/admin/login");
+  }
+  return { user: session.user };
+}
+
+export async function getRestaurant() {
+  await getAdminClient();
+  const sql = requireSql();
+
+  const rows = await sql`
+    select
+      id, name, tagline, story, phone, email, address_line, city, postal_code,
+      country, maps_url, social_instagram, social_facebook, impressum_content,
+      datenschutz_content, show_notices, show_daily_menu, about_image_path,
+      about_detail_image_path,
+      promo_modal_enabled, promo_modal_image_path, promo_modal_link_url
+    from restaurant
+    limit 1
+  `;
+
+  const existing = firstRow<Record<string, unknown>>(rows);
+  if (existing) {
+    return withRestaurantUrls(existing);
+  }
+
+  const created = await sql`
+    insert into restaurant (name, country)
+    values ('Restaurant', 'Germany')
+    returning
+      id, name, tagline, story, phone, email, address_line, city, postal_code,
+      country, maps_url, social_instagram, social_facebook, impressum_content,
+      datenschutz_content, show_notices, show_daily_menu, about_image_path,
+      about_detail_image_path,
+      promo_modal_enabled, promo_modal_image_path, promo_modal_link_url
+  `;
+
+  return withRestaurantUrls(
+    firstRow<Record<string, unknown>>(created) ?? {},
+  );
+}
+
 export async function getCategories() {
   const restaurant = await getRestaurant();
-  const { supabase } = await getAdminClient();
-  const { data, error } = await supabase
-    .from("menu_category")
-    .select("id, restaurant_id, name, description, sort_order")
-    .eq("restaurant_id", restaurant.id)
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true });
-
-  if (error) throw new Error(error.message);
-  return (data ?? []) as Category[];
+  const sql = requireSql();
+  const rows = await sql`
+    select id, restaurant_id, name, description, sort_order
+    from menu_category
+    where restaurant_id = ${restaurant.id}
+    order by sort_order asc, name asc
+  `;
+  return rowsAsArray<Category>(rows);
 }
 
 export async function getMenuItems() {
   const categories = await getCategories();
   const categoryIds = categories.map((category) => category.id);
-  if (categoryIds.length === 0) return { categories, items: [] };
+  if (categoryIds.length === 0) return { categories, items: [] as MenuItemWithCategory[] };
 
-  const { supabase } = await getAdminClient();
-  const { data, error } = await supabase
-    .from("menu_item")
-    .select(
-      "id, category_id, name, description, price_cents, image_path, is_available, is_featured, sort_order",
-    )
-    .in("category_id", categoryIds)
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true });
-
-  if (error) throw new Error(error.message);
+  const sql = requireSql();
+  const rows = await sql`
+    select
+      id, category_id, name, description, price_cents, image_path,
+      is_available, is_featured, sort_order
+    from menu_item
+    where category_id = any(${categoryIds}::uuid[])
+    order by sort_order asc, name asc
+  `;
 
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
-  const items = ((data ?? []) as MenuItem[]).map((item) => ({
+  const items = rowsAsArray<MenuItem>(rows).map((item) => ({
     ...item,
     categoryName: categoryName.get(item.category_id) ?? "Uncategorized",
     imageUrl: getMenuImageUrl(item.image_path),
@@ -203,69 +220,59 @@ export async function getMenuItems() {
 
 export async function getOpeningHours() {
   const restaurant = await getRestaurant();
-  const { supabase } = await getAdminClient();
-  const { data, error } = await supabase
-    .from("opening_hours")
-    .select("id, restaurant_id, day_of_week, open_time, close_time, second_open_time, second_close_time, is_closed")
-    .eq("restaurant_id", restaurant.id)
-    .order("day_of_week", { ascending: true });
-
-  if (error) throw new Error(error.message);
-  return { restaurant, hours: (data ?? []) as OpeningHour[] };
+  const sql = requireSql();
+  const rows = await sql`
+    select
+      id, restaurant_id, day_of_week, open_time, close_time,
+      second_open_time, second_close_time, is_closed
+    from opening_hours
+    where restaurant_id = ${restaurant.id}
+    order by day_of_week asc
+  `;
+  return { restaurant, hours: rowsAsArray<OpeningHour>(rows) };
 }
 
 export async function getNotices() {
   const restaurant = await getRestaurant();
-  const { supabase } = await getAdminClient();
-  const { data, error } = await supabase
-    .from("notice")
-    .select("id, restaurant_id, title, body, starts_on, ends_on, is_active, image_path")
-    .eq("restaurant_id", restaurant.id)
-    .order("created_at", { ascending: false });
-
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as Omit<Notice, "imageUrl">[]).map((notice) => ({
+  const sql = requireSql();
+  const rows = await sql`
+    select id, restaurant_id, title, body, starts_on, ends_on, is_active, kind, image_path
+    from notice
+    where restaurant_id = ${restaurant.id}
+    order by created_at desc
+  `;
+  return rowsAsArray<Omit<Notice, "imageUrl">>(rows).map((notice) => ({
     ...notice,
+    kind: normalizeNoticeKind(notice.kind),
     imageUrl: getGalleryImageUrl(notice.image_path),
   }));
 }
 
 export async function getGalleryImages() {
   const restaurant = await getRestaurant();
-  const { supabase } = await getAdminClient();
-  const { data, error } = await supabase
-    .from("gallery_image")
-    .select("id, restaurant_id, storage_path, caption, sort_order")
-    .eq("restaurant_id", restaurant.id)
-    .order("sort_order", { ascending: true });
-
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as Omit<GalleryImage, "imageUrl">[]).map((image) => ({
+  const sql = requireSql();
+  const rows = await sql`
+    select id, restaurant_id, storage_path, caption, sort_order
+    from gallery_image
+    where restaurant_id = ${restaurant.id}
+    order by sort_order asc
+  `;
+  return rowsAsArray<Omit<GalleryImage, "imageUrl">>(rows).map((image) => ({
     ...image,
     imageUrl: getGalleryImageUrl(image.storage_path),
   }));
 }
 
-export type PromoPoster = {
-  id: string;
-  restaurant_id: string;
-  storage_path: string;
-  link_url: string | null;
-  is_active: boolean;
-  imageUrl: string | null;
-};
-
 export async function getPromoPosters() {
   const restaurant = await getRestaurant();
-  const { supabase } = await getAdminClient();
-  const { data, error } = await supabase
-    .from("promo_poster")
-    .select("id, restaurant_id, storage_path, link_url, is_active")
-    .eq("restaurant_id", restaurant.id)
-    .order("created_at", { ascending: false });
-
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as Omit<PromoPoster, "imageUrl">[]).map((poster) => ({
+  const sql = requireSql();
+  const rows = await sql`
+    select id, restaurant_id, storage_path, link_url, is_active
+    from promo_poster
+    where restaurant_id = ${restaurant.id}
+    order by created_at desc
+  `;
+  return rowsAsArray<Omit<PromoPoster, "imageUrl">>(rows).map((poster) => ({
     ...poster,
     imageUrl: getGalleryImageUrl(poster.storage_path),
   }));
@@ -273,20 +280,18 @@ export async function getPromoPosters() {
 
 export async function getReviews() {
   const restaurant = await getRestaurant();
-  const { supabase } = await getAdminClient();
-  const { data, error } = await supabase
-    .from("review")
-    .select("id, restaurant_id, quote, name, detail, is_active, sort_order")
-    .eq("restaurant_id", restaurant.id)
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: false });
-
-  if (error) throw new Error(error.message);
-  return (data ?? []) as Review[];
+  const sql = requireSql();
+  const rows = await sql`
+    select id, restaurant_id, quote, name, detail, is_active, sort_order
+    from review
+    where restaurant_id = ${restaurant.id}
+    order by sort_order asc, created_at desc
+  `;
+  return rowsAsArray<Review>(rows);
 }
 
 export async function getDashboardData() {
-  const { supabase, user } = await getAdminClient();
+  const { user } = await getAdminClient();
   const restaurant = await getRestaurant();
 
   const [notices, gallery, hours, reviews] = await Promise.all([
@@ -308,6 +313,6 @@ export async function getDashboardData() {
       missingHours,
       reviews: reviews.length,
     },
-    supabaseReady: Boolean(supabase),
+    databaseReady: Boolean(process.env.DATABASE_URL),
   };
 }

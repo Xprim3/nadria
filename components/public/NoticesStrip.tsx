@@ -93,6 +93,7 @@ export function NoticesStrip({ notices }: { notices: NoticeRow[] }) {
             starts_on: null,
             ends_on: null,
             is_active: true,
+            kind: "strip",
             image_path: null,
             imageUrl: null,
           } satisfies NoticeRow,

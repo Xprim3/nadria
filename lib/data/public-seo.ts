@@ -1,15 +1,19 @@
-import { createClient } from "@/lib/supabase/server";
+import { firstRow, getSql } from "@/lib/db";
+
+type SeoRow = { name: string; tagline: string | null };
 
 export async function loadPublicSeo() {
   try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("restaurant")
-      .select("name, tagline")
-      .limit(1)
-      .maybeSingle();
-    if (error || !data) return null;
-    return data as { name: string; tagline: string | null };
+    const sql = getSql();
+    if (!sql) return null;
+    const rows = await sql`
+      select name, tagline
+      from restaurant
+      limit 1
+    `;
+    const data = firstRow<SeoRow>(rows);
+    if (!data) return null;
+    return data;
   } catch {
     return null;
   }

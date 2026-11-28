@@ -20,13 +20,14 @@ function IconDelivery(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
-const menuCards = [
+function buildMenuCards(useHostedPdfs: boolean, dineInPdfUrl: string, deliveryPdfUrl: string) {
+  return [
   {
     title: "Restaurant-Menü",
     eyebrow: "Restaurant",
     description:
       "Italienische Klassiker, Hauspizzen, Pasta, Antipasti und Desserts direkt am Tisch serviert.",
-    href: digMenuUrl,
+    href: useHostedPdfs ? dineInPdfUrl : digMenuUrl,
     image:
       "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1200&q=80",
     items: ["Holzofenpizza", "Hausgemachte Pasta", "Antipasti", "Desserts"],
@@ -38,7 +39,7 @@ const menuCards = [
     eyebrow: "Abholung & Lieferung",
     description:
       "Eine praktische Auswahl für Abholung und Lieferung, frisch aus unserer Küche zubereitet.",
-    href: skanomDeliveryUrl,
+    href: useHostedPdfs ? deliveryPdfUrl : skanomDeliveryUrl,
     image:
       "https://images.unsplash.com/photo-1544148103-0773bf10d330?auto=format&fit=crop&w=1200&q=80",
     items: ["Pizza", "Pasta-Boxen", "Salate", "Familienfavoriten"],
@@ -46,13 +47,20 @@ const menuCards = [
     deliveryStyle: true,
   },
 ] as const;
+}
 
 export function MenuSection({
   restaurant,
+  dineInPdfUrl,
+  deliveryPdfUrl,
 }: {
   restaurant: PublicSitePayload["restaurant"];
+  dineInPdfUrl: string;
+  deliveryPdfUrl: string;
 }) {
   const restaurantName = restaurant.name?.trim() || "unserem Restaurant";
+  const useHostedPdfs = restaurant.show_daily_menu;
+  const menuCards = buildMenuCards(useHostedPdfs, dineInPdfUrl, deliveryPdfUrl);
 
   return (
     <section
@@ -178,7 +186,9 @@ export function MenuSection({
         </div>
 
         <p className="mx-auto mt-8 max-w-2xl text-center text-sm leading-relaxed text-stone-300">
-          Das Restaurant-Menü öffnet digital bei DigMenu. Das Liefer-Menü führt dich zu Skanom für Abholung und Bestellung.
+          {useHostedPdfs
+            ? "Die Menü-Links öffnen die PDFs aus eurem Speicher (dine-in und Liefermenü)."
+            : "Das Restaurant-Menü öffnet digital bei DigMenu. Das Liefer-Menü führt dich zu Skanom für Abholung und Bestellung."}
         </p>
       </div>
     </section>
