@@ -20,6 +20,7 @@ const PROMO_MAX_HEIGHT_VH = 0.78;
 const PROMO_MAX_HEIGHT_PX = 820;
 const PROMO_MAX_WIDTH_VW = 0.92;
 const PROMO_MAX_WIDTH_REM = 42;
+const FRAME_RESIZE_MS = 280;
 const FALLBACK_DIMENSIONS = { w: 720, h: 960 };
 
 type DismissState = {
@@ -151,6 +152,57 @@ function posterDimensions(
   return dimensionsById[poster.id] ?? FALLBACK_DIMENSIONS;
 }
 
+function posterFrame(
+  poster: PublicPromoPoster,
+  dimensionsById: Record<string, ImageDimensions>,
+  maxBounds: ImageDimensions,
+): ImageDimensions {
+  return fitPromoFrame(posterDimensions(poster, dimensionsById), maxBounds);
+}
+
+function computeInterpolatedFrame(
+  posters: PublicPromoPoster[],
+  dimensionsById: Record<string, ImageDimensions>,
+  maxBounds: ImageDimensions,
+  scrollLeft: number,
+  pageWidth: number,
+): ImageDimensions {
+  if (posters.length === 0) {
+    return { w: 1, h: 1 };
+  }
+  if (posters.length === 1) {
+    return posterFrame(posters[0], dimensionsById, maxBounds);
+  }
+  if (pageWidth <= 0) {
+    return posterFrame(posters[0], dimensionsById, maxBounds);
+  }
+
+  const maxIndex = posters.length - 1;
+  const raw = scrollLeft / pageWidth;
+  const leftIndex = Math.min(maxIndex, Math.max(0, Math.floor(raw)));
+  const rightIndex = Math.min(maxIndex, leftIndex + 1);
+  const progress = raw - leftIndex;
+  const frameLeft = posterFrame(
+    posters[leftIndex],
+    dimensionsById,
+    maxBounds,
+  );
+  const frameRight = posterFrame(
+    posters[rightIndex],
+    dimensionsById,
+    maxBounds,
+  );
+
+  return {
+    w: Math.round(frameLeft.w + (frameRight.w - frameLeft.w) * progress),
+    h: Math.round(frameLeft.h + (frameRight.h - frameLeft.h) * progress),
+  };
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 function PosterImage({
   src,
   natural,
@@ -197,6 +249,8 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   const [dimensionsById, setDimensionsById] = useState<
     Record<string, ImageDimensions>
   >({});
+  const [frameSize, setFrameSize] = useState<ImageDimensions | null>(null);
+  const [frameTransition, setFrameTransition] = useState(false);
   const multiple = posters.length >= 2;
   const maxBounds = usePromoMaxBounds(mounted && open);
 
@@ -222,6 +276,21 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     [],
   );
 
+  const syncFrameToScroller = useCallback(
+    (scrollLeft: number, pageWidth: number) => {
+      setFrameSize(
+        computeInterpolatedFrame(
+          posters,
+          dimensionsById,
+          maxBounds,
+          scrollLeft,
+          pageWidth,
+        ),
+      );
+    },
+    [posters, dimensionsById, maxBounds],
+  );
+
   const goTo = useCallback(
     (next: number) => {
       const count = posters.length;
@@ -230,15 +299,18 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
       setIndex(wrapped);
       const scroller = scrollerRef.current;
       if (!scroller || scroller.clientWidth <= 0) return;
-      const reduceMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
+      const reduceMotion = prefersReducedMotion();
+      setFrameTransition(!reduceMotion);
+      const targetLeft = wrapped * scroller.clientWidth;
       scroller.scrollTo({
-        left: wrapped * scroller.clientWidth,
+        left: targetLeft,
         behavior: reduceMotion ? "auto" : "smooth",
       });
+      if (reduceMotion) {
+        syncFrameToScroller(targetLeft, scroller.clientWidth);
+      }
     },
-    [posters.length],
+    [posters.length, syncFrameToScroller],
   );
 
   useEffect(() => {
@@ -257,13 +329,18 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
         }),
       );
       if (cancelled) return;
+      let merged: Record<string, ImageDimensions> = {};
       setDimensionsById((current) => {
-        const next = { ...current };
+        merged = { ...current };
         for (const [id, dimensions] of pairs) {
-          next[id] = dimensions;
+          merged[id] = dimensions;
         }
-        return next;
+        return merged;
       });
+      const bounds = readPromoMaxBounds();
+      setFrameSize(
+        computeInterpolatedFrame(posters, merged, bounds, 0, bounds.w),
+      );
     })();
 
     return () => {
@@ -305,6 +382,16 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     if (!open) return;
     scrollerRef.current?.scrollTo({ left: 0 });
   }, [open, signature]);
+
+  useEffect(() => {
+    if (!open || !dimensionsById[posters[0]?.id ?? ""]) return;
+    const frame = requestAnimationFrame(() => {
+      const scroller = scrollerRef.current;
+      const pageWidth = scroller?.clientWidth ?? readPromoMaxBounds().w;
+      syncFrameToScroller(scroller?.scrollLeft ?? 0, pageWidth);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, posters, dimensionsById, maxBounds, syncFrameToScroller]);
 
   useEffect(() => {
     if (!open) return;
@@ -387,6 +474,8 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   function onScrollerScroll(event: React.UIEvent<HTMLDivElement>) {
     const el = event.currentTarget;
     if (el.clientWidth <= 0) return;
+    setFrameTransition(false);
+    syncFrameToScroller(el.scrollLeft, el.clientWidth);
     const next = Math.round(el.scrollLeft / el.clientWidth);
     const clamped = Math.min(posters.length - 1, Math.max(0, next));
     setIndex((current) => (current === clamped ? current : clamped));
@@ -395,23 +484,38 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   const primary = posters[0];
   if (!mounted || !open || !primary) return null;
 
-  const activePoster = posters[index] ?? primary;
-  const activeNatural = posterDimensions(activePoster, dimensionsById);
   if (!dimensionsById[primary.id]) return null;
 
-  const frame = fitPromoFrame(activeNatural, maxBounds);
+  const displayFrame =
+    frameSize ??
+    computeInterpolatedFrame(
+      posters,
+      dimensionsById,
+      maxBounds,
+      0,
+      maxBounds.w,
+    );
 
-  const renderPoster = (poster: PublicPromoPoster, posterIndex: number) => {
+  const renderPoster = (
+    poster: PublicPromoPoster,
+    posterIndex: number,
+    slideFrame: ImageDimensions,
+  ) => {
     const natural = posterDimensions(poster, dimensionsById);
     return (
-      <PosterImage
-        src={poster.imageUrl}
-        natural={natural}
-        priority={posterIndex === 0}
-        onNaturalDimensions={(dimensions) =>
-          rememberDimensions(poster.id, dimensions)
-        }
-      />
+      <div
+        className="mx-auto shrink-0"
+        style={{ width: slideFrame.w, height: slideFrame.h }}
+      >
+        <PosterImage
+          src={poster.imageUrl}
+          natural={natural}
+          priority={posterIndex === 0}
+          onNaturalDimensions={(dimensions) =>
+            rememberDimensions(poster.id, dimensions)
+          }
+        />
+      </div>
     );
   };
 
@@ -436,7 +540,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
             ? "translate-y-0 scale-100 opacity-100"
             : "translate-y-2 scale-[0.98] opacity-0"
         }`}
-        style={{ width: frame.w }}
+        style={{ width: displayFrame.w }}
       >
         <h2 id={titleId} className="sr-only">
           Aktion
@@ -463,40 +567,53 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
           </svg>
         </button>
         <div
-          className={`w-full overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(28,25,23,0.35)] ring-1 ring-white/80 transition-[width,height] duration-300 ease-out ${
+          className={`w-full overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(28,25,23,0.35)] ring-1 ring-white/80 ${
             multiple ? "relative" : ""
-          }`}
-          style={{ width: frame.w, height: frame.h }}
+          } ${frameTransition ? "transition-[width,height] ease-out" : ""}`}
+          style={{
+            width: displayFrame.w,
+            height: displayFrame.h,
+            transitionDuration: frameTransition
+              ? `${FRAME_RESIZE_MS}ms`
+              : undefined,
+          }}
         >
           {multiple ? (
             <>
               <div
                 id={scrollerId}
                 ref={scrollerRef}
-                className="flex h-full w-full min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="flex w-full min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                style={{ height: displayFrame.h }}
                 onScroll={onScrollerScroll}
                 onPointerDown={onScrollerPointerDown}
                 aria-label="Aktionen"
               >
                 {posters.map((poster, posterIndex) => {
-                  const image = renderPoster(poster, posterIndex);
+                  const slideFrame = posterFrame(
+                    poster,
+                    dimensionsById,
+                    maxBounds,
+                  );
+                  const image = renderPoster(poster, posterIndex, slideFrame);
                   return (
                     <div
                       key={poster.id}
-                      className="h-full min-w-0 shrink-0 grow-0 basis-full snap-center snap-always overflow-hidden"
+                      className="flex min-w-0 shrink-0 grow-0 basis-full snap-center snap-always items-center justify-center"
+                      style={{ height: displayFrame.h }}
                     >
                       {poster.linkUrl ? (
                         <a
                           href={poster.linkUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block h-full w-full"
+                          className="block"
                           onClick={onPosterLinkClick}
                         >
                           {image}
                         </a>
                       ) : (
-                        <div className="h-full w-full">{image}</div>
+                        image
                       )}
                     </div>
                   );
@@ -555,10 +672,18 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
               className="block h-full w-full"
               onClick={close}
             >
-              {renderPoster(primary, 0)}
+              {renderPoster(
+                primary,
+                0,
+                posterFrame(primary, dimensionsById, maxBounds),
+              )}
             </a>
           ) : (
-            renderPoster(primary, 0)
+            renderPoster(
+              primary,
+              0,
+              posterFrame(primary, dimensionsById, maxBounds),
+            )
           )}
         </div>
         {multiple ? (
