@@ -5,15 +5,29 @@ import {
   promoDismissSignature,
   type PublicPromoPoster,
 } from "@/lib/promo";
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 const DISMISS_MS = 2 * 60 * 60 * 1000;
 const STORAGE_KEY = "adriade-promo-modal-dismiss";
+const PROMO_MAX_HEIGHT_VH = 0.78;
+const PROMO_MAX_HEIGHT_PX = 820;
+const PROMO_MAX_WIDTH_VW = 0.92;
+const PROMO_MAX_WIDTH_REM = 42;
+const FALLBACK_DIMENSIONS = { w: 720, h: 960 };
 
 type DismissState = {
   at: number;
   signature: string;
 };
+
+type ImageDimensions = { w: number; h: number };
 
 function readDismiss(): DismissState | null {
   try {
@@ -57,21 +71,113 @@ function useIsClient() {
   );
 }
 
+function readPromoMaxBounds(): ImageDimensions {
+  if (typeof window === "undefined") {
+    return { w: 360, h: 640 };
+  }
+  const rootRem =
+    Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return {
+    w: Math.min(
+      window.innerWidth * PROMO_MAX_WIDTH_VW,
+      PROMO_MAX_WIDTH_REM * rootRem,
+    ),
+    h: Math.min(
+      window.innerHeight * PROMO_MAX_HEIGHT_VH,
+      PROMO_MAX_HEIGHT_PX,
+    ),
+  };
+}
+
+function usePromoMaxBounds(active: boolean) {
+  const [bounds, setBounds] = useState<ImageDimensions>({
+    w: 360,
+    h: 640,
+  });
+
+  useEffect(() => {
+    if (!active) return;
+    const update = () => {
+      const next = readPromoMaxBounds();
+      setBounds((current) =>
+        current.w === next.w && current.h === next.h ? current : next,
+      );
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [active]);
+
+  return bounds;
+}
+
+function loadImageDimensions(src: string): Promise<ImageDimensions> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image();
+    img.decoding = "async";
+    img.onload = () => {
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+      if (w > 0 && h > 0) {
+        resolve({ w, h });
+        return;
+      }
+      reject(new Error("Missing natural dimensions"));
+    };
+    img.onerror = () => reject(new Error("Failed to load image"));
+    img.src = src;
+  });
+}
+
+function fitPromoFrame(
+  natural: ImageDimensions,
+  maxBounds: ImageDimensions,
+): ImageDimensions {
+  const scale = Math.min(
+    maxBounds.w / natural.w,
+    maxBounds.h / natural.h,
+    1,
+  );
+  return {
+    w: Math.max(1, Math.round(natural.w * scale)),
+    h: Math.max(1, Math.round(natural.h * scale)),
+  };
+}
+
+function posterDimensions(
+  poster: PublicPromoPoster,
+  dimensionsById: Record<string, ImageDimensions>,
+): ImageDimensions {
+  return dimensionsById[poster.id] ?? FALLBACK_DIMENSIONS;
+}
+
 function PosterImage({
   src,
+  natural,
+  onNaturalDimensions,
   priority = true,
 }: {
   src: string;
+  natural: ImageDimensions;
+  onNaturalDimensions?: (dimensions: ImageDimensions) => void;
   priority?: boolean;
 }) {
   return (
     <Image
       src={src}
       alt="Aktuelle Aktion"
-      width={720}
-      height={960}
-      className="block h-auto max-h-[min(78vh,820px)] w-full max-w-full"
-      sizes="(min-width: 640px) 416px, min(92vw, 26rem)"
+      width={natural.w}
+      height={natural.h}
+      className="block h-full w-full object-contain object-center"
+      sizes="(min-width: 1024px) 672px, 92vw"
+      onLoad={(event) => {
+        const img = event.currentTarget;
+        const w = img.naturalWidth;
+        const h = img.naturalHeight;
+        if (w > 0 && h > 0) {
+          onNaturalDimensions?.({ w, h });
+        }
+      }}
       {...(priority ? { priority: true } : { loading: "lazy" as const })}
     />
   );
@@ -88,12 +194,33 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   const [visible, setVisible] = useState(false);
   const [index, setIndex] = useState(0);
   const [indexSignature, setIndexSignature] = useState(signature);
+  const [dimensionsById, setDimensionsById] = useState<
+    Record<string, ImageDimensions>
+  >({});
   const multiple = posters.length >= 2;
+  const maxBounds = usePromoMaxBounds(mounted && open);
 
   if (signature !== indexSignature) {
     setIndexSignature(signature);
     setIndex(0);
   }
+
+  const rememberDimensions = useCallback(
+    (posterId: string, dimensions: ImageDimensions) => {
+      setDimensionsById((current) => {
+        const existing = current[posterId];
+        if (
+          existing &&
+          existing.w === dimensions.w &&
+          existing.h === dimensions.h
+        ) {
+          return current;
+        }
+        return { ...current, [posterId]: dimensions };
+      });
+    },
+    [],
+  );
 
   const goTo = useCallback(
     (next: number) => {
@@ -115,18 +242,64 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   );
 
   useEffect(() => {
+    if (!mounted || posters.length === 0 || !shouldShow(signature)) return;
+
+    let cancelled = false;
+    void (async () => {
+      const pairs = await Promise.all(
+        posters.map(async (poster) => {
+          try {
+            const dimensions = await loadImageDimensions(poster.imageUrl);
+            return [poster.id, dimensions] as const;
+          } catch {
+            return [poster.id, FALLBACK_DIMENSIONS] as const;
+          }
+        }),
+      );
+      if (cancelled) return;
+      setDimensionsById((current) => {
+        const next = { ...current };
+        for (const [id, dimensions] of pairs) {
+          next[id] = dimensions;
+        }
+        return next;
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mounted, posters, signature]);
+
+  useEffect(() => {
     if (!mounted || posters.length === 0) return;
     if (!shouldShow(signature)) return;
 
     const openTimer = window.setTimeout(() => {
       setOpen(true);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => setVisible(true));
-      });
     }, 450);
 
     return () => window.clearTimeout(openTimer);
   }, [mounted, posters.length, signature]);
+
+  useEffect(() => {
+    if (!open) return;
+    const poster = posters[index] ?? posters[0];
+    if (!poster || !dimensionsById[poster.id]) return;
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduceMotion) {
+      const shown = window.setTimeout(() => setVisible(true), 0);
+      return () => window.clearTimeout(shown);
+    }
+
+    const outer = requestAnimationFrame(() => {
+      requestAnimationFrame(() => setVisible(true));
+    });
+    return () => cancelAnimationFrame(outer);
+  }, [open, posters, index, dimensionsById]);
 
   useEffect(() => {
     if (!open) return;
@@ -222,7 +395,25 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   const primary = posters[0];
   if (!mounted || !open || !primary) return null;
 
-  const singlePoster = <PosterImage src={primary.imageUrl} />;
+  const activePoster = posters[index] ?? primary;
+  const activeNatural = posterDimensions(activePoster, dimensionsById);
+  if (!dimensionsById[primary.id]) return null;
+
+  const frame = fitPromoFrame(activeNatural, maxBounds);
+
+  const renderPoster = (poster: PublicPromoPoster, posterIndex: number) => {
+    const natural = posterDimensions(poster, dimensionsById);
+    return (
+      <PosterImage
+        src={poster.imageUrl}
+        natural={natural}
+        priority={posterIndex === 0}
+        onNaturalDimensions={(dimensions) =>
+          rememberDimensions(poster.id, dimensions)
+        }
+      />
+    );
+  };
 
   return (
     <div
@@ -240,11 +431,12 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
         onClick={multiple ? requestClose : close}
       />
       <div
-        className={`relative z-10 w-full max-w-[min(92vw,26rem)] transition-[opacity,transform] duration-300 ease-out ${
+        className={`relative z-10 transition-[opacity,transform] duration-300 ease-out ${
           visible
             ? "translate-y-0 scale-100 opacity-100"
             : "translate-y-2 scale-[0.98] opacity-0"
         }`}
+        style={{ width: frame.w }}
       >
         <h2 id={titleId} className="sr-only">
           Aktion
@@ -271,44 +463,40 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
           </svg>
         </button>
         <div
-          className={`overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(28,25,23,0.35)] ring-1 ring-white/80 ${
+          className={`w-full overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(28,25,23,0.35)] ring-1 ring-white/80 transition-[width,height] duration-300 ease-out ${
             multiple ? "relative" : ""
           }`}
+          style={{ width: frame.w, height: frame.h }}
         >
           {multiple ? (
             <>
               <div
                 id={scrollerId}
                 ref={scrollerRef}
-                className="flex w-full min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="flex h-full w-full min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 onScroll={onScrollerScroll}
                 onPointerDown={onScrollerPointerDown}
                 aria-label="Aktionen"
               >
                 {posters.map((poster, posterIndex) => {
-                  const image = (
-                    <PosterImage
-                      src={poster.imageUrl}
-                      priority={posterIndex === 0}
-                    />
-                  );
+                  const image = renderPoster(poster, posterIndex);
                   return (
                     <div
                       key={poster.id}
-                      className="flex min-w-0 shrink-0 grow-0 basis-full snap-center snap-always items-center justify-center overflow-hidden"
+                      className="h-full min-w-0 shrink-0 grow-0 basis-full snap-center snap-always overflow-hidden"
                     >
                       {poster.linkUrl ? (
                         <a
                           href={poster.linkUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block w-full"
+                          className="block h-full w-full"
                           onClick={onPosterLinkClick}
                         >
                           {image}
                         </a>
                       ) : (
-                        image
+                        <div className="h-full w-full">{image}</div>
                       )}
                     </div>
                   );
@@ -364,13 +552,13 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
               href={primary.linkUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="block w-full"
+              className="block h-full w-full"
               onClick={close}
             >
-              {singlePoster}
+              {renderPoster(primary, 0)}
             </a>
           ) : (
-            singlePoster
+            renderPoster(primary, 0)
           )}
         </div>
         {multiple ? (
