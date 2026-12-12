@@ -180,6 +180,23 @@ await pageDesk.screenshot({
 });
 console.log("desktop slide 1");
 await desktop.close();
+
+const tablet = await browser.newContext({
+  viewport: { width: 768, height: 1024 },
+});
+const pageTablet = await tablet.newPage();
+await pageTablet.goto(`${baseUrl}/promo-modal-test?count=3`, {
+  waitUntil: "networkidle",
+});
+await waitForModal(pageTablet);
+await goToSlide(pageTablet, 1);
+await assertNoChromeOverlap(pageTablet);
+await pageTablet.screenshot({
+  path: path.join(outDir, "after-768x1024-slide2-settled.png"),
+});
+console.log("tablet slide 2");
+await tablet.close();
+
 await browser.close();
 
 const prDir = "/opt/cursor/artifacts/promo-carousel";
@@ -189,6 +206,7 @@ const copies = [
   ["after-390x844-mid-swipe-1-2.png", "after-390x844-mid-swipe.png"],
   ["after-390x844-mid-swipe-2-3.png", "after-390x844-mid-swipe-2-3.png"],
   ["after-1440x900-slide1-settled.png", "after-1440x900-slide1.png"],
+  ["after-768x1024-slide2-settled.png", "after-768x1024-slide2.png"],
 ];
 for (const [from, to] of copies) {
   fs.copyFileSync(path.join(outDir, from), path.join(prDir, to));

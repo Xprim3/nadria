@@ -178,8 +178,8 @@ function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-const CARD_CLASS =
-  "overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(28,25,23,0.35)] ring-1 ring-white/80";
+const CARD_SHELL_CLASS = "rounded-2xl ring-1 ring-white/80";
+const CARD_MEDIA_CLASS = "overflow-hidden rounded-2xl";
 
 function PosterImage({
   src,
@@ -239,27 +239,29 @@ function PromoCard({
     />
   );
 
+  const shellStyle = { width: frame.w, height: frame.h };
+
   if (poster.linkUrl) {
     return (
       <a
         href={poster.linkUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className={`block shrink-0 ${CARD_CLASS}`}
-        style={{ width: frame.w, height: frame.h }}
+        className={`block shrink-0 ${CARD_SHELL_CLASS}`}
+        style={shellStyle}
         onClick={onLinkClick}
       >
-        {image}
+        <div className={`h-full w-full ${CARD_MEDIA_CLASS}`}>{image}</div>
       </a>
     );
   }
 
   return (
     <div
-      className={`shrink-0 ${CARD_CLASS}`}
-      style={{ width: frame.w, height: frame.h }}
+      className={`shrink-0 ${CARD_SHELL_CLASS}`}
+      style={shellStyle}
     >
-      {image}
+      <div className={`h-full w-full ${CARD_MEDIA_CLASS}`}>{image}</div>
     </div>
   );
 }
@@ -535,11 +537,14 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
           Aktion
         </h2>
         {multiple ? (
-          <div className="relative w-full" style={{ height: layout.trackMinHeight }}>
+          <div
+            className="relative w-full overflow-visible"
+            style={{ height: layout.trackMinHeight }}
+          >
             <div
               id={scrollerId}
               ref={scrollerRef}
-              className="flex h-full w-full min-w-0 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex h-full w-full min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               onScroll={onScrollerScroll}
               onPointerDown={onScrollerPointerDown}
               aria-label="Aktionen"
@@ -553,7 +558,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
                 return (
                   <div
                     key={poster.id}
-                    className="flex min-w-0 shrink-0 grow-0 basis-full snap-center snap-always justify-center overflow-hidden"
+                    className="flex min-w-0 shrink-0 grow-0 basis-full snap-center snap-always justify-center"
                   >
                     <div
                       className="shrink-0"
