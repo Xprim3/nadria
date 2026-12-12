@@ -22,7 +22,10 @@ const PROMO_MAX_HEIGHT_PX = 820;
 const PROMO_MAX_WIDTH_VW = 0.92;
 const PROMO_MAX_WIDTH_REM = 42;
 const DIALOG_PADDING_Y_PX = 32;
-const CLOSE_BUTTON_OVERFLOW_TOP_PX = 12;
+const CLOSE_BUTTON_HEIGHT_PX = 40;
+const CLOSE_BUTTON_GAP_PX = 12;
+const CLOSE_BUTTON_OVERFLOW_TOP_PX =
+  CLOSE_BUTTON_HEIGHT_PX + CLOSE_BUTTON_GAP_PX;
 const DOTS_ROW_PX = 48;
 const FALLBACK_DIMENSIONS = { w: 720, h: 960 };
 
@@ -180,47 +183,49 @@ const CARD_CLASS =
 
 function PosterImage({
   src,
-  natural,
+  frame,
   onNaturalDimensions,
   priority = true,
 }: {
   src: string;
-  natural: ImageDimensions;
+  frame: ImageDimensions;
   onNaturalDimensions?: (dimensions: ImageDimensions) => void;
   priority?: boolean;
 }) {
   return (
-    <Image
-      src={src}
-      alt="Aktuelle Aktion"
-      width={natural.w}
-      height={natural.h}
-      className="block h-full w-full object-contain object-center"
-      sizes="(min-width: 1024px) 672px, 92vw"
-      onLoad={(event) => {
-        const img = event.currentTarget;
-        const w = img.naturalWidth;
-        const h = img.naturalHeight;
-        if (w > 0 && h > 0) {
-          onNaturalDimensions?.({ w, h });
-        }
-      }}
-      {...(priority ? { priority: true } : { loading: "lazy" as const })}
-    />
+    <div
+      className="relative"
+      style={{ width: frame.w, height: frame.h }}
+    >
+      <Image
+        src={src}
+        alt="Aktuelle Aktion"
+        fill
+        className="object-contain object-center"
+        sizes="(min-width: 1024px) 672px, 92vw"
+        onLoad={(event) => {
+          const img = event.currentTarget;
+          const w = img.naturalWidth;
+          const h = img.naturalHeight;
+          if (w > 0 && h > 0) {
+            onNaturalDimensions?.({ w, h });
+          }
+        }}
+        {...(priority ? { priority: true } : { loading: "lazy" as const })}
+      />
+    </div>
   );
 }
 
 function PromoCard({
   poster,
   frame,
-  natural,
   posterIndex,
   onNaturalDimensions,
   onLinkClick,
 }: {
   poster: PublicPromoPoster;
   frame: ImageDimensions;
-  natural: ImageDimensions;
   posterIndex: number;
   onNaturalDimensions: (dimensions: ImageDimensions) => void;
   onLinkClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
@@ -228,7 +233,7 @@ function PromoCard({
   const image = (
     <PosterImage
       src={poster.imageUrl}
-      natural={natural}
+      frame={frame}
       priority={posterIndex === 0}
       onNaturalDimensions={onNaturalDimensions}
     />
@@ -240,7 +245,7 @@ function PromoCard({
         href={poster.linkUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className={`block ${CARD_CLASS}`}
+        className={`block shrink-0 ${CARD_CLASS}`}
         style={{ width: frame.w, height: frame.h }}
         onClick={onLinkClick}
       >
@@ -251,7 +256,7 @@ function PromoCard({
 
   return (
     <div
-      className={CARD_CLASS}
+      className={`shrink-0 ${CARD_CLASS}`}
       style={{ width: frame.w, height: frame.h }}
     >
       {image}
@@ -497,6 +502,27 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
         aria-label="Schließen"
         onClick={multiple ? requestClose : close}
       />
+      <button
+        type="button"
+        onClick={multiple ? requestClose : close}
+        className="absolute top-4 right-4 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-stone-950 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100 sm:top-6 sm:right-6"
+        aria-label="Schließen"
+      >
+        <svg
+          className="h-5 w-5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.75}
+          aria-hidden
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M6 18 18 6M6 6l12 12"
+          />
+        </svg>
+      </button>
       <div
         className={`relative z-10 transition-[opacity,transform] duration-300 ease-out ${
           visible
@@ -508,60 +534,41 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
         <h2 id={titleId} className="sr-only">
           Aktion
         </h2>
-        <button
-          type="button"
-          onClick={multiple ? requestClose : close}
-          className="absolute -top-3 -right-3 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-stone-950 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100"
-          aria-label="Schließen"
-        >
-          <svg
-            className="h-5 w-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={1.75}
-            aria-hidden
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M6 18 18 6M6 6l12 12"
-            />
-          </svg>
-        </button>
         {multiple ? (
-          <div
-            className="relative w-full"
-            style={{ minHeight: layout.trackMinHeight }}
-          >
+          <div className="relative w-full" style={{ height: layout.trackMinHeight }}>
             <div
               id={scrollerId}
               ref={scrollerRef}
-              className="flex w-full min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              style={{ minHeight: layout.trackMinHeight }}
+              className="flex h-full w-full min-w-0 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               onScroll={onScrollerScroll}
               onPointerDown={onScrollerPointerDown}
               aria-label="Aktionen"
             >
               {posters.map((poster, posterIndex) => {
                 const frame = layout.frames[posterIndex];
-                const natural = posterDimensions(poster, dimensionsById);
+                const slideOffset = Math.max(
+                  0,
+                  (layout.trackMinHeight - frame.h) / 2,
+                );
                 return (
                   <div
                     key={poster.id}
-                    className="flex min-w-0 shrink-0 grow-0 basis-full snap-center snap-always items-center justify-center"
-                    style={{ minHeight: layout.trackMinHeight }}
+                    className="flex min-w-0 shrink-0 grow-0 basis-full snap-center snap-always justify-center overflow-hidden"
                   >
-                    <PromoCard
-                      poster={poster}
-                      frame={frame}
-                      natural={natural}
-                      posterIndex={posterIndex}
-                      onNaturalDimensions={(dimensions) =>
-                        rememberDimensions(poster.id, dimensions)
-                      }
-                      onLinkClick={onPosterLinkClick}
-                    />
+                    <div
+                      className="shrink-0"
+                      style={{ paddingTop: slideOffset }}
+                    >
+                      <PromoCard
+                        poster={poster}
+                        frame={frame}
+                        posterIndex={posterIndex}
+                        onNaturalDimensions={(dimensions) =>
+                          rememberDimensions(poster.id, dimensions)
+                        }
+                        onLinkClick={onPosterLinkClick}
+                      />
+                    </div>
                   </div>
                 );
               })}
@@ -615,7 +622,6 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
           <PromoCard
             poster={primary}
             frame={layout.frames[0]}
-            natural={posterDimensions(primary, dimensionsById)}
             posterIndex={0}
             onNaturalDimensions={(dimensions) =>
               rememberDimensions(primary.id, dimensions)
