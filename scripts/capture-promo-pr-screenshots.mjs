@@ -65,13 +65,32 @@ function rectsOverlap(a, b) {
   );
 }
 
+async function assertNoNeighborPeekWhenSettled(page) {
+  const result = await page.evaluate(() => {
+    const scroller = document.querySelector('[aria-label="Aktionen"]');
+    if (!scroller) return { ok: true };
+    const viewport = scroller.getBoundingClientRect();
+    const cards = [...scroller.querySelectorAll(".promo-poster-card")];
+    let overlapping = 0;
+    for (const card of cards) {
+      const rect = card.getBoundingClientRect();
+      const overlap =
+        Math.min(rect.right, viewport.right) - Math.max(rect.left, viewport.left);
+      if (overlap > 3) overlapping += 1;
+    }
+    if (overlapping > 1) {
+      return { ok: false, reason: `${overlapping} cards overlap scroller` };
+    }
+    return { ok: true };
+  });
+  if (!result.ok) throw new Error(result.reason);
+}
+
 async function assertNoChromeOverlap(page) {
   const result = await page.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]');
     if (!dialog) return { ok: false, reason: "no dialog" };
-    const cards = [
-      ...dialog.querySelectorAll("a.rounded-2xl, div.rounded-2xl.ring-1"),
-    ].filter((el) => el.querySelector('img[alt="Aktuelle Aktion"]'));
+    const cards = [...dialog.querySelectorAll(".promo-poster-card")];
     const close = dialog.querySelector(
       'button.rounded-full[aria-label="Schließen"]',
     );
@@ -174,11 +193,14 @@ await pageDesk.goto(`${baseUrl}/promo-modal-test?count=3`, {
   waitUntil: "networkidle",
 });
 await waitForModal(pageDesk);
-await assertNoChromeOverlap(pageDesk);
-await pageDesk.screenshot({
-  path: path.join(outDir, "after-1440x900-slide1-settled.png"),
-});
-console.log("desktop slide 1");
+for (let i = 0; i < 3; i++) {
+  await goToSlide(pageDesk, i);
+  await assertNoChromeOverlap(pageDesk);
+  await assertNoNeighborPeekWhenSettled(pageDesk);
+  const pathShot = path.join(outDir, `after-1440x900-slide${i + 1}-settled.png`);
+  await pageDesk.screenshot({ path: pathShot });
+  console.log(`desktop slide ${i + 1}`);
+}
 await desktop.close();
 
 const tablet = await browser.newContext({
@@ -191,6 +213,7 @@ await pageTablet.goto(`${baseUrl}/promo-modal-test?count=3`, {
 await waitForModal(pageTablet);
 await goToSlide(pageTablet, 1);
 await assertNoChromeOverlap(pageTablet);
+await assertNoNeighborPeekWhenSettled(pageTablet);
 await pageTablet.screenshot({
   path: path.join(outDir, "after-768x1024-slide2-settled.png"),
 });
@@ -206,6 +229,8 @@ const copies = [
   ["after-390x844-mid-swipe-1-2.png", "after-390x844-mid-swipe.png"],
   ["after-390x844-mid-swipe-2-3.png", "after-390x844-mid-swipe-2-3.png"],
   ["after-1440x900-slide1-settled.png", "after-1440x900-slide1.png"],
+  ["after-1440x900-slide2-settled.png", "after-1440x900-slide2.png"],
+  ["after-1440x900-slide3-settled.png", "after-1440x900-slide3.png"],
   ["after-768x1024-slide2-settled.png", "after-768x1024-slide2.png"],
 ];
 for (const [from, to] of copies) {

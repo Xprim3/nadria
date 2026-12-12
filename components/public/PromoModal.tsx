@@ -178,7 +178,8 @@ function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-const CARD_SHELL_CLASS = "rounded-2xl ring-1 ring-white/80";
+const CARD_SHELL_CLASS =
+  "promo-poster-card rounded-2xl ring-1 ring-inset ring-white/80";
 const CARD_MEDIA_CLASS = "overflow-hidden rounded-2xl";
 
 function PosterImage({
@@ -316,21 +317,29 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     return { frames, trackMinHeight, columnWidth };
   }, [posters, dimensionsById, maxBounds]);
 
+  const snapScrollerPage = useCallback(
+    (targetIndex: number, behavior: ScrollBehavior = "auto") => {
+      const scroller = scrollerRef.current;
+      if (!scroller || scroller.clientWidth <= 0) return;
+      const left = targetIndex * scroller.clientWidth;
+      scroller.scrollTo({ left, behavior });
+      if (behavior === "auto") {
+        scroller.scrollLeft = left;
+      }
+    },
+    [],
+  );
+
   const goTo = useCallback(
     (next: number) => {
       const count = posters.length;
       if (count < 2) return;
       const wrapped = ((next % count) + count) % count;
       setIndex(wrapped);
-      const scroller = scrollerRef.current;
-      if (!scroller || scroller.clientWidth <= 0) return;
       const reduceMotion = prefersReducedMotion();
-      scroller.scrollTo({
-        left: wrapped * scroller.clientWidth,
-        behavior: reduceMotion ? "auto" : "smooth",
-      });
+      snapScrollerPage(wrapped, reduceMotion ? "auto" : "smooth");
     },
-    [posters.length],
+    [posters.length, snapScrollerPage],
   );
 
   useEffect(() => {
@@ -395,8 +404,36 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
 
   useEffect(() => {
     if (!open) return;
-    scrollerRef.current?.scrollTo({ left: 0 });
-  }, [open, signature]);
+    snapScrollerPage(0, "auto");
+  }, [open, signature, snapScrollerPage]);
+
+  useEffect(() => {
+    if (!open || posters.length < 2) return;
+    const outer = requestAnimationFrame(() => {
+      snapScrollerPage(index, "auto");
+    });
+    return () => cancelAnimationFrame(outer);
+  }, [open, index, posters.length, layout.columnWidth, snapScrollerPage]);
+
+  useEffect(() => {
+    if (!open) return;
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+
+    const snapToNearestPage = () => {
+      if (scroller.clientWidth <= 0) return;
+      const pageWidth = scroller.clientWidth;
+      const nearest = Math.round(scroller.scrollLeft / pageWidth);
+      const clamped = Math.min(posters.length - 1, Math.max(0, nearest));
+      const target = clamped * pageWidth;
+      if (Math.abs(scroller.scrollLeft - target) > 0.5) {
+        scroller.scrollLeft = target;
+      }
+    };
+
+    scroller.addEventListener("scrollend", snapToNearestPage);
+    return () => scroller.removeEventListener("scrollend", snapToNearestPage);
+  }, [open, posters.length, signature]);
 
   useEffect(() => {
     if (!open) return;
@@ -538,7 +575,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
         </h2>
         {multiple ? (
           <div
-            className="relative w-full overflow-visible"
+            className="relative w-full overflow-hidden"
             style={{ height: layout.trackMinHeight }}
           >
             <div
