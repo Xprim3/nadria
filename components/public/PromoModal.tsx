@@ -9,6 +9,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -20,7 +21,9 @@ const PROMO_MAX_HEIGHT_VH = 0.78;
 const PROMO_MAX_HEIGHT_PX = 820;
 const PROMO_MAX_WIDTH_VW = 0.92;
 const PROMO_MAX_WIDTH_REM = 42;
-const FRAME_RESIZE_MS = 280;
+const DIALOG_PADDING_Y_PX = 32;
+const CLOSE_BUTTON_OVERFLOW_TOP_PX = 12;
+const DOTS_ROW_PX = 48;
 const FALLBACK_DIMENSIONS = { w: 720, h: 960 };
 
 type DismissState = {
@@ -72,34 +75,42 @@ function useIsClient() {
   );
 }
 
-function readPromoMaxBounds(): ImageDimensions {
+function readPromoMaxBounds(multiple: boolean): ImageDimensions {
   if (typeof window === "undefined") {
-    return { w: 360, h: 640 };
+    return { w: 360, h: 560 };
   }
   const rootRem =
     Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  let maxH = Math.min(
+    window.innerHeight * PROMO_MAX_HEIGHT_VH,
+    PROMO_MAX_HEIGHT_PX,
+  );
+  maxH -= DIALOG_PADDING_Y_PX;
+  maxH -= CLOSE_BUTTON_OVERFLOW_TOP_PX;
+  if (multiple) {
+    maxH -= DOTS_ROW_PX;
+  }
+  maxH = Math.max(120, maxH);
+
   return {
     w: Math.min(
       window.innerWidth * PROMO_MAX_WIDTH_VW,
       PROMO_MAX_WIDTH_REM * rootRem,
     ),
-    h: Math.min(
-      window.innerHeight * PROMO_MAX_HEIGHT_VH,
-      PROMO_MAX_HEIGHT_PX,
-    ),
+    h: maxH,
   };
 }
 
-function usePromoMaxBounds(active: boolean) {
+function usePromoMaxBounds(active: boolean, multiple: boolean) {
   const [bounds, setBounds] = useState<ImageDimensions>({
     w: 360,
-    h: 640,
+    h: 560,
   });
 
   useEffect(() => {
     if (!active) return;
     const update = () => {
-      const next = readPromoMaxBounds();
+      const next = readPromoMaxBounds(multiple);
       setBounds((current) =>
         current.w === next.w && current.h === next.h ? current : next,
       );
@@ -107,7 +118,7 @@ function usePromoMaxBounds(active: boolean) {
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [active]);
+  }, [active, multiple]);
 
   return bounds;
 }
@@ -160,48 +171,12 @@ function posterFrame(
   return fitPromoFrame(posterDimensions(poster, dimensionsById), maxBounds);
 }
 
-function computeInterpolatedFrame(
-  posters: PublicPromoPoster[],
-  dimensionsById: Record<string, ImageDimensions>,
-  maxBounds: ImageDimensions,
-  scrollLeft: number,
-  pageWidth: number,
-): ImageDimensions {
-  if (posters.length === 0) {
-    return { w: 1, h: 1 };
-  }
-  if (posters.length === 1) {
-    return posterFrame(posters[0], dimensionsById, maxBounds);
-  }
-  if (pageWidth <= 0) {
-    return posterFrame(posters[0], dimensionsById, maxBounds);
-  }
-
-  const maxIndex = posters.length - 1;
-  const raw = scrollLeft / pageWidth;
-  const leftIndex = Math.min(maxIndex, Math.max(0, Math.floor(raw)));
-  const rightIndex = Math.min(maxIndex, leftIndex + 1);
-  const progress = raw - leftIndex;
-  const frameLeft = posterFrame(
-    posters[leftIndex],
-    dimensionsById,
-    maxBounds,
-  );
-  const frameRight = posterFrame(
-    posters[rightIndex],
-    dimensionsById,
-    maxBounds,
-  );
-
-  return {
-    w: Math.round(frameLeft.w + (frameRight.w - frameLeft.w) * progress),
-    h: Math.round(frameLeft.h + (frameRight.h - frameLeft.h) * progress),
-  };
-}
-
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+
+const CARD_CLASS =
+  "overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(28,25,23,0.35)] ring-1 ring-white/80";
 
 function PosterImage({
   src,
@@ -235,6 +210,55 @@ function PosterImage({
   );
 }
 
+function PromoCard({
+  poster,
+  frame,
+  natural,
+  posterIndex,
+  onNaturalDimensions,
+  onLinkClick,
+}: {
+  poster: PublicPromoPoster;
+  frame: ImageDimensions;
+  natural: ImageDimensions;
+  posterIndex: number;
+  onNaturalDimensions: (dimensions: ImageDimensions) => void;
+  onLinkClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  const image = (
+    <PosterImage
+      src={poster.imageUrl}
+      natural={natural}
+      priority={posterIndex === 0}
+      onNaturalDimensions={onNaturalDimensions}
+    />
+  );
+
+  if (poster.linkUrl) {
+    return (
+      <a
+        href={poster.linkUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`block ${CARD_CLASS}`}
+        style={{ width: frame.w, height: frame.h }}
+        onClick={onLinkClick}
+      >
+        {image}
+      </a>
+    );
+  }
+
+  return (
+    <div
+      className={CARD_CLASS}
+      style={{ width: frame.w, height: frame.h }}
+    >
+      {image}
+    </div>
+  );
+}
+
 export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   const titleId = useId();
   const scrollerId = useId();
@@ -249,10 +273,8 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   const [dimensionsById, setDimensionsById] = useState<
     Record<string, ImageDimensions>
   >({});
-  const [frameSize, setFrameSize] = useState<ImageDimensions | null>(null);
-  const [frameTransition, setFrameTransition] = useState(false);
   const multiple = posters.length >= 2;
-  const maxBounds = usePromoMaxBounds(mounted && open);
+  const maxBounds = usePromoMaxBounds(mounted && open, multiple);
 
   if (signature !== indexSignature) {
     setIndexSignature(signature);
@@ -276,20 +298,16 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     [],
   );
 
-  const syncFrameToScroller = useCallback(
-    (scrollLeft: number, pageWidth: number) => {
-      setFrameSize(
-        computeInterpolatedFrame(
-          posters,
-          dimensionsById,
-          maxBounds,
-          scrollLeft,
-          pageWidth,
-        ),
-      );
-    },
-    [posters, dimensionsById, maxBounds],
-  );
+  const layout = useMemo(() => {
+    const frames = posters.map((poster) =>
+      posterFrame(poster, dimensionsById, maxBounds),
+    );
+    const trackMinHeight =
+      frames.length > 0 ? Math.max(...frames.map((frame) => frame.h)) : 1;
+    const columnWidth =
+      frames.length > 0 ? Math.max(...frames.map((frame) => frame.w)) : maxBounds.w;
+    return { frames, trackMinHeight, columnWidth };
+  }, [posters, dimensionsById, maxBounds]);
 
   const goTo = useCallback(
     (next: number) => {
@@ -300,17 +318,12 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
       const scroller = scrollerRef.current;
       if (!scroller || scroller.clientWidth <= 0) return;
       const reduceMotion = prefersReducedMotion();
-      setFrameTransition(!reduceMotion);
-      const targetLeft = wrapped * scroller.clientWidth;
       scroller.scrollTo({
-        left: targetLeft,
+        left: wrapped * scroller.clientWidth,
         behavior: reduceMotion ? "auto" : "smooth",
       });
-      if (reduceMotion) {
-        syncFrameToScroller(targetLeft, scroller.clientWidth);
-      }
     },
-    [posters.length, syncFrameToScroller],
+    [posters.length],
   );
 
   useEffect(() => {
@@ -329,18 +342,13 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
         }),
       );
       if (cancelled) return;
-      let merged: Record<string, ImageDimensions> = {};
       setDimensionsById((current) => {
-        merged = { ...current };
+        const merged = { ...current };
         for (const [id, dimensions] of pairs) {
           merged[id] = dimensions;
         }
         return merged;
       });
-      const bounds = readPromoMaxBounds();
-      setFrameSize(
-        computeInterpolatedFrame(posters, merged, bounds, 0, bounds.w),
-      );
     })();
 
     return () => {
@@ -382,16 +390,6 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     if (!open) return;
     scrollerRef.current?.scrollTo({ left: 0 });
   }, [open, signature]);
-
-  useEffect(() => {
-    if (!open || !dimensionsById[posters[0]?.id ?? ""]) return;
-    const frame = requestAnimationFrame(() => {
-      const scroller = scrollerRef.current;
-      const pageWidth = scroller?.clientWidth ?? readPromoMaxBounds().w;
-      syncFrameToScroller(scroller?.scrollLeft ?? 0, pageWidth);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [open, posters, dimensionsById, maxBounds, syncFrameToScroller]);
 
   useEffect(() => {
     if (!open) return;
@@ -474,8 +472,6 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   function onScrollerScroll(event: React.UIEvent<HTMLDivElement>) {
     const el = event.currentTarget;
     if (el.clientWidth <= 0) return;
-    setFrameTransition(false);
-    syncFrameToScroller(el.scrollLeft, el.clientWidth);
     const next = Math.round(el.scrollLeft / el.clientWidth);
     const clamped = Math.min(posters.length - 1, Math.max(0, next));
     setIndex((current) => (current === clamped ? current : clamped));
@@ -485,39 +481,6 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   if (!mounted || !open || !primary) return null;
 
   if (!dimensionsById[primary.id]) return null;
-
-  const displayFrame =
-    frameSize ??
-    computeInterpolatedFrame(
-      posters,
-      dimensionsById,
-      maxBounds,
-      0,
-      maxBounds.w,
-    );
-
-  const renderPoster = (
-    poster: PublicPromoPoster,
-    posterIndex: number,
-    slideFrame: ImageDimensions,
-  ) => {
-    const natural = posterDimensions(poster, dimensionsById);
-    return (
-      <div
-        className="mx-auto shrink-0"
-        style={{ width: slideFrame.w, height: slideFrame.h }}
-      >
-        <PosterImage
-          src={poster.imageUrl}
-          natural={natural}
-          priority={posterIndex === 0}
-          onNaturalDimensions={(dimensions) =>
-            rememberDimensions(poster.id, dimensions)
-          }
-        />
-      </div>
-    );
-  };
 
   return (
     <div
@@ -540,7 +503,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
             ? "translate-y-0 scale-100 opacity-100"
             : "translate-y-2 scale-[0.98] opacity-0"
         }`}
-        style={{ width: displayFrame.w }}
+        style={{ width: layout.columnWidth }}
       >
         <h2 id={titleId} className="sr-only">
           Aktion
@@ -566,126 +529,100 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
             />
           </svg>
         </button>
-        <div
-          className={`w-full overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(28,25,23,0.35)] ring-1 ring-white/80 ${
-            multiple ? "relative" : ""
-          } ${frameTransition ? "transition-[width,height] ease-out" : ""}`}
-          style={{
-            width: displayFrame.w,
-            height: displayFrame.h,
-            transitionDuration: frameTransition
-              ? `${FRAME_RESIZE_MS}ms`
-              : undefined,
-          }}
-        >
-          {multiple ? (
-            <>
-              <div
-                id={scrollerId}
-                ref={scrollerRef}
-                className="flex w-full min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                style={{ height: displayFrame.h }}
-                onScroll={onScrollerScroll}
-                onPointerDown={onScrollerPointerDown}
-                aria-label="Aktionen"
-              >
-                {posters.map((poster, posterIndex) => {
-                  const slideFrame = posterFrame(
-                    poster,
-                    dimensionsById,
-                    maxBounds,
-                  );
-                  const image = renderPoster(poster, posterIndex, slideFrame);
-                  return (
-                    <div
-                      key={poster.id}
-                      className="flex min-w-0 shrink-0 grow-0 basis-full snap-center snap-always items-center justify-center"
-                      style={{ height: displayFrame.h }}
-                    >
-                      {poster.linkUrl ? (
-                        <a
-                          href={poster.linkUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block"
-                          onClick={onPosterLinkClick}
-                        >
-                          {image}
-                        </a>
-                      ) : (
-                        image
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                className="promo-poster-arrow absolute top-1/2 left-2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-stone-950/80 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100"
-                aria-label="Vorherige Aktion"
-                aria-controls={scrollerId}
-                onClick={() => goTo(index - 1)}
-              >
-                <svg
-                  className="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={1.75}
-                  aria-hidden
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M15 6 9 12l6 6"
-                  />
-                </svg>
-              </button>
-              <button
-                type="button"
-                className="promo-poster-arrow absolute top-1/2 right-2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-stone-950/80 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100"
-                aria-label="Nächste Aktion"
-                aria-controls={scrollerId}
-                onClick={() => goTo(index + 1)}
-              >
-                <svg
-                  className="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={1.75}
-                  aria-hidden
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="m9 6 6 6-6 6"
-                  />
-                </svg>
-              </button>
-            </>
-          ) : primary.linkUrl ? (
-            <a
-              href={primary.linkUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block h-full w-full"
-              onClick={close}
+        {multiple ? (
+          <div
+            className="relative w-full"
+            style={{ minHeight: layout.trackMinHeight }}
+          >
+            <div
+              id={scrollerId}
+              ref={scrollerRef}
+              className="flex w-full min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              style={{ minHeight: layout.trackMinHeight }}
+              onScroll={onScrollerScroll}
+              onPointerDown={onScrollerPointerDown}
+              aria-label="Aktionen"
             >
-              {renderPoster(
-                primary,
-                0,
-                posterFrame(primary, dimensionsById, maxBounds),
-              )}
-            </a>
-          ) : (
-            renderPoster(
-              primary,
-              0,
-              posterFrame(primary, dimensionsById, maxBounds),
-            )
-          )}
-        </div>
+              {posters.map((poster, posterIndex) => {
+                const frame = layout.frames[posterIndex];
+                const natural = posterDimensions(poster, dimensionsById);
+                return (
+                  <div
+                    key={poster.id}
+                    className="flex min-w-0 shrink-0 grow-0 basis-full snap-center snap-always items-center justify-center"
+                    style={{ minHeight: layout.trackMinHeight }}
+                  >
+                    <PromoCard
+                      poster={poster}
+                      frame={frame}
+                      natural={natural}
+                      posterIndex={posterIndex}
+                      onNaturalDimensions={(dimensions) =>
+                        rememberDimensions(poster.id, dimensions)
+                      }
+                      onLinkClick={onPosterLinkClick}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className="promo-poster-arrow absolute top-1/2 left-2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-stone-950/80 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100"
+              aria-label="Vorherige Aktion"
+              aria-controls={scrollerId}
+              onClick={() => goTo(index - 1)}
+            >
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                aria-hidden
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15 6 9 12l6 6"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="promo-poster-arrow absolute top-1/2 right-2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-stone-950/80 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100"
+              aria-label="Nächste Aktion"
+              aria-controls={scrollerId}
+              onClick={() => goTo(index + 1)}
+            >
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                aria-hidden
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m9 6 6 6-6 6"
+                />
+              </svg>
+            </button>
+          </div>
+        ) : (
+          <PromoCard
+            poster={primary}
+            frame={layout.frames[0]}
+            natural={posterDimensions(primary, dimensionsById)}
+            posterIndex={0}
+            onNaturalDimensions={(dimensions) =>
+              rememberDimensions(primary.id, dimensions)
+            }
+            onLinkClick={onPosterLinkClick}
+          />
+        )}
         {multiple ? (
           <div className="mt-1 flex flex-wrap items-center justify-center">
             {posters.map((poster, posterIndex) => (
