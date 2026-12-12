@@ -56,15 +56,6 @@ async function goToSlide(page, index) {
   await page.waitForTimeout(350);
 }
 
-function rectsOverlap(a, b) {
-  return !(
-    a.right <= b.left ||
-    a.left >= b.right ||
-    a.bottom <= b.top ||
-    a.top >= b.bottom
-  );
-}
-
 async function assertNoNeighborPeekWhenSettled(page) {
   const result = await page.evaluate(() => {
     const scroller = document.querySelector('[aria-label="Aktionen"]');
@@ -80,6 +71,36 @@ async function assertNoNeighborPeekWhenSettled(page) {
     }
     if (overlapping > 1) {
       return { ok: false, reason: `${overlapping} cards overlap scroller` };
+    }
+    return { ok: true };
+  });
+  if (!result.ok) throw new Error(result.reason);
+}
+
+async function assertArrowsDoNotOverlapActiveCard(page) {
+  const result = await page.evaluate(() => {
+    const arrows = [...document.querySelectorAll(".promo-poster-arrow")].filter(
+      (el) => getComputedStyle(el).display !== "none",
+    );
+    if (arrows.length === 0) return { ok: true, skipped: true };
+    const scroller = document.querySelector('[aria-label="Aktionen"]');
+    if (!scroller) return { ok: false, reason: "scroller missing" };
+    const pageW = scroller.clientWidth;
+    if (pageW <= 0) return { ok: false, reason: "scroller width zero" };
+    const activeIndex = Math.round(scroller.scrollLeft / pageW);
+    const cards = [...scroller.querySelectorAll(".promo-poster-card")];
+    const active = cards[activeIndex];
+    if (!active) return { ok: false, reason: "active card missing" };
+    const card = active.getBoundingClientRect();
+    for (const arrow of arrows) {
+      const a = arrow.getBoundingClientRect();
+      const overlapX =
+        Math.min(a.right, card.right) - Math.max(a.left, card.left);
+      const overlapY =
+        Math.min(a.bottom, card.bottom) - Math.max(a.top, card.top);
+      if (overlapX > 1 && overlapY > 1) {
+        return { ok: false, reason: "arrow intersects active card" };
+      }
     }
     return { ok: true };
   });
@@ -129,7 +150,7 @@ async function assertNoChromeOverlap(page) {
       );
       if (onCard) return { ok: false, reason: "close button over card" };
     }
-  for (const card of cards) {
+    for (const card of cards) {
       const img = card.querySelector("img");
       const cr = card.getBoundingClientRect();
       const ir = img?.getBoundingClientRect();
@@ -146,6 +167,25 @@ async function assertNoChromeOverlap(page) {
     return { ok: true };
   });
   if (!result.ok) throw new Error(result.reason);
+}
+
+async function captureSettledSlides(browser, viewport, label) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+  await page.goto(`${baseUrl}/promo-modal-test?count=3`, {
+    waitUntil: "networkidle",
+  });
+  await waitForModal(page);
+  for (let i = 0; i < 3; i++) {
+    await goToSlide(page, i);
+    await assertNoChromeOverlap(page);
+    await assertNoNeighborPeekWhenSettled(page);
+    await assertArrowsDoNotOverlapActiveCard(page);
+    const shot = path.join(outDir, `after-${label}-slide${i + 1}-settled.png`);
+    await page.screenshot({ path: shot });
+    console.log(`${label} slide ${i + 1}`);
+  }
+  await context.close();
 }
 
 const browser = await chromium.launch();
@@ -165,7 +205,7 @@ for (let i = 0; i < 3; i++) {
   await page.screenshot({
     path: path.join(outDir, `after-390x844-slide${i + 1}-settled.png`),
   });
-  console.log(`slide ${i + 1} settled`);
+  console.log(`390x844 slide ${i + 1}`);
 }
 
 await midSwipeScreenshot(
@@ -174,51 +214,29 @@ await midSwipeScreenshot(
   path.join(outDir, "after-390x844-mid-swipe-1-2.png"),
 );
 console.log("mid 1-2");
-await goToSlide(page, 0);
-
 await midSwipeScreenshot(
   page,
   1,
   path.join(outDir, "after-390x844-mid-swipe-2-3.png"),
 );
 console.log("mid 2-3");
-
 await context.close();
 
-const desktop = await browser.newContext({
-  viewport: { width: 1440, height: 900 },
-});
-const pageDesk = await desktop.newPage();
-await pageDesk.goto(`${baseUrl}/promo-modal-test?count=3`, {
-  waitUntil: "networkidle",
-});
-await waitForModal(pageDesk);
-for (let i = 0; i < 3; i++) {
-  await goToSlide(pageDesk, i);
-  await assertNoChromeOverlap(pageDesk);
-  await assertNoNeighborPeekWhenSettled(pageDesk);
-  const pathShot = path.join(outDir, `after-1440x900-slide${i + 1}-settled.png`);
-  await pageDesk.screenshot({ path: pathShot });
-  console.log(`desktop slide ${i + 1}`);
-}
-await desktop.close();
-
-const tablet = await browser.newContext({
-  viewport: { width: 768, height: 1024 },
-});
-const pageTablet = await tablet.newPage();
-await pageTablet.goto(`${baseUrl}/promo-modal-test?count=3`, {
-  waitUntil: "networkidle",
-});
-await waitForModal(pageTablet);
-await goToSlide(pageTablet, 1);
-await assertNoChromeOverlap(pageTablet);
-await assertNoNeighborPeekWhenSettled(pageTablet);
-await pageTablet.screenshot({
-  path: path.join(outDir, "after-768x1024-slide2-settled.png"),
-});
-console.log("tablet slide 2");
-await tablet.close();
+await captureSettledSlides(
+  browser,
+  { width: 1440, height: 900 },
+  "1440x900",
+);
+await captureSettledSlides(
+  browser,
+  { width: 1280, height: 800 },
+  "1280x800",
+);
+await captureSettledSlides(
+  browser,
+  { width: 768, height: 1024 },
+  "768x1024",
+);
 
 await browser.close();
 

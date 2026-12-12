@@ -180,6 +180,8 @@ function prefersReducedMotion() {
 
 const CARD_SHELL_CLASS =
   "promo-poster-card rounded-2xl ring-1 ring-inset ring-white/80";
+const PROMO_ARROW_CLASS =
+  "promo-poster-arrow absolute top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-stone-950/80 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100";
 const CARD_MEDIA_CLASS = "overflow-hidden rounded-2xl";
 
 function PosterImage({
@@ -575,49 +577,54 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
         </h2>
         {multiple ? (
           <div
-            className="relative w-full overflow-hidden"
+            className="relative w-full"
             style={{ height: layout.trackMinHeight }}
           >
             <div
-              id={scrollerId}
-              ref={scrollerRef}
-              className="flex h-full w-full min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              onScroll={onScrollerScroll}
-              onPointerDown={onScrollerPointerDown}
-              aria-label="Aktionen"
+              className="h-full w-full overflow-hidden"
+              style={{ height: layout.trackMinHeight }}
             >
-              {posters.map((poster, posterIndex) => {
-                const frame = layout.frames[posterIndex];
-                const slideOffset = Math.max(
-                  0,
-                  (layout.trackMinHeight - frame.h) / 2,
-                );
-                return (
-                  <div
-                    key={poster.id}
-                    className="flex min-w-0 shrink-0 grow-0 basis-full snap-center snap-always justify-center"
-                  >
+              <div
+                id={scrollerId}
+                ref={scrollerRef}
+                className="flex h-full w-full min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                onScroll={onScrollerScroll}
+                onPointerDown={onScrollerPointerDown}
+                aria-label="Aktionen"
+              >
+                {posters.map((poster, posterIndex) => {
+                  const frame = layout.frames[posterIndex];
+                  const slideOffset = Math.max(
+                    0,
+                    (layout.trackMinHeight - frame.h) / 2,
+                  );
+                  return (
                     <div
-                      className="shrink-0"
-                      style={{ paddingTop: slideOffset }}
+                      key={poster.id}
+                      className="flex min-w-0 shrink-0 grow-0 basis-full snap-center snap-always justify-center"
                     >
-                      <PromoCard
-                        poster={poster}
-                        frame={frame}
-                        posterIndex={posterIndex}
-                        onNaturalDimensions={(dimensions) =>
-                          rememberDimensions(poster.id, dimensions)
-                        }
-                        onLinkClick={onPosterLinkClick}
-                      />
+                      <div
+                        className="shrink-0"
+                        style={{ paddingTop: slideOffset }}
+                      >
+                        <PromoCard
+                          poster={poster}
+                          frame={frame}
+                          posterIndex={posterIndex}
+                          onNaturalDimensions={(dimensions) =>
+                            rememberDimensions(poster.id, dimensions)
+                          }
+                          onLinkClick={onPosterLinkClick}
+                        />
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
             <button
               type="button"
-              className="promo-poster-arrow absolute top-1/2 left-2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-stone-950/80 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100"
+              className={`${PROMO_ARROW_CLASS} left-0 -translate-x-[calc(100%+0.75rem)]`}
               aria-label="Vorherige Aktion"
               aria-controls={scrollerId}
               onClick={() => goTo(index - 1)}
@@ -639,7 +646,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
             </button>
             <button
               type="button"
-              className="promo-poster-arrow absolute top-1/2 right-2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-stone-950/80 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100"
+              className={`${PROMO_ARROW_CLASS} right-0 translate-x-[calc(100%+0.75rem)]`}
               aria-label="Nächste Aktion"
               aria-controls={scrollerId}
               onClick={() => goTo(index + 1)}
