@@ -310,6 +310,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   if (signature !== indexSignature) {
     setIndexSignature(signature);
     setIndex(0);
+    setDragOffsetPx(0);
   }
 
   const rememberDimensions = useCallback(
@@ -390,6 +391,8 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     if (!shouldShow(signature)) return;
 
     const openTimer = window.setTimeout(() => {
+      setIndex(0);
+      setDragOffsetPx(0);
       setOpen(true);
     }, 450);
 
@@ -414,12 +417,6 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     });
     return () => cancelAnimationFrame(outer);
   }, [open, posters, index, dimensionsById]);
-
-  useEffect(() => {
-    if (!open) return;
-    setIndex(0);
-    setDragOffsetPx(0);
-  }, [open, signature]);
 
   useEffect(() => {
     if (!open) return;
