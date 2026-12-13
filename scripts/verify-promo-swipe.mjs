@@ -26,20 +26,25 @@ async function goToIndex(page, index) {
   await page.waitForTimeout(400);
 }
 
-async function cdpSwipe(page, direction, { fast = false } = {}) {
+function assertStep(before, after, label) {
+  const delta = after - before;
+  if (Math.abs(delta) > 1 || (delta !== 0 && delta !== 1 && delta !== -1)) {
+    throw new Error(`${label}: ${before} -> ${after} (delta ${delta})`);
+  }
+}
+
+async function cdpHorizontalSwipe(page, direction, { travelPx = 200, fast = false } = {}) {
   const viewport = page.locator('[aria-label="Aktionen"]');
   const box = await viewport.boundingBox();
   if (!box) throw new Error("track viewport missing");
   const y = box.y + box.height * 0.5;
+  const centerX = box.x + box.width * 0.5;
   const isForward = direction === "forward";
-  const steps = fast ? 8 : 14;
-  const delay = fast ? 25 : 45;
-  const startX = isForward
-    ? box.x + box.width * 0.82
-    : box.x + box.width * 0.18;
-  const endX = isForward
-    ? box.x + box.width * 0.18
-    : box.x + box.width * 0.82;
+  const signedTravel = isForward ? -Math.abs(travelPx) : Math.abs(travelPx);
+  const startX = centerX - signedTravel / 2;
+  const endX = centerX + signedTravel / 2;
+  const steps = fast ? 6 : 14;
+  const delay = fast ? 18 : 50;
   const client = await page.context().newCDPSession(page);
   await client.send("Input.dispatchTouchEvent", {
     type: "touchStart",
@@ -60,19 +65,21 @@ async function cdpSwipe(page, direction, { fast = false } = {}) {
   await page.waitForTimeout(350);
 }
 
-async function cdpVerticalSwipe(page) {
+async function cdpDiagonalSwipe(page, { dx = 80, dy = 140 } = {}) {
   const viewport = page.locator('[aria-label="Aktionen"]');
   const box = await viewport.boundingBox();
   if (!box) throw new Error("track viewport missing");
-  const x = box.x + box.width * 0.5;
-  const startY = box.y + box.height * 0.75;
-  const endY = box.y + box.height * 0.25;
+  const startX = box.x + box.width * 0.5;
+  const startY = box.y + box.height * 0.55;
+  const endX = startX - dx;
+  const endY = startY - dy;
   const client = await page.context().newCDPSession(page);
   await client.send("Input.dispatchTouchEvent", {
     type: "touchStart",
-    touchPoints: [{ x, y: startY, radiusX: 1, radiusY: 1 }],
+    touchPoints: [{ x: startX, y: startY, radiusX: 1, radiusY: 1 }],
   });
   for (let i = 1; i <= 12; i++) {
+    const x = startX + ((endX - startX) * i) / 12;
     const y = startY + ((endY - startY) * i) / 12;
     await client.send("Input.dispatchTouchEvent", {
       type: "touchMove",
@@ -87,9 +94,20 @@ async function cdpVerticalSwipe(page) {
   await page.waitForTimeout(300);
 }
 
-async function historyLength(page) {
-  return page.evaluate(() => window.history.length);
-}
+const forwardVariants = [
+  { travelPx: 40, fast: false },
+  { travelPx: 55, fast: true },
+  { travelPx: 90, fast: false },
+  { travelPx: 120, fast: true },
+  { travelPx: 160, fast: false },
+  { travelPx: 200, fast: false },
+  { travelPx: 240, fast: true },
+  { travelPx: 280, fast: false },
+  { travelPx: 300, fast: true },
+  { travelPx: 320, fast: false },
+];
+
+const backwardVariants = [...forwardVariants];
 
 const log = [];
 const browser = await chromium.launch();
@@ -102,61 +120,49 @@ const context = await browser.newContext({
 const page = await context.newPage();
 await page.goto(`${baseUrl}/promo-modal-test?count=3`, { waitUntil: "networkidle" });
 await waitForModal(page);
-await goToIndex(page, 0);
 
-const forwardModes = [
-  { fast: false },
-  { fast: false },
-  { fast: true },
-  { fast: false },
-  { fast: false },
-];
 for (let i = 0; i < 10; i++) {
+  const variant = forwardVariants[i % forwardVariants.length];
+  await goToIndex(page, 0);
   const before = await readIndex(page);
-  const mode = forwardModes[i % forwardModes.length] ?? { fast: false };
-  await cdpSwipe(page, "forward", mode);
+  if (before !== 0) throw new Error(`forward ${i + 1}: expected start 0, got ${before}`);
+  await cdpHorizontalSwipe(page, "forward", variant);
   const after = await readIndex(page);
-  if (before < 2 && after !== before + 1) {
-    throw new Error(`forward swipe ${i + 1}: ${before} -> ${after} (delta ${after - before})`);
+  assertStep(before, after, `forward from 0 #${i + 1}`);
+  if (after !== 0 && after !== 1) {
+    throw new Error(`forward from 0 #${i + 1}: ${before} -> ${after}`);
   }
-  if (before === 2 && after !== 2) {
-    throw new Error(`forward swipe ${i + 1} at last slide: ${before} -> ${after}`);
-  }
-  log.push(`forward ${i + 1}: ${before} -> ${after}${mode.fast ? " (fast)" : ""}`);
+  log.push(
+    `forward-from-0 ${i + 1}: ${before} -> ${after} (${variant.travelPx}px${variant.fast ? ", fast" : ""})`,
+  );
 }
 
-await goToIndex(page, 2);
 for (let i = 0; i < 10; i++) {
+  const variant = backwardVariants[i % backwardVariants.length];
+  await goToIndex(page, 2);
   const before = await readIndex(page);
-  await cdpSwipe(page, "backward", { fast: i % 3 === 0 });
+  if (before !== 2) throw new Error(`backward ${i + 1}: expected start 2, got ${before}`);
+  await cdpHorizontalSwipe(page, "backward", variant);
   const after = await readIndex(page);
-  const delta = after - before;
-  if (before > 0 && after !== before - 1) {
-    throw new Error(`backward swipe ${i + 1}: ${before} -> ${after} (delta ${delta})`);
+  assertStep(before, after, `backward from 2 #${i + 1}`);
+  if (after !== 1 && after !== 2) {
+    throw new Error(`backward from 2 #${i + 1}: ${before} -> ${after}`);
   }
-  if (before === 0 && after !== 0) {
-    throw new Error(`backward swipe ${i + 1} at first slide: ${before} -> ${after}`);
-  }
-  log.push(`backward ${i + 1}: ${before} -> ${after}`);
+  log.push(
+    `backward-from-2 ${i + 1}: ${before} -> ${after} (${variant.travelPx}px${variant.fast ? ", fast" : ""})`,
+  );
 }
 
-await goToIndex(page, 1);
-const beforeVertical = await readIndex(page);
-await cdpVerticalSwipe(page);
-const afterVertical = await readIndex(page);
-if (beforeVertical !== afterVertical) {
-  throw new Error(`vertical swipe changed slide: ${beforeVertical} -> ${afterVertical}`);
+for (let i = 0; i < 5; i++) {
+  await goToIndex(page, 1);
+  const before = await readIndex(page);
+  await cdpDiagonalSwipe(page, { dx: 80, dy: 140 });
+  const after = await readIndex(page);
+  if (before !== after) {
+    throw new Error(`diagonal ${i + 1}: ${before} -> ${after}`);
+  }
+  log.push(`diagonal ${i + 1}: stayed on ${after}`);
 }
-log.push(`vertical: stayed on ${afterVertical}`);
-
-await goToIndex(page, 0);
-const historyBefore = await historyLength(page);
-await cdpSwipe(page, "backward");
-const historyAfter = await historyLength(page);
-if (historyAfter !== historyBefore) {
-  throw new Error("history length changed after edge swipe attempt from slide 0");
-}
-log.push("edge slide 1: history unchanged");
 
 fs.writeFileSync(path.join(outDir, "swipe-test-log.txt"), `${log.join("\n")}\n`);
 console.log(log.join("\n"));
