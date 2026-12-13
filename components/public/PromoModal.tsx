@@ -34,6 +34,7 @@ const SWIPE_VELOCITY_PX_MS = 0.45;
 const SWIPE_TRANSITION_MS = 280;
 const CLOSE_ANIMATION_MS = 200;
 const BACKDROP_CLOSE_SUPPRESS_MS = 280;
+const CLOSE_ICON_TAP_MOVE_PX = 12;
 
 type SwipeAxis = "horizontal" | "vertical" | null;
 
@@ -304,6 +305,12 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   const suppressBackdropUntilRef = useRef(0);
   const isClosingRef = useRef(false);
   const closeFallbackTimerRef = useRef<number | null>(null);
+  const closeIconTapRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+  } | null>(null);
+  const closeFromPointerUpRef = useRef(false);
   const [dragOffsetPx, setDragOffsetPx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const mounted = useIsClient();
@@ -542,6 +549,56 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     beginClose();
   }
 
+  function onCloseIconPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+    if (event.button !== 0) return;
+    cancelActiveGesture();
+    closeIconTapRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+    };
+    closeFromPointerUpRef.current = false;
+  }
+
+  function onCloseIconPointerUp(event: React.PointerEvent<HTMLButtonElement>) {
+    const tap = closeIconTapRef.current;
+    if (!tap || tap.pointerId !== event.pointerId) return;
+    closeIconTapRef.current = null;
+    if (event.button !== 0) return;
+
+    const dx = event.clientX - tap.startX;
+    const dy = event.clientY - tap.startY;
+    if (dx * dx + dy * dy > CLOSE_ICON_TAP_MOVE_PX * CLOSE_ICON_TAP_MOVE_PX) {
+      return;
+    }
+
+    closeFromPointerUpRef.current = true;
+    beginClose();
+  }
+
+  function onCloseIconPointerCancel(
+    event: React.PointerEvent<HTMLButtonElement>,
+  ) {
+    const tap = closeIconTapRef.current;
+    if (!tap || tap.pointerId !== event.pointerId) return;
+    closeIconTapRef.current = null;
+  }
+
+  function onCloseIconClick(event: React.MouseEvent<HTMLButtonElement>) {
+    if (closeFromPointerUpRef.current) {
+      closeFromPointerUpRef.current = false;
+      event.preventDefault();
+      return;
+    }
+    beginClose();
+  }
+
+  function onCloseIconKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    beginClose();
+  }
+
   function onPosterLinkClick(event: React.MouseEvent<HTMLAnchorElement>) {
     if (swipeRef.current.moved) {
       event.preventDefault();
@@ -692,7 +749,11 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
       <button
         ref={closeButtonRef}
         type="button"
-        onClick={beginClose}
+        onPointerDown={onCloseIconPointerDown}
+        onPointerUp={onCloseIconPointerUp}
+        onPointerCancel={onCloseIconPointerCancel}
+        onClick={onCloseIconClick}
+        onKeyDown={onCloseIconKeyDown}
         className="absolute top-4 right-4 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-stone-950 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100 sm:top-6 sm:right-6"
         aria-label="Schließen"
       >
