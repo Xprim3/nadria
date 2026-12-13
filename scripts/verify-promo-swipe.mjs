@@ -22,8 +22,16 @@ async function readIndex(page) {
 }
 
 async function goToIndex(page, index) {
-  await page.locator(`button[aria-label="Aktion ${index + 1} von 3"]`).click();
-  await page.waitForTimeout(400);
+  const label = `Aktion ${index + 1} von 3`;
+  const dot = page.locator(`button[aria-label="${label}"]`);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if ((await readIndex(page)) === index) return;
+    await dot.click({ force: true });
+    await page.waitForTimeout(400);
+  }
+  if ((await readIndex(page)) !== index) {
+    throw new Error(`goToIndex(${index}) failed`);
+  }
 }
 
 function assertStep(before, after, label) {
@@ -118,7 +126,9 @@ const context = await browser.newContext({
   deviceScaleFactor: 2,
 });
 const page = await context.newPage();
-await page.goto(`${baseUrl}/promo-modal-test?count=3`, { waitUntil: "networkidle" });
+await page.goto(`${baseUrl}/promo-modal-test?count=3`, {
+  waitUntil: "domcontentloaded",
+});
 await waitForModal(page);
 
 for (let i = 0; i < 10; i++) {

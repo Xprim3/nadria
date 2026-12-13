@@ -6,7 +6,10 @@ type PageProps = {
 };
 
 export default async function PromoModalTestPage({ searchParams }: PageProps) {
-  if (process.env.NODE_ENV === "production") {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.PROMO_MODAL_TEST_HARNESS !== "1"
+  ) {
     notFound();
   }
 

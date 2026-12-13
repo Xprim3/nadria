@@ -32,6 +32,8 @@ const SWIPE_AXIS_LOCK_PX = 10;
 const SWIPE_COMMIT_PX = 44;
 const SWIPE_VELOCITY_PX_MS = 0.45;
 const SWIPE_TRANSITION_MS = 280;
+const CLOSE_ANIMATION_MS = 200;
+const BACKDROP_CLOSE_SUPPRESS_MS = 280;
 
 type SwipeAxis = "horizontal" | "vertical" | null;
 
@@ -44,6 +46,7 @@ type SwipeGesture = {
   lastTime: number;
   axis: SwipeAxis;
   active: boolean;
+  captured: boolean;
 };
 
 type DismissState = {
@@ -292,9 +295,15 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   const scrollerId = useId();
   const signature = promoDismissSignature(posters);
   const trackViewportRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const swipeRef = useRef({ moved: false });
   const gestureRef = useRef<SwipeGesture | null>(null);
   const indexRef = useRef(0);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const suppressBackdropUntilRef = useRef(0);
+  const isClosingRef = useRef(false);
+  const closeFallbackTimerRef = useRef<number | null>(null);
   const [dragOffsetPx, setDragOffsetPx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const mounted = useIsClient();
@@ -428,14 +437,79 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     };
   }, [open]);
 
+  const cancelActiveGesture = useCallback(() => {
+    const gesture = gestureRef.current;
+    const track = trackViewportRef.current;
+    if (gesture && track?.hasPointerCapture(gesture.pointerId)) {
+      try {
+        track.releasePointerCapture(gesture.pointerId);
+      } catch {
+        /* pointer may already be released */
+      }
+    }
+    gestureRef.current = null;
+    setDragging(false);
+    setDragOffsetPx(0);
+    swipeRef.current.moved = false;
+  }, []);
+
+  const finishCloseUnmount = useCallback(() => {
+    if (!isClosingRef.current) return;
+    if (closeFallbackTimerRef.current) {
+      window.clearTimeout(closeFallbackTimerRef.current);
+      closeFallbackTimerRef.current = null;
+    }
+    isClosingRef.current = false;
+    setOpen(false);
+    const previous = restoreFocusRef.current;
+    restoreFocusRef.current = null;
+    if (previous && document.contains(previous)) {
+      previous.focus({ preventScroll: true });
+    }
+  }, []);
+
+  const beginClose = useCallback(() => {
+    if (!open) return;
+    if (isClosingRef.current) {
+      finishCloseUnmount();
+      return;
+    }
+    cancelActiveGesture();
+    isClosingRef.current = true;
+    setVisible(false);
+    writeDismiss(signature);
+
+    if (prefersReducedMotion()) {
+      finishCloseUnmount();
+      return;
+    }
+
+    closeFallbackTimerRef.current = window.setTimeout(
+      finishCloseUnmount,
+      CLOSE_ANIMATION_MS + 80,
+    );
+
+    const panel = panelRef.current;
+    if (!panel) return;
+
+    const onTransitionEnd = (event: TransitionEvent) => {
+      if (event.target !== panel) return;
+      if (event.propertyName !== "opacity" && event.propertyName !== "transform") {
+        return;
+      }
+      panel.removeEventListener("transitionend", onTransitionEnd);
+      finishCloseUnmount();
+    };
+    panel.addEventListener("transitionend", onTransitionEnd);
+  }, [cancelActiveGesture, finishCloseUnmount, open, signature]);
+
   useEffect(() => {
     if (!open) return;
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setVisible(false);
-        writeDismiss(signature);
-        window.setTimeout(() => setOpen(false), 280);
+        event.preventDefault();
+        beginClose();
         return;
       }
       if (posters.length < 2) return;
@@ -446,20 +520,26 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, signature, posters.length, index, goTo]);
+  }, [open, beginClose, posters.length, index, goTo]);
 
-  function close() {
-    setVisible(false);
-    writeDismiss(signature);
-    window.setTimeout(() => setOpen(false), 280);
-  }
+  useEffect(() => {
+    if (!open || !visible) return;
+    restoreFocusRef.current = document.activeElement as HTMLElement | null;
+    closeButtonRef.current?.focus({ preventScroll: true });
+  }, [open, visible]);
 
-  function requestClose() {
-    if (swipeRef.current.moved) {
-      swipeRef.current.moved = false;
-      return;
-    }
-    close();
+  useEffect(
+    () => () => {
+      if (closeFallbackTimerRef.current) {
+        window.clearTimeout(closeFallbackTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  function onBackdropClose() {
+    if (performance.now() < suppressBackdropUntilRef.current) return;
+    beginClose();
   }
 
   function onPosterLinkClick(event: React.MouseEvent<HTMLAnchorElement>) {
@@ -469,7 +549,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
       swipeRef.current.moved = false;
       return;
     }
-    close();
+    beginClose();
   }
 
   function onTrackPointerDown(event: React.PointerEvent<HTMLDivElement>) {
@@ -485,10 +565,10 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
       lastTime: now,
       axis: null,
       active: true,
+      captured: false,
     };
     swipeRef.current.moved = false;
     setDragging(true);
-    event.currentTarget.setPointerCapture(event.pointerId);
   }
 
   function onTrackPointerMove(event: React.PointerEvent<HTMLDivElement>) {
@@ -509,6 +589,11 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     }
     if (gesture.axis === "vertical") {
       return;
+    }
+
+    if (!gesture.captured) {
+      gesture.captured = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
     }
 
     event.preventDefault();
@@ -534,7 +619,10 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     gestureRef.current = null;
     setDragging(false);
 
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+    if (
+      gesture.captured &&
+      event.currentTarget.hasPointerCapture(event.pointerId)
+    ) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
 
@@ -567,10 +655,12 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
 
     setDragOffsetPx(0);
     setIndex(next);
+    suppressBackdropUntilRef.current =
+      performance.now() + BACKDROP_CLOSE_SUPPRESS_MS;
 
     window.setTimeout(() => {
       swipeRef.current.moved = false;
-    }, 400);
+    }, BACKDROP_CLOSE_SUPPRESS_MS);
   }
 
   const trackTranslatePx = -(index * layout.columnWidth) + dragOffsetPx;
@@ -593,15 +683,16 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     >
       <button
         type="button"
-        className={`absolute inset-0 bg-stone-950/55 backdrop-blur-[2px] transition-opacity duration-300 ease-out ${
+        className={`absolute inset-0 bg-stone-950/55 backdrop-blur-[2px] transition-opacity duration-200 ease-out ${
           visible ? "opacity-100" : "opacity-0"
         }`}
         aria-label="Schließen"
-        onClick={multiple ? requestClose : close}
+        onClick={onBackdropClose}
       />
       <button
+        ref={closeButtonRef}
         type="button"
-        onClick={multiple ? requestClose : close}
+        onClick={beginClose}
         className="absolute top-4 right-4 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-stone-950 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100 sm:top-6 sm:right-6"
         aria-label="Schließen"
       >
@@ -621,7 +712,8 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
         </svg>
       </button>
       <div
-        className={`relative z-10 transition-[opacity,transform] duration-300 ease-out ${
+        ref={panelRef}
+        className={`relative z-10 transition-[opacity,transform] duration-200 ease-out will-change-transform ${
           visible
             ? "translate-y-0 scale-100 opacity-100"
             : "translate-y-2 scale-[0.98] opacity-0"
