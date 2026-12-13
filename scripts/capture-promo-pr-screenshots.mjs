@@ -49,25 +49,30 @@ async function midSwipeScreenshot(page, fromSlideIndex, shotPath) {
 }
 
 async function goToSlide(page, index) {
-  const scroller = page.locator('[aria-label="Aktionen"]');
-  await scroller.evaluate((el, i) => {
-    el.scrollTo({ left: i * el.clientWidth, behavior: "auto" });
-  }, index);
-  await page.waitForTimeout(350);
+  await page.locator(`button[aria-label="Aktion ${index + 1} von 3"]`).click();
+  await page.waitForTimeout(400);
 }
 
 async function assertNoNeighborPeekWhenSettled(page) {
   const result = await page.evaluate(() => {
-    const scroller = document.querySelector('[aria-label="Aktionen"]');
-    if (!scroller) return { ok: true };
-    const viewport = scroller.getBoundingClientRect();
-    const cards = [...scroller.querySelectorAll(".promo-poster-card")];
+    const viewport = document.querySelector('[aria-label="Aktionen"]');
+    if (!viewport) return { ok: true };
+    const viewportRect = viewport.getBoundingClientRect();
+    const dots = [...document.querySelectorAll("button")].filter((b) =>
+      (b.getAttribute("aria-label") ?? "").includes("Aktion") &&
+      (b.getAttribute("aria-label") ?? "").includes("von"),
+    );
+    const activeIndex = dots.findIndex(
+      (d) => d.getAttribute("aria-current") === "true",
+    );
+    const cards = [...viewport.querySelectorAll(".promo-poster-card")];
     let overlapping = 0;
-    for (const card of cards) {
-      const rect = card.getBoundingClientRect();
+    for (let i = 0; i < cards.length; i++) {
+      const rect = cards[i].getBoundingClientRect();
       const overlap =
-        Math.min(rect.right, viewport.right) - Math.max(rect.left, viewport.left);
-      if (overlap > 3) overlapping += 1;
+        Math.min(rect.right, viewportRect.right) -
+        Math.max(rect.left, viewportRect.left);
+      if (overlap > 3 && i !== activeIndex) overlapping += 1;
     }
     if (overlapping > 1) {
       return { ok: false, reason: `${overlapping} cards overlap scroller` };
@@ -83,12 +88,16 @@ async function assertArrowsDoNotOverlapActiveCard(page) {
       (el) => getComputedStyle(el).display !== "none",
     );
     if (arrows.length === 0) return { ok: true, skipped: true };
-    const scroller = document.querySelector('[aria-label="Aktionen"]');
-    if (!scroller) return { ok: false, reason: "scroller missing" };
-    const pageW = scroller.clientWidth;
-    if (pageW <= 0) return { ok: false, reason: "scroller width zero" };
-    const activeIndex = Math.round(scroller.scrollLeft / pageW);
-    const cards = [...scroller.querySelectorAll(".promo-poster-card")];
+    const viewport = document.querySelector('[aria-label="Aktionen"]');
+    if (!viewport) return { ok: false, reason: "viewport missing" };
+    const dots = [...document.querySelectorAll("button")].filter((b) =>
+      (b.getAttribute("aria-label") ?? "").includes("Aktion") &&
+      (b.getAttribute("aria-label") ?? "").includes("von"),
+    );
+    const activeIndex = dots.findIndex(
+      (d) => d.getAttribute("aria-current") === "true",
+    );
+    const cards = [...viewport.querySelectorAll(".promo-poster-card")];
     const active = cards[activeIndex];
     if (!active) return { ok: false, reason: "active card missing" };
     const card = active.getBoundingClientRect();

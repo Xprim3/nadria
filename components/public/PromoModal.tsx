@@ -28,6 +28,23 @@ const CLOSE_BUTTON_OVERFLOW_TOP_PX =
   CLOSE_BUTTON_HEIGHT_PX + CLOSE_BUTTON_GAP_PX;
 const DOTS_ROW_PX = 48;
 const FALLBACK_DIMENSIONS = { w: 720, h: 960 };
+const SWIPE_AXIS_LOCK_PX = 10;
+const SWIPE_COMMIT_PX = 44;
+const SWIPE_VELOCITY_PX_MS = 0.45;
+const SWIPE_TRANSITION_MS = 280;
+
+type SwipeAxis = "horizontal" | "vertical" | null;
+
+type SwipeGesture = {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  startTime: number;
+  lastX: number;
+  lastTime: number;
+  axis: SwipeAxis;
+  active: boolean;
+};
 
 type DismissState = {
   at: number;
@@ -273,8 +290,12 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   const titleId = useId();
   const scrollerId = useId();
   const signature = promoDismissSignature(posters);
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const trackViewportRef = useRef<HTMLDivElement>(null);
   const swipeRef = useRef({ moved: false });
+  const gestureRef = useRef<SwipeGesture | null>(null);
+  const indexRef = useRef(0);
+  const [dragOffsetPx, setDragOffsetPx] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const mounted = useIsClient();
   const [open, setOpen] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -319,30 +340,20 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     return { frames, trackMinHeight, columnWidth };
   }, [posters, dimensionsById, maxBounds]);
 
-  const snapScrollerPage = useCallback(
-    (targetIndex: number, behavior: ScrollBehavior = "auto") => {
-      const scroller = scrollerRef.current;
-      if (!scroller || scroller.clientWidth <= 0) return;
-      const left = targetIndex * scroller.clientWidth;
-      scroller.scrollTo({ left, behavior });
-      if (behavior === "auto") {
-        scroller.scrollLeft = left;
-      }
-    },
-    [],
-  );
-
   const goTo = useCallback(
     (next: number) => {
       const count = posters.length;
       if (count < 2) return;
       const wrapped = ((next % count) + count) % count;
+      setDragOffsetPx(0);
       setIndex(wrapped);
-      const reduceMotion = prefersReducedMotion();
-      snapScrollerPage(wrapped, reduceMotion ? "auto" : "smooth");
     },
-    [posters.length, snapScrollerPage],
+    [posters.length],
   );
+
+  useEffect(() => {
+    indexRef.current = index;
+  }, [index]);
 
   useEffect(() => {
     if (!mounted || posters.length === 0 || !shouldShow(signature)) return;
@@ -406,36 +417,9 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
 
   useEffect(() => {
     if (!open) return;
-    snapScrollerPage(0, "auto");
-  }, [open, signature, snapScrollerPage]);
-
-  useEffect(() => {
-    if (!open || posters.length < 2) return;
-    const outer = requestAnimationFrame(() => {
-      snapScrollerPage(index, "auto");
-    });
-    return () => cancelAnimationFrame(outer);
-  }, [open, index, posters.length, layout.columnWidth, snapScrollerPage]);
-
-  useEffect(() => {
-    if (!open) return;
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-
-    const snapToNearestPage = () => {
-      if (scroller.clientWidth <= 0) return;
-      const pageWidth = scroller.clientWidth;
-      const nearest = Math.round(scroller.scrollLeft / pageWidth);
-      const clamped = Math.min(posters.length - 1, Math.max(0, nearest));
-      const target = clamped * pageWidth;
-      if (Math.abs(scroller.scrollLeft - target) > 0.5) {
-        scroller.scrollLeft = target;
-      }
-    };
-
-    scroller.addEventListener("scrollend", snapToNearestPage);
-    return () => scroller.removeEventListener("scrollend", snapToNearestPage);
-  }, [open, posters.length, signature]);
+    setIndex(0);
+    setDragOffsetPx(0);
+  }, [open, signature]);
 
   useEffect(() => {
     if (!open) return;
@@ -490,38 +474,112 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     close();
   }
 
-  function onScrollerPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    const startX = event.clientX;
-    const startY = event.clientY;
-    swipeRef.current.moved = false;
-    const mark = (ev: PointerEvent) => {
-      if (
-        Math.abs(ev.clientX - startX) > 10 ||
-        Math.abs(ev.clientY - startY) > 10
-      ) {
-        swipeRef.current.moved = true;
-      }
+  function onTrackPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
+    if (!multiple) return;
+    const now = performance.now();
+    gestureRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startTime: now,
+      lastX: event.clientX,
+      lastTime: now,
+      axis: null,
+      active: true,
     };
-    const end = () => {
-      window.removeEventListener("pointermove", mark);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
+    swipeRef.current.moved = false;
+    setDragging(true);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onTrackPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const gesture = gestureRef.current;
+    if (!gesture?.active || gesture.pointerId !== event.pointerId) return;
+
+    const dx = event.clientX - gesture.startX;
+    const dy = event.clientY - gesture.startY;
+    if (gesture.axis === null) {
+      if (
+        Math.abs(dx) < SWIPE_AXIS_LOCK_PX &&
+        Math.abs(dy) < SWIPE_AXIS_LOCK_PX
+      ) {
+        return;
+      }
+      gesture.axis =
+        Math.abs(dy) > Math.abs(dx) ? "vertical" : "horizontal";
+    }
+    if (gesture.axis === "vertical") {
+      return;
+    }
+
+    event.preventDefault();
+    gesture.lastX = event.clientX;
+    gesture.lastTime = performance.now();
+    if (Math.abs(dx) > SWIPE_AXIS_LOCK_PX) {
+      swipeRef.current.moved = true;
+    }
+
+    const maxIndex = posters.length - 1;
+    const current = indexRef.current;
+    let offset = dx;
+    if (current === 0 && offset > 0) offset *= 0.3;
+    if (current === maxIndex && offset < 0) offset *= 0.3;
+    setDragOffsetPx(offset);
+  }
+
+  function finishTrackGesture(event: React.PointerEvent<HTMLDivElement>) {
+    const gesture = gestureRef.current;
+    if (!gesture?.active || gesture.pointerId !== event.pointerId) return;
+
+    gesture.active = false;
+    gestureRef.current = null;
+    setDragging(false);
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+
+    if (gesture.axis !== "horizontal") {
+      setDragOffsetPx(0);
       window.setTimeout(() => {
         swipeRef.current.moved = false;
       }, 400);
-    };
-    window.addEventListener("pointermove", mark);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
+      return;
+    }
+
+    const dx = event.clientX - gesture.startX;
+    const dt = Math.max(1, performance.now() - gesture.startTime);
+    const velocity = dx / dt;
+    const current = indexRef.current;
+    const maxIndex = posters.length - 1;
+
+    let next = current;
+    const passedDistance = Math.abs(dx) >= SWIPE_COMMIT_PX;
+    const passedVelocity = Math.abs(velocity) >= SWIPE_VELOCITY_PX_MS;
+    if (dx < 0 && current < maxIndex) {
+      const byDistance = passedDistance;
+      const byVelocity = passedVelocity && velocity < 0;
+      if (byDistance || byVelocity) next = current + 1;
+    } else if (dx > 0 && current > 0) {
+      const byDistance = passedDistance;
+      const byVelocity = passedVelocity && velocity > 0;
+      if (byDistance || byVelocity) next = current - 1;
+    }
+
+    setDragOffsetPx(0);
+    setIndex(next);
+
+    window.setTimeout(() => {
+      swipeRef.current.moved = false;
+    }, 400);
   }
 
-  function onScrollerScroll(event: React.UIEvent<HTMLDivElement>) {
-    const el = event.currentTarget;
-    if (el.clientWidth <= 0) return;
-    const next = Math.round(el.scrollLeft / el.clientWidth);
-    const clamped = Math.min(posters.length - 1, Math.max(0, next));
-    setIndex((current) => (current === clamped ? current : clamped));
-  }
+  const trackTranslatePx = -(index * layout.columnWidth) + dragOffsetPx;
+  const trackTransition =
+    dragging || prefersReducedMotion()
+      ? "none"
+      : `transform ${SWIPE_TRANSITION_MS}ms ease-out`;
 
   const primary = posters[0];
   if (!mounted || !open || !primary) return null;
@@ -530,7 +588,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+      className="fixed inset-0 z-50 flex overscroll-contain items-center justify-center p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -581,16 +639,23 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
             style={{ height: layout.trackMinHeight }}
           >
             <div
-              className="h-full w-full overflow-hidden"
+              id={scrollerId}
+              ref={trackViewportRef}
+              className="h-full w-full touch-pan-y overflow-hidden overscroll-x-contain"
               style={{ height: layout.trackMinHeight }}
+              aria-label="Aktionen"
+              onPointerDown={onTrackPointerDown}
+              onPointerMove={onTrackPointerMove}
+              onPointerUp={finishTrackGesture}
+              onPointerCancel={finishTrackGesture}
             >
               <div
-                id={scrollerId}
-                ref={scrollerRef}
-                className="flex h-full w-full min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                onScroll={onScrollerScroll}
-                onPointerDown={onScrollerPointerDown}
-                aria-label="Aktionen"
+                className="flex h-full will-change-transform"
+                style={{
+                  width: layout.columnWidth * posters.length,
+                  transform: `translate3d(${trackTranslatePx}px, 0, 0)`,
+                  transition: trackTransition,
+                }}
               >
                 {posters.map((poster, posterIndex) => {
                   const frame = layout.frames[posterIndex];
@@ -601,7 +666,8 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
                   return (
                     <div
                       key={poster.id}
-                      className="flex min-w-0 shrink-0 grow-0 basis-full snap-center snap-always justify-center"
+                      className="flex shrink-0 justify-center"
+                      style={{ width: layout.columnWidth }}
                     >
                       <div
                         className="shrink-0"
