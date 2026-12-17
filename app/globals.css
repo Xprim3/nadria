@@ -47,6 +47,21 @@ body {
   }
 }
 
+/* Horizontal category scroller: padding inside overflow box so pills are not clipped. */
+.ordering-category-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-block: 0.625rem;
+}
+
+.ordering-category-scroll::-webkit-scrollbar {
+  display: none;
+  height: 0;
+}
+
 /* Promo carousel arrows: desktop with a fine pointer only. */
 .promo-poster-arrow {
   display: none;

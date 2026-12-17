@@ -425,25 +425,25 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
             placeholder="Menü durchsuchen..."
             className="min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-base outline-none ring-amber-800/30 focus:ring-2 sm:text-sm"
           />
-          <div
-            ref={categoryTabsRef}
-            className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {filteredCategories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => scrollToCategory(cat.id)}
-                className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${
-                  activeCategory === cat.id
-                    ? "bg-amber-200 text-stone-950"
-                    : "bg-white text-stone-700 ring-1 ring-stone-200"
-                }`}
-              >
-                {cat.name}
-              </button>
-            ))}
-          </div>
+        </div>
+        <div
+          ref={categoryTabsRef}
+          className="ordering-category-scroll mx-auto flex max-w-7xl items-center gap-2 scroll-px-4 px-4 sm:scroll-px-6 sm:px-6 lg:scroll-px-8 lg:px-8"
+        >
+          {filteredCategories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => scrollToCategory(cat.id)}
+              className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 ${
+                activeCategory === cat.id
+                  ? "border border-transparent bg-amber-200 text-stone-950"
+                  : "border border-stone-200 bg-white text-stone-700"
+              }`}
+            >
+              {cat.name}
+            </button>
+          ))}
         </div>
       </header>
 
