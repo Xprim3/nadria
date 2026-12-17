@@ -32,7 +32,7 @@ import {
 import { centsToEuroInput } from "@/lib/admin/euro";
 import { getMenuPdfUrl } from "@/lib/storage/public-urls";
 
-export const metadata = { title: "Speisekarte" };
+export const metadata = { title: "Menu" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminMenuPage() {
@@ -51,37 +51,37 @@ export default async function AdminMenuPage() {
   return (
     <div className="space-y-12">
       <AdminPageHeader
-        eyebrow="Bestellungen"
-        title="Speisekarte verwalten"
-        description="Kategorien, Gerichte, Extras und PDF-Speisekarten für die Website. Die Online-Bestellung folgt in einem späteren Schritt."
+        eyebrow="Ordering"
+        title="Manage menu"
+        description="Categories, dishes, extras, and PDF menus for the public site. The customer ordering flow arrives in a later release."
       />
 
-      <section id="pdf-menues" className="scroll-mt-24 space-y-6">
-        <h2 className="text-lg font-semibold text-zinc-900">PDF-Speisekarten</h2>
+      <section id="menu-pdfs" className="scroll-mt-24 space-y-6">
+        <h2 className="text-lg font-semibold text-zinc-900">Menu PDFs</h2>
         <p className="text-sm text-zinc-600">
-          Diese Downloads bleiben auf der Startseite verfügbar, solange du sie
-          nicht entfernst.
+          These downloads stay on the homepage until you replace or remove the
+          files.
         </p>
         <div className="grid gap-6 lg:grid-cols-2">
           <MenuPdfPanel
             kind="dineIn"
-            title="Speisekarte im Restaurant"
-            description="PDF für die Karte „Speisekarte Restaurant“ auf der Startseite."
+            title="Dine-in menu"
+            description="PDF opened from the dine-in menu card on the homepage."
             href={getMenuPdfUrl("dineIn")}
           />
           <MenuPdfPanel
             kind="delivery"
-            title="Liefer- und Abholkarte"
-            description="PDF für Lieferung und Abholung auf der Startseite."
+            title="Takeaway & delivery menu"
+            description="PDF opened from the takeaway and delivery menu card."
             href={getMenuPdfUrl("delivery")}
           />
         </div>
       </section>
 
-      <section id="kategorien" className="scroll-mt-24">
+      <section id="categories" className="scroll-mt-24">
         <AdminPanel
-          title="Kategorien"
-          description="Zum Beispiel Pizza, Pasta, Salate, Getränke."
+          title="Categories"
+          description="Organize dishes into groups such as pizza, pasta, salads, and drinks."
         >
           <form
             action={createCategory}
@@ -95,14 +95,14 @@ export default async function AdminMenuPage() {
                 placeholder="Pizza"
               />
             </Field>
-            <Field label="Beschreibung">
+            <Field label="Description">
               <input
                 className={inputClass}
                 name="description"
-                placeholder="Aus dem Steinofen"
+                placeholder="Stone-baked classics"
               />
             </Field>
-            <Field label="Reihenfolge">
+            <Field label="Order">
               <input
                 className={inputClass}
                 name="sort_order"
@@ -110,13 +110,13 @@ export default async function AdminMenuPage() {
                 defaultValue={categories.length + 1}
               />
             </Field>
-            <SubmitButton>Hinzufügen</SubmitButton>
+            <SubmitButton>Add</SubmitButton>
           </form>
 
           {categories.length === 0 ? (
             <EmptyState
-              title="Noch keine Kategorien"
-              description="Lege zuerst Kategorien an, dann Gerichte."
+              title="No categories yet"
+              description="Create categories first, then add menu items."
             />
           ) : (
             <div className="grid gap-4">
@@ -136,7 +136,7 @@ export default async function AdminMenuPage() {
                         defaultValue={category.name}
                       />
                     </Field>
-                    <Field label="Beschreibung">
+                    <Field label="Description">
                       <textarea
                         className={`${textareaClass} min-h-10`}
                         name="description"
@@ -144,7 +144,7 @@ export default async function AdminMenuPage() {
                         rows={1}
                       />
                     </Field>
-                    <Field label="Reihenfolge">
+                    <Field label="Order">
                       <input
                         className={inputClass}
                         name="sort_order"
@@ -153,13 +153,13 @@ export default async function AdminMenuPage() {
                       />
                     </Field>
                     <div className="flex gap-2 md:pt-6">
-                      <SubmitButton variant="secondary">Speichern</SubmitButton>
+                      <SubmitButton variant="secondary">Save</SubmitButton>
                       <button
                         formAction={deleteCategory}
                         type="submit"
                         className="rounded-xl bg-red-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800"
                       >
-                        Löschen
+                        Delete
                       </button>
                     </div>
                   </div>
@@ -170,15 +170,15 @@ export default async function AdminMenuPage() {
         </AdminPanel>
       </section>
 
-      <section id="gerichte" className="scroll-mt-24">
+      <section id="dishes" className="scroll-mt-24">
         <AdminPanel
-          title="Gerichte"
-          description="Preise in Euro, MwSt. 7 % oder 19 %, Allergene und Extras."
+          title="Menu items"
+          description="Prices in EUR, VAT at 7% or 19%, allergens, and linked extras."
         >
           {categories.length === 0 ? (
             <EmptyState
-              title="Kategorien fehlen"
-              description="Bitte zuerst mindestens eine Kategorie anlegen."
+              title="Categories required"
+              description="Add at least one category before creating menu items."
             />
           ) : (
             <>
@@ -186,19 +186,19 @@ export default async function AdminMenuPage() {
                 action={createMenuItem}
                 className="mb-8 space-y-4 rounded-2xl border border-dashed border-stone-300 bg-white p-4"
               >
-                <p className="text-sm font-semibold text-zinc-900">Neues Gericht</p>
+                <p className="text-sm font-semibold text-zinc-900">New item</p>
                 <MenuItemFields
                   categories={categories}
                   modifierGroups={modifierGroups}
                   assignedGroupIds={[]}
                 />
-                <SubmitButton>Gericht anlegen</SubmitButton>
+                <SubmitButton>Add item</SubmitButton>
               </form>
 
               {items.length === 0 ? (
                 <EmptyState
-                  title="Noch keine Gerichte"
-                  description="Füge dein erstes Gericht hinzu."
+                  title="No menu items yet"
+                  description="Add your first dish to the menu."
                 />
               ) : (
                 <div className="grid gap-4">
@@ -216,7 +216,7 @@ export default async function AdminMenuPage() {
                       />
                       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                         <p className="font-semibold text-zinc-900">
-                          {item.item_number ? `${item.item_number} · ` : ""}
+                          {item.item_number ? `${item.item_number} ` : ""}
                           {item.name}
                         </p>
                         <span className="text-xs text-zinc-500">
@@ -243,13 +243,13 @@ export default async function AdminMenuPage() {
                         }
                       />
                       <div className="mt-4 flex flex-wrap gap-2">
-                        <SubmitButton variant="secondary">Speichern</SubmitButton>
+                        <SubmitButton variant="secondary">Save</SubmitButton>
                         <button
                           formAction={deleteMenuItem}
                           type="submit"
                           className="rounded-xl bg-red-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800"
                         >
-                          Löschen
+                          Delete
                         </button>
                         <input
                           type="hidden"
@@ -268,25 +268,25 @@ export default async function AdminMenuPage() {
 
       <section id="extras" className="scroll-mt-24">
         <AdminPanel
-          title="Extras & Optionen"
-          description='Zum Beispiel „Extra Zutaten“, Pastawahl oder Beilagen mit Aufpreis.'
+          title="Extras & options"
+          description='For example "Extra toppings", pasta swaps, or sides with a surcharge.'
         >
           <form
             action={createModifierGroup}
             className="mb-6 grid gap-4 md:grid-cols-2 lg:grid-cols-[1fr_1fr_80px_80px_80px_auto]"
           >
-            <Field label="Gruppenname">
+            <Field label="Group name">
               <input
                 className={inputClass}
                 name="name"
                 required
-                placeholder="Extra Zutaten"
+                placeholder="Extra toppings"
               />
             </Field>
-            <Field label="Beschreibung">
+            <Field label="Description">
               <input className={inputClass} name="description" />
             </Field>
-            <Field label="Mindestwahl">
+            <Field label="Min select">
               <input
                 className={inputClass}
                 name="min_select"
@@ -295,7 +295,7 @@ export default async function AdminMenuPage() {
                 defaultValue={0}
               />
             </Field>
-            <Field label="Maximalwahl">
+            <Field label="Max select">
               <input
                 className={inputClass}
                 name="max_select"
@@ -304,7 +304,7 @@ export default async function AdminMenuPage() {
                 defaultValue={1}
               />
             </Field>
-            <Field label="Reihenfolge">
+            <Field label="Order">
               <input
                 className={inputClass}
                 name="sort_order"
@@ -315,16 +315,16 @@ export default async function AdminMenuPage() {
             <div className="flex flex-col justify-end gap-2 md:pt-6">
               <label className="flex items-center gap-2 text-sm">
                 <input name="is_required" type="checkbox" />
-                Pflichtauswahl
+                Required selection
               </label>
-              <SubmitButton>Gruppe anlegen</SubmitButton>
+              <SubmitButton>Add group</SubmitButton>
             </div>
           </form>
 
           {modifierGroups.length === 0 ? (
             <EmptyState
-              title="Noch keine Extra-Gruppen"
-              description="Lege Gruppen an und ordne sie danach einzelnen Gerichten zu."
+              title="No modifier groups yet"
+              description="Create groups, then assign them to individual menu items."
             />
           ) : (
             <div className="grid gap-6">
@@ -344,14 +344,14 @@ export default async function AdminMenuPage() {
                           defaultValue={group.name}
                         />
                       </Field>
-                      <Field label="Beschreibung">
+                      <Field label="Description">
                         <input
                           className={inputClass}
                           name="description"
                           defaultValue={group.description ?? ""}
                         />
                       </Field>
-                      <Field label="Min.">
+                      <Field label="Min">
                         <input
                           className={inputClass}
                           name="min_select"
@@ -359,7 +359,7 @@ export default async function AdminMenuPage() {
                           defaultValue={group.min_select}
                         />
                       </Field>
-                      <Field label="Max.">
+                      <Field label="Max">
                         <input
                           className={inputClass}
                           name="max_select"
@@ -367,7 +367,7 @@ export default async function AdminMenuPage() {
                           defaultValue={group.max_select}
                         />
                       </Field>
-                      <Field label="Reihenf.">
+                      <Field label="Order">
                         <input
                           className={inputClass}
                           name="sort_order"
@@ -382,15 +382,15 @@ export default async function AdminMenuPage() {
                             type="checkbox"
                             defaultChecked={group.is_required}
                           />
-                          Pflicht
+                          Required
                         </label>
-                        <SubmitButton variant="secondary">Speichern</SubmitButton>
+                        <SubmitButton variant="secondary">Save</SubmitButton>
                         <button
                           formAction={deleteModifierGroup}
                           type="submit"
                           className="rounded-xl bg-red-700 px-3 py-2 text-sm font-medium text-white"
                         >
-                          Gruppe löschen
+                          Delete group
                         </button>
                       </div>
                     </div>
@@ -412,14 +412,14 @@ export default async function AdminMenuPage() {
                             defaultValue={option.name}
                           />
                         </Field>
-                        <Field label="Aufpreis (EUR)">
+                        <Field label="Extra price (EUR)">
                           <input
                             className={inputClass}
                             name="price"
                             defaultValue={centsToEuroInput(option.price_cents)}
                           />
                         </Field>
-                        <Field label="Reihenf.">
+                        <Field label="Order">
                           <input
                             className={inputClass}
                             name="sort_order"
@@ -433,16 +433,16 @@ export default async function AdminMenuPage() {
                             type="checkbox"
                             defaultChecked={option.is_available}
                           />
-                          Verfügbar
+                          Available
                         </label>
                         <div className="flex gap-2">
-                          <SubmitButton variant="secondary">Option speichern</SubmitButton>
+                          <SubmitButton variant="secondary">Save option</SubmitButton>
                           <button
                             formAction={deleteModifierOption}
                             type="submit"
                             className="rounded-xl bg-red-700 px-3 py-2 text-sm text-white"
                           >
-                            Löschen
+                            Delete
                           </button>
                         </div>
                       </form>
@@ -453,17 +453,17 @@ export default async function AdminMenuPage() {
                       className="flex flex-col gap-3 rounded-xl border border-dashed border-stone-300 p-3 sm:flex-row sm:flex-wrap sm:items-end"
                     >
                       <input type="hidden" name="group_id" value={group.id} />
-                      <Field label="Neue Option">
+                      <Field label="New option">
                         <input className={inputClass} name="name" required />
                       </Field>
-                      <Field label="Aufpreis (EUR)">
+                      <Field label="Extra price (EUR)">
                         <input
                           className={inputClass}
                           name="price"
-                          defaultValue="0,00"
+                          defaultValue="0.00"
                         />
                       </Field>
-                      <Field label="Reihenf.">
+                      <Field label="Order">
                         <input
                           className={inputClass}
                           name="sort_order"
@@ -473,9 +473,9 @@ export default async function AdminMenuPage() {
                       </Field>
                       <label className="flex items-center gap-2 text-sm">
                         <input name="is_available" type="checkbox" defaultChecked />
-                        Verfügbar
+                        Available
                       </label>
-                      <SubmitButton>Option hinzufügen</SubmitButton>
+                      <SubmitButton>Add option</SubmitButton>
                     </form>
                   </div>
                 </div>
@@ -503,7 +503,7 @@ function MenuPdfPanel({
     <AdminPanel title={title} description={description}>
       <form action={updateMenuPdf} className="space-y-4">
         <input type="hidden" name="menu_kind" value={kind} />
-        <Field label="PDF-Datei" hint="Erneutes Hochladen ersetzt die aktuelle Datei.">
+        <Field label="PDF file" hint="Uploading again replaces the current file.">
           <input
             className={inputClass}
             name="pdf"
@@ -513,14 +513,14 @@ function MenuPdfPanel({
           />
         </Field>
         <div className="flex flex-wrap items-center gap-3">
-          <SubmitButton>PDF hochladen</SubmitButton>
+          <SubmitButton>Upload PDF</SubmitButton>
           <a
             href={href}
             target="_blank"
             rel="noreferrer"
             className="inline-flex h-10 items-center rounded-xl border border-stone-200 bg-white px-4 text-sm font-medium text-stone-800 shadow-sm transition hover:border-stone-300 hover:bg-stone-50"
           >
-            Aktuelles PDF öffnen
+            Open current PDF
           </a>
         </div>
       </form>
@@ -563,7 +563,7 @@ function MenuItemFields({
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <Field label="Kategorie">
+      <Field label="Category">
         <select
           className={inputClass}
           name="category_id"
@@ -577,7 +577,7 @@ function MenuItemFields({
           ))}
         </select>
       </Field>
-      <Field label="Artikelnummer">
+      <Field label="Item number">
         <input
           className={inputClass}
           name="item_number"
@@ -593,7 +593,7 @@ function MenuItemFields({
           defaultValue={item?.name ?? ""}
         />
       </Field>
-      <Field label="Preis (EUR)">
+      <Field label="Price (EUR)">
         <input
           className={inputClass}
           name="price"
@@ -603,7 +603,7 @@ function MenuItemFields({
         />
       </Field>
       <div className="md:col-span-2">
-        <Field label="Beschreibung">
+        <Field label="Description">
           <textarea
             className={`${textareaClass} min-h-20`}
             name="description"
@@ -611,31 +611,31 @@ function MenuItemFields({
           />
         </Field>
       </div>
-      <Field label="Allergene" hint='Zum Beispiel „a, g“.'>
+      <Field label="Allergens" hint='For example "a, g".'>
         <input
           className={inputClass}
           name="allergens"
           defaultValue={item?.allergens ?? ""}
         />
       </Field>
-      <Field label="Zusatzstoffe" hint='Zum Beispiel „1, 2“.'>
+      <Field label="Additives" hint='For example "1, 2".'>
         <input
           className={inputClass}
           name="additives"
           defaultValue={item?.additives ?? ""}
         />
       </Field>
-      <Field label="MwSt.">
+      <Field label="VAT">
         <select
           className={inputClass}
           name="vat_rate"
           defaultValue={item?.vat_rate ?? 7}
         >
-          <option value={7}>7 %</option>
-          <option value={19}>19 %</option>
+          <option value={7}>7%</option>
+          <option value={19}>19%</option>
         </select>
       </Field>
-      <Field label="Reihenfolge">
+      <Field label="Order">
         <input
           className={inputClass}
           name="sort_order"
@@ -643,7 +643,7 @@ function MenuItemFields({
           defaultValue={item?.sort_order ?? 0}
         />
       </Field>
-      <Field label="Bild (optional)">
+      <Field label="Image (optional)">
         <input className={inputClass} name="image" type="file" accept="image/*" />
       </Field>
       <div className="flex flex-col gap-2 text-sm text-zinc-700 md:pt-6">
@@ -653,7 +653,7 @@ function MenuItemFields({
             type="checkbox"
             defaultChecked={item?.is_available ?? true}
           />
-          Auf der Karte sichtbar
+          Visible on menu
         </label>
         <label className="flex items-center gap-2">
           <input
@@ -661,7 +661,7 @@ function MenuItemFields({
             type="checkbox"
             defaultChecked={item?.is_featured ?? false}
           />
-          Als Highlight markieren
+          Featured on homepage
         </label>
         <label className="flex items-center gap-2">
           <input
@@ -669,7 +669,7 @@ function MenuItemFields({
             type="checkbox"
             defaultChecked={item?.is_pickup_available ?? true}
           />
-          Abholung möglich
+          Available for pickup
         </label>
         <label className="flex items-center gap-2">
           <input
@@ -677,12 +677,12 @@ function MenuItemFields({
             type="checkbox"
             defaultChecked={item?.is_delivery_available ?? true}
           />
-          Lieferung möglich
+          Available for delivery
         </label>
       </div>
       {modifierGroups.length > 0 ? (
         <div className="md:col-span-2">
-          <p className="mb-2 text-sm font-medium text-zinc-800">Extra-Gruppen</p>
+          <p className="mb-2 text-sm font-medium text-zinc-800">Modifier groups</p>
           <div className="flex flex-wrap gap-3">
             {modifierGroups.map((group) => (
               <label

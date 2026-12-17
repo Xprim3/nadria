@@ -2,19 +2,19 @@ export type VatRate = 7 | 19;
 
 export function parseVatRate(raw: number): VatRate {
   if (raw === 7 || raw === 19) return raw;
-  throw new Error("Der Mehrwertsteuersatz muss 7 % oder 19 % sein.");
+  throw new Error("VAT rate must be 7% or 19%.");
 }
 
 export function parseNonNegativeCents(raw: number, label: string) {
   if (!Number.isFinite(raw) || raw < 0) {
-    throw new Error(`${label} darf nicht negativ sein.`);
+    throw new Error(`${label} cannot be negative.`);
   }
   return Math.round(raw);
 }
 
 export function parsePositiveMinutes(raw: number, label: string) {
   if (!Number.isFinite(raw) || raw <= 0) {
-    throw new Error(`${label} muss größer als 0 sein.`);
+    throw new Error(`${label} must be greater than 0.`);
   }
   return Math.round(raw);
 }
@@ -28,13 +28,11 @@ export function validateModifierBounds(input: {
   let maxSelect = Math.max(0, Math.floor(input.maxSelect));
   if (input.isRequired && minSelect < 1) {
     throw new Error(
-      "Bei Pflicht-Extras muss die Mindestauswahl mindestens 1 sein.",
+      "Required modifier groups must have a minimum selection of at least 1.",
     );
   }
   if (maxSelect < minSelect) {
-    throw new Error(
-      "Die Maximalauswahl darf nicht kleiner als die Mindestauswahl sein.",
-    );
+    throw new Error("Maximum selection cannot be less than minimum selection.");
   }
   if (maxSelect === 0 && input.isRequired) {
     maxSelect = Math.max(1, minSelect);
@@ -46,7 +44,7 @@ export function parsePriceToCents(value: string) {
   const normalized = value.replace(",", ".").trim();
   const parsed = Number.parseFloat(normalized);
   if (!Number.isFinite(parsed) || parsed < 0) {
-    throw new Error("Der Preis muss eine nicht negative Zahl sein.");
+    throw new Error("Price must be a non-negative number.");
   }
   return Math.round(parsed * 100);
 }

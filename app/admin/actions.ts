@@ -97,7 +97,7 @@ async function syncMenuItemModifierGroups(
     `;
     const ownedIds = rowsAsArray<{ id: string }>(owned).map((row) => row.id);
     if (ownedIds.length !== uniqueIds.length) {
-      throw new Error("Ungültige Extra-Gruppe ausgewählt.");
+      throw new Error("Invalid modifier group selected.");
     }
   }
 
@@ -813,7 +813,7 @@ export async function createModifierGroup(formData: FormData) {
   const restaurant = await getRestaurant();
   const sql = requireSql();
   const name = text(formData, "name");
-  if (!name) throw new Error("Name der Extra-Gruppe ist erforderlich.");
+  if (!name) throw new Error("Modifier group name is required.");
 
   const isRequired = selected(formData, "is_required");
   const bounds = validateModifierBounds({
@@ -847,7 +847,7 @@ export async function updateModifierGroup(formData: FormData) {
   const id = text(formData, "id");
   const name = text(formData, "name");
   if (!id || !name) {
-    throw new Error("Extra-Gruppe und Name sind erforderlich.");
+    throw new Error("Modifier group id and name are required.");
   }
 
   const isRequired = selected(formData, "is_required");
@@ -876,7 +876,7 @@ export async function deleteModifierGroup(formData: FormData) {
   const restaurant = await getRestaurant();
   const sql = requireSql();
   const id = text(formData, "id");
-  if (!id) throw new Error("Extra-Gruppe ist erforderlich.");
+  if (!id) throw new Error("Modifier group id is required.");
 
   await sql`
     delete from modifier_group
@@ -892,7 +892,7 @@ export async function createModifierOption(formData: FormData) {
   const groupId = text(formData, "group_id");
   const name = text(formData, "name");
   if (!groupId || !name) {
-    throw new Error("Gruppe und Optionsname sind erforderlich.");
+    throw new Error("Group and option name are required.");
   }
 
   const group = firstRow<{ id: string }>(
@@ -902,7 +902,7 @@ export async function createModifierOption(formData: FormData) {
       limit 1
     `,
   );
-  if (!group) throw new Error("Extra-Gruppe nicht gefunden.");
+  if (!group) throw new Error("Modifier group not found.");
 
   await sql`
     insert into modifier_option (
@@ -911,7 +911,7 @@ export async function createModifierOption(formData: FormData) {
     values (
       ${groupId}::uuid,
       ${name},
-      ${parseNonNegativeCents(priceToCents(text(formData, "price")), "Aufpreis")},
+      ${parseNonNegativeCents(priceToCents(text(formData, "price")), "Extra price")},
       ${selected(formData, "is_available")},
       ${intValue(formData, "sort_order")}
     )
@@ -925,7 +925,7 @@ export async function updateModifierOption(formData: FormData) {
   const sql = requireSql();
   const id = text(formData, "id");
   const name = text(formData, "name");
-  if (!id || !name) throw new Error("Option und Name sind erforderlich.");
+  if (!id || !name) throw new Error("Option id and name are required.");
 
   await sql`
     update modifier_option mo
@@ -933,7 +933,7 @@ export async function updateModifierOption(formData: FormData) {
       name = ${name},
       price_cents = ${parseNonNegativeCents(
         priceToCents(text(formData, "price")),
-        "Aufpreis",
+        "Extra price",
       )},
       is_available = ${selected(formData, "is_available")},
       sort_order = ${intValue(formData, "sort_order")}
@@ -950,7 +950,7 @@ export async function deleteModifierOption(formData: FormData) {
   const restaurant = await getRestaurant();
   const sql = requireSql();
   const id = text(formData, "id");
-  if (!id) throw new Error("Option ist erforderlich.");
+  if (!id) throw new Error("Option id is required.");
 
   await sql`
     delete from modifier_option mo
@@ -967,7 +967,7 @@ export async function createDeliveryZone(formData: FormData) {
   const restaurant = await getRestaurant();
   const sql = requireSql();
   const name = text(formData, "name");
-  if (!name) throw new Error("Gebietsname ist erforderlich.");
+  if (!name) throw new Error("Delivery zone name is required.");
 
   await sql`
     insert into delivery_zone (
@@ -978,10 +978,10 @@ export async function createDeliveryZone(formData: FormData) {
       ${restaurant.id}::uuid,
       ${name},
       ${nullableText(formData, "postal_code")},
-      ${parseNonNegativeCents(priceToCents(text(formData, "fee")), "Liefergebühr")},
+      ${parseNonNegativeCents(priceToCents(text(formData, "fee")), "Delivery fee")},
       ${parseNonNegativeCents(
         priceToCents(text(formData, "min_order")),
-        "Mindestbestellwert",
+        "Minimum order",
       )},
       ${selected(formData, "is_active")},
       ${intValue(formData, "sort_order")}
@@ -996,7 +996,7 @@ export async function updateDeliveryZone(formData: FormData) {
   const sql = requireSql();
   const id = text(formData, "id");
   const name = text(formData, "name");
-  if (!id || !name) throw new Error("Zone und Name sind erforderlich.");
+  if (!id || !name) throw new Error("Zone id and name are required.");
 
   await sql`
     update delivery_zone
@@ -1005,11 +1005,11 @@ export async function updateDeliveryZone(formData: FormData) {
       postal_code = ${nullableText(formData, "postal_code")},
       fee_cents = ${parseNonNegativeCents(
         priceToCents(text(formData, "fee")),
-        "Liefergebühr",
+        "Delivery fee",
       )},
       min_order_cents = ${parseNonNegativeCents(
         priceToCents(text(formData, "min_order")),
-        "Mindestbestellwert",
+        "Minimum order",
       )},
       is_active = ${selected(formData, "is_active")},
       sort_order = ${intValue(formData, "sort_order")}
@@ -1023,7 +1023,7 @@ export async function deleteDeliveryZone(formData: FormData) {
   const restaurant = await getRestaurant();
   const sql = requireSql();
   const id = text(formData, "id");
-  if (!id) throw new Error("Zone ist erforderlich.");
+  if (!id) throw new Error("Zone id is required.");
 
   await sql`
     delete from delivery_zone
@@ -1039,19 +1039,19 @@ export async function updateOrderingSettings(formData: FormData) {
 
   const defaultPickupMinutes = parsePositiveMinutes(
     intValue(formData, "default_pickup_minutes", 20),
-    "Abholzeit",
+    "Pickup time",
   );
   const defaultDeliveryMinutes = parsePositiveMinutes(
     intValue(formData, "default_delivery_minutes", 45),
-    "Lieferzeit",
+    "Delivery time",
   );
   const slotIntervalMinutes = parsePositiveMinutes(
     intValue(formData, "slot_interval_minutes", 15),
-    "Zeitslot-Intervall",
+    "Time slot interval",
   );
   const minOrderCents = parseNonNegativeCents(
     priceToCents(text(formData, "min_order")),
-    "Mindestbestellwert",
+    "Minimum order",
   );
 
   await sql`

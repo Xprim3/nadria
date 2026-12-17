@@ -59,6 +59,6 @@ describe("parseNonNegativeCents", () => {
 
 describe("parsePositiveMinutes", () => {
   it("rejects zero", () => {
-    assert.throws(() => parsePositiveMinutes(0, "Zeit"));
+    assert.throws(() => parsePositiveMinutes(0, "Time"));
   });
 });

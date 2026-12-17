@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function AdminCategoriesRedirect() {
-  redirect("/admin/menu#kategorien");
+  redirect("/admin/menu#categories");
 }
