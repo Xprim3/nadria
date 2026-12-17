@@ -307,8 +307,17 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
   };
 
   const categoryTabsRef = useRef<HTMLDivElement>(null);
+  const categoryButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const stickyCategoryBarRef = useRef<HTMLDivElement>(null);
+  const scrollSpyLockUntilRef = useRef(0);
+  const scrollSpyRafRef = useRef<number | null>(null);
+  const activeCategoryRef = useRef(activeCategory);
+
   const [categoryScrollOffset, setCategoryScrollOffset] = useState(64);
+
+  useEffect(() => {
+    activeCategoryRef.current = activeCategory;
+  }, [activeCategory]);
 
   const measureCategoryScrollOffset = useCallback(() => {
     const bar = stickyCategoryBarRef.current;
@@ -330,9 +339,83 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
     };
   }, [measureCategoryScrollOffset]);
 
+  const centerCategoryPill = useCallback((categoryId: string) => {
+    const container = categoryTabsRef.current;
+    const btn = categoryButtonRefs.current[categoryId];
+    if (!container || !btn) return;
+    const targetLeft = btn.offsetLeft - (container.clientWidth - btn.offsetWidth) / 2;
+    container.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: "smooth",
+    });
+  }, []);
+
+  const updateActiveCategoryFromScroll = useCallback(() => {
+    if (performance.now() < scrollSpyLockUntilRef.current) return;
+
+    const categories = filteredCategories;
+    if (categories.length === 0) return;
+
+    const bar = stickyCategoryBarRef.current;
+    const activationLine = (bar?.offsetHeight ?? 0) + 24;
+
+    const atBottom =
+      window.innerHeight + window.scrollY >=
+      document.documentElement.scrollHeight - 24;
+
+    let nextId: string;
+    if (atBottom) {
+      nextId = categories[categories.length - 1]!.id;
+    } else {
+      let found = categories[0]!.id;
+      for (const cat of categories) {
+        const el = document.getElementById(`cat-${cat.id}`);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= activationLine) {
+          found = cat.id;
+        } else {
+          break;
+        }
+      }
+      nextId = found;
+    }
+
+    if (nextId !== activeCategoryRef.current) {
+      activeCategoryRef.current = nextId;
+      setActiveCategory(nextId);
+    }
+  }, [filteredCategories]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (scrollSpyRafRef.current !== null) return;
+      scrollSpyRafRef.current = requestAnimationFrame(() => {
+        scrollSpyRafRef.current = null;
+        updateActiveCategoryFromScroll();
+      });
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    updateActiveCategoryFromScroll();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (scrollSpyRafRef.current !== null) {
+        cancelAnimationFrame(scrollSpyRafRef.current);
+      }
+    };
+  }, [updateActiveCategoryFromScroll]);
+
+  useEffect(() => {
+    centerCategoryPill(activeCategory);
+  }, [activeCategory, centerCategoryPill]);
+
   const scrollToCategory = useCallback(
     (id: string) => {
+      scrollSpyLockUntilRef.current = performance.now() + 650;
+      activeCategoryRef.current = id;
       setActiveCategory(id);
+      centerCategoryPill(id);
+
       const sectionEl = document.getElementById(`cat-${id}`);
       if (!sectionEl) return;
 
@@ -344,35 +427,8 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
       );
       window.scrollTo({ top, behavior: "smooth" });
     },
-    [],
+    [centerCategoryPill],
   );
-
-  useEffect(() => {
-    const ids = filteredCategories.map((c) => c.id);
-    const elements = ids
-      .map((id) => document.getElementById(`cat-${id}`))
-      .filter((el): el is HTMLElement => Boolean(el));
-    if (elements.length === 0) return;
-
-    const topInset = Math.max(0, categoryScrollOffset);
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        const top = visible[0]?.target.id;
-        if (top?.startsWith("cat-")) {
-          setActiveCategory(top.slice(4));
-        }
-      },
-      {
-        rootMargin: `-${topInset}px 0px -55% 0px`,
-        threshold: 0,
-      },
-    );
-    for (const el of elements) observer.observe(el);
-    return () => observer.disconnect();
-  }, [filteredCategories, categoryScrollOffset]);
 
   const etaMinutes =
     cart.fulfillment === "pickup"
@@ -476,9 +532,12 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
           {filteredCategories.map((cat) => (
             <button
               key={cat.id}
+              ref={(el) => {
+                categoryButtonRefs.current[cat.id] = el;
+              }}
               type="button"
               onClick={() => scrollToCategory(cat.id)}
-              className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 ${
+              className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 ${
                 activeCategory === cat.id
                   ? "border border-transparent bg-amber-200 text-stone-950"
                   : "border border-stone-200 bg-white text-stone-700"
