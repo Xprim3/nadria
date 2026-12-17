@@ -161,6 +161,9 @@ export function SiteFooter({
             <Link className="transition hover:text-white" href="/privacy">
               Datenschutz
             </Link>
+            <Link className="transition hover:text-white" href="/agb">
+              AGB
+            </Link>
             <Link className="transition hover:text-stone-200" href="/admin" prefetch={false}>
               Adminbereich
             </Link>

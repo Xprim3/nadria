@@ -10,6 +10,7 @@ import {
   IconDashboard,
   IconExternal,
   IconGallery,
+  IconDelivery,
   IconMenu,
   IconNotice,
   IconPromo,
@@ -23,7 +24,8 @@ const nav: {
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
 }[] = [
   { href: "/admin", label: "Dashboard", Icon: IconDashboard },
-  { href: "/admin/menu", label: "Menu PDFs", Icon: IconMenu },
+  { href: "/admin/menu", label: "Menu", Icon: IconMenu },
+  { href: "/admin/delivery", label: "Delivery", Icon: IconDelivery },
   { href: "/admin/hours", label: "Hours", Icon: IconClock },
   { href: "/admin/notices", label: "Notices", Icon: IconNotice },
   { href: "/admin/reviews", label: "Reviews", Icon: IconReview },

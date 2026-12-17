@@ -6,19 +6,43 @@ const adminAuthMiddleware =
     loginUrl: "/admin/login",
   }) ?? null;
 
+export function isAdminLoginPath(pathname: string) {
+  return pathname === "/admin/login" || pathname.startsWith("/admin/login/");
+}
+
+/** When auth is missing or verification fails, deny access to protected admin routes. */
+export function resolveAdminAuthFailure(pathname: string): "allow" | "redirect" {
+  if (!pathname.startsWith("/admin")) return "allow";
+  if (isAdminLoginPath(pathname)) return "allow";
+  return "redirect";
+}
+
+function redirectToAdminLogin(request: NextRequest) {
+  const url = request.nextUrl.clone();
+  url.pathname = "/admin/login";
+  url.search = "";
+  return NextResponse.redirect(url);
+}
+
 export async function updateSession(request: NextRequest) {
-  if (!adminAuthMiddleware) {
+  const { pathname } = request.nextUrl;
+  if (!pathname.startsWith("/admin")) {
     return NextResponse.next({ request });
   }
 
-  const { pathname } = request.nextUrl;
-  if (!pathname.startsWith("/admin")) {
+  if (!adminAuthMiddleware) {
+    if (resolveAdminAuthFailure(pathname) === "redirect") {
+      return redirectToAdminLogin(request);
+    }
     return NextResponse.next({ request });
   }
 
   try {
     return await adminAuthMiddleware(request);
   } catch {
+    if (resolveAdminAuthFailure(pathname) === "redirect") {
+      return redirectToAdminLogin(request);
+    }
     return NextResponse.next({ request });
   }
 }

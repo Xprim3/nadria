@@ -131,6 +131,23 @@ export function IconChevronRight(p: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function IconDelivery(p: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...stroke(p)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M8.25 18.75a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm7.5 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"
+      />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M3.75 6.75h11.25l2.25 3.75H21v6.75h-2.25M3.75 6.75 5.25 14.25h9.75M8.25 10.5h4.5"
+      />
+    </svg>
+  );
+}
+
 export function IconPromo(p: SVGProps<SVGSVGElement>) {
   return (
     <svg {...stroke(p)} aria-hidden>
