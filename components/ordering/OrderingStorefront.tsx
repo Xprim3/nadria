@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Image from "@/components/AppImage";
 import { OpenStatusBadge } from "@/components/public/OpenStatusBadge";
-import { BrandMark } from "@/components/public/BrandMark";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
   CART_STORAGE_KEY,
@@ -198,46 +196,6 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
     }));
   }, []);
 
-  const simpleCartKey = (itemId: string) => lineKey(itemId, [], "");
-
-  const simpleCartQuantity = useCallback(
-    (itemId: string) => {
-      const key = simpleCartKey(itemId);
-      return cart.lines.find((l) => l.key === key)?.quantity ?? 0;
-    },
-    [cart.lines],
-  );
-
-  const setSimpleCartQuantity = useCallback(
-    (item: CatalogMenuItem, quantity: number) => {
-      const key = simpleCartKey(item.id);
-      if (quantity <= 0) {
-        updateLine(key, 0);
-        return;
-      }
-      setCart((prev) => {
-        const existing = prev.lines.find((l) => l.key === key);
-        if (existing) {
-          return {
-            ...prev,
-            lines: prev.lines.map((l) =>
-              l.key === key ? { ...l, quantity } : l,
-            ),
-          };
-        }
-        const line: StoredCartLine = {
-          key,
-          menuItemId: item.id,
-          quantity,
-          note: "",
-          modifierOptionIds: [],
-        };
-        return { ...prev, lines: [...prev.lines, line] };
-      });
-    },
-    [updateLine],
-  );
-
   const openCustomize = (item: CatalogMenuItem) => {
     setCustomizeItem(item);
     setCustomQty(1);
@@ -246,17 +204,6 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
     for (const g of item.modifierGroups) initial[g.id] = [];
     setModifierSelection(initial);
   };
-
-  const handleMenuItemActivate = useCallback(
-    (item: CatalogMenuItem) => {
-      if (item.modifierGroups.length > 0) {
-        openCustomize(item);
-        return;
-      }
-      setSimpleCartQuantity(item, simpleCartQuantity(item.id) + 1);
-    },
-    [setSimpleCartQuantity, simpleCartQuantity],
-  );
 
   const toggleModifier = (groupId: string, optionId: string, max: number) => {
     setModifierSelection((prev) => {
@@ -390,60 +337,6 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
       ? data.settings.default_pickup_minutes
       : data.settings.default_delivery_minutes;
 
-  const restaurantName = data.restaurant.name?.trim() || "Pizzeria Adria";
-  const coverUrl = data.restaurant.coverImageUrl;
-
-  const warenkorbButton = (
-    <button
-      type="button"
-      onClick={() => setCartOpen(true)}
-      className="inline-flex max-w-full shrink-0 items-center gap-2 rounded-full bg-red-900 px-4 py-2.5 text-sm font-semibold text-amber-50 shadow-sm"
-    >
-      <span>Warenkorb</span>
-      <span className="rounded-full bg-amber-100/20 px-2 py-0.5 text-xs font-bold tabular-nums">
-        {cartCount}
-        {breakdown ? ` · ${formatPriceCentsDe(breakdown.totalCents)}` : ""}
-      </span>
-    </button>
-  );
-
-  const menuSections = (
-    <div className="space-y-8 pb-4 lg:space-y-10">
-      {filteredCategories.length === 0 ? (
-        <p className="py-8 text-center text-sm text-stone-600">
-          Keine Gerichte gefunden. Probiere einen anderen Suchbegriff.
-        </p>
-      ) : null}
-      {filteredCategories.map((cat) => (
-        <section
-          key={cat.id}
-          id={`cat-${cat.id}`}
-          className="scroll-mt-[10.5rem] lg:scroll-mt-24"
-        >
-          <h2 className="font-serif text-xl font-medium text-stone-950 sm:text-2xl">
-            {cat.name}
-          </h2>
-          <div className="mt-2 h-px bg-gradient-to-r from-red-900/50 via-red-900/20 to-transparent" />
-          {cat.description ? (
-            <p className="mt-2 text-sm text-stone-600">{cat.description}</p>
-          ) : null}
-          <ul className="mt-3">
-            {cat.items.map((item, index) => (
-              <MenuDishRow
-                key={item.id}
-                item={item}
-                index={index}
-                simpleQty={simpleCartQuantity(item.id)}
-                onActivate={() => handleMenuItemActivate(item)}
-                onSimpleQtyChange={(qty) => setSimpleCartQuantity(item, qty)}
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
-
   const cartPanel = (
     <CartPanel
       cart={cart}
@@ -492,152 +385,123 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
   );
 
   return (
-    <div className="min-h-svh overflow-x-hidden bg-[#faf7f2] text-stone-900">
-      <div className="lg:flex lg:min-h-svh">
-        <aside className="hidden lg:flex lg:w-[270px] lg:shrink-0 lg:flex-col lg:border-r lg:border-stone-200/90 lg:bg-[#faf7f2] lg:sticky lg:top-0 lg:h-svh lg:self-start">
-          <div className="relative h-36 w-full shrink-0 overflow-hidden">
-            <Image
-              src={coverUrl}
-              alt=""
-              fill
-              className="object-cover"
-              sizes="270px"
-              priority
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-stone-950/55 via-stone-950/15 to-transparent" />
-            <div className="absolute right-3 bottom-0 left-3 flex translate-y-1/2 justify-center">
-              <div className="rounded-full bg-[#faf7f2] p-1 shadow-md ring-2 ring-white/90">
-                <BrandMark className="h-16 w-auto max-w-[5.5rem]" priority />
-              </div>
-            </div>
-          </div>
-          <div className="shrink-0 px-4 pt-12 pb-3 text-center">
-            <Link
-              href="/"
-              className="text-xs font-medium text-red-900/90 hover:underline"
-            >
-              Zur Startseite
-            </Link>
-            <h1 className="mt-2 font-serif text-xl font-medium text-stone-950">
-              {restaurantName}
-            </h1>
-            <div className="mt-2 flex justify-center">
-              <OpenStatusBadge status={data.openStatus} />
-            </div>
-          </div>
-          <nav
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4"
-            aria-label="Speisekarten-Kategorien"
-          >
-            <ul className="space-y-0.5">
-              {filteredCategories.map((cat) => {
-                const active = activeCategory === cat.id;
-                return (
-                  <li key={cat.id}>
-                    <button
-                      type="button"
-                      onClick={() => scrollToCategory(cat.id)}
-                      className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2.5 text-left text-sm transition ${
-                        active
-                          ? "border-l-[3px] border-red-900 bg-red-900/[0.07] font-semibold text-red-950"
-                          : "border-l-[3px] border-transparent font-medium text-stone-700 hover:bg-stone-100/90"
-                      }`}
-                    >
-                      <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[11px] font-bold tabular-nums ${
-                          active
-                            ? "bg-red-900 text-amber-50"
-                            : "bg-stone-200/80 text-red-900"
-                        }`}
-                        aria-hidden
-                      >
-                        {cat.items.length}
-                      </span>
-                      <span className="min-w-0 truncate">{cat.name}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        </aside>
-
-        <div className="min-w-0 flex-1">
-          <div className="lg:hidden">
-            <div className="relative h-36 w-full overflow-hidden sm:h-40">
-              <Image
-                src={coverUrl}
-                alt=""
-                fill
-                className="object-cover"
-                sizes="100vw"
-                priority
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-stone-950/60 via-stone-950/20 to-stone-950/10" />
-              <Link
-                href="/"
-                className="absolute top-3 left-3 rounded-full bg-black/35 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm"
-              >
+    <div className="min-h-svh bg-[#faf7f2] text-stone-900">
+      <header className="sticky top-0 z-40 border-b border-stone-200/90 bg-[#faf7f2]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <Link href="/" className="text-sm font-medium text-red-900 hover:underline">
                 Zur Startseite
               </Link>
-              <div className="absolute inset-x-0 bottom-0 flex justify-center translate-y-1/2">
-                <div className="rounded-full bg-[#faf7f2] p-1 shadow-lg ring-2 ring-white">
-                  <BrandMark className="h-14 w-auto max-w-[4.75rem] sm:h-16" priority />
-                </div>
-              </div>
-            </div>
-            <div className="relative z-10 mx-3 -mt-2 rounded-2xl border border-stone-200/90 bg-white/95 px-4 pt-11 pb-4 text-center shadow-sm backdrop-blur-sm">
-              <h1 className="font-serif text-xl font-medium text-stone-950 sm:text-2xl">
-                {restaurantName}
+              <h1 className="font-serif text-2xl font-medium text-stone-950 sm:text-3xl">
+                Online bestellen
               </h1>
-              <div className="mt-2 flex justify-center">
-                <OpenStatusBadge status={data.openStatus} />
-              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <OpenStatusBadge status={data.openStatus} />
+              <button
+                type="button"
+                onClick={() => setCartOpen(true)}
+                className="hidden items-center gap-2 rounded-full bg-red-900 px-4 py-2 text-sm font-semibold text-amber-50 lg:inline-flex"
+              >
+                Warenkorb
+                <span className="rounded-full bg-amber-100/20 px-2 py-0.5 text-xs">
+                  {cartCount}
+                  {breakdown ? ` · ${formatPriceCentsDe(breakdown.totalCents)}` : ""}
+                </span>
+              </button>
             </div>
           </div>
 
-          <div className="sticky top-0 z-30 border-b border-stone-200/80 bg-[#faf7f2]/95 backdrop-blur-md">
-            <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 lg:max-w-none lg:flex-row lg:items-center lg:gap-4 lg:px-8">
-              <label className="min-w-0 flex-1">
-                <span className="sr-only">Menü durchsuchen</span>
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Menü durchsuchen..."
-                  className="min-w-0 w-full rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-sm outline-none ring-amber-800/30 focus:ring-2"
-                />
-              </label>
-              <div className="hidden shrink-0 lg:block">{warenkorbButton}</div>
-            </div>
-            <div
-              ref={categoryTabsRef}
-              className="flex gap-4 overflow-x-auto border-t border-stone-200/60 px-4 pb-0 lg:hidden [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {filteredCategories.map((cat) => {
-                const active = activeCategory === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => scrollToCategory(cat.id)}
-                    className={`shrink-0 border-b-2 py-3 text-sm font-medium transition ${
-                      active
-                        ? "border-red-900 text-red-950"
-                        : "border-transparent text-stone-600"
-                    }`}
-                  >
-                    {cat.name}
-                  </button>
-                );
-              })}
-            </div>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Gericht suchen…"
+            className="min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-sm outline-none ring-amber-800/30 focus:ring-2"
+          />
+          <div
+            ref={categoryTabsRef}
+            className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {filteredCategories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => scrollToCategory(cat.id)}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${
+                  activeCategory === cat.id
+                    ? "bg-amber-200 text-stone-950"
+                    : "bg-white text-stone-700 ring-1 ring-stone-200"
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
           </div>
-
-          <main className="mx-auto max-w-3xl px-4 py-5 pb-28 lg:max-w-none lg:px-8 lg:pb-10">
-            {menuSections}
-          </main>
         </div>
+      </header>
+
+      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:max-w-5xl lg:px-8">
+        <div className="space-y-10 pb-28 lg:pb-8">
+          {filteredCategories.map((cat) => (
+            <section key={cat.id} id={`cat-${cat.id}`} className="scroll-mt-44">
+              <h2 className="font-serif text-3xl font-medium text-stone-950">{cat.name}</h2>
+              {cat.description ? (
+                <p className="mt-1 text-stone-600">{cat.description}</p>
+              ) : null}
+              <ul className="mt-4 divide-y divide-stone-200/80 border-y border-stone-200/80">
+                {cat.items.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-2">
+                        {item.item_number ? (
+                          <span className="text-xs font-semibold uppercase tracking-wider text-amber-900">
+                            {item.item_number}
+                          </span>
+                        ) : null}
+                        <h3 className="font-serif text-xl text-stone-950">{item.name}</h3>
+                      </div>
+                      {item.description ? (
+                        <p className="mt-1 text-sm leading-relaxed text-stone-600">
+                          {item.description}
+                        </p>
+                      ) : null}
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {item.allergens ? (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-950">
+                            Allergene: {item.allergens}
+                          </span>
+                        ) : null}
+                        {item.additives ? (
+                          <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-800">
+                            Zusatzstoffe: {item.additives}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <span className="font-semibold text-red-900">
+                        {formatPriceCentsDe(item.price_cents)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openCustomize(item)}
+                        className="inline-flex h-10 min-w-10 items-center justify-center rounded-full bg-red-900 px-3 text-sm font-semibold text-amber-50"
+                      >
+                        {item.modifierGroups.length > 0 ? "Anpassen" : "+"}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+
       </div>
 
       <div className="safe-area-pb fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-[#faf7f2]/95 p-3 backdrop-blur lg:hidden">
@@ -741,115 +605,6 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
         ) : null}
       </OrderingSlideSheet>
     </div>
-  );
-}
-
-function MenuDishRow({
-  item,
-  index,
-  simpleQty,
-  onActivate,
-  onSimpleQtyChange,
-}: {
-  item: CatalogMenuItem;
-  index: number;
-  simpleQty: number;
-  onActivate: () => void;
-  onSimpleQtyChange: (quantity: number) => void;
-}) {
-  const hasModifiers = item.modifierGroups.length > 0;
-  const numberLabel = item.item_number?.trim() || `${index + 1}.`;
-
-  const onRowKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onActivate();
-    }
-  };
-
-  return (
-    <li className="border-b border-stone-200/60 py-2.5 last:border-b-0">
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={onActivate}
-        onKeyDown={onRowKeyDown}
-        className="cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-red-900/40"
-      >
-        <div className="flex min-w-0 items-end gap-1">
-          <span className="shrink-0 text-xs font-semibold tabular-nums text-stone-600 sm:text-sm">
-            {numberLabel}
-          </span>
-          <span className="min-w-0 shrink font-semibold leading-snug text-stone-950">
-            {item.name}
-          </span>
-          <span
-            className="mx-0.5 mb-1 min-w-[0.5rem] flex-1 border-b border-dotted border-stone-300"
-            aria-hidden
-          />
-          <span className="shrink-0 text-sm font-bold tabular-nums text-red-900">
-            {formatPriceCentsDe(item.price_cents)}
-          </span>
-          <div
-            className="shrink-0 pl-0.5"
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
-          >
-            {!hasModifiers && simpleQty > 0 ? (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-stone-100 p-0.5">
-                <button
-                  type="button"
-                  aria-label="Menge verringern"
-                  onClick={() => onSimpleQtyChange(simpleQty - 1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold text-stone-800 hover:bg-white"
-                >
-                  -
-                </button>
-                <span className="w-5 text-center text-xs font-bold tabular-nums">
-                  {simpleQty}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Menge erhöhen"
-                  onClick={() => onSimpleQtyChange(simpleQty + 1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold text-stone-800 hover:bg-white"
-                >
-                  +
-                </button>
-              </span>
-            ) : (
-              <button
-                type="button"
-                aria-label={hasModifiers ? "Gericht anpassen" : "Zum Warenkorb hinzufügen"}
-                onClick={onActivate}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-red-900 text-lg font-semibold leading-none text-amber-50"
-              >
-                +
-              </button>
-            )}
-          </div>
-        </div>
-        {item.description ? (
-          <p className="mt-1 line-clamp-3 pr-10 text-xs leading-relaxed text-stone-600 sm:text-[13px]">
-            {item.description}
-          </p>
-        ) : null}
-        {item.allergens || item.additives ? (
-          <div className="mt-1.5 flex flex-wrap gap-1.5 pr-8">
-            {item.allergens ? (
-              <span className="rounded bg-amber-100/90 px-1.5 py-0.5 text-[10px] font-medium text-amber-950 sm:text-[11px]">
-                Allergene: {item.allergens}
-              </span>
-            ) : null}
-            {item.additives ? (
-              <span className="rounded bg-stone-200/90 px-1.5 py-0.5 text-[10px] font-medium text-stone-800 sm:text-[11px]">
-                Zusatzstoffe: {item.additives}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-    </li>
   );
 }
 
@@ -1275,7 +1030,7 @@ function CartPanel(props: CartPanelProps) {
           onClick={props.onSubmit}
           className="w-full rounded-full bg-red-900 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50"
         >
-          {props.submitting ? "Wird gesendet..." : "Zahlungspflichtig bestellen"}
+          {props.submitting ? "Wird gesendet…" : "Zahlungspflichtig bestellen"}
         </button>
       </div>
     </div>
