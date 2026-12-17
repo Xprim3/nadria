@@ -46,6 +46,31 @@ function catalogMap(payload: OrderingStorefrontPayload) {
   return map;
 }
 
+function resolveFulfillment(
+  preferred: FulfillmentType,
+  settings: OrderingStorefrontPayload["settings"],
+): FulfillmentType {
+  const { pickup_enabled: pickup, delivery_enabled: delivery } = settings;
+  if (pickup && !delivery) return "pickup";
+  if (!pickup && delivery) return "delivery";
+  if (preferred === "delivery" && delivery) return "delivery";
+  if (preferred === "pickup" && pickup) return "pickup";
+  return pickup ? "pickup" : "delivery";
+}
+
+function fulfillmentLineWarning(
+  item: CatalogMenuItem,
+  fulfillment: FulfillmentType,
+): string | null {
+  if (fulfillment === "pickup" && !item.is_pickup_available) {
+    return "Dieses Gericht ist für deine gewählte Abholung nicht verfügbar.";
+  }
+  if (fulfillment === "delivery" && !item.is_delivery_available) {
+    return "Dieses Gericht ist für deine gewählte Lieferung nicht verfügbar.";
+  }
+  return null;
+}
+
 export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }) {
   const itemsById = useMemo(() => itemMap(data), [data]);
   const catalog = useMemo(() => catalogMap(data), [data]);
@@ -79,8 +104,14 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
 
   useEffect(() => {
     const stored = loadCart();
-    queueMicrotask(() => setCart(stored));
-  }, []);
+    const fulfillment = resolveFulfillment(stored.fulfillment, data.settings);
+    queueMicrotask(() => setCart({ ...stored, fulfillment }));
+    if (fulfillment === "pickup") {
+      queueMicrotask(() => setPaymentMethod("cash_pickup"));
+    } else {
+      queueMicrotask(() => setPaymentMethod("cash_delivery"));
+    }
+  }, [data.settings]);
 
   useEffect(() => {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
@@ -103,8 +134,6 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
       .map((cat) => ({
         ...cat,
         items: cat.items.filter((item) => {
-          if (cart.fulfillment === "pickup" && !item.is_pickup_available) return false;
-          if (cart.fulfillment === "delivery" && !item.is_delivery_available) return false;
           if (!q) return true;
           return (
             item.name.toLowerCase().includes(q) ||
@@ -114,7 +143,14 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
         }),
       }))
       .filter((c) => c.items.length > 0);
-  }, [data.categories, search, cart.fulfillment]);
+  }, [data.categories, search]);
+
+  const cartHasFulfillmentConflict = useMemo(() => {
+    return cart.lines.some((line) => {
+      const item = itemsById.get(line.menuItemId);
+      return item ? fulfillmentLineWarning(item, cart.fulfillment) !== null : false;
+    });
+  }, [cart.lines, cart.fulfillment, itemsById]);
 
   const deliveryZone =
     data.deliveryZones.find((z) => z.id === cart.deliveryZoneId) ?? null;
@@ -201,6 +237,12 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
 
   const submitOrder = async () => {
     setSubmitError(null);
+    if (cartHasFulfillmentConflict) {
+      setSubmitError(
+        "Bitte entferne Gerichte, die für deine Bestellart nicht verfügbar sind.",
+      );
+      return;
+    }
     if (!breakdown?.minOrderMet) {
       setSubmitError("Der Mindestbestellwert ist noch nicht erreicht.");
       return;
@@ -276,41 +318,13 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
             <OpenStatusBadge status={data.openStatus} />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {data.settings.pickup_enabled ? (
-              <button
-                type="button"
-                onClick={() => setFulfillment("pickup")}
-                className={`rounded-full px-4 py-2 text-sm font-semibold ring-1 transition ${
-                  cart.fulfillment === "pickup"
-                    ? "bg-red-900 text-amber-50 ring-red-900"
-                    : "bg-white text-stone-800 ring-stone-200 hover:ring-stone-300"
-                }`}
-              >
-                Abholung
-              </button>
-            ) : null}
-            {data.settings.delivery_enabled ? (
-              <button
-                type="button"
-                onClick={() => setFulfillment("delivery")}
-                className={`rounded-full px-4 py-2 text-sm font-semibold ring-1 transition ${
-                  cart.fulfillment === "delivery"
-                    ? "bg-red-900 text-amber-50 ring-red-900"
-                    : "bg-white text-stone-800 ring-stone-200 hover:ring-stone-300"
-                }`}
-              >
-                Lieferung
-              </button>
-            ) : null}
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Gericht suchen…"
-              className="min-w-[12rem] flex-1 rounded-full border border-stone-200 bg-white px-4 py-2 text-sm outline-none ring-amber-800/30 focus:ring-2"
-            />
-          </div>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Gericht suchen…"
+            className="min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-sm outline-none ring-amber-800/30 focus:ring-2"
+          />
           <div
             ref={categoryTabsRef}
             className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -400,6 +414,10 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
             breakdown={breakdown}
             deliveryZone={deliveryZone}
             deliveryZones={data.deliveryZones}
+            pickupEnabled={data.settings.pickup_enabled}
+            deliveryEnabled={data.settings.delivery_enabled}
+            onFulfillment={setFulfillment}
+            cartHasFulfillmentConflict={cartHasFulfillmentConflict}
             onDeliveryZone={setDeliveryZoneId}
             customerName={customerName}
             setCustomerName={setCustomerName}
@@ -468,6 +486,10 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
             breakdown={breakdown}
             deliveryZone={deliveryZone}
             deliveryZones={data.deliveryZones}
+            pickupEnabled={data.settings.pickup_enabled}
+            deliveryEnabled={data.settings.delivery_enabled}
+            onFulfillment={setFulfillment}
+            cartHasFulfillmentConflict={cartHasFulfillmentConflict}
             onDeliveryZone={setDeliveryZoneId}
             customerName={customerName}
             setCustomerName={setCustomerName}
@@ -640,6 +662,10 @@ type CartPanelProps = {
   breakdown: ReturnType<typeof computePriceBreakdown> | null;
   deliveryZone: OrderingStorefrontPayload["deliveryZones"][0] | null;
   deliveryZones: OrderingStorefrontPayload["deliveryZones"];
+  pickupEnabled: boolean;
+  deliveryEnabled: boolean;
+  onFulfillment: (mode: FulfillmentType) => void;
+  cartHasFulfillmentConflict: boolean;
   onDeliveryZone: (id: string) => void;
   customerName: string;
   setCustomerName: (v: string) => void;
@@ -675,6 +701,65 @@ type CartPanelProps = {
   onUpdateLine: (key: string, quantity: number) => void;
 };
 
+function FulfillmentChoice({
+  cart,
+  pickupEnabled,
+  deliveryEnabled,
+  onFulfillment,
+}: {
+  cart: StoredCart;
+  pickupEnabled: boolean;
+  deliveryEnabled: boolean;
+  onFulfillment: (mode: FulfillmentType) => void;
+}) {
+  if (pickupEnabled && deliveryEnabled) {
+    return (
+      <fieldset>
+        <legend className="font-medium text-stone-900">Bestellart</legend>
+        <div className="mt-2 grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
+          <button
+            type="button"
+            onClick={() => onFulfillment("pickup")}
+            className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
+              cart.fulfillment === "pickup"
+                ? "bg-white text-red-900 shadow-sm"
+                : "text-stone-600"
+            }`}
+          >
+            Abholung
+          </button>
+          <button
+            type="button"
+            onClick={() => onFulfillment("delivery")}
+            className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
+              cart.fulfillment === "delivery"
+                ? "bg-white text-red-900 shadow-sm"
+                : "text-stone-600"
+            }`}
+          >
+            Lieferung
+          </button>
+        </div>
+      </fieldset>
+    );
+  }
+  if (pickupEnabled) {
+    return (
+      <p className="text-sm text-stone-700">
+        <span className="font-medium text-stone-900">Bestellart:</span> Abholung
+      </p>
+    );
+  }
+  if (deliveryEnabled) {
+    return (
+      <p className="text-sm text-stone-700">
+        <span className="font-medium text-stone-900">Bestellart:</span> Lieferung
+      </p>
+    );
+  }
+  return null;
+}
+
 function CartPanel(props: CartPanelProps) {
   const { cart, breakdown, deliveryZones } = props;
   const paymentOptions: { id: PaymentMethod; label: string }[] =
@@ -698,6 +783,7 @@ function CartPanel(props: CartPanelProps) {
           {cart.lines.map((line) => {
             const item = props.itemsById.get(line.menuItemId);
             if (!item) return null;
+            const lineWarning = fulfillmentLineWarning(item, cart.fulfillment);
             return (
               <li key={line.key} className="border-b border-stone-100 pb-2">
                 <div className="flex justify-between gap-2 font-medium">
@@ -722,6 +808,9 @@ function CartPanel(props: CartPanelProps) {
                   </div>
                 </div>
                 {line.note ? <p className="text-stone-500">Notiz: {line.note}</p> : null}
+                {lineWarning ? (
+                  <p className="mt-1 text-xs font-medium text-red-800">{lineWarning}</p>
+                ) : null}
               </li>
             );
           })}
@@ -752,7 +841,21 @@ function CartPanel(props: CartPanelProps) {
         </dl>
       ) : null}
 
+      {props.cartHasFulfillmentConflict ? (
+        <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-900">
+          Einige Gerichte passen nicht zu deiner Bestellart. Bitte entferne sie oder
+          wähle eine andere Bestellart.
+        </p>
+      ) : null}
+
       <div className="space-y-3 border-t border-stone-200 pt-3 text-sm">
+        <FulfillmentChoice
+          cart={cart}
+          pickupEnabled={props.pickupEnabled}
+          deliveryEnabled={props.deliveryEnabled}
+          onFulfillment={props.onFulfillment}
+        />
+
         <label className="block">
           Name *
           <input
@@ -932,7 +1035,12 @@ function CartPanel(props: CartPanelProps) {
 
         <button
           type="button"
-          disabled={props.submitting || !breakdown?.minOrderMet || cart.lines.length === 0}
+          disabled={
+            props.submitting ||
+            props.cartHasFulfillmentConflict ||
+            !breakdown?.minOrderMet ||
+            cart.lines.length === 0
+          }
           onClick={props.onSubmit}
           className="w-full rounded-full bg-red-900 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50"
         >
