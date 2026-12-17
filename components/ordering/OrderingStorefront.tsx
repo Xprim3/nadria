@@ -508,7 +508,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
                 {cat.items.map((item) => (
                   <li
                     key={item.id}
-                    className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between"
+                    className="flex items-center justify-between gap-4 py-4"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-2">
@@ -524,7 +524,10 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
                           {item.description}
                         </p>
                       ) : null}
-                      <div className="mt-2 flex flex-wrap gap-2">
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <span className="font-semibold text-red-900">
+                          {formatPriceCentsDe(item.price_cents)}
+                        </span>
                         {item.allergens ? (
                           <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-950">
                             Allergene: {item.allergens}
@@ -537,18 +540,13 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
                         ) : null}
                       </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <span className="font-semibold text-red-900">
-                        {formatPriceCentsDe(item.price_cents)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => openCustomize(item)}
-                        className={`inline-flex h-10 min-w-10 items-center justify-center rounded-full bg-red-900 px-3 text-sm font-semibold text-amber-50 ${ORDERING_TOUCH}`}
-                      >
-                        {item.modifierGroups.length > 0 ? "Anpassen" : "+"}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openCustomize(item)}
+                      className={`inline-flex h-10 min-w-10 shrink-0 items-center justify-center self-center rounded-full bg-red-900 px-3 text-sm font-semibold text-amber-50 ${ORDERING_TOUCH}`}
+                    >
+                      {item.modifierGroups.length > 0 ? "Anpassen" : "+"}
+                    </button>
                   </li>
                 ))}
               </ul>
