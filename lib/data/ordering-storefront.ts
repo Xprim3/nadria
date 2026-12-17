@@ -7,6 +7,7 @@ import {
 import type { HoursRow } from "@/lib/ordering/hours";
 import { getOpenStatus, type OpenStatusResult } from "@/lib/open-status";
 import { firstRow, getSql, rowsAsArray } from "@/lib/db";
+import { getGalleryImageUrl } from "@/lib/storage/public-urls";
 
 export type OrderingSettingsPublic = {
   ordering_enabled: boolean;
@@ -33,6 +34,7 @@ export type OrderingStorefrontPayload = {
     id: string;
     name: string;
     phone: string | null;
+    coverImageUrl: string;
   };
   settings: OrderingSettingsPublic;
   hours: HoursRow[];
@@ -72,7 +74,7 @@ export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayloa
 
     const rid = restaurant.id;
 
-    const [settingsQ, hoursQ, zonesQ, catsQ] = await Promise.all([
+    const [settingsQ, hoursQ, zonesQ, catsQ, galleryQ] = await Promise.all([
       sql`
         select
           ordering_enabled, pickup_enabled, delivery_enabled,
@@ -98,6 +100,12 @@ export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayloa
       sql`
         select id, name, description, sort_order
         from menu_category
+        where restaurant_id = ${rid}
+        order by sort_order asc
+      `,
+      sql`
+        select storage_path
+        from gallery_image
         where restaurant_id = ${rid}
         order by sort_order asc
       `,
@@ -250,8 +258,16 @@ export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayloa
       ? `tel:${restaurant.phone.replace(/[\s()-]/g, "")}`
       : null;
 
+    const galleryPaths = rowsAsArray<{ storage_path: string }>(galleryQ);
+    const heroPath =
+      galleryPaths.find((g) => g.storage_path.startsWith("hero/"))?.storage_path ??
+      galleryPaths[0]?.storage_path ??
+      null;
+    const coverImageUrl =
+      getGalleryImageUrl(heroPath) ?? "/images/about1.jpeg";
+
     return {
-      restaurant,
+      restaurant: { ...restaurant, coverImageUrl },
       settings,
       hours,
       openStatus,

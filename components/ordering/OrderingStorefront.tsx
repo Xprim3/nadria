@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OpenStatusBadge } from "@/components/public/OpenStatusBadge";
+import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
   CART_STORAGE_KEY,
   emptyCart,
@@ -185,6 +186,16 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
     [data.hours, data.settings.slot_interval_minutes],
   );
 
+  const updateLine = useCallback((key: string, quantity: number) => {
+    setCart((prev) => ({
+      ...prev,
+      lines:
+        quantity <= 0
+          ? prev.lines.filter((l) => l.key !== key)
+          : prev.lines.map((l) => (l.key === key ? { ...l, quantity } : l)),
+    }));
+  }, []);
+
   const openCustomize = (item: CatalogMenuItem) => {
     setCustomizeItem(item);
     setCustomQty(1);
@@ -294,13 +305,84 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
 
   const scrollToCategory = useCallback((id: string) => {
     setActiveCategory(id);
-    document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const target = document.getElementById(`cat-${id}`);
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
+
+  useEffect(() => {
+    const ids = filteredCategories.map((c) => c.id);
+    const elements = ids
+      .map((id) => document.getElementById(`cat-${id}`))
+      .filter((el): el is HTMLElement => Boolean(el));
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        const top = visible[0]?.target.id;
+        if (top?.startsWith("cat-")) {
+          setActiveCategory(top.slice(4));
+        }
+      },
+      { rootMargin: "-28% 0px -58% 0px", threshold: 0 },
+    );
+    for (const el of elements) observer.observe(el);
+    return () => observer.disconnect();
+  }, [filteredCategories]);
 
   const etaMinutes =
     cart.fulfillment === "pickup"
       ? data.settings.default_pickup_minutes
       : data.settings.default_delivery_minutes;
+
+  const cartPanel = (
+    <CartPanel
+      cart={cart}
+      itemsById={itemsById}
+      breakdown={breakdown}
+      deliveryZone={deliveryZone}
+      deliveryZones={data.deliveryZones}
+      pickupEnabled={data.settings.pickup_enabled}
+      deliveryEnabled={data.settings.delivery_enabled}
+      onFulfillment={setFulfillment}
+      cartHasFulfillmentConflict={cartHasFulfillmentConflict}
+      onDeliveryZone={setDeliveryZoneId}
+      customerName={customerName}
+      setCustomerName={setCustomerName}
+      customerPhone={customerPhone}
+      setCustomerPhone={setCustomerPhone}
+      customerEmail={customerEmail}
+      setCustomerEmail={setCustomerEmail}
+      customerNotes={customerNotes}
+      setCustomerNotes={setCustomerNotes}
+      street={street}
+      setStreet={setStreet}
+      houseNumber={houseNumber}
+      setHouseNumber={setHouseNumber}
+      postalCode={postalCode}
+      setPostalCode={setPostalCode}
+      city={city}
+      setCity={setCity}
+      floorNotes={floorNotes}
+      setFloorNotes={setFloorNotes}
+      requestedTimeType={requestedTimeType}
+      setRequestedTimeType={setRequestedTimeType}
+      requestedForIso={requestedForIso}
+      setRequestedForIso={setRequestedForIso}
+      timeSlots={timeSlots}
+      paymentMethod={paymentMethod}
+      setPaymentMethod={setPaymentMethod}
+      etaMinutes={etaMinutes}
+      honeypot={honeypot}
+      setHoneypot={setHoneypot}
+      submitError={submitError}
+      submitting={submitting}
+      onSubmit={submitOrder}
+      onUpdateLine={updateLine}
+    />
+  );
 
   return (
     <div className="min-h-svh bg-[#faf7f2] text-stone-900">
@@ -315,7 +397,20 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
                 Online bestellen
               </h1>
             </div>
-            <OpenStatusBadge status={data.openStatus} />
+            <div className="flex flex-wrap items-center gap-2">
+              <OpenStatusBadge status={data.openStatus} />
+              <button
+                type="button"
+                onClick={() => setCartOpen(true)}
+                className="hidden items-center gap-2 rounded-full bg-red-900 px-4 py-2 text-sm font-semibold text-amber-50 lg:inline-flex"
+              >
+                Warenkorb
+                <span className="rounded-full bg-amber-100/20 px-2 py-0.5 text-xs">
+                  {cartCount}
+                  {breakdown ? ` · ${formatPriceCentsDe(breakdown.totalCents)}` : ""}
+                </span>
+              </button>
+            </div>
           </div>
 
           <input
@@ -347,7 +442,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[1fr_22rem] lg:px-8 xl:grid-cols-[1fr_24rem]">
+      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:max-w-5xl lg:px-8">
         <div className="space-y-10 pb-28 lg:pb-8">
           {filteredCategories.map((cat) => (
             <section key={cat.id} id={`cat-${cat.id}`} className="scroll-mt-44">
@@ -407,62 +502,6 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
           ))}
         </div>
 
-        <aside className="hidden lg:block">
-          <CartPanel
-            cart={cart}
-            itemsById={itemsById}
-            breakdown={breakdown}
-            deliveryZone={deliveryZone}
-            deliveryZones={data.deliveryZones}
-            pickupEnabled={data.settings.pickup_enabled}
-            deliveryEnabled={data.settings.delivery_enabled}
-            onFulfillment={setFulfillment}
-            cartHasFulfillmentConflict={cartHasFulfillmentConflict}
-            onDeliveryZone={setDeliveryZoneId}
-            customerName={customerName}
-            setCustomerName={setCustomerName}
-            customerPhone={customerPhone}
-            setCustomerPhone={setCustomerPhone}
-            customerEmail={customerEmail}
-            setCustomerEmail={setCustomerEmail}
-            customerNotes={customerNotes}
-            setCustomerNotes={setCustomerNotes}
-            street={street}
-            setStreet={setStreet}
-            houseNumber={houseNumber}
-            setHouseNumber={setHouseNumber}
-            postalCode={postalCode}
-            setPostalCode={setPostalCode}
-            city={city}
-            setCity={setCity}
-            floorNotes={floorNotes}
-            setFloorNotes={setFloorNotes}
-            requestedTimeType={requestedTimeType}
-            setRequestedTimeType={setRequestedTimeType}
-            requestedForIso={requestedForIso}
-            setRequestedForIso={setRequestedForIso}
-            timeSlots={timeSlots}
-            paymentMethod={paymentMethod}
-            setPaymentMethod={setPaymentMethod}
-            etaMinutes={etaMinutes}
-            honeypot={honeypot}
-            setHoneypot={setHoneypot}
-            submitError={submitError}
-            submitting={submitting}
-            onSubmit={submitOrder}
-            onUpdateLine={(key, quantity) =>
-              setCart((prev) => ({
-                ...prev,
-                lines:
-                  quantity <= 0
-                    ? prev.lines.filter((l) => l.key !== key)
-                    : prev.lines.map((l) =>
-                        l.key === key ? { ...l, quantity } : l,
-                      ),
-              }))
-            }
-          />
-        </aside>
       </div>
 
       <div className="safe-area-pb fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-[#faf7f2]/95 p-3 backdrop-blur lg:hidden">
@@ -478,74 +517,33 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
         </button>
       </div>
 
-      {cartOpen ? (
-        <MobileCartDrawer onClose={() => setCartOpen(false)}>
-          <CartPanel
-            cart={cart}
-            itemsById={itemsById}
-            breakdown={breakdown}
-            deliveryZone={deliveryZone}
-            deliveryZones={data.deliveryZones}
-            pickupEnabled={data.settings.pickup_enabled}
-            deliveryEnabled={data.settings.delivery_enabled}
-            onFulfillment={setFulfillment}
-            cartHasFulfillmentConflict={cartHasFulfillmentConflict}
-            onDeliveryZone={setDeliveryZoneId}
-            customerName={customerName}
-            setCustomerName={setCustomerName}
-            customerPhone={customerPhone}
-            setCustomerPhone={setCustomerPhone}
-            customerEmail={customerEmail}
-            setCustomerEmail={setCustomerEmail}
-            customerNotes={customerNotes}
-            setCustomerNotes={setCustomerNotes}
-            street={street}
-            setStreet={setStreet}
-            houseNumber={houseNumber}
-            setHouseNumber={setHouseNumber}
-            postalCode={postalCode}
-            setPostalCode={setPostalCode}
-            city={city}
-            setCity={setCity}
-            floorNotes={floorNotes}
-            setFloorNotes={setFloorNotes}
-            requestedTimeType={requestedTimeType}
-            setRequestedTimeType={setRequestedTimeType}
-            requestedForIso={requestedForIso}
-            setRequestedForIso={setRequestedForIso}
-            timeSlots={timeSlots}
-            paymentMethod={paymentMethod}
-            setPaymentMethod={setPaymentMethod}
-            etaMinutes={etaMinutes}
-            honeypot={honeypot}
-            setHoneypot={setHoneypot}
-            submitError={submitError}
-            submitting={submitting}
-            onSubmit={submitOrder}
-            onUpdateLine={(key, quantity) =>
-              setCart((prev) => ({
-                ...prev,
-                lines:
-                  quantity <= 0
-                    ? prev.lines.filter((l) => l.key !== key)
-                    : prev.lines.map((l) =>
-                        l.key === key ? { ...l, quantity } : l,
-                      ),
-              }))
-            }
-          />
-        </MobileCartDrawer>
-      ) : null}
+      <OrderingSlideSheet
+        open={cartOpen}
+        onRequestClose={() => setCartOpen(false)}
+        labelledBy="ordering-cart-title"
+      >
+        {cartPanel}
+      </OrderingSlideSheet>
 
-      {customizeItem ? (
-        <div className="fixed inset-0 z-50 flex items-end bg-stone-950/50 sm:items-center sm:justify-center sm:p-6">
-          <div className="max-h-[90vh] w-full overflow-y-auto rounded-t-3xl bg-[#fff8f3] p-5 sm:max-w-lg sm:rounded-3xl">
+      <OrderingSlideSheet
+        open={customizeItem !== null}
+        onRequestClose={() => setCustomizeItem(null)}
+        labelledBy="customize-dish-title"
+        layer="above"
+      >
+        {customizeItem ? (
+          <div className="bg-[#fff8f3] lg:bg-transparent">
             <div className="flex items-start justify-between gap-3">
-              <h2 className="font-serif text-2xl text-stone-950">{customizeItem.name}</h2>
+              <h2
+                id="customize-dish-title"
+                className="font-serif text-2xl text-stone-950"
+              >
+                {customizeItem.name}
+              </h2>
               <button
                 type="button"
                 onClick={() => setCustomizeItem(null)}
-                className="rounded-full px-3 py-1 text-sm text-stone-600"
+                className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100"
               >
                 Schließen
               </button>
@@ -604,8 +602,8 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
               In den Warenkorb
             </button>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </OrderingSlideSheet>
     </div>
   );
 }
@@ -635,23 +633,6 @@ function CustomizeQuantity({
       >
         +
       </button>
-    </div>
-  );
-}
-
-function MobileCartDrawer({
-  children,
-  onClose,
-}: {
-  children: React.ReactNode;
-  onClose: () => void;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 bg-stone-950/40 lg:hidden">
-      <button type="button" className="absolute inset-0" aria-label="Schließen" onClick={onClose} />
-      <div className="absolute inset-x-0 bottom-0 max-h-[88vh] overflow-y-auto rounded-t-3xl bg-[#faf7f2] p-4 shadow-2xl">
-        {children}
-      </div>
     </div>
   );
 }
@@ -774,8 +755,13 @@ function CartPanel(props: CartPanelProps) {
         ];
 
   return (
-    <div className="sticky top-36 space-y-4 rounded-3xl border border-stone-200/90 bg-white/90 p-4 shadow-sm">
-      <h2 className="font-serif text-xl font-medium text-stone-950">Deine Bestellung</h2>
+    <div className="space-y-4">
+      <h2
+        id="ordering-cart-title"
+        className="font-serif text-xl font-medium text-stone-950"
+      >
+        Deine Bestellung
+      </h2>
       {cart.lines.length === 0 ? (
         <p className="text-sm text-stone-600">Noch keine Gerichte im Warenkorb.</p>
       ) : (
