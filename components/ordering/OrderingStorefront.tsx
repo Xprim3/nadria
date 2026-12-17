@@ -313,8 +313,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
   const measureCategoryScrollOffset = useCallback(() => {
     const bar = stickyCategoryBarRef.current;
     if (!bar) return;
-    const stickyBottom = bar.getBoundingClientRect().bottom;
-    setCategoryScrollOffset(Math.ceil(stickyBottom + 12));
+    setCategoryScrollOffset(Math.ceil(bar.offsetHeight + 12));
   }, []);
 
   useEffect(() => {
@@ -337,9 +336,8 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
       const sectionEl = document.getElementById(`cat-${id}`);
       if (!sectionEl) return;
 
-      const headerBottom =
-        stickyCategoryBarRef.current?.getBoundingClientRect().bottom ?? 0;
-      const offset = headerBottom + 12;
+      const bar = stickyCategoryBarRef.current;
+      const offset = Math.ceil((bar?.offsetHeight ?? 0) + 12);
       const top = Math.max(
         0,
         window.scrollY + sectionEl.getBoundingClientRect().top - offset,
@@ -430,7 +428,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
 
   return (
     <div className="ordering-ui min-h-svh bg-[#faf7f2] text-stone-900">
-      <header className="border-b border-stone-200/60">
+      <header className="relative z-40 border-b border-stone-200/60 bg-[#faf7f2]">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
             <div className="min-w-0">
@@ -492,8 +490,9 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
         </div>
       </div>
 
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:max-w-5xl lg:px-8">
-        <div className="space-y-10 pb-28 lg:pb-8">
+      <main className="relative z-10">
+        <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:max-w-5xl lg:px-8">
+          <div className="space-y-10 pb-28 lg:pb-8">
           {filteredCategories.map((cat) => (
             <section
               key={cat.id}
@@ -555,9 +554,9 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
               </ul>
             </section>
           ))}
+          </div>
         </div>
-
-      </div>
+      </main>
 
       <div className="safe-area-pb fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-[#faf7f2]/95 p-3 backdrop-blur lg:hidden">
         <button
