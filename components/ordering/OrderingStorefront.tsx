@@ -393,8 +393,8 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
     <div className="ordering-ui min-h-svh bg-[#faf7f2] text-stone-900">
       <header className="sticky top-0 z-40 border-b border-stone-200/90 bg-[#faf7f2]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+            <div className="min-w-0">
               <Link href="/" className="text-sm font-medium text-red-900 hover:underline">
                 Zur Startseite
               </Link>
@@ -402,8 +402,8 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
                 Online bestellen
               </h1>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <OpenStatusBadge status={data.openStatus} />
+            <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+              <OpenStatusBadge status={data.openStatus} variant="plain" />
               <button
                 type="button"
                 onClick={() => setCartOpen(true)}
