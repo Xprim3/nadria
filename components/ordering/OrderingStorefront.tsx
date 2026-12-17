@@ -210,6 +210,30 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
     setModifierSelection(initial);
   };
 
+  const addSimpleItemToCart = useCallback((item: CatalogMenuItem) => {
+    const key = lineKey(item.id, [], "");
+    setCart((prev) => {
+      const existing = prev.lines.find((l) => l.key === key);
+      if (existing) {
+        return {
+          ...prev,
+          lines: prev.lines.map((l) =>
+            l.key === key ? { ...l, quantity: l.quantity + 1 } : l,
+          ),
+        };
+      }
+      const line: StoredCartLine = {
+        key,
+        menuItemId: item.id,
+        quantity: 1,
+        note: "",
+        modifierOptionIds: [],
+      };
+      return { ...prev, lines: [...prev.lines, line] };
+    });
+    setCartOpen(true);
+  }, []);
+
   const toggleModifier = (groupId: string, optionId: string, max: number) => {
     setModifierSelection((prev) => {
       const current = prev[groupId] ?? [];
@@ -601,7 +625,11 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
                     </div>
                     <button
                       type="button"
-                      onClick={() => openCustomize(item)}
+                        onClick={() =>
+                          item.modifierGroups.length > 0
+                            ? openCustomize(item)
+                            : addSimpleItemToCart(item)
+                        }
                       className={`inline-flex h-10 min-w-10 shrink-0 items-center justify-center self-center rounded-full bg-red-900 px-3 text-sm font-semibold text-amber-50 ${ORDERING_TOUCH}`}
                     >
                       {item.modifierGroups.length > 0 ? "Anpassen" : "+"}
