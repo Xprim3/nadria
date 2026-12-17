@@ -307,23 +307,23 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
   };
 
   const categoryTabsRef = useRef<HTMLDivElement>(null);
-  const stickyHeaderRef = useRef<HTMLElement>(null);
-  const [categoryScrollOffset, setCategoryScrollOffset] = useState(176);
+  const stickyCategoryBarRef = useRef<HTMLDivElement>(null);
+  const [categoryScrollOffset, setCategoryScrollOffset] = useState(64);
 
   const measureCategoryScrollOffset = useCallback(() => {
-    const header = stickyHeaderRef.current;
-    if (!header) return;
-    const stickyBottom = header.getBoundingClientRect().bottom;
+    const bar = stickyCategoryBarRef.current;
+    if (!bar) return;
+    const stickyBottom = bar.getBoundingClientRect().bottom;
     setCategoryScrollOffset(Math.ceil(stickyBottom + 12));
   }, []);
 
   useEffect(() => {
     measureCategoryScrollOffset();
-    const header = stickyHeaderRef.current;
-    if (!header) return;
+    const bar = stickyCategoryBarRef.current;
+    if (!bar) return;
 
     const ro = new ResizeObserver(() => measureCategoryScrollOffset());
-    ro.observe(header);
+    ro.observe(bar);
     window.addEventListener("resize", measureCategoryScrollOffset);
     return () => {
       ro.disconnect();
@@ -338,7 +338,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
       if (!sectionEl) return;
 
       const headerBottom =
-        stickyHeaderRef.current?.getBoundingClientRect().bottom ?? 0;
+        stickyCategoryBarRef.current?.getBoundingClientRect().bottom ?? 0;
       const offset = headerBottom + 12;
       const top = Math.max(
         0,
@@ -430,10 +430,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
 
   return (
     <div className="ordering-ui min-h-svh bg-[#faf7f2] text-stone-900">
-      <header
-        ref={stickyHeaderRef}
-        className="sticky top-0 z-40 border-b border-stone-200/90 bg-[#faf7f2]/95 backdrop-blur-md"
-      >
+      <header className="border-b border-stone-200/60">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
             <div className="min-w-0">
@@ -468,6 +465,12 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
             className="min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-base outline-none ring-amber-800/30 focus:ring-2 sm:text-sm"
           />
         </div>
+      </header>
+
+      <div
+        ref={stickyCategoryBarRef}
+        className="sticky top-0 z-30 border-b border-stone-200/90 bg-[#faf7f2]/95 backdrop-blur-md"
+      >
         <div
           ref={categoryTabsRef}
           className="ordering-category-scroll mx-auto flex max-w-7xl items-center gap-2 scroll-px-4 px-4 sm:scroll-px-6 sm:px-6 lg:scroll-px-8 lg:px-8"
@@ -487,7 +490,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
             </button>
           ))}
         </div>
-      </header>
+      </div>
 
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:max-w-5xl lg:px-8">
         <div className="space-y-10 pb-28 lg:pb-8">
@@ -495,6 +498,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
             <section
               key={cat.id}
               id={`cat-${cat.id}`}
+              className="scroll-mt-20"
               style={{ scrollMarginTop: categoryScrollOffset }}
             >
               <h2 className="font-serif text-3xl font-medium text-stone-950">{cat.name}</h2>
