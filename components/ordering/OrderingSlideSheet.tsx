@@ -136,7 +136,7 @@ export function OrderingSlideSheet({
 
   return (
     <div
-      className={`fixed inset-0 ${layer === "above" ? "z-[60]" : "z-50"}`}
+      className={`fixed inset-0 ${layer === "above" ? "z-[70]" : "z-[60]"}`}
       role="presentation"
     >
       <button

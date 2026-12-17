@@ -428,7 +428,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
 
   return (
     <div className="ordering-ui min-h-svh bg-[#faf7f2] text-stone-900">
-      <header className="relative z-40 border-b border-stone-200/60 bg-[#faf7f2]">
+      <header className="relative z-20 border-b border-stone-200/60 bg-[#faf7f2]">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
             <div className="min-w-0">
@@ -467,7 +467,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
 
       <div
         ref={stickyCategoryBarRef}
-        className="sticky top-0 z-30 border-b border-stone-200/90 bg-[#faf7f2]/95 backdrop-blur-md"
+        className="sticky top-0 z-50 isolate border-b border-stone-200 bg-[#faf7f2] shadow-[0_1px_0_rgba(28,25,23,0.06)] [transform:translate3d(0,0,0)]"
       >
         <div
           ref={categoryTabsRef}
@@ -490,7 +490,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
         </div>
       </div>
 
-      <main className="relative z-10">
+      <main className="relative z-0">
         <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:max-w-5xl lg:px-8">
           <div className="space-y-10 pb-28 lg:pb-8">
           {filteredCategories.map((cat) => (

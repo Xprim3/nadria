@@ -16,6 +16,7 @@
   --font-hero-script: var(--font-welcome), cursive, serif;
 }
 
+/* clip (not hidden) avoids breaking position: sticky on descendants in WebKit. */
 html {
   scroll-behavior: smooth;
   overflow-x: clip;
