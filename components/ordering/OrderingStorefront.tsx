@@ -307,12 +307,47 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
   };
 
   const categoryTabsRef = useRef<HTMLDivElement>(null);
+  const stickyHeaderRef = useRef<HTMLElement>(null);
+  const [categoryScrollOffset, setCategoryScrollOffset] = useState(176);
 
-  const scrollToCategory = useCallback((id: string) => {
-    setActiveCategory(id);
-    const target = document.getElementById(`cat-${id}`);
-    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const measureCategoryScrollOffset = useCallback(() => {
+    const header = stickyHeaderRef.current;
+    if (!header) return;
+    const stickyBottom = header.getBoundingClientRect().bottom;
+    setCategoryScrollOffset(Math.ceil(stickyBottom + 12));
   }, []);
+
+  useEffect(() => {
+    measureCategoryScrollOffset();
+    const header = stickyHeaderRef.current;
+    if (!header) return;
+
+    const ro = new ResizeObserver(() => measureCategoryScrollOffset());
+    ro.observe(header);
+    window.addEventListener("resize", measureCategoryScrollOffset);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measureCategoryScrollOffset);
+    };
+  }, [measureCategoryScrollOffset]);
+
+  const scrollToCategory = useCallback(
+    (id: string) => {
+      setActiveCategory(id);
+      const sectionEl = document.getElementById(`cat-${id}`);
+      if (!sectionEl) return;
+
+      const headerBottom =
+        stickyHeaderRef.current?.getBoundingClientRect().bottom ?? 0;
+      const offset = headerBottom + 12;
+      const top = Math.max(
+        0,
+        window.scrollY + sectionEl.getBoundingClientRect().top - offset,
+      );
+      window.scrollTo({ top, behavior: "smooth" });
+    },
+    [],
+  );
 
   useEffect(() => {
     const ids = filteredCategories.map((c) => c.id);
@@ -321,6 +356,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
       .filter((el): el is HTMLElement => Boolean(el));
     if (elements.length === 0) return;
 
+    const topInset = Math.max(0, categoryScrollOffset);
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -331,11 +367,14 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
           setActiveCategory(top.slice(4));
         }
       },
-      { rootMargin: "-28% 0px -58% 0px", threshold: 0 },
+      {
+        rootMargin: `-${topInset}px 0px -55% 0px`,
+        threshold: 0,
+      },
     );
     for (const el of elements) observer.observe(el);
     return () => observer.disconnect();
-  }, [filteredCategories]);
+  }, [filteredCategories, categoryScrollOffset]);
 
   const etaMinutes =
     cart.fulfillment === "pickup"
@@ -391,7 +430,10 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
 
   return (
     <div className="ordering-ui min-h-svh bg-[#faf7f2] text-stone-900">
-      <header className="sticky top-0 z-40 border-b border-stone-200/90 bg-[#faf7f2]/95 backdrop-blur-md">
+      <header
+        ref={stickyHeaderRef}
+        className="sticky top-0 z-40 border-b border-stone-200/90 bg-[#faf7f2]/95 backdrop-blur-md"
+      >
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
             <div className="min-w-0">
@@ -450,7 +492,11 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:max-w-5xl lg:px-8">
         <div className="space-y-10 pb-28 lg:pb-8">
           {filteredCategories.map((cat) => (
-            <section key={cat.id} id={`cat-${cat.id}`} className="scroll-mt-44">
+            <section
+              key={cat.id}
+              id={`cat-${cat.id}`}
+              style={{ scrollMarginTop: categoryScrollOffset }}
+            >
               <h2 className="font-serif text-3xl font-medium text-stone-950">{cat.name}</h2>
               {cat.description ? (
                 <p className="mt-1 text-stone-600">{cat.description}</p>
