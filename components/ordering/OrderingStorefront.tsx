@@ -495,25 +495,23 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
     <div className="min-h-svh overflow-x-hidden bg-[#faf7f2] text-stone-900">
       <div className="lg:flex lg:min-h-svh">
         <aside className="hidden lg:flex lg:w-[270px] lg:shrink-0 lg:flex-col lg:border-r lg:border-stone-200/90 lg:bg-[#faf7f2] lg:sticky lg:top-0 lg:h-svh lg:self-start">
-          <div className="shrink-0">
-            <div className="relative h-36 w-full overflow-hidden">
-              <Image
-                src={coverUrl}
-                alt=""
-                fill
-                className="object-cover"
-                sizes="270px"
-                priority
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-stone-950/55 via-stone-950/15 to-transparent" />
-            </div>
-            <div className="relative z-20 -mt-9 flex justify-center">
-              <div className="rounded-full bg-[#faf7f2] p-1 shadow-md ring-2 ring-white">
+          <div className="relative h-36 w-full shrink-0 overflow-hidden">
+            <Image
+              src={coverUrl}
+              alt=""
+              fill
+              className="object-cover"
+              sizes="270px"
+              priority
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-stone-950/55 via-stone-950/15 to-transparent" />
+            <div className="absolute right-3 bottom-0 left-3 flex translate-y-1/2 justify-center">
+              <div className="rounded-full bg-[#faf7f2] p-1 shadow-md ring-2 ring-white/90">
                 <BrandMark className="h-16 w-auto max-w-[5.5rem]" priority />
               </div>
             </div>
           </div>
-          <div className="shrink-0 px-4 pt-3 pb-3 text-center">
+          <div className="shrink-0 px-4 pt-12 pb-3 text-center">
             <Link
               href="/"
               className="text-xs font-medium text-red-900/90 hover:underline"
@@ -578,24 +576,22 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
               <div className="absolute inset-0 bg-gradient-to-t from-stone-950/60 via-stone-950/20 to-stone-950/10" />
               <Link
                 href="/"
-                className="absolute top-3 left-3 z-10 rounded-full bg-black/35 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm"
+                className="absolute top-3 left-3 rounded-full bg-black/35 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm"
               >
                 Zur Startseite
               </Link>
-            </div>
-            <div className="relative mx-3 overflow-visible">
-              <div className="relative z-20 -mt-10 mx-auto flex w-fit justify-center">
+              <div className="absolute inset-x-0 bottom-0 flex justify-center translate-y-1/2">
                 <div className="rounded-full bg-[#faf7f2] p-1 shadow-lg ring-2 ring-white">
                   <BrandMark className="h-14 w-auto max-w-[4.75rem] sm:h-16" priority />
                 </div>
               </div>
-              <div className="relative z-10 rounded-2xl border border-stone-200/90 bg-white/95 px-4 pt-11 pb-4 text-center shadow-sm backdrop-blur-sm">
-                <h1 className="font-serif text-xl font-medium text-stone-950 sm:text-2xl">
-                  {restaurantName}
-                </h1>
-                <div className="mt-2 flex justify-center">
-                  <OpenStatusBadge status={data.openStatus} />
-                </div>
+            </div>
+            <div className="relative z-10 mx-3 -mt-2 rounded-2xl border border-stone-200/90 bg-white/95 px-4 pt-11 pb-4 text-center shadow-sm backdrop-blur-sm">
+              <h1 className="font-serif text-xl font-medium text-stone-950 sm:text-2xl">
+                {restaurantName}
+              </h1>
+              <div className="mt-2 flex justify-center">
+                <OpenStatusBadge status={data.openStatus} />
               </div>
             </div>
           </div>
