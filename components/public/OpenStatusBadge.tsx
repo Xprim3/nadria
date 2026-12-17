@@ -2,7 +2,7 @@ import type { OpenStatusResult } from "@/lib/open-status";
 
 function label(state: OpenStatusResult) {
   if (state.state === "open")
-    return `Heute geöffnet · ${state.open} – ${state.close}`;
+    return `Heute geöffnet · ${state.open} bis ${state.close}`;
   if (state.state === "closed") return "Derzeit geschlossen";
   return "Öffnungszeiten unten ansehen";
 }

@@ -1,4 +1,5 @@
 import type { CatalogDeliveryZone, CatalogMenuItem } from "@/lib/ordering/catalog";
+import { customerPostalMatchesZone } from "@/lib/ordering/delivery-zone-postal";
 import { assertOrderingAllowedNow } from "@/lib/ordering/hours";
 import {
   computePriceBreakdown,
@@ -86,6 +87,18 @@ export function validatePlaceOrderInput(input: {
     }
     deliveryZone =
       input.deliveryZones.find((z) => z.id === body.deliveryZoneId) ?? null;
+    if (!deliveryZone) {
+      throw new OrderValidationError(
+        "delivery_zone",
+        "Bitte wähle ein gültiges Liefergebiet.",
+      );
+    }
+    if (!customerPostalMatchesZone(plz, deliveryZone)) {
+      throw new OrderValidationError(
+        "delivery_zone",
+        "Die Postleitzahl passt nicht zum gewählten Liefergebiet.",
+      );
+    }
   }
 
   const requestedFor =

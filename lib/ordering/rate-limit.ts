@@ -28,3 +28,10 @@ export function checkRateLimit(key: string): { ok: true } | { ok: false; retryAf
 export function resetRateLimitsForTests() {
   buckets.clear();
 }
+
+export function checkOrderPostRateLimit(ip: string, phoneDigits: string) {
+  const byIp = checkRateLimit(`order:ip:${ip}`);
+  if (!byIp.ok) return byIp;
+  const byIpPhone = checkRateLimit(`order:ip:${ip}:phone:${phoneDigits}`);
+  return byIpPhone;
+}

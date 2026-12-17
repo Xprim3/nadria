@@ -42,4 +42,33 @@ describe("ordering hours", () => {
       }),
     );
   });
+
+  it("blocks asap when closed even if preorders are enabled", () => {
+    const sundayNight = new Date("2025-01-05T23:30:00+01:00");
+    assert.throws(() =>
+      assertOrderingAllowedNow({
+        at: sundayNight,
+        hours,
+        allowPreorders: true,
+        requestedTimeType: "asap",
+        requestedFor: null,
+        slotIntervalMinutes: 15,
+      }),
+    );
+  });
+
+  it("rejects scheduled slots beyond the horizon", () => {
+    const mondayNoon = new Date("2025-01-06T12:00:00+01:00");
+    const tooFar = new Date("2025-02-20T12:00:00+01:00");
+    assert.throws(() =>
+      assertOrderingAllowedNow({
+        at: mondayNoon,
+        hours,
+        allowPreorders: true,
+        requestedTimeType: "scheduled",
+        requestedFor: tooFar,
+        slotIntervalMinutes: 15,
+      }),
+    );
+  });
 });

@@ -7,6 +7,7 @@ import {
   parseOrderStatus,
 } from "@/lib/ordering/status";
 import type { FulfillmentType } from "@/lib/ordering/types";
+import { isUuid } from "@/lib/validate-uuid";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -22,6 +23,10 @@ export async function PATCH(request: Request, { params }: Params) {
   if ("error" in authResult) return authResult.error;
 
   const { id } = await params;
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Invalid order id." }, { status: 400 });
+  }
+
   let body: PatchBody;
   try {
     body = (await request.json()) as PatchBody;
@@ -61,11 +66,19 @@ export async function PATCH(request: Request, { params }: Params) {
     if (!canTransition(current, "confirmed")) {
       return NextResponse.json({ error: "Cannot accept this order." }, { status: 409 });
     }
-    await sql`
-      update customer_order
-      set status = 'confirmed', estimated_minutes = ${Math.round(minutes)}, rejection_reason = null
-      where id = ${id}
-    `;
+    const updated = firstRow<{ id: string }>(
+      await sql`
+        update customer_order
+        set status = 'confirmed',
+          estimated_minutes = ${Math.round(minutes)},
+          rejection_reason = null
+        where id = ${id} and status = ${current}
+        returning id
+      `,
+    );
+    if (!updated) {
+      return NextResponse.json({ error: "Order already updated." }, { status: 409 });
+    }
     return NextResponse.json({ ok: true, status: "confirmed" });
   }
 
@@ -77,11 +90,17 @@ export async function PATCH(request: Request, { params }: Params) {
     if (!canTransition(current, "cancelled")) {
       return NextResponse.json({ error: "Cannot reject this order." }, { status: 409 });
     }
-    await sql`
-      update customer_order
-      set status = 'cancelled', rejection_reason = ${reason}
-      where id = ${id}
-    `;
+    const updated = firstRow<{ id: string }>(
+      await sql`
+        update customer_order
+        set status = 'cancelled', rejection_reason = ${reason}
+        where id = ${id} and status = ${current}
+        returning id
+      `,
+    );
+    if (!updated) {
+      return NextResponse.json({ error: "Order already updated." }, { status: 409 });
+    }
     return NextResponse.json({ ok: true, status: "cancelled" });
   }
 
@@ -94,9 +113,17 @@ export async function PATCH(request: Request, { params }: Params) {
     if (!next || !canTransition(current, next)) {
       return NextResponse.json({ error: "Invalid transition." }, { status: 409 });
     }
-    await sql`
-      update customer_order set status = ${next} where id = ${id}
-    `;
+    const updated = firstRow<{ id: string }>(
+      await sql`
+        update customer_order
+        set status = ${next}
+        where id = ${id} and status = ${current}
+        returning id
+      `,
+    );
+    if (!updated) {
+      return NextResponse.json({ error: "Order already updated." }, { status: 409 });
+    }
     return NextResponse.json({ ok: true, status: next });
   }
 

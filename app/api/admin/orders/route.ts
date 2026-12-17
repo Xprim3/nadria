@@ -56,8 +56,16 @@ export async function GET() {
       from customer_order o
       left join delivery_zone dz on dz.id = o.delivery_zone_id
       where o.restaurant_id = ${restaurant.id}
-        and o.created_at >= (now() at time zone 'Europe/Berlin')::date
-        at time zone 'Europe/Berlin'
+        and (
+          o.status in (
+            'pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery'
+          )
+          or (
+            o.status in ('completed', 'cancelled')
+            and o.created_at >= (now() at time zone 'Europe/Berlin')::date
+              at time zone 'Europe/Berlin'
+          )
+        )
       order by o.created_at desc
     `,
   );

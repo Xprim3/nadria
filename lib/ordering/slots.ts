@@ -1,7 +1,10 @@
 import { getDbDayOfWeek } from "@/lib/format";
 import type { HoursRow } from "@/lib/ordering/hours";
 import { restaurantTimeZone } from "@/lib/open-status";
-import { scheduledSlotIsValid } from "@/lib/ordering/hours";
+import {
+  SCHEDULED_ORDER_HORIZON_DAYS,
+  scheduledSlotIsValid,
+} from "@/lib/ordering/hours";
 
 export type TimeSlotOption = {
   iso: string;
@@ -76,7 +79,7 @@ export function generateTimeSlots(input: {
   daysAhead?: number;
   leadMinutes?: number;
 }): TimeSlotOption[] {
-  const daysAhead = input.daysAhead ?? 3;
+  const daysAhead = input.daysAhead ?? SCHEDULED_ORDER_HORIZON_DAYS;
   const leadMinutes = input.leadMinutes ?? 30;
   const slots: TimeSlotOption[] = [];
   const seen = new Set<string>();

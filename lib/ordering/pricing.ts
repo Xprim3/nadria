@@ -31,6 +31,17 @@ function modifiersTotalCents(
     }
   }
 
+  const seenOption = new Set<string>();
+  for (const optionId of selectedOptionIds) {
+    if (seenOption.has(optionId)) {
+      throw new OrderValidationError(
+        "modifier_duplicate",
+        "Doppelte Extras sind nicht erlaubt.",
+      );
+    }
+    seenOption.add(optionId);
+  }
+
   const byGroup = new Map<string, string[]>();
   for (const optionId of selectedOptionIds) {
     const hit = optionById.get(optionId);
@@ -95,7 +106,11 @@ export function priceCartLines(
 
   const priced: PricedCartLine[] = [];
   for (const line of lines) {
-    if (!Number.isFinite(line.quantity) || line.quantity < 1 || line.quantity > 99) {
+    if (
+      !Number.isInteger(line.quantity) ||
+      line.quantity < 1 ||
+      line.quantity > 99
+    ) {
       throw new OrderValidationError("quantity_invalid", "Ungültige Menge.");
     }
     const item = catalog.get(line.menuItemId);

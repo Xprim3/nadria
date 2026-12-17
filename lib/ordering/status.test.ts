@@ -15,6 +15,11 @@ describe("order status transitions", () => {
   it("maps customer labels in German", () => {
     assert.equal(customerStatusLabel("pending", "pickup"), "Wartet auf Bestätigung");
     assert.equal(customerStatusLabel("out_for_delivery", "delivery"), "Unterwegs");
+    assert.equal(
+      customerStatusLabel("ready", "delivery"),
+      "Bereit für die Lieferung",
+    );
+    assert.equal(customerStatusLabel("ready", "pickup"), "Abholbereit");
   });
 
   it("picks delivery ready state", () => {

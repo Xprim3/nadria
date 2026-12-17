@@ -59,6 +59,20 @@ export function scheduledSlotIsValid(
   });
 }
 
+export const SCHEDULED_ORDER_HORIZON_DAYS = 7;
+
+export function assertScheduledWithinHorizon(
+  at: Date,
+  requestedFor: Date,
+  horizonDays = SCHEDULED_ORDER_HORIZON_DAYS,
+) {
+  const horizonEnd =
+    at.getTime() + horizonDays * 24 * 60 * 60 * 1000;
+  if (requestedFor.getTime() > horizonEnd) {
+    throw new Error("Der gewählte Zeitpunkt liegt zu weit in der Zukunft.");
+  }
+}
+
 export function assertOrderingAllowedNow(input: {
   at: Date;
   hours: HoursRow[];
@@ -68,18 +82,25 @@ export function assertOrderingAllowedNow(input: {
   slotIntervalMinutes: number;
 }) {
   const openNow = isRestaurantOpenNow(input.at, input.hours);
+  const closedMessage = "Wir nehmen derzeit keine Bestellungen an.";
+
   if (input.requestedTimeType === "asap") {
-    if (!openNow && !input.allowPreorders) {
-      throw new Error("Wir nehmen derzeit keine Bestellungen an.");
+    if (!openNow) {
+      throw new Error(closedMessage);
     }
     return;
   }
+
   if (!input.requestedFor) {
     throw new Error("Bitte wähle eine Abhol- oder Lieferzeit.");
   }
   if (input.requestedFor.getTime() <= input.at.getTime()) {
     throw new Error("Der gewählte Zeitpunkt liegt in der Vergangenheit.");
   }
+  if (!openNow && !input.allowPreorders) {
+    throw new Error(closedMessage);
+  }
+  assertScheduledWithinHorizon(input.at, input.requestedFor);
   if (
     !scheduledSlotIsValid(
       input.requestedFor,

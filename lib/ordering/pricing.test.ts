@@ -74,6 +74,44 @@ describe("computePriceBreakdown", () => {
     assert.equal(result.minOrderMet, true);
   });
 
+  it("rejects fractional quantities", () => {
+    const catalog = new Map([["item-1", sampleItem({ modifierGroups: [] })]]);
+    assert.throws(
+      () =>
+        computePriceBreakdown({
+          lines: [{ menuItemId: "item-1", quantity: 1.5, modifiers: [] }],
+          catalog,
+          fulfillment: "pickup",
+          globalMinOrderCents: 0,
+          deliveryZone: null,
+        }),
+      (err: unknown) =>
+        err instanceof OrderValidationError && err.code === "quantity_invalid",
+    );
+  });
+
+  it("rejects duplicate modifier option ids", () => {
+    const catalog = new Map([["item-1", sampleItem()]]);
+    assert.throws(
+      () =>
+        computePriceBreakdown({
+          lines: [
+            {
+              menuItemId: "item-1",
+              quantity: 1,
+              modifiers: [{ optionId: "opt-1" }, { optionId: "opt-1" }],
+            },
+          ],
+          catalog,
+          fulfillment: "pickup",
+          globalMinOrderCents: 0,
+          deliveryZone: null,
+        }),
+      (err: unknown) =>
+        err instanceof OrderValidationError && err.code === "modifier_duplicate",
+    );
+  });
+
   it("rejects missing required modifiers", () => {
     const catalog = new Map([["item-1", sampleItem()]]);
     assert.throws(

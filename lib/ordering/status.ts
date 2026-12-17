@@ -12,7 +12,9 @@ export function customerStatusLabel(
     case "preparing":
       return "In Zubereitung";
     case "ready":
-      return fulfillment === "pickup" ? "Abholbereit" : "Abholbereit";
+      return fulfillment === "delivery"
+        ? "Bereit für die Lieferung"
+        : "Abholbereit";
     case "out_for_delivery":
       return "Unterwegs";
     case "completed":
