@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OpenStatusBadge } from "@/components/public/OpenStatusBadge";
+import { isBodyScrollLockActive } from "@/components/ordering/body-scroll-lock";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
   CART_STORAGE_KEY,
@@ -375,6 +376,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
   }, []);
 
   const updateActiveCategoryFromScroll = useCallback(() => {
+    if (isBodyScrollLockActive()) return;
     if (performance.now() < scrollSpyLockUntilRef.current) return;
 
     const categories = filteredCategories;

@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { acquireBodyScrollLock } from "@/components/ordering/body-scroll-lock";
 
 const SHEET_DURATION_MS = 300;
 
@@ -113,11 +114,7 @@ export function OrderingSlideSheet({
 
   useEffect(() => {
     if (!mounted) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
+    return acquireBodyScrollLock();
   }, [mounted]);
 
   useEffect(() => {
@@ -136,13 +133,13 @@ export function OrderingSlideSheet({
 
   return (
     <div
-      className={`fixed inset-0 ${layer === "above" ? "z-[70]" : "z-[60]"}`}
+      className={`fixed inset-0 overscroll-none ${layer === "above" ? "z-[70]" : "z-[60]"}`}
       role="presentation"
     >
       <button
         type="button"
         aria-label="Schließen"
-        className={`absolute inset-0 bg-stone-950/40 motion-reduce:transition-none ${
+        className={`absolute inset-0 touch-none overscroll-none bg-stone-950/40 motion-reduce:transition-none ${
           visible ? "opacity-100" : "opacity-0"
         } transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:duration-0`}
         onClick={onRequestClose}
@@ -151,14 +148,14 @@ export function OrderingSlideSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`safe-area-pb absolute inset-x-0 bottom-0 flex max-h-[min(88vh,100dvh)] flex-col overflow-hidden rounded-t-3xl bg-[#faf7f2] shadow-2xl motion-reduce:transition-none motion-reduce:duration-0 ${
+        className={`safe-area-pb absolute inset-x-0 bottom-0 flex max-h-[min(88vh,100dvh)] flex-col overflow-hidden overscroll-none rounded-t-3xl bg-[#faf7f2] shadow-2xl motion-reduce:transition-none motion-reduce:duration-0 ${
           visible
             ? "translate-y-0 lg:translate-x-0 lg:translate-y-0"
             : "translate-y-full lg:translate-x-full lg:translate-y-0"
         } transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:left-auto lg:h-full lg:max-h-none lg:w-full lg:max-w-md lg:rounded-none lg:rounded-l-3xl`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="shrink-0 pt-2 lg:hidden">
+        <div className="pointer-events-none shrink-0 touch-none overscroll-none pt-2 lg:hidden">
           <div
             className="mx-auto h-1 w-10 rounded-full bg-stone-300"
             aria-hidden
