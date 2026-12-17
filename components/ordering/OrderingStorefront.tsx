@@ -18,6 +18,11 @@ import type { CatalogMenuItem } from "@/lib/ordering/catalog";
 import { generateTimeSlots } from "@/lib/ordering/slots";
 import type { FulfillmentType, PaymentMethod } from "@/lib/ordering/types";
 
+const ORDERING_TOUCH = "touch-manipulation";
+
+const ORDERING_FIELD_CLASS =
+  "mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-base sm:text-sm";
+
 function loadCart(): StoredCart {
   if (typeof window === "undefined") return emptyCart();
   try {
@@ -385,7 +390,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
   );
 
   return (
-    <div className="min-h-svh bg-[#faf7f2] text-stone-900">
+    <div className="ordering-ui min-h-svh bg-[#faf7f2] text-stone-900">
       <header className="sticky top-0 z-40 border-b border-stone-200/90 bg-[#faf7f2]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -402,7 +407,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
               <button
                 type="button"
                 onClick={() => setCartOpen(true)}
-                className="hidden items-center gap-2 rounded-full bg-red-900 px-4 py-2 text-sm font-semibold text-amber-50 lg:inline-flex"
+                className={`hidden items-center gap-2 rounded-full bg-red-900 px-4 py-2 text-sm font-semibold text-amber-50 lg:inline-flex ${ORDERING_TOUCH}`}
               >
                 Warenkorb
                 <span className="rounded-full bg-amber-100/20 px-2 py-0.5 text-xs">
@@ -417,8 +422,8 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Gericht suchen…"
-            className="min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-sm outline-none ring-amber-800/30 focus:ring-2"
+            placeholder="Menü durchsuchen..."
+            className="min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-base outline-none ring-amber-800/30 focus:ring-2 sm:text-sm"
           />
           <div
             ref={categoryTabsRef}
@@ -429,7 +434,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
                 key={cat.id}
                 type="button"
                 onClick={() => scrollToCategory(cat.id)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${
+                className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${
                   activeCategory === cat.id
                     ? "bg-amber-200 text-stone-950"
                     : "bg-white text-stone-700 ring-1 ring-stone-200"
@@ -490,7 +495,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
                       <button
                         type="button"
                         onClick={() => openCustomize(item)}
-                        className="inline-flex h-10 min-w-10 items-center justify-center rounded-full bg-red-900 px-3 text-sm font-semibold text-amber-50"
+                        className={`inline-flex h-10 min-w-10 items-center justify-center rounded-full bg-red-900 px-3 text-sm font-semibold text-amber-50 ${ORDERING_TOUCH}`}
                       >
                         {item.modifierGroups.length > 0 ? "Anpassen" : "+"}
                       </button>
@@ -508,7 +513,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
         <button
           type="button"
           onClick={() => setCartOpen(true)}
-          className="flex w-full items-center justify-between rounded-2xl bg-red-900 px-4 py-3 text-amber-50"
+          className={`flex w-full items-center justify-between rounded-2xl bg-red-900 px-4 py-3 text-amber-50 ${ORDERING_TOUCH}`}
         >
           <span className="font-semibold">Warenkorb ({cartCount})</span>
           <span className="font-semibold">
@@ -543,7 +548,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
               <button
                 type="button"
                 onClick={() => setCustomizeItem(null)}
-                className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100"
+                className={`shrink-0 rounded-full px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100 ${ORDERING_TOUCH}`}
               >
                 Schließen
               </button>
@@ -589,7 +594,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
               <input
                 value={customNote}
                 onChange={(e) => setCustomNote(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+                className={ORDERING_FIELD_CLASS}
                 placeholder="z. B. ohne Zwiebeln"
               />
             </label>
@@ -597,7 +602,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
             <button
               type="button"
               onClick={addToCart}
-              className="mt-5 w-full rounded-full bg-red-900 py-3 font-semibold text-amber-50"
+              className={`mt-5 w-full rounded-full bg-red-900 py-3 font-semibold text-amber-50 ${ORDERING_TOUCH}`}
             >
               In den Warenkorb
             </button>
@@ -621,7 +626,7 @@ function CustomizeQuantity({
       <button
         type="button"
         onClick={() => setCustomQty(Math.max(1, customQty - 1))}
-        className="h-9 w-9 rounded-full bg-stone-200"
+        className={`h-9 w-9 rounded-full bg-stone-200 ${ORDERING_TOUCH}`}
       >
         −
       </button>
@@ -629,7 +634,7 @@ function CustomizeQuantity({
       <button
         type="button"
         onClick={() => setCustomQty(Math.min(99, customQty + 1))}
-        className="h-9 w-9 rounded-full bg-stone-200"
+        className={`h-9 w-9 rounded-full bg-stone-200 ${ORDERING_TOUCH}`}
       >
         +
       </button>
@@ -701,7 +706,7 @@ function FulfillmentChoice({
           <button
             type="button"
             onClick={() => onFulfillment("pickup")}
-            className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
+            className={`${ORDERING_TOUCH} rounded-lg px-3 py-2 text-sm font-semibold transition ${
               cart.fulfillment === "pickup"
                 ? "bg-white text-red-900 shadow-sm"
                 : "text-stone-600"
@@ -712,7 +717,7 @@ function FulfillmentChoice({
           <button
             type="button"
             onClick={() => onFulfillment("delivery")}
-            className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
+            className={`${ORDERING_TOUCH} rounded-lg px-3 py-2 text-sm font-semibold transition ${
               cart.fulfillment === "delivery"
                 ? "bg-white text-red-900 shadow-sm"
                 : "text-stone-600"
@@ -780,14 +785,14 @@ function CartPanel(props: CartPanelProps) {
                     <button
                       type="button"
                       onClick={() => props.onUpdateLine(line.key, line.quantity - 1)}
-                      className="h-7 w-7 rounded bg-stone-100"
+                      className={`h-7 w-7 rounded bg-stone-100 ${ORDERING_TOUCH}`}
                     >
                       −
                     </button>
                     <button
                       type="button"
                       onClick={() => props.onUpdateLine(line.key, line.quantity + 1)}
-                      className="h-7 w-7 rounded bg-stone-100"
+                      className={`h-7 w-7 rounded bg-stone-100 ${ORDERING_TOUCH}`}
                     >
                       +
                     </button>
@@ -848,7 +853,7 @@ function CartPanel(props: CartPanelProps) {
             required
             value={props.customerName}
             onChange={(e) => props.setCustomerName(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+            className={ORDERING_FIELD_CLASS}
           />
         </label>
         <label className="block">
@@ -857,7 +862,7 @@ function CartPanel(props: CartPanelProps) {
             required
             value={props.customerPhone}
             onChange={(e) => props.setCustomerPhone(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+            className={ORDERING_FIELD_CLASS}
           />
         </label>
         <label className="block">
@@ -866,7 +871,7 @@ function CartPanel(props: CartPanelProps) {
             type="email"
             value={props.customerEmail}
             onChange={(e) => props.setCustomerEmail(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+            className={ORDERING_FIELD_CLASS}
           />
         </label>
 
@@ -877,7 +882,7 @@ function CartPanel(props: CartPanelProps) {
               <select
                 value={cart.deliveryZoneId}
                 onChange={(e) => props.onDeliveryZone(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+                className={ORDERING_FIELD_CLASS}
               >
                 <option value="">Bitte wählen</option>
                 {deliveryZones.map((z) => (
@@ -894,7 +899,7 @@ function CartPanel(props: CartPanelProps) {
                 <input
                   value={props.street}
                   onChange={(e) => props.setStreet(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+                  className={ORDERING_FIELD_CLASS}
                 />
               </label>
               <label className="block">
@@ -902,7 +907,7 @@ function CartPanel(props: CartPanelProps) {
                 <input
                   value={props.houseNumber}
                   onChange={(e) => props.setHouseNumber(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+                  className={ORDERING_FIELD_CLASS}
                 />
               </label>
             </div>
@@ -912,7 +917,7 @@ function CartPanel(props: CartPanelProps) {
                 <input
                   value={props.postalCode}
                   onChange={(e) => props.setPostalCode(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+                  className={ORDERING_FIELD_CLASS}
                 />
               </label>
               <label className="block">
@@ -920,7 +925,7 @@ function CartPanel(props: CartPanelProps) {
                 <input
                   value={props.city}
                   onChange={(e) => props.setCity(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+                  className={ORDERING_FIELD_CLASS}
                 />
               </label>
             </div>
@@ -929,7 +934,7 @@ function CartPanel(props: CartPanelProps) {
               <input
                 value={props.floorNotes}
                 onChange={(e) => props.setFloorNotes(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+                className={ORDERING_FIELD_CLASS}
               />
             </label>
           </>
@@ -957,7 +962,7 @@ function CartPanel(props: CartPanelProps) {
             <select
               value={props.requestedForIso}
               onChange={(e) => props.setRequestedForIso(e.target.value)}
-              className="mt-2 w-full rounded-xl border border-stone-200 px-3 py-2"
+              className={`mt-2 w-full rounded-xl border border-stone-200 px-3 py-2 text-base sm:text-sm`}
             >
               <option value="">Zeitfenster wählen</option>
               {props.timeSlots.map((s) => (
@@ -989,7 +994,7 @@ function CartPanel(props: CartPanelProps) {
             value={props.customerNotes}
             onChange={(e) => props.setCustomerNotes(e.target.value)}
             rows={2}
-            className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+            className={ORDERING_FIELD_CLASS}
           />
         </label>
 
@@ -1028,7 +1033,7 @@ function CartPanel(props: CartPanelProps) {
             cart.lines.length === 0
           }
           onClick={props.onSubmit}
-          className="w-full rounded-full bg-red-900 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50"
+          className={`w-full rounded-full bg-red-900 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50 ${ORDERING_TOUCH}`}
         >
           {props.submitting ? "Wird gesendet…" : "Zahlungspflichtig bestellen"}
         </button>

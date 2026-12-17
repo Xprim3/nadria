@@ -35,6 +35,18 @@ body {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
 }
 
+/* iOS Safari: 16px minimum on focused fields (no viewport maximum-scale lock). */
+@media (max-width: 639px) {
+  .ordering-ui
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+      [type="file"]
+    ),
+  .ordering-ui select,
+  .ordering-ui textarea {
+    font-size: 1rem;
+  }
+}
+
 /* Promo carousel arrows: desktop with a fine pointer only. */
 .promo-poster-arrow {
   display: none;
