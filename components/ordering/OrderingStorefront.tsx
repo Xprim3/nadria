@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OpenStatusBadge } from "@/components/public/OpenStatusBadge";
 import { isBodyScrollLockActive } from "@/components/ordering/body-scroll-lock";
+import { IconDelivery, IconPickup } from "@/components/ordering/ordering-icons";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
   CART_STORAGE_KEY,
@@ -842,23 +843,25 @@ function FulfillmentChoice({
           <button
             type="button"
             onClick={() => onFulfillment("pickup")}
-            className={`${ORDERING_TOUCH} rounded-lg px-3 py-2 text-sm font-semibold transition ${
+            className={`${ORDERING_TOUCH} inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
               cart.fulfillment === "pickup"
                 ? "bg-white text-red-900 shadow-sm"
                 : "text-stone-600"
             }`}
           >
+            <IconPickup className="h-[1.125rem] w-[1.125rem] shrink-0" />
             Abholung
           </button>
           <button
             type="button"
             onClick={() => onFulfillment("delivery")}
-            className={`${ORDERING_TOUCH} rounded-lg px-3 py-2 text-sm font-semibold transition ${
+            className={`${ORDERING_TOUCH} inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
               cart.fulfillment === "delivery"
                 ? "bg-white text-red-900 shadow-sm"
                 : "text-stone-600"
             }`}
           >
+            <IconDelivery className="h-[1.125rem] w-[1.125rem] shrink-0" />
             Lieferung
           </button>
         </div>
@@ -867,15 +870,21 @@ function FulfillmentChoice({
   }
   if (pickupEnabled) {
     return (
-      <p className="text-sm text-stone-700">
-        <span className="font-medium text-stone-900">Bestellart:</span> Abholung
+      <p className="flex items-center gap-2 text-sm text-stone-700">
+        <IconPickup className="h-4 w-4 shrink-0 text-red-900" />
+        <span>
+          <span className="font-medium text-stone-900">Bestellart:</span> Abholung
+        </span>
       </p>
     );
   }
   if (deliveryEnabled) {
     return (
-      <p className="text-sm text-stone-700">
-        <span className="font-medium text-stone-900">Bestellart:</span> Lieferung
+      <p className="flex items-center gap-2 text-sm text-stone-700">
+        <IconDelivery className="h-4 w-4 shrink-0 text-red-900" />
+        <span>
+          <span className="font-medium text-stone-900">Bestellart:</span> Lieferung
+        </span>
       </p>
     );
   }
