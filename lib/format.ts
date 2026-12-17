@@ -27,13 +27,64 @@ const weekdayLong = [
   "Sunday",
 ] as const;
 
+const weekdayShortDe = [
+  "Mo",
+  "Di",
+  "Mi",
+  "Do",
+  "Fr",
+  "Sa",
+  "So",
+] as const;
+
+const weekdayLongDe = [
+  "Montag",
+  "Dienstag",
+  "Mittwoch",
+  "Donnerstag",
+  "Freitag",
+  "Samstag",
+  "Sonntag",
+] as const;
+
 /** `day_of_week` in DB: 0 = Monday … 6 = Sunday */
 export function weekdayLabel(
   day: number,
   form: "short" | "long" = "long",
+  locale: "en" | "de" = "en",
 ) {
-  const list = form === "short" ? weekdayShort : weekdayLong;
+  const list =
+    locale === "de"
+      ? form === "short"
+        ? weekdayShortDe
+        : weekdayLongDe
+      : form === "short"
+        ? weekdayShort
+        : weekdayLong;
   return list[day] ?? "";
+}
+
+export type OpeningHoursInterval = {
+  is_closed: boolean;
+  open_time: string | null;
+  close_time: string | null;
+  second_open_time: string | null;
+  second_close_time: string | null;
+};
+
+/** Public-facing opening hours line (German). */
+export function formatOpeningHoursLine(h: OpeningHoursInterval) {
+  if (h.is_closed) return "Geschlossen";
+  const o = h.open_time?.slice(0, 5);
+  const c = h.close_time?.slice(0, 5);
+  const o2 = h.second_open_time?.slice(0, 5);
+  const c2 = h.second_close_time?.slice(0, 5);
+  const intervals = [
+    o && c ? `${o} – ${c}` : null,
+    o2 && c2 ? `${o2} – ${c2}` : null,
+  ].filter(Boolean);
+  if (intervals.length > 0) return intervals.join(" und ");
+  return "Geschlossen";
 }
 
 /**

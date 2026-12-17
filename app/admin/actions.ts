@@ -15,18 +15,27 @@ import {
   deleteObjects,
   uploadFile,
 } from "@/lib/storage/s3";
+import {
+  parseNonNegativeCents,
+  parsePositiveMinutes,
+  parsePriceToCents,
+  parseVatRate,
+  validateModifierBounds,
+} from "@/lib/ordering/validation";
 
 const ADMIN_PATHS = [
   "/",
   "/admin",
   "/admin/menu",
   "/admin/categories",
+  "/admin/delivery",
   "/admin/hours",
   "/admin/notices",
   "/admin/reviews",
   "/admin/gallery",
   "/admin/promo",
   "/admin/settings",
+  "/agb",
 ];
 
 function text(formData: FormData, key: string) {
@@ -46,10 +55,64 @@ function intValue(formData: FormData, key: string, fallback = 0) {
 }
 
 function priceToCents(value: string) {
-  const normalized = value.replace(",", ".").trim();
-  const parsed = Number.parseFloat(normalized);
-  if (!Number.isFinite(parsed) || parsed < 0) return 0;
-  return Math.round(parsed * 100);
+  try {
+    return parsePriceToCents(value);
+  } catch {
+    return 0;
+  }
+}
+
+function menuItemFields(formData: FormData) {
+  const vatRaw = intValue(formData, "vat_rate", 7);
+  return {
+    item_number: nullableText(formData, "item_number"),
+    allergens: nullableText(formData, "allergens"),
+    additives: nullableText(formData, "additives"),
+    vat_rate: parseVatRate(vatRaw),
+    is_pickup_available: selected(formData, "is_pickup_available"),
+    is_delivery_available: selected(formData, "is_delivery_available"),
+  };
+}
+
+function modifierGroupIds(formData: FormData) {
+  return formData
+    .getAll("modifier_group_ids")
+    .filter((value): value is string => typeof value === "string" && value.length > 0);
+}
+
+async function syncMenuItemModifierGroups(
+  menuItemId: string,
+  groupIds: string[],
+) {
+  const sql = requireSql();
+  const restaurant = await getRestaurant();
+  const uniqueIds = [...new Set(groupIds)];
+
+  if (uniqueIds.length > 0) {
+    const owned = await sql`
+      select id
+      from modifier_group
+      where restaurant_id = ${restaurant.id}::uuid
+        and id = any(${uniqueIds}::uuid[])
+    `;
+    const ownedIds = rowsAsArray<{ id: string }>(owned).map((row) => row.id);
+    if (ownedIds.length !== uniqueIds.length) {
+      throw new Error("Ungültige Extra-Gruppe ausgewählt.");
+    }
+  }
+
+  await sql`
+    delete from menu_item_modifier_group
+    where menu_item_id = ${menuItemId}::uuid
+  `;
+
+  for (let index = 0; index < uniqueIds.length; index += 1) {
+    const groupId = uniqueIds[index];
+    await sql`
+      insert into menu_item_modifier_group (menu_item_id, group_id, sort_order)
+      values (${menuItemId}::uuid, ${groupId}::uuid, ${index})
+    `;
+  }
 }
 
 function nullableDate(formData: FormData, key: string) {
@@ -177,10 +240,12 @@ export async function createMenuItem(formData: FormData) {
   if (!categoryId || !name) throw new Error("Category and item name are required.");
 
   const image_path = await uploadImage("items", formData.get("image"));
-  await sql`
+  const extra = menuItemFields(formData);
+  const inserted = await sql`
     insert into menu_item (
       category_id, name, description, price_cents, image_path,
-      is_available, is_featured, sort_order
+      is_available, is_featured, sort_order, item_number, allergens, additives,
+      vat_rate, is_pickup_available, is_delivery_available
     )
     values (
       ${categoryId}::uuid,
@@ -190,9 +255,20 @@ export async function createMenuItem(formData: FormData) {
       ${image_path},
       ${selected(formData, "is_available")},
       ${selected(formData, "is_featured")},
-      ${intValue(formData, "sort_order")}
+      ${intValue(formData, "sort_order")},
+      ${extra.item_number},
+      ${extra.allergens},
+      ${extra.additives},
+      ${extra.vat_rate},
+      ${extra.is_pickup_available},
+      ${extra.is_delivery_available}
     )
+    returning id
   `;
+  const newId = firstRow<{ id: string }>(inserted)?.id;
+  if (newId) {
+    await syncMenuItemModifierGroups(newId, modifierGroupIds(formData));
+  }
   revalidateAdmin();
 }
 
@@ -208,6 +284,7 @@ export async function updateMenuItem(formData: FormData) {
 
   const currentImagePath = nullableText(formData, "current_image_path");
   const uploadedImagePath = await uploadImage("items", formData.get("image"));
+  const extra = menuItemFields(formData);
   await sql`
     update menu_item
     set
@@ -218,9 +295,16 @@ export async function updateMenuItem(formData: FormData) {
       image_path = ${uploadedImagePath ?? currentImagePath},
       is_available = ${selected(formData, "is_available")},
       is_featured = ${selected(formData, "is_featured")},
-      sort_order = ${intValue(formData, "sort_order")}
+      sort_order = ${intValue(formData, "sort_order")},
+      item_number = ${extra.item_number},
+      allergens = ${extra.allergens},
+      additives = ${extra.additives},
+      vat_rate = ${extra.vat_rate},
+      is_pickup_available = ${extra.is_pickup_available},
+      is_delivery_available = ${extra.is_delivery_available}
     where id = ${id}::uuid
   `;
+  await syncMenuItemModifierGroups(id, modifierGroupIds(formData));
   revalidateAdmin();
 }
 
@@ -577,6 +661,7 @@ export async function updateRestaurantSettings(formData: FormData) {
       social_facebook = ${nullableText(formData, "social_facebook")},
       impressum_content = ${nullableText(formData, "impressum_content")},
       datenschutz_content = ${nullableText(formData, "datenschutz_content")},
+      agb_content = ${nullableText(formData, "agb_content")},
       show_notices = ${selected(formData, "show_notices")},
       show_daily_menu = ${selected(formData, "show_daily_menu")},
       about_image_path = ${uploadedAboutImagePath ?? restaurant.about_image_path},
@@ -720,5 +805,284 @@ export async function deletePromoPoster(formData: FormData) {
   if (!count && data.storage_path) {
     await deleteObject(data.storage_path);
   }
+  revalidateAdmin();
+}
+
+export async function createModifierGroup(formData: FormData) {
+  await getAdminClient();
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const name = text(formData, "name");
+  if (!name) throw new Error("Name der Extra-Gruppe ist erforderlich.");
+
+  const isRequired = selected(formData, "is_required");
+  const bounds = validateModifierBounds({
+    isRequired,
+    minSelect: intValue(formData, "min_select"),
+    maxSelect: intValue(formData, "max_select", 1),
+  });
+
+  await sql`
+    insert into modifier_group (
+      restaurant_id, name, description, is_required, min_select, max_select,
+      sort_order
+    )
+    values (
+      ${restaurant.id}::uuid,
+      ${name},
+      ${nullableText(formData, "description")},
+      ${isRequired},
+      ${bounds.minSelect},
+      ${bounds.maxSelect},
+      ${intValue(formData, "sort_order")}
+    )
+  `;
+  revalidateAdmin();
+}
+
+export async function updateModifierGroup(formData: FormData) {
+  await getAdminClient();
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const id = text(formData, "id");
+  const name = text(formData, "name");
+  if (!id || !name) {
+    throw new Error("Extra-Gruppe und Name sind erforderlich.");
+  }
+
+  const isRequired = selected(formData, "is_required");
+  const bounds = validateModifierBounds({
+    isRequired,
+    minSelect: intValue(formData, "min_select"),
+    maxSelect: intValue(formData, "max_select", 1),
+  });
+
+  await sql`
+    update modifier_group
+    set
+      name = ${name},
+      description = ${nullableText(formData, "description")},
+      is_required = ${isRequired},
+      min_select = ${bounds.minSelect},
+      max_select = ${bounds.maxSelect},
+      sort_order = ${intValue(formData, "sort_order")}
+    where id = ${id}::uuid and restaurant_id = ${restaurant.id}::uuid
+  `;
+  revalidateAdmin();
+}
+
+export async function deleteModifierGroup(formData: FormData) {
+  await getAdminClient();
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const id = text(formData, "id");
+  if (!id) throw new Error("Extra-Gruppe ist erforderlich.");
+
+  await sql`
+    delete from modifier_group
+    where id = ${id}::uuid and restaurant_id = ${restaurant.id}::uuid
+  `;
+  revalidateAdmin();
+}
+
+export async function createModifierOption(formData: FormData) {
+  await getAdminClient();
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const groupId = text(formData, "group_id");
+  const name = text(formData, "name");
+  if (!groupId || !name) {
+    throw new Error("Gruppe und Optionsname sind erforderlich.");
+  }
+
+  const group = firstRow<{ id: string }>(
+    await sql`
+      select id from modifier_group
+      where id = ${groupId}::uuid and restaurant_id = ${restaurant.id}::uuid
+      limit 1
+    `,
+  );
+  if (!group) throw new Error("Extra-Gruppe nicht gefunden.");
+
+  await sql`
+    insert into modifier_option (
+      group_id, name, price_cents, is_available, sort_order
+    )
+    values (
+      ${groupId}::uuid,
+      ${name},
+      ${parseNonNegativeCents(priceToCents(text(formData, "price")), "Aufpreis")},
+      ${selected(formData, "is_available")},
+      ${intValue(formData, "sort_order")}
+    )
+  `;
+  revalidateAdmin();
+}
+
+export async function updateModifierOption(formData: FormData) {
+  await getAdminClient();
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const id = text(formData, "id");
+  const name = text(formData, "name");
+  if (!id || !name) throw new Error("Option und Name sind erforderlich.");
+
+  await sql`
+    update modifier_option mo
+    set
+      name = ${name},
+      price_cents = ${parseNonNegativeCents(
+        priceToCents(text(formData, "price")),
+        "Aufpreis",
+      )},
+      is_available = ${selected(formData, "is_available")},
+      sort_order = ${intValue(formData, "sort_order")}
+    from modifier_group mg
+    where mo.id = ${id}::uuid
+      and mo.group_id = mg.id
+      and mg.restaurant_id = ${restaurant.id}::uuid
+  `;
+  revalidateAdmin();
+}
+
+export async function deleteModifierOption(formData: FormData) {
+  await getAdminClient();
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const id = text(formData, "id");
+  if (!id) throw new Error("Option ist erforderlich.");
+
+  await sql`
+    delete from modifier_option mo
+    using modifier_group mg
+    where mo.id = ${id}::uuid
+      and mo.group_id = mg.id
+      and mg.restaurant_id = ${restaurant.id}::uuid
+  `;
+  revalidateAdmin();
+}
+
+export async function createDeliveryZone(formData: FormData) {
+  await getAdminClient();
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const name = text(formData, "name");
+  if (!name) throw new Error("Gebietsname ist erforderlich.");
+
+  await sql`
+    insert into delivery_zone (
+      restaurant_id, name, postal_code, fee_cents, min_order_cents, is_active,
+      sort_order
+    )
+    values (
+      ${restaurant.id}::uuid,
+      ${name},
+      ${nullableText(formData, "postal_code")},
+      ${parseNonNegativeCents(priceToCents(text(formData, "fee")), "Liefergebühr")},
+      ${parseNonNegativeCents(
+        priceToCents(text(formData, "min_order")),
+        "Mindestbestellwert",
+      )},
+      ${selected(formData, "is_active")},
+      ${intValue(formData, "sort_order")}
+    )
+  `;
+  revalidateAdmin();
+}
+
+export async function updateDeliveryZone(formData: FormData) {
+  await getAdminClient();
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const id = text(formData, "id");
+  const name = text(formData, "name");
+  if (!id || !name) throw new Error("Zone und Name sind erforderlich.");
+
+  await sql`
+    update delivery_zone
+    set
+      name = ${name},
+      postal_code = ${nullableText(formData, "postal_code")},
+      fee_cents = ${parseNonNegativeCents(
+        priceToCents(text(formData, "fee")),
+        "Liefergebühr",
+      )},
+      min_order_cents = ${parseNonNegativeCents(
+        priceToCents(text(formData, "min_order")),
+        "Mindestbestellwert",
+      )},
+      is_active = ${selected(formData, "is_active")},
+      sort_order = ${intValue(formData, "sort_order")}
+    where id = ${id}::uuid and restaurant_id = ${restaurant.id}::uuid
+  `;
+  revalidateAdmin();
+}
+
+export async function deleteDeliveryZone(formData: FormData) {
+  await getAdminClient();
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const id = text(formData, "id");
+  if (!id) throw new Error("Zone ist erforderlich.");
+
+  await sql`
+    delete from delivery_zone
+    where id = ${id}::uuid and restaurant_id = ${restaurant.id}::uuid
+  `;
+  revalidateAdmin();
+}
+
+export async function updateOrderingSettings(formData: FormData) {
+  await getAdminClient();
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+
+  const defaultPickupMinutes = parsePositiveMinutes(
+    intValue(formData, "default_pickup_minutes", 20),
+    "Abholzeit",
+  );
+  const defaultDeliveryMinutes = parsePositiveMinutes(
+    intValue(formData, "default_delivery_minutes", 45),
+    "Lieferzeit",
+  );
+  const slotIntervalMinutes = parsePositiveMinutes(
+    intValue(formData, "slot_interval_minutes", 15),
+    "Zeitslot-Intervall",
+  );
+  const minOrderCents = parseNonNegativeCents(
+    priceToCents(text(formData, "min_order")),
+    "Mindestbestellwert",
+  );
+
+  await sql`
+    insert into ordering_settings (
+      restaurant_id, ordering_enabled, pickup_enabled, delivery_enabled,
+      default_pickup_minutes, default_delivery_minutes, slot_interval_minutes,
+      min_order_cents, allow_preorders, pause_message
+    )
+    values (
+      ${restaurant.id}::uuid,
+      ${selected(formData, "ordering_enabled")},
+      ${selected(formData, "pickup_enabled")},
+      ${selected(formData, "delivery_enabled")},
+      ${defaultPickupMinutes},
+      ${defaultDeliveryMinutes},
+      ${slotIntervalMinutes},
+      ${minOrderCents},
+      ${selected(formData, "allow_preorders")},
+      ${nullableText(formData, "pause_message")}
+    )
+    on conflict (restaurant_id)
+    do update set
+      ordering_enabled = excluded.ordering_enabled,
+      pickup_enabled = excluded.pickup_enabled,
+      delivery_enabled = excluded.delivery_enabled,
+      default_pickup_minutes = excluded.default_pickup_minutes,
+      default_delivery_minutes = excluded.default_delivery_minutes,
+      slot_interval_minutes = excluded.slot_interval_minutes,
+      min_order_cents = excluded.min_order_cents,
+      allow_preorders = excluded.allow_preorders,
+      pause_message = excluded.pause_message
+  `;
   revalidateAdmin();
 }

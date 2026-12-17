@@ -1,4 +1,4 @@
-import { weekdayLabel } from "@/lib/format";
+import { formatOpeningHoursLine, weekdayLabel } from "@/lib/format";
 import { getOpenStatus, type OpenStatusResult } from "@/lib/open-status";
 import type { PublicPromoPoster } from "@/lib/promo";
 import { firstRow, getSql, rowsAsArray } from "@/lib/db";
@@ -143,19 +143,6 @@ function mailtoHref(email: string | null) {
   return `mailto:${email}`;
 }
 
-function formatHoursLine(h: HoursRow) {
-  if (h.is_closed) return "Geschlossen";
-  const o = h.open_time?.slice(0, 5);
-  const c = h.close_time?.slice(0, 5);
-  const o2 = h.second_open_time?.slice(0, 5);
-  const c2 = h.second_close_time?.slice(0, 5);
-  const intervals = [
-    o && c ? `${o} – ${c}` : null,
-    o2 && c2 ? `${o2} – ${c2}` : null,
-  ].filter(Boolean);
-  if (intervals.length > 0) return intervals.join(" and ");
-  return "Geschlossen";
-}
 
 function filterStripNotices(rows: NoticeRow[]): NoticeRow[] {
   return rows.filter(
@@ -280,13 +267,13 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
     const hoursByDay = [0, 1, 2, 3, 4, 5, 6].map((day) => {
       const row = hours.find((h) => h.day_of_week === day);
       const line = row
-        ? formatHoursLine(row)
+        ? formatOpeningHoursLine(row)
         : hours.length > 0
           ? "Geschlossen"
           : "—";
       return {
         day,
-        label: weekdayLabel(day, "long"),
+        label: weekdayLabel(day, "long", "de"),
         line,
       };
     });
@@ -399,7 +386,7 @@ export async function loadRestaurantLegal() {
     const sql = getSql();
     if (!sql) return null;
     const rows = await sql`
-      select name, impressum_content, datenschutz_content
+      select name, impressum_content, datenschutz_content, agb_content
       from restaurant
       limit 1
     `;
@@ -407,6 +394,7 @@ export async function loadRestaurantLegal() {
       name: string;
       impressum_content: string | null;
       datenschutz_content: string | null;
+      agb_content: string | null;
     }>(rows);
     if (!data) return null;
     return data;

@@ -232,22 +232,29 @@ export default async function AdminSettingsPage() {
         </AdminPanel>
 
         <AdminPanel
-          title="Legal copy"
-          description="These fields power the public Imprint and Privacy pages."
+          title="Rechtstexte"
+          description="Diese Felder steuern Impressum, Datenschutz und AGB auf der öffentlichen Website."
         >
           <div className="grid gap-4">
-            <Field label="Imprint content">
+            <Field label="Impressum">
               <textarea
                 className={`${textareaClass} min-h-40`}
                 name="impressum_content"
                 defaultValue={restaurant.impressum_content ?? ""}
               />
             </Field>
-            <Field label="Privacy content">
+            <Field label="Datenschutz">
               <textarea
                 className={`${textareaClass} min-h-40`}
                 name="datenschutz_content"
                 defaultValue={restaurant.datenschutz_content ?? ""}
+              />
+            </Field>
+            <Field label="AGB">
+              <textarea
+                className={`${textareaClass} min-h-40`}
+                name="agb_content"
+                defaultValue={restaurant.agb_content ?? ""}
               />
             </Field>
           </div>

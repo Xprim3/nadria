@@ -20,6 +20,7 @@ export type Restaurant = {
   social_facebook: string | null;
   impressum_content: string | null;
   datenschutz_content: string | null;
+  agb_content: string | null;
   show_notices: boolean;
   show_daily_menu: boolean;
   about_image_path: string | null;
@@ -50,6 +51,57 @@ export type MenuItem = {
   is_available: boolean;
   is_featured: boolean;
   sort_order: number;
+  item_number: string | null;
+  allergens: string | null;
+  additives: string | null;
+  vat_rate: number;
+  is_pickup_available: boolean;
+  is_delivery_available: boolean;
+};
+
+export type ModifierOption = {
+  id: string;
+  group_id: string;
+  name: string;
+  price_cents: number;
+  is_available: boolean;
+  sort_order: number;
+};
+
+export type ModifierGroup = {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  description: string | null;
+  is_required: boolean;
+  min_select: number;
+  max_select: number;
+  sort_order: number;
+  options: ModifierOption[];
+};
+
+export type DeliveryZone = {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  postal_code: string | null;
+  fee_cents: number;
+  min_order_cents: number;
+  is_active: boolean;
+  sort_order: number;
+};
+
+export type OrderingSettings = {
+  restaurant_id: string;
+  ordering_enabled: boolean;
+  pickup_enabled: boolean;
+  delivery_enabled: boolean;
+  default_pickup_minutes: number;
+  default_delivery_minutes: number;
+  slot_interval_minutes: number;
+  min_order_cents: number;
+  allow_preorders: boolean;
+  pause_message: string | null;
 };
 
 export type MenuItemWithCategory = MenuItem & {
@@ -153,8 +205,8 @@ export async function getRestaurant() {
     select
       id, name, tagline, story, phone, email, address_line, city, postal_code,
       country, maps_url, social_instagram, social_facebook, impressum_content,
-      datenschutz_content, show_notices, show_daily_menu, about_image_path,
-      about_detail_image_path,
+      datenschutz_content, agb_content, show_notices, show_daily_menu,
+      about_image_path, about_detail_image_path,
       promo_modal_enabled, promo_modal_image_path, promo_modal_link_url
     from restaurant
     limit 1
@@ -171,8 +223,8 @@ export async function getRestaurant() {
     returning
       id, name, tagline, story, phone, email, address_line, city, postal_code,
       country, maps_url, social_instagram, social_facebook, impressum_content,
-      datenschutz_content, show_notices, show_daily_menu, about_image_path,
-      about_detail_image_path,
+      datenschutz_content, agb_content, show_notices, show_daily_menu,
+      about_image_path, about_detail_image_path,
       promo_modal_enabled, promo_modal_image_path, promo_modal_link_url
   `;
 
@@ -202,7 +254,8 @@ export async function getMenuItems() {
   const rows = await sql`
     select
       id, category_id, name, description, price_cents, image_path,
-      is_available, is_featured, sort_order
+      is_available, is_featured, sort_order, item_number, allergens, additives,
+      vat_rate, is_pickup_available, is_delivery_available
     from menu_item
     where category_id = any(${categoryIds}::uuid[])
     order by sort_order asc, name asc
@@ -216,6 +269,116 @@ export async function getMenuItems() {
   }));
 
   return { categories, items };
+}
+
+export async function getModifierGroups() {
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const groups = rowsAsArray<
+    Omit<ModifierGroup, "options">
+  >(
+    await sql`
+      select
+        id, restaurant_id, name, description, is_required, min_select,
+        max_select, sort_order
+      from modifier_group
+      where restaurant_id = ${restaurant.id}
+      order by sort_order asc, name asc
+    `,
+  );
+
+  if (groups.length === 0) return [];
+
+  const groupIds = groups.map((g) => g.id);
+  const options = rowsAsArray<ModifierOption>(
+    await sql`
+      select id, group_id, name, price_cents, is_available, sort_order
+      from modifier_option
+      where group_id = any(${groupIds}::uuid[])
+      order by sort_order asc, name asc
+    `,
+  );
+
+  const optionsByGroup = new Map<string, ModifierOption[]>();
+  for (const option of options) {
+    const list = optionsByGroup.get(option.group_id) ?? [];
+    list.push(option);
+    optionsByGroup.set(option.group_id, list);
+  }
+
+  return groups.map((group) => ({
+    ...group,
+    options: optionsByGroup.get(group.id) ?? [],
+  }));
+}
+
+export async function getMenuItemModifierMap() {
+  const { items } = await getMenuItems();
+  const itemIds = items.map((item) => item.id);
+  if (itemIds.length === 0) return new Map<string, string[]>();
+
+  const sql = requireSql();
+  const rows = rowsAsArray<{ menu_item_id: string; group_id: string }>(
+    await sql`
+      select menu_item_id, group_id
+      from menu_item_modifier_group
+      where menu_item_id = any(${itemIds}::uuid[])
+      order by sort_order asc
+    `,
+  );
+
+  const map = new Map<string, string[]>();
+  for (const row of rows) {
+    const list = map.get(row.menu_item_id) ?? [];
+    list.push(row.group_id);
+    map.set(row.menu_item_id, list);
+  }
+  return map;
+}
+
+export async function getDeliveryZones() {
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const rows = await sql`
+    select
+      id, restaurant_id, name, postal_code, fee_cents, min_order_cents,
+      is_active, sort_order
+    from delivery_zone
+    where restaurant_id = ${restaurant.id}
+    order by sort_order asc, name asc
+  `;
+  return rowsAsArray<DeliveryZone>(rows);
+}
+
+const defaultOrderingSettings = (
+  restaurantId: string,
+): OrderingSettings => ({
+  restaurant_id: restaurantId,
+  ordering_enabled: false,
+  pickup_enabled: true,
+  delivery_enabled: true,
+  default_pickup_minutes: 20,
+  default_delivery_minutes: 45,
+  slot_interval_minutes: 15,
+  min_order_cents: 0,
+  allow_preorders: false,
+  pause_message: null,
+});
+
+export async function getOrderingSettings() {
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const rows = await sql`
+    select
+      restaurant_id, ordering_enabled, pickup_enabled, delivery_enabled,
+      default_pickup_minutes, default_delivery_minutes, slot_interval_minutes,
+      min_order_cents, allow_preorders, pause_message
+    from ordering_settings
+    where restaurant_id = ${restaurant.id}
+    limit 1
+  `;
+  const row = firstRow<OrderingSettings>(rows);
+  return row ?? defaultOrderingSettings(restaurant.id);
 }
 
 export async function getOpeningHours() {
