@@ -1,0 +1,944 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { OpenStatusBadge } from "@/components/public/OpenStatusBadge";
+import {
+  CART_STORAGE_KEY,
+  emptyCart,
+  lineKey,
+  type StoredCart,
+  type StoredCartLine,
+} from "@/components/ordering/cart-types";
+import type { OrderingStorefrontPayload } from "@/lib/data/ordering-storefront";
+import { formatPriceCentsDe } from "@/lib/format";
+import { computePriceBreakdown } from "@/lib/ordering/pricing";
+import type { CatalogMenuItem } from "@/lib/ordering/catalog";
+import { generateTimeSlots } from "@/lib/ordering/slots";
+import type { FulfillmentType, PaymentMethod } from "@/lib/ordering/types";
+
+function loadCart(): StoredCart {
+  if (typeof window === "undefined") return emptyCart();
+  try {
+    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return emptyCart();
+    return JSON.parse(raw) as StoredCart;
+  } catch {
+    return emptyCart();
+  }
+}
+
+function itemMap(payload: OrderingStorefrontPayload) {
+  const map = new Map<string, CatalogMenuItem & { categoryName: string }>();
+  for (const cat of payload.categories) {
+    for (const item of cat.items) {
+      map.set(item.id, { ...item, categoryName: cat.name });
+    }
+  }
+  return map;
+}
+
+function catalogMap(payload: OrderingStorefrontPayload) {
+  const map = new Map<string, CatalogMenuItem>();
+  for (const cat of payload.categories) {
+    for (const item of cat.items) map.set(item.id, item);
+  }
+  return map;
+}
+
+export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }) {
+  const itemsById = useMemo(() => itemMap(data), [data]);
+  const catalog = useMemo(() => catalogMap(data), [data]);
+
+  const [cart, setCart] = useState<StoredCart>(() => emptyCart());
+  const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState<string>(
+    data.categories[0]?.id ?? "",
+  );
+  const [customizeItem, setCustomizeItem] = useState<CatalogMenuItem | null>(null);
+  const [modifierSelection, setModifierSelection] = useState<Record<string, string[]>>({});
+  const [customQty, setCustomQty] = useState(1);
+  const [customNote, setCustomNote] = useState("");
+  const [cartOpen, setCartOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerNotes, setCustomerNotes] = useState("");
+  const [street, setStreet] = useState("");
+  const [houseNumber, setHouseNumber] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [city, setCity] = useState("");
+  const [floorNotes, setFloorNotes] = useState("");
+  const [requestedTimeType, setRequestedTimeType] = useState<"asap" | "scheduled">("asap");
+  const [requestedForIso, setRequestedForIso] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash_pickup");
+  const [honeypot, setHoneypot] = useState("");
+
+  useEffect(() => {
+    const stored = loadCart();
+    queueMicrotask(() => setCart(stored));
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+  }, [cart]);
+
+  const setFulfillment = (fulfillment: FulfillmentType) => {
+    setCart((prev) => ({ ...prev, fulfillment }));
+    setPaymentMethod(
+      fulfillment === "pickup" ? "cash_pickup" : "cash_delivery",
+    );
+  };
+
+  const setDeliveryZoneId = (deliveryZoneId: string) => {
+    setCart((prev) => ({ ...prev, deliveryZoneId }));
+  };
+
+  const filteredCategories = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return data.categories
+      .map((cat) => ({
+        ...cat,
+        items: cat.items.filter((item) => {
+          if (cart.fulfillment === "pickup" && !item.is_pickup_available) return false;
+          if (cart.fulfillment === "delivery" && !item.is_delivery_available) return false;
+          if (!q) return true;
+          return (
+            item.name.toLowerCase().includes(q) ||
+            (item.item_number?.toLowerCase().includes(q) ?? false) ||
+            (item.description?.toLowerCase().includes(q) ?? false)
+          );
+        }),
+      }))
+      .filter((c) => c.items.length > 0);
+  }, [data.categories, search, cart.fulfillment]);
+
+  const deliveryZone =
+    data.deliveryZones.find((z) => z.id === cart.deliveryZoneId) ?? null;
+
+  const breakdown = useMemo(() => {
+    try {
+      if (cart.lines.length === 0) return null;
+      return computePriceBreakdown({
+        lines: cart.lines.map((l) => ({
+          menuItemId: l.menuItemId,
+          quantity: l.quantity,
+          note: l.note,
+          modifiers: l.modifierOptionIds.map((optionId) => ({ optionId })),
+        })),
+        catalog,
+        fulfillment: cart.fulfillment,
+        globalMinOrderCents: data.settings.min_order_cents,
+        deliveryZone: cart.fulfillment === "delivery" ? deliveryZone : null,
+      });
+    } catch {
+      return null;
+    }
+  }, [cart, catalog, data.settings.min_order_cents, deliveryZone]);
+
+  const timeSlots = useMemo(
+    () =>
+      generateTimeSlots({
+        now: new Date(),
+        hours: data.hours,
+        slotIntervalMinutes: data.settings.slot_interval_minutes,
+      }),
+    [data.hours, data.settings.slot_interval_minutes],
+  );
+
+  const openCustomize = (item: CatalogMenuItem) => {
+    setCustomizeItem(item);
+    setCustomQty(1);
+    setCustomNote("");
+    const initial: Record<string, string[]> = {};
+    for (const g of item.modifierGroups) initial[g.id] = [];
+    setModifierSelection(initial);
+  };
+
+  const toggleModifier = (groupId: string, optionId: string, max: number) => {
+    setModifierSelection((prev) => {
+      const current = prev[groupId] ?? [];
+      if (current.includes(optionId)) {
+        return { ...prev, [groupId]: current.filter((id) => id !== optionId) };
+      }
+      if (max <= 1) return { ...prev, [groupId]: [optionId] };
+      if (current.length >= max) return prev;
+      return { ...prev, [groupId]: [...current, optionId] };
+    });
+  };
+
+  const addToCart = () => {
+    if (!customizeItem) return;
+    const optionIds = Object.values(modifierSelection).flat();
+    const key = lineKey(customizeItem.id, optionIds, customNote);
+    setCart((prev) => {
+      const existing = prev.lines.find((l) => l.key === key);
+      if (existing) {
+        return {
+          ...prev,
+          lines: prev.lines.map((l) =>
+            l.key === key ? { ...l, quantity: l.quantity + customQty } : l,
+          ),
+        };
+      }
+      const line: StoredCartLine = {
+        key,
+        menuItemId: customizeItem.id,
+        quantity: customQty,
+        note: customNote,
+        modifierOptionIds: optionIds,
+      };
+      return { ...prev, lines: [...prev.lines, line] };
+    });
+    setCustomizeItem(null);
+    setCartOpen(true);
+  };
+
+  const cartCount = cart.lines.reduce((s, l) => s + l.quantity, 0);
+
+  const submitOrder = async () => {
+    setSubmitError(null);
+    if (!breakdown?.minOrderMet) {
+      setSubmitError("Der Mindestbestellwert ist noch nicht erreicht.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fulfillmentType: cart.fulfillment,
+          paymentMethod,
+          requestedTimeType,
+          requestedForIso: requestedTimeType === "scheduled" ? requestedForIso : null,
+          customerName,
+          customerPhone,
+          customerEmail,
+          customerNotes,
+          deliveryZoneId: cart.fulfillment === "delivery" ? cart.deliveryZoneId : null,
+          deliveryStreet: street,
+          deliveryHouseNumber: houseNumber,
+          deliveryPostalCode: postalCode,
+          deliveryCity: city,
+          deliveryFloorNotes: floorNotes,
+          honeypot,
+          lines: cart.lines.map((l) => ({
+            menuItemId: l.menuItemId,
+            quantity: l.quantity,
+            note: l.note,
+            modifiers: l.modifierOptionIds.map((optionId) => ({ optionId })),
+          })),
+        }),
+      });
+      const json = (await res.json()) as { error?: string; redirectUrl?: string };
+      if (!res.ok) {
+        setSubmitError(json.error ?? "Bestellung fehlgeschlagen.");
+        return;
+      }
+      localStorage.removeItem(CART_STORAGE_KEY);
+      window.location.href = json.redirectUrl ?? "/";
+    } catch {
+      setSubmitError("Netzwerkfehler. Bitte erneut versuchen.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const categoryTabsRef = useRef<HTMLDivElement>(null);
+
+  const scrollToCategory = useCallback((id: string) => {
+    setActiveCategory(id);
+    document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
+  const etaMinutes =
+    cart.fulfillment === "pickup"
+      ? data.settings.default_pickup_minutes
+      : data.settings.default_delivery_minutes;
+
+  return (
+    <div className="min-h-svh bg-[#faf7f2] text-stone-900">
+      <header className="sticky top-0 z-40 border-b border-stone-200/90 bg-[#faf7f2]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <Link href="/" className="text-sm font-medium text-red-900 hover:underline">
+                Zur Startseite
+              </Link>
+              <h1 className="font-serif text-2xl font-medium text-stone-950 sm:text-3xl">
+                Online bestellen
+              </h1>
+            </div>
+            <OpenStatusBadge status={data.openStatus} />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {data.settings.pickup_enabled ? (
+              <button
+                type="button"
+                onClick={() => setFulfillment("pickup")}
+                className={`rounded-full px-4 py-2 text-sm font-semibold ring-1 transition ${
+                  cart.fulfillment === "pickup"
+                    ? "bg-red-900 text-amber-50 ring-red-900"
+                    : "bg-white text-stone-800 ring-stone-200 hover:ring-stone-300"
+                }`}
+              >
+                Abholung
+              </button>
+            ) : null}
+            {data.settings.delivery_enabled ? (
+              <button
+                type="button"
+                onClick={() => setFulfillment("delivery")}
+                className={`rounded-full px-4 py-2 text-sm font-semibold ring-1 transition ${
+                  cart.fulfillment === "delivery"
+                    ? "bg-red-900 text-amber-50 ring-red-900"
+                    : "bg-white text-stone-800 ring-stone-200 hover:ring-stone-300"
+                }`}
+              >
+                Lieferung
+              </button>
+            ) : null}
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Gericht suchen…"
+              className="min-w-[12rem] flex-1 rounded-full border border-stone-200 bg-white px-4 py-2 text-sm outline-none ring-amber-800/30 focus:ring-2"
+            />
+          </div>
+          <div
+            ref={categoryTabsRef}
+            className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {filteredCategories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => scrollToCategory(cat.id)}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${
+                  activeCategory === cat.id
+                    ? "bg-amber-200 text-stone-950"
+                    : "bg-white text-stone-700 ring-1 ring-stone-200"
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[1fr_22rem] lg:px-8 xl:grid-cols-[1fr_24rem]">
+        <div className="space-y-10 pb-28 lg:pb-8">
+          {filteredCategories.map((cat) => (
+            <section key={cat.id} id={`cat-${cat.id}`} className="scroll-mt-44">
+              <h2 className="font-serif text-3xl font-medium text-stone-950">{cat.name}</h2>
+              {cat.description ? (
+                <p className="mt-1 text-stone-600">{cat.description}</p>
+              ) : null}
+              <ul className="mt-4 divide-y divide-stone-200/80 border-y border-stone-200/80">
+                {cat.items.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-2">
+                        {item.item_number ? (
+                          <span className="text-xs font-semibold uppercase tracking-wider text-amber-900">
+                            {item.item_number}
+                          </span>
+                        ) : null}
+                        <h3 className="font-serif text-xl text-stone-950">{item.name}</h3>
+                      </div>
+                      {item.description ? (
+                        <p className="mt-1 text-sm leading-relaxed text-stone-600">
+                          {item.description}
+                        </p>
+                      ) : null}
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {item.allergens ? (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-950">
+                            Allergene: {item.allergens}
+                          </span>
+                        ) : null}
+                        {item.additives ? (
+                          <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-800">
+                            Zusatzstoffe: {item.additives}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <span className="font-semibold text-red-900">
+                        {formatPriceCentsDe(item.price_cents)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openCustomize(item)}
+                        className="inline-flex h-10 min-w-10 items-center justify-center rounded-full bg-red-900 px-3 text-sm font-semibold text-amber-50"
+                      >
+                        {item.modifierGroups.length > 0 ? "Anpassen" : "+"}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+
+        <aside className="hidden lg:block">
+          <CartPanel
+            cart={cart}
+            itemsById={itemsById}
+            breakdown={breakdown}
+            deliveryZone={deliveryZone}
+            deliveryZones={data.deliveryZones}
+            onDeliveryZone={setDeliveryZoneId}
+            customerName={customerName}
+            setCustomerName={setCustomerName}
+            customerPhone={customerPhone}
+            setCustomerPhone={setCustomerPhone}
+            customerEmail={customerEmail}
+            setCustomerEmail={setCustomerEmail}
+            customerNotes={customerNotes}
+            setCustomerNotes={setCustomerNotes}
+            street={street}
+            setStreet={setStreet}
+            houseNumber={houseNumber}
+            setHouseNumber={setHouseNumber}
+            postalCode={postalCode}
+            setPostalCode={setPostalCode}
+            city={city}
+            setCity={setCity}
+            floorNotes={floorNotes}
+            setFloorNotes={setFloorNotes}
+            requestedTimeType={requestedTimeType}
+            setRequestedTimeType={setRequestedTimeType}
+            requestedForIso={requestedForIso}
+            setRequestedForIso={setRequestedForIso}
+            timeSlots={timeSlots}
+            paymentMethod={paymentMethod}
+            setPaymentMethod={setPaymentMethod}
+            etaMinutes={etaMinutes}
+            honeypot={honeypot}
+            setHoneypot={setHoneypot}
+            submitError={submitError}
+            submitting={submitting}
+            onSubmit={submitOrder}
+            onUpdateLine={(key, quantity) =>
+              setCart((prev) => ({
+                ...prev,
+                lines:
+                  quantity <= 0
+                    ? prev.lines.filter((l) => l.key !== key)
+                    : prev.lines.map((l) =>
+                        l.key === key ? { ...l, quantity } : l,
+                      ),
+              }))
+            }
+          />
+        </aside>
+      </div>
+
+      <div className="safe-area-pb fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-[#faf7f2]/95 p-3 backdrop-blur lg:hidden">
+        <button
+          type="button"
+          onClick={() => setCartOpen(true)}
+          className="flex w-full items-center justify-between rounded-2xl bg-red-900 px-4 py-3 text-amber-50"
+        >
+          <span className="font-semibold">Warenkorb ({cartCount})</span>
+          <span className="font-semibold">
+            {breakdown ? formatPriceCentsDe(breakdown.totalCents) : "0,00 €"}
+          </span>
+        </button>
+      </div>
+
+      {cartOpen ? (
+        <MobileCartDrawer onClose={() => setCartOpen(false)}>
+          <CartPanel
+            cart={cart}
+            itemsById={itemsById}
+            breakdown={breakdown}
+            deliveryZone={deliveryZone}
+            deliveryZones={data.deliveryZones}
+            onDeliveryZone={setDeliveryZoneId}
+            customerName={customerName}
+            setCustomerName={setCustomerName}
+            customerPhone={customerPhone}
+            setCustomerPhone={setCustomerPhone}
+            customerEmail={customerEmail}
+            setCustomerEmail={setCustomerEmail}
+            customerNotes={customerNotes}
+            setCustomerNotes={setCustomerNotes}
+            street={street}
+            setStreet={setStreet}
+            houseNumber={houseNumber}
+            setHouseNumber={setHouseNumber}
+            postalCode={postalCode}
+            setPostalCode={setPostalCode}
+            city={city}
+            setCity={setCity}
+            floorNotes={floorNotes}
+            setFloorNotes={setFloorNotes}
+            requestedTimeType={requestedTimeType}
+            setRequestedTimeType={setRequestedTimeType}
+            requestedForIso={requestedForIso}
+            setRequestedForIso={setRequestedForIso}
+            timeSlots={timeSlots}
+            paymentMethod={paymentMethod}
+            setPaymentMethod={setPaymentMethod}
+            etaMinutes={etaMinutes}
+            honeypot={honeypot}
+            setHoneypot={setHoneypot}
+            submitError={submitError}
+            submitting={submitting}
+            onSubmit={submitOrder}
+            onUpdateLine={(key, quantity) =>
+              setCart((prev) => ({
+                ...prev,
+                lines:
+                  quantity <= 0
+                    ? prev.lines.filter((l) => l.key !== key)
+                    : prev.lines.map((l) =>
+                        l.key === key ? { ...l, quantity } : l,
+                      ),
+              }))
+            }
+          />
+        </MobileCartDrawer>
+      ) : null}
+
+      {customizeItem ? (
+        <div className="fixed inset-0 z-50 flex items-end bg-stone-950/50 sm:items-center sm:justify-center sm:p-6">
+          <div className="max-h-[90vh] w-full overflow-y-auto rounded-t-3xl bg-[#fff8f3] p-5 sm:max-w-lg sm:rounded-3xl">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="font-serif text-2xl text-stone-950">{customizeItem.name}</h2>
+              <button
+                type="button"
+                onClick={() => setCustomizeItem(null)}
+                className="rounded-full px-3 py-1 text-sm text-stone-600"
+              >
+                Schließen
+              </button>
+            </div>
+            {customizeItem.modifierGroups.map((group) => (
+              <div key={group.id} className="mt-4 border-t border-stone-200 pt-4">
+                <p className="font-semibold text-stone-900">
+                  {group.name}
+                  {group.is_required ? " *" : ""}
+                </p>
+                <ul className="mt-2 space-y-2">
+                  {group.options
+                    .filter((o) => o.is_available)
+                    .map((opt) => {
+                      const selected = modifierSelection[group.id]?.includes(opt.id);
+                      return (
+                        <li key={opt.id}>
+                          <label className="flex cursor-pointer items-center justify-between gap-2 text-sm">
+                            <span>
+                              <input
+                                type={group.max_select <= 1 ? "radio" : "checkbox"}
+                                name={group.id}
+                                checked={selected}
+                                onChange={() =>
+                                  toggleModifier(group.id, opt.id, group.max_select)
+                                }
+                                className="mr-2"
+                              />
+                              {opt.name}
+                            </span>
+                            {opt.price_cents > 0 ? (
+                              <span>+{formatPriceCentsDe(opt.price_cents)}</span>
+                            ) : null}
+                          </label>
+                        </li>
+                      );
+                    })}
+                </ul>
+              </div>
+            ))}
+            <label className="mt-4 block text-sm">
+              Hinweis (optional)
+              <input
+                value={customNote}
+                onChange={(e) => setCustomNote(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+                placeholder="z. B. ohne Zwiebeln"
+              />
+            </label>
+            <CustomizeQuantity customQty={customQty} setCustomQty={setCustomQty} />
+            <button
+              type="button"
+              onClick={addToCart}
+              className="mt-5 w-full rounded-full bg-red-900 py-3 font-semibold text-amber-50"
+            >
+              In den Warenkorb
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function CustomizeQuantity({
+  customQty,
+  setCustomQty,
+}: {
+  customQty: number;
+  setCustomQty: (n: number) => void;
+}) {
+  return (
+    <div className="mt-4 flex items-center gap-3">
+      <span className="text-sm font-medium">Menge</span>
+      <button
+        type="button"
+        onClick={() => setCustomQty(Math.max(1, customQty - 1))}
+        className="h-9 w-9 rounded-full bg-stone-200"
+      >
+        −
+      </button>
+      <span className="w-8 text-center font-semibold">{customQty}</span>
+      <button
+        type="button"
+        onClick={() => setCustomQty(Math.min(99, customQty + 1))}
+        className="h-9 w-9 rounded-full bg-stone-200"
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
+function MobileCartDrawer({
+  children,
+  onClose,
+}: {
+  children: React.ReactNode;
+  onClose: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 bg-stone-950/40 lg:hidden">
+      <button type="button" className="absolute inset-0" aria-label="Schließen" onClick={onClose} />
+      <div className="absolute inset-x-0 bottom-0 max-h-[88vh] overflow-y-auto rounded-t-3xl bg-[#faf7f2] p-4 shadow-2xl">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+type CartPanelProps = {
+  cart: StoredCart;
+  itemsById: Map<string, CatalogMenuItem & { categoryName: string }>;
+  breakdown: ReturnType<typeof computePriceBreakdown> | null;
+  deliveryZone: OrderingStorefrontPayload["deliveryZones"][0] | null;
+  deliveryZones: OrderingStorefrontPayload["deliveryZones"];
+  onDeliveryZone: (id: string) => void;
+  customerName: string;
+  setCustomerName: (v: string) => void;
+  customerPhone: string;
+  setCustomerPhone: (v: string) => void;
+  customerEmail: string;
+  setCustomerEmail: (v: string) => void;
+  customerNotes: string;
+  setCustomerNotes: (v: string) => void;
+  street: string;
+  setStreet: (v: string) => void;
+  houseNumber: string;
+  setHouseNumber: (v: string) => void;
+  postalCode: string;
+  setPostalCode: (v: string) => void;
+  city: string;
+  setCity: (v: string) => void;
+  floorNotes: string;
+  setFloorNotes: (v: string) => void;
+  requestedTimeType: "asap" | "scheduled";
+  setRequestedTimeType: (v: "asap" | "scheduled") => void;
+  requestedForIso: string;
+  setRequestedForIso: (v: string) => void;
+  timeSlots: { iso: string; label: string }[];
+  paymentMethod: PaymentMethod;
+  setPaymentMethod: (v: PaymentMethod) => void;
+  etaMinutes: number;
+  honeypot: string;
+  setHoneypot: (v: string) => void;
+  submitError: string | null;
+  submitting: boolean;
+  onSubmit: () => void;
+  onUpdateLine: (key: string, quantity: number) => void;
+};
+
+function CartPanel(props: CartPanelProps) {
+  const { cart, breakdown, deliveryZones } = props;
+  const paymentOptions: { id: PaymentMethod; label: string }[] =
+    cart.fulfillment === "pickup"
+      ? [
+          { id: "cash_pickup", label: "Barzahlung bei Abholung" },
+          { id: "card_pickup", label: "Kartenzahlung bei Abholung" },
+        ]
+      : [
+          { id: "cash_delivery", label: "Barzahlung bei Lieferung" },
+          { id: "card_delivery", label: "Kartenzahlung bei Lieferung" },
+        ];
+
+  return (
+    <div className="sticky top-36 space-y-4 rounded-3xl border border-stone-200/90 bg-white/90 p-4 shadow-sm">
+      <h2 className="font-serif text-xl font-medium text-stone-950">Deine Bestellung</h2>
+      {cart.lines.length === 0 ? (
+        <p className="text-sm text-stone-600">Noch keine Gerichte im Warenkorb.</p>
+      ) : (
+        <ul className="space-y-3 text-sm">
+          {cart.lines.map((line) => {
+            const item = props.itemsById.get(line.menuItemId);
+            if (!item) return null;
+            return (
+              <li key={line.key} className="border-b border-stone-100 pb-2">
+                <div className="flex justify-between gap-2 font-medium">
+                  <span>
+                    {line.quantity}× {item.name}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => props.onUpdateLine(line.key, line.quantity - 1)}
+                      className="h-7 w-7 rounded bg-stone-100"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => props.onUpdateLine(line.key, line.quantity + 1)}
+                      className="h-7 w-7 rounded bg-stone-100"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+                {line.note ? <p className="text-stone-500">Notiz: {line.note}</p> : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {breakdown ? (
+        <dl className="space-y-1 border-t border-stone-200 pt-3 text-sm">
+          <div className="flex justify-between">
+            <dt>Zwischensumme</dt>
+            <dd>{formatPriceCentsDe(breakdown.subtotalCents)}</dd>
+          </div>
+          {breakdown.deliveryFeeCents > 0 ? (
+            <div className="flex justify-between">
+              <dt>Liefergebühr</dt>
+              <dd>{formatPriceCentsDe(breakdown.deliveryFeeCents)}</dd>
+            </div>
+          ) : null}
+          <div className="flex justify-between font-semibold text-stone-950">
+            <dt>Gesamt</dt>
+            <dd>{formatPriceCentsDe(breakdown.totalCents)}</dd>
+          </div>
+          {!breakdown.minOrderMet ? (
+            <p className="text-amber-900">
+              Mindestbestellwert: {formatPriceCentsDe(breakdown.effectiveMinOrderCents)}
+            </p>
+          ) : null}
+        </dl>
+      ) : null}
+
+      <div className="space-y-3 border-t border-stone-200 pt-3 text-sm">
+        <label className="block">
+          Name *
+          <input
+            required
+            value={props.customerName}
+            onChange={(e) => props.setCustomerName(e.target.value)}
+            className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+          />
+        </label>
+        <label className="block">
+          Telefon *
+          <input
+            required
+            value={props.customerPhone}
+            onChange={(e) => props.setCustomerPhone(e.target.value)}
+            className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+          />
+        </label>
+        <label className="block">
+          E-Mail (optional)
+          <input
+            type="email"
+            value={props.customerEmail}
+            onChange={(e) => props.setCustomerEmail(e.target.value)}
+            className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+          />
+        </label>
+
+        {cart.fulfillment === "delivery" ? (
+          <>
+            <label className="block">
+              Liefergebiet *
+              <select
+                value={cart.deliveryZoneId}
+                onChange={(e) => props.onDeliveryZone(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+              >
+                <option value="">Bitte wählen</option>
+                {deliveryZones.map((z) => (
+                  <option key={z.id} value={z.id}>
+                    {z.name}
+                    {z.postal_code ? ` (${z.postal_code})` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              <label className="col-span-2 block">
+                Straße *
+                <input
+                  value={props.street}
+                  onChange={(e) => props.setStreet(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+                />
+              </label>
+              <label className="block">
+                Nr. *
+                <input
+                  value={props.houseNumber}
+                  onChange={(e) => props.setHouseNumber(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                PLZ *
+                <input
+                  value={props.postalCode}
+                  onChange={(e) => props.setPostalCode(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+                />
+              </label>
+              <label className="block">
+                Ort *
+                <input
+                  value={props.city}
+                  onChange={(e) => props.setCity(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+                />
+              </label>
+            </div>
+            <label className="block">
+              Etage / Klingel (optional)
+              <input
+                value={props.floorNotes}
+                onChange={(e) => props.setFloorNotes(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+              />
+            </label>
+          </>
+        ) : null}
+
+        <fieldset>
+          <legend className="font-medium">Zeitpunkt</legend>
+          <label className="mt-2 flex items-center gap-2">
+            <input
+              type="radio"
+              checked={props.requestedTimeType === "asap"}
+              onChange={() => props.setRequestedTimeType("asap")}
+            />
+            So schnell wie möglich (ca. {props.etaMinutes} Min.)
+          </label>
+          <label className="mt-2 flex items-center gap-2">
+            <input
+              type="radio"
+              checked={props.requestedTimeType === "scheduled"}
+              onChange={() => props.setRequestedTimeType("scheduled")}
+            />
+            Wunschtermin
+          </label>
+          {props.requestedTimeType === "scheduled" ? (
+            <select
+              value={props.requestedForIso}
+              onChange={(e) => props.setRequestedForIso(e.target.value)}
+              className="mt-2 w-full rounded-xl border border-stone-200 px-3 py-2"
+            >
+              <option value="">Zeitfenster wählen</option>
+              {props.timeSlots.map((s) => (
+                <option key={s.iso} value={s.iso}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          ) : null}
+        </fieldset>
+
+        <fieldset>
+          <legend className="font-medium">Zahlung</legend>
+          {paymentOptions.map((opt) => (
+            <label key={opt.id} className="mt-2 flex items-center gap-2">
+              <input
+                type="radio"
+                checked={props.paymentMethod === opt.id}
+                onChange={() => props.setPaymentMethod(opt.id)}
+              />
+              {opt.label}
+            </label>
+          ))}
+        </fieldset>
+
+        <label className="block">
+          Anmerkungen zur Bestellung
+          <textarea
+            value={props.customerNotes}
+            onChange={(e) => props.setCustomerNotes(e.target.value)}
+            rows={2}
+            className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+          />
+        </label>
+
+        <div className="hidden" aria-hidden>
+          <input
+            tabIndex={-1}
+            autoComplete="off"
+            value={props.honeypot}
+            onChange={(e) => props.setHoneypot(e.target.value)}
+          />
+        </div>
+
+        <p className="text-xs leading-relaxed text-stone-600">
+          Mit Absenden akzeptierst du unsere{" "}
+          <Link href="/agb" className="text-red-900 underline">
+            AGB
+          </Link>{" "}
+          und{" "}
+          <Link href="/privacy" className="text-red-900 underline">
+            Datenschutzerklärung
+          </Link>
+          . Beim Kauf von verderblichen Lebensmitteln ist kein Widerrufsrecht nach § 312g Abs. 2 Nr. 2 BGB.
+          Preise inkl. gesetzlicher MwSt.
+        </p>
+
+        {props.submitError ? (
+          <p className="text-sm font-medium text-red-800">{props.submitError}</p>
+        ) : null}
+
+        <button
+          type="button"
+          disabled={props.submitting || !breakdown?.minOrderMet || cart.lines.length === 0}
+          onClick={props.onSubmit}
+          className="w-full rounded-full bg-red-900 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50"
+        >
+          {props.submitting ? "Wird gesendet…" : "Zahlungspflichtig bestellen"}
+        </button>
+      </div>
+    </div>
+  );
+}

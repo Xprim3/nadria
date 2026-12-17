@@ -13,6 +13,7 @@ import {
   IconDelivery,
   IconMenu,
   IconNotice,
+  IconOrders,
   IconPromo,
   IconReview,
   IconSettings,
@@ -25,6 +26,7 @@ const nav: {
 }[] = [
   { href: "/admin", label: "Dashboard", Icon: IconDashboard },
   { href: "/admin/menu", label: "Menu", Icon: IconMenu },
+  { href: "/admin/orders", label: "Orders", Icon: IconOrders },
   { href: "/admin/delivery", label: "Delivery", Icon: IconDelivery },
   { href: "/admin/hours", label: "Hours", Icon: IconClock },
   { href: "/admin/notices", label: "Notices", Icon: IconNotice },

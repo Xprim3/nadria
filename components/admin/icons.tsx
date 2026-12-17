@@ -148,6 +148,18 @@ export function IconDelivery(p: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function IconOrders(p: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...stroke(p)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M9 6.75h10.5M9 12h10.5M9 17.25h10.5M4.5 6.75h.008v.008H4.5V6.75Zm0 5.25h.008v.008H4.5V12Zm0 5.25h.008v.008H4.5v-.008Z"
+      />
+    </svg>
+  );
+}
+
 export function IconPromo(p: SVGProps<SVGSVGElement>) {
   return (
     <svg {...stroke(p)} aria-hidden>

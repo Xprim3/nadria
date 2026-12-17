@@ -3,8 +3,18 @@ const eur = new Intl.NumberFormat("en-GB", {
   currency: "EUR",
 });
 
+const eurDe = new Intl.NumberFormat("de-DE", {
+  style: "currency",
+  currency: "EUR",
+});
+
 export function formatPriceCents(cents: number) {
   return eur.format(cents / 100);
+}
+
+/** German storefront price, e.g. `12,90 €`. */
+export function formatPriceCentsDe(cents: number) {
+  return eurDe.format(cents / 100);
 }
 
 const weekdayShort = [

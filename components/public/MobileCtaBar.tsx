@@ -1,11 +1,14 @@
 export function MobileCtaBar({
   telHref,
   directionsUrl: _directionsUrl,
+  orderingEnabled = false,
 }: {
   telHref: string | null;
   directionsUrl: string | null;
+  orderingEnabled?: boolean;
 }) {
-  const deliveryHref = "https://skanom.com/adriatrier";
+  void _directionsUrl;
+  const deliveryHref = orderingEnabled ? "/bestellen" : "https://skanom.com/adriatrier";
   const phoneHref = telHref ?? "tel:+496519664588";
 
   return (
@@ -23,8 +26,12 @@ export function MobileCtaBar({
         <span className="my-3 w-px bg-amber-200/25" aria-hidden />
         <a
           href={deliveryHref}
-          target="_blank"
-          rel="external noopener noreferrer"
+          {...(orderingEnabled
+            ? {}
+            : {
+                target: "_blank",
+                rel: "external noopener noreferrer",
+              })}
           className="flex min-h-14 min-w-0 flex-1 touch-manipulation items-center justify-center gap-2.5 bg-linear-to-br from-amber-200 via-amber-300 to-amber-400 px-4.5 font-serif text-base font-semibold tracking-[0.01em] text-stone-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.34)] transition hover:brightness-105 active:brightness-95"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4.5 w-4.5" aria-hidden>
