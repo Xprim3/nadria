@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { acquireBodyScrollLock } from "@/components/ordering/body-scroll-lock";
+import { IconClose } from "@/components/ordering/ordering-icons";
 
 const SHEET_DURATION_MS = 300;
 
@@ -155,18 +156,28 @@ export function OrderingSlideSheet({
         } transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:left-auto lg:h-full lg:max-h-none lg:w-full lg:max-w-md lg:rounded-none lg:rounded-l-3xl`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="pointer-events-none shrink-0 touch-none overscroll-none pt-2 lg:hidden">
+        <div className="relative z-10 flex shrink-0 touch-none overscroll-none border-b border-stone-200/70 bg-[#faf7f2] px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top,0px))] lg:px-4 lg:pb-3 lg:pt-4">
           <div
-            className="mx-auto h-1 w-10 rounded-full bg-stone-300"
+            className="pointer-events-none absolute inset-x-0 top-2 flex justify-center lg:hidden"
             aria-hidden
-          />
+          >
+            <div className="h-1 w-10 rounded-full bg-stone-300" />
+          </div>
+          {title && !labelledBy ? (
+            <span id={titleId} className="sr-only">
+              {title}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            onClick={onRequestClose}
+            aria-label="Schließen"
+            className="touch-manipulation relative ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-sm transition hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/40"
+          >
+            <IconClose className="h-5 w-5" />
+          </button>
         </div>
-        {title && !labelledBy ? (
-          <span id={titleId} className="sr-only">
-            {title}
-          </span>
-        ) : null}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pt-2 lg:px-5 lg:pt-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pt-3 lg:px-5 lg:pt-4">
           {displayChildren}
         </div>
       </div>

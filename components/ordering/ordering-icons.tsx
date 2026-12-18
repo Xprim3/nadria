@@ -23,6 +23,15 @@ export function IconPickup(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Close (X). */
+export function IconClose(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...strokeIcon(props)} aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+    </svg>
+  );
+}
+
 /** Delivery / Lieferung (van). */
 export function IconDelivery(props: SVGProps<SVGSVGElement>) {
   return (
