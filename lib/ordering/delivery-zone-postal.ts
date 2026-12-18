@@ -23,3 +23,17 @@ export function customerPostalMatchesZone(
   const normalized = normalizePostalCode(customerPostal);
   return allowed.some((code) => code === normalized);
 }
+
+/** First active zone whose PLZ list contains the customer's PLZ (if any list is configured). */
+export function findActiveDeliveryZoneForPostal(
+  zones: CatalogDeliveryZone[],
+  customerPostal: string,
+): CatalogDeliveryZone | null {
+  const normalized = normalizePostalCode(customerPostal);
+  if (!normalized) return null;
+  for (const zone of zones) {
+    if (!zone.is_active) continue;
+    if (customerPostalMatchesZone(normalized, zone)) return zone;
+  }
+  return null;
+}

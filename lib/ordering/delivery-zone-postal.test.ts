@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { customerPostalMatchesZone } from "@/lib/ordering/delivery-zone-postal";
+import {
+  customerPostalMatchesZone,
+  findActiveDeliveryZoneForPostal,
+} from "@/lib/ordering/delivery-zone-postal";
 
 const zone = {
   id: "z1",
@@ -23,5 +26,12 @@ describe("customerPostalMatchesZone", () => {
     assert.equal(customerPostalMatchesZone("54295", zone), true);
     assert.equal(customerPostalMatchesZone("54 296", zone), true);
     assert.equal(customerPostalMatchesZone("54290", zone), false);
+  });
+});
+
+describe("findActiveDeliveryZoneForPostal", () => {
+  it("returns matching active zone", () => {
+    const hit = findActiveDeliveryZoneForPostal([zone], "54295");
+    assert.equal(hit?.id, "z1");
   });
 });

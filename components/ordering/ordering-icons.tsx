@@ -32,6 +32,60 @@ export function IconClose(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Clock / Uhrzeit. */
+export function IconClock(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...strokeIcon(props)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+      />
+    </svg>
+  );
+}
+
+/** Back / Zurück (chevron). */
+export function IconBack(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...strokeIcon(props)} aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+    </svg>
+  );
+}
+
+/** Cash / Barzahlung (banknotes). */
+export function IconCash(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...strokeIcon(props)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M2.25 18.75a60.07 60.07 0 0 1 60-60h2.25a60.07 60.07 0 0 1 60 60v2.25a60.07 60.07 0 0 1-60 60h-2.25a60.07 60.07 0 0 1-60-60v-2.25Z"
+      />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM6.75 10.5h10.5M6.75 13.5h10.5"
+      />
+    </svg>
+  );
+}
+
+/** Card terminal / Kartenzahlung. */
+export function IconCardTerminal(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...strokeIcon(props)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M3.75 4.875A2.625 2.625 0 0 1 6.375 2.25h11.25A2.625 2.625 0 0 1 20.25 4.875v9.75A2.625 2.625 0 0 1 17.625 17.25H6.375A2.625 2.625 0 0 1 3.75 14.625v-9.75Z"
+      />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 8.25h16.5M8.25 14.25h2.25" />
+    </svg>
+  );
+}
+
 /** Delivery / Lieferung (van). */
 export function IconDelivery(props: SVGProps<SVGSVGElement>) {
   return (
