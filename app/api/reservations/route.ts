@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
+import { hasAdminSession } from "@/lib/auth/admin-session";
 import { firstRow, requireSql } from "@/lib/db";
 import { loadOrderingCatalogForRestaurant } from "@/lib/data/ordering-storefront";
+import { checkOrderPostRateLimit } from "@/lib/ordering/rate-limit";
+import {
+  PUBLIC_RESERVATION_DISABLED_MESSAGE,
+  isPublicOrderingGateOpen,
+} from "@/lib/ordering/public-ordering-gate";
 import { insertReservation } from "@/lib/reservations/create-reservation";
 import { ReservationValidationError } from "@/lib/reservations/errors";
 import { parseCreateReservationBody } from "@/lib/reservations/parse-reservation-body";
 import { validateCreateReservationInput } from "@/lib/reservations/validate-reservation";
-import { checkOrderPostRateLimit } from "@/lib/ordering/rate-limit";
 
 function clientIp(request: Request) {
   const fwd = request.headers.get("x-forwarded-for");
@@ -53,7 +58,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Restaurant nicht gefunden." }, { status: 503 });
     }
 
-    const { settings, hours } = await loadOrderingCatalogForRestaurant(restaurant.id);
+    const { settings, hours } = await loadOrderingCatalogForRestaurant(
+      restaurant.id,
+    );
+    const isAdmin = await hasAdminSession();
+    if (!isPublicOrderingGateOpen(settings.ordering_enabled, isAdmin)) {
+      return NextResponse.json(
+        { error: PUBLIC_RESERVATION_DISABLED_MESSAGE },
+        { status: 503 },
+      );
+    }
+
     const now = new Date();
     const validated = validateCreateReservationInput({
       body,

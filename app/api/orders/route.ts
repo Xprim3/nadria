@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
+import { hasAdminSession } from "@/lib/auth/admin-session";
 import { loadOrderingCatalogForRestaurant } from "@/lib/data/ordering-storefront";
 import { firstRow, requireSql } from "@/lib/db";
 import { insertOrderAtomically } from "@/lib/ordering/create-order-transaction";
 import { parsePlaceOrderBody } from "@/lib/ordering/parse-place-order-body";
 import { OrderValidationError } from "@/lib/ordering/pricing";
+import {
+  PUBLIC_ORDERING_DISABLED_MESSAGE,
+  isPublicOrderingGateOpen,
+} from "@/lib/ordering/public-ordering-gate";
 import { checkOrderPostRateLimit } from "@/lib/ordering/rate-limit";
 import { validatePlaceOrderInput } from "@/lib/ordering/validate-order";
 
@@ -56,10 +61,23 @@ export async function POST(request: Request) {
     const { catalog, deliveryZones, settings, hours } =
       await loadOrderingCatalogForRestaurant(restaurant.id);
 
+    const isAdmin = await hasAdminSession();
+    if (!isPublicOrderingGateOpen(settings.ordering_enabled, isAdmin)) {
+      return NextResponse.json(
+        { error: PUBLIC_ORDERING_DISABLED_MESSAGE },
+        { status: 503 },
+      );
+    }
+
+    const settingsForValidation =
+      isAdmin && !settings.ordering_enabled
+        ? { ...settings, ordering_enabled: true }
+        : settings;
+
     const now = new Date();
     const validated = validatePlaceOrderInput({
       body,
-      settings,
+      settings: settingsForValidation,
       hours,
       catalog,
       deliveryZones,

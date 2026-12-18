@@ -1,10 +1,12 @@
-import Link from "next/link";
+import { OrderingPublicDisabled } from "@/components/ordering/OrderingPublicDisabled";
 import { OrderingStorefront } from "@/components/ordering/OrderingStorefront";
 import { PublicSetupFallback } from "@/components/public/PublicSetupFallback";
+import { hasAdminSession } from "@/lib/auth/admin-session";
 import { loadOrderingStorefront } from "@/lib/data/ordering-storefront";
+import { isPublicOrderingGateOpen } from "@/lib/ordering/public-ordering-gate";
 import type { Metadata } from "next";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Online bestellen",
@@ -14,38 +16,31 @@ export const metadata: Metadata = {
 };
 
 export default async function BestellenPage() {
-  const data = await loadOrderingStorefront();
+  const [data, isAdmin] = await Promise.all([
+    loadOrderingStorefront(),
+    hasAdminSession(),
+  ]);
   if (!data) return <PublicSetupFallback />;
 
-  if (!data.settings.ordering_enabled) {
-    const phone = data.restaurant.phone;
-    const telHref = data.telHref;
+  const gateOpen = isPublicOrderingGateOpen(
+    data.settings.ordering_enabled,
+    isAdmin,
+  );
+
+  if (!gateOpen) {
+    const phoneDisplay = data.restaurant.phone?.trim() || null;
     return (
-      <div className="flex min-h-svh flex-col items-center justify-center bg-[#faf7f2] px-4 py-16 text-center text-stone-900">
-        <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-800">
-          Online-Bestellung
-        </p>
-        <h1 className="mt-4 font-serif text-4xl font-medium text-stone-950">
-          Derzeit nicht verfügbar
-        </h1>
-        <p className="mt-4 max-w-md text-base leading-relaxed text-stone-600">
-          {data.settings.pause_message?.trim() ||
-            "Die Online-Bestellung ist gerade pausiert. Du erreichst uns weiterhin telefonisch für Abholung und Lieferung."}
-        </p>
-        {telHref && phone ? (
-          <a
-            href={telHref}
-            className="mt-8 inline-flex rounded-full bg-red-900 px-6 py-3 font-semibold text-amber-50"
-          >
-            {phone}
-          </a>
-        ) : null}
-        <Link href="/" className="mt-6 text-sm font-medium text-red-900 underline">
-          Zur Startseite
-        </Link>
-      </div>
+      <OrderingPublicDisabled
+        telHref={data.telHref}
+        phoneDisplay={phoneDisplay}
+      />
     );
   }
 
-  return <OrderingStorefront data={data} />;
+  const adminPreview =
+    isAdmin && !data.settings.ordering_enabled;
+
+  return (
+    <OrderingStorefront data={data} showAdminPreviewBanner={adminPreview} />
+  );
 }

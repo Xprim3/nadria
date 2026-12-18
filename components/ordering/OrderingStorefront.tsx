@@ -86,7 +86,13 @@ function fulfillmentLineWarning(
   return null;
 }
 
-export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }) {
+export function OrderingStorefront({
+  data,
+  showAdminPreviewBanner = false,
+}: {
+  data: OrderingStorefrontPayload;
+  showAdminPreviewBanner?: boolean;
+}) {
   const itemsById = useMemo(() => itemMap(data), [data]);
   const catalog = useMemo(() => catalogMap(data), [data]);
 
@@ -491,6 +497,15 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
 
   return (
     <div className="ordering-ui min-h-svh bg-[#faf7f2] text-stone-900">
+      {showAdminPreviewBanner ? (
+        <div
+          className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-sm font-medium text-amber-950"
+          role="status"
+        >
+          Admin-Vorschau: Online-Bestellung und Reservierung sind für Gäste
+          deaktiviert.
+        </div>
+      ) : null}
       <header className="relative z-20 border-b border-stone-200/60 bg-[#faf7f2]">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
