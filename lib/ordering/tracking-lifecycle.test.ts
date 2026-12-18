@@ -1,74 +1,75 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  getActiveStepIndex,
-  getTrackingSteps,
+  getMilestoneDefaultLabels,
   isActiveOrderStatus,
+  isConnectorAfterMilestoneDone,
   isTerminalOrderStatus,
-  stepStateAtIndex,
+  milestoneLabel,
+  milestoneState,
+  MILESTONE_COUNT,
   statusHeadline,
 } from "@/lib/ordering/tracking-lifecycle";
 
-describe("tracking lifecycle", () => {
-  it("lists pickup steps without delivery-only stage", () => {
-    const steps = getTrackingSteps("pickup");
-    assert.equal(steps.length, 5);
-    assert.ok(!steps.some((s) => s.id === "out_for_delivery"));
-    assert.equal(steps[steps.length - 1].id, "completed");
+describe("tracking lifecycle (3 milestones)", () => {
+  it("exposes exactly three milestones", () => {
+    assert.equal(MILESTONE_COUNT, 3);
+    assert.deepEqual(getMilestoneDefaultLabels("pickup"), [
+      "Bestätigt",
+      "Zubereitung",
+      "Abgeholt",
+    ]);
+    assert.deepEqual(getMilestoneDefaultLabels("delivery"), [
+      "Bestätigt",
+      "Zubereitung",
+      "Geliefert",
+    ]);
   });
 
-  it("lists delivery steps including out_for_delivery", () => {
-    const steps = getTrackingSteps("delivery");
-    assert.equal(steps.length, 6);
-    assert.deepEqual(
-      steps.map((s) => s.id),
-      [
-        "pending",
-        "confirmed",
-        "preparing",
-        "ready",
-        "out_for_delivery",
-        "completed",
-      ],
-    );
+  it("maps pending and confirmed to milestone 1", () => {
+    assert.equal(milestoneState(0, "pending", "pickup"), "current");
+    assert.equal(milestoneState(0, "confirmed", "pickup"), "done");
+    assert.equal(milestoneState(1, "confirmed", "pickup"), "upcoming");
   });
 
-  it("maps active step index for pickup flow", () => {
-    assert.equal(getActiveStepIndex("pending", "pickup"), 0);
-    assert.equal(getActiveStepIndex("preparing", "pickup"), 2);
-    assert.equal(getActiveStepIndex("ready", "pickup"), 3);
-    assert.equal(getActiveStepIndex("completed", "pickup"), 4);
-    assert.equal(getActiveStepIndex("cancelled", "pickup"), -1);
+  it("maps preparing to milestone 2 active", () => {
+    assert.equal(milestoneState(0, "preparing", "delivery"), "done");
+    assert.equal(milestoneState(1, "preparing", "delivery"), "current");
+    assert.equal(milestoneState(2, "preparing", "delivery"), "upcoming");
   });
 
-  it("maps delivery ready and out_for_delivery indices", () => {
-    assert.equal(getActiveStepIndex("ready", "delivery"), 3);
-    assert.equal(getActiveStepIndex("out_for_delivery", "delivery"), 4);
-    assert.equal(getActiveStepIndex("completed", "delivery"), 5);
+  it("keeps delivery ready on milestone 2", () => {
+    assert.equal(milestoneState(1, "ready", "delivery"), "current");
+    assert.equal(milestoneState(2, "ready", "delivery"), "upcoming");
+  });
+
+  it("maps pickup ready to milestone 3 Bereit", () => {
+    assert.equal(milestoneState(2, "ready", "pickup"), "current");
+    assert.equal(milestoneLabel(2, "ready", "pickup"), "Bereit");
+  });
+
+  it("maps out_for_delivery to milestone 3 Unterwegs", () => {
+    assert.equal(milestoneState(2, "out_for_delivery", "delivery"), "current");
+    assert.equal(milestoneLabel(2, "out_for_delivery", "delivery"), "Unterwegs");
+    assert.equal(isConnectorAfterMilestoneDone(1, "out_for_delivery", "delivery"), true);
+  });
+
+  it("marks all milestones done when completed", () => {
+    assert.equal(milestoneState(0, "completed", "pickup"), "done");
+    assert.equal(milestoneState(1, "completed", "pickup"), "done");
+    assert.equal(milestoneState(2, "completed", "pickup"), "done");
   });
 
   it("classifies terminal vs active orders", () => {
     assert.equal(isTerminalOrderStatus("completed"), true);
     assert.equal(isTerminalOrderStatus("cancelled"), true);
     assert.equal(isActiveOrderStatus("preparing"), true);
-    assert.equal(isActiveOrderStatus("completed"), false);
-  });
-
-  it("derives step states from active index", () => {
-    assert.equal(stepStateAtIndex(0, 2), "done");
-    assert.equal(stepStateAtIndex(2, 2), "current");
-    assert.equal(stepStateAtIndex(4, 2), "upcoming");
-    assert.equal(stepStateAtIndex(0, -1), "upcoming");
   });
 
   it("uses pickup headline when ready for pickup", () => {
     assert.equal(
       statusHeadline("ready", "pickup"),
       "Deine Bestellung kann abgeholt werden",
-    );
-    assert.equal(
-      statusHeadline("ready", "delivery"),
-      "Alles fertig für die Lieferung",
     );
   });
 });

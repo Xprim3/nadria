@@ -1,32 +1,21 @@
 import { customerStatusLabel } from "@/lib/ordering/status";
 import type { FulfillmentType, OrderStatus } from "@/lib/ordering/types";
 
-export type TrackingStepId = Exclude<OrderStatus, "cancelled">;
+export type MilestoneIndex = 0 | 1 | 2;
 
-export type TrackingStep = {
-  id: TrackingStepId;
-  label: string;
-};
+export type MilestoneStepState = "done" | "current" | "upcoming";
 
-const PICKUP_STEPS: TrackingStep[] = [
-  { id: "pending", label: "Eingegangen" },
-  { id: "confirmed", label: "Bestätigt" },
-  { id: "preparing", label: "Zubereitung" },
-  { id: "ready", label: "Abholbereit" },
-  { id: "completed", label: "Erledigt" },
-];
+export const MILESTONE_COUNT = 3;
 
-const DELIVERY_STEPS: TrackingStep[] = [
-  { id: "pending", label: "Eingegangen" },
-  { id: "confirmed", label: "Bestätigt" },
-  { id: "preparing", label: "Zubereitung" },
-  { id: "ready", label: "Fertig gepackt" },
-  { id: "out_for_delivery", label: "Unterwegs" },
-  { id: "completed", label: "Geliefert" },
-];
-
-export function getTrackingSteps(fulfillment: FulfillmentType): TrackingStep[] {
-  return fulfillment === "delivery" ? DELIVERY_STEPS : PICKUP_STEPS;
+/** Three customer-facing milestones (confirmed, preparing, delivered/picked up). */
+export function getMilestoneDefaultLabels(fulfillment: FulfillmentType): [
+  string,
+  string,
+  string,
+] {
+  return fulfillment === "delivery"
+    ? ["Bestätigt", "Zubereitung", "Geliefert"]
+    : ["Bestätigt", "Zubereitung", "Abgeholt"];
 }
 
 export function isTerminalOrderStatus(status: OrderStatus): boolean {
@@ -37,30 +26,51 @@ export function isActiveOrderStatus(status: OrderStatus): boolean {
   return !isTerminalOrderStatus(status);
 }
 
-/**
- * Index of the step that best represents the current status (-1 when cancelled).
- * Completed maps to the last step index.
- */
-export function getActiveStepIndex(
+export function milestoneState(
+  milestone: MilestoneIndex,
   status: OrderStatus,
   fulfillment: FulfillmentType,
-): number {
-  if (status === "cancelled") return -1;
-  const steps = getTrackingSteps(fulfillment);
-  const idx = steps.findIndex((s) => s.id === status);
-  if (idx >= 0) return idx;
-  if (status === "completed") return steps.length - 1;
-  return 0;
+): MilestoneStepState {
+  if (status === "cancelled") return "upcoming";
+  if (status === "completed") return "done";
+
+  if (milestone === 0) {
+    if (status === "pending") return "current";
+    return "done";
+  }
+
+  if (milestone === 1) {
+    if (status === "pending" || status === "confirmed") return "upcoming";
+    if (status === "preparing") return "current";
+    if (status === "ready" && fulfillment === "delivery") return "current";
+    return "done";
+  }
+
+  if (status === "ready" && fulfillment === "pickup") return "current";
+  if (status === "out_for_delivery") return "current";
+  return "upcoming";
 }
 
-export function stepStateAtIndex(
-  stepIndex: number,
-  activeIndex: number,
-): "done" | "current" | "upcoming" {
-  if (activeIndex < 0) return "upcoming";
-  if (stepIndex < activeIndex) return "done";
-  if (stepIndex === activeIndex) return "current";
-  return "upcoming";
+export function milestoneLabel(
+  milestone: MilestoneIndex,
+  status: OrderStatus,
+  fulfillment: FulfillmentType,
+): string {
+  const [l0, l1, lFinal] = getMilestoneDefaultLabels(fulfillment);
+  if (milestone === 0) return l0;
+  if (milestone === 1) return l1;
+  if (status === "out_for_delivery") return "Unterwegs";
+  if (status === "ready" && fulfillment === "pickup") return "Bereit";
+  return lFinal;
+}
+
+/** Horizontal connector after a milestone is filled when that milestone is done. */
+export function isConnectorAfterMilestoneDone(
+  milestone: MilestoneIndex,
+  status: OrderStatus,
+  fulfillment: FulfillmentType,
+): boolean {
+  return milestoneState(milestone, status, fulfillment) === "done";
 }
 
 export function statusHeadline(
@@ -99,19 +109,19 @@ export function statusSubtext(
 ): string {
   switch (status) {
     case "pending":
-      return "Das Restaurant prüft deine Bestellung gleich. Du musst nichts weiter tun.";
+      return "Das Restaurant prüft deine Bestellung gleich.";
     case "confirmed":
-      return "Die Küche startet in Kürze. Wir melden uns hier, sobald es weitergeht.";
+      return "Die Küche startet in Kürze.";
     case "preparing":
-      return "Unsere Küche bereitet deine Gerichte frisch zu. Einen Moment Geduld.";
+      return "Unsere Küche bereitet deine Gerichte frisch zu.";
     case "ready":
       return fulfillment === "delivery"
-        ? "Gleich geht deine Bestellung auf den Weg zu dir."
+        ? "Gleich geht deine Bestellung auf den Weg."
         : "Komm vorbei und hol sie an der Theke ab.";
     case "out_for_delivery":
-      return "Halte dein Telefon bereit, falls der Fahrer dich erreichen möchte.";
+      return "Halte dein Telefon bereit für den Fahrer.";
     case "completed":
-      return "Wir hoffen, es hat geschmeckt. Bis zum nächsten Mal!";
+      return "Wir hoffen, es hat geschmeckt!";
     case "cancelled":
       return "Leider konnten wir diese Bestellung nicht annehmen.";
     default: {
