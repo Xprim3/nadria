@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { firstRow, getSql, rowsAsArray } from "@/lib/db";
 import { customerStatusLabel } from "@/lib/ordering/status";
+import { isOrderTrackingExpired } from "@/lib/ordering/tracking-expiry";
 import { mapPaymentMethodDbToDisplay } from "@/lib/ordering/validate-order";
 import type { FulfillmentType, OrderStatus } from "@/lib/ordering/types";
 
@@ -58,6 +59,17 @@ export async function GET(_request: Request, { params }: Params) {
 
   if (!order) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
+
+  if (isOrderTrackingExpired(order.created_at)) {
+    return NextResponse.json(
+      {
+        expired: true,
+        orderNumber: order.order_number,
+        restaurantPhone: order.restaurant_phone,
+      },
+      { status: 410 },
+    );
   }
 
   const items = rowsAsArray<{

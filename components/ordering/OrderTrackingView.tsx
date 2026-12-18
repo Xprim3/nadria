@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { IconClock, IconDelivery, IconPickup } from "@/components/ordering/ordering-icons";
 import { playTrackingStatusChime } from "@/components/ordering/tracking-chime";
 import {
@@ -17,6 +24,11 @@ import {
   TrackingStatusIcon,
 } from "@/components/ordering/tracking-icons";
 import { formatPriceCentsDe } from "@/lib/format";
+import {
+  clearActiveOrderIfMatches,
+  saveActiveOrder,
+  shouldClearActiveOrderForStatus,
+} from "@/lib/ordering/active-order-storage";
 import {
   formatDeliveryAddress,
   formatRequestedTimeDe,
@@ -64,7 +76,18 @@ type TrackingPayload = {
   }[];
 };
 
+type ExpiredTrackingPayload = {
+  expired: true;
+  orderNumber: string;
+  restaurantPhone: string | null;
+};
+
 const POLL_MS = 8000;
+
+function restaurantTelHref(phone: string | null | undefined): string | null {
+  if (!phone?.trim()) return null;
+  return `tel:${phone.replace(/[\s()-]/g, "")}`;
+}
 
 function formatLastChecked(at: Date): string {
   return new Intl.DateTimeFormat("de-DE", {
@@ -185,15 +208,24 @@ function HorizontalMilestoneStepper({
 
 export function OrderTrackingView({ token }: { token: string }) {
   const [data, setData] = useState<TrackingPayload | null>(null);
+  const [expired, setExpired] = useState<ExpiredTrackingPayload | null>(null);
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [pollError, setPollError] = useState(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [linkFeedback, setLinkFeedback] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(false);
   const [statusVersion, setStatusVersion] = useState(0);
 
   const prevStatusRef = useRef<OrderStatus | null>(null);
+  const stopPollingRef = useRef(false);
+
+  const shareSupported = useSyncExternalStore(
+    () => () => {},
+    () => typeof navigator.share === "function",
+    () => false,
+  );
 
   const applyPayload = useCallback(
     (json: TrackingPayload, isFirst: boolean, playSound: boolean) => {
@@ -208,21 +240,77 @@ export function OrderTrackingView({ token }: { token: string }) {
       }
       prevStatusRef.current = json.status;
       setData(json);
+      setExpired(null);
       setLastCheckedAt(new Date());
       document.title = trackingDocumentTitle(
         json.orderNumber,
         json.status,
         json.fulfillmentType,
       );
+      if (shouldClearActiveOrderForStatus(json.status)) {
+        clearActiveOrderIfMatches(token);
+      } else {
+        saveActiveOrder({
+          token,
+          orderNumber: json.orderNumber,
+        });
+      }
     },
-    [],
+    [token],
   );
+
+  const handleShareOrCopyLink = useCallback(async () => {
+    const url = window.location.href;
+    const title = data?.orderNumber
+      ? `Bestellung ${data.orderNumber}`
+      : "Bestellstatus";
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, url });
+        return;
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkFeedback("Link kopiert");
+      window.setTimeout(() => setLinkFeedback(null), 2500);
+    } catch {
+      setLinkFeedback("Link konnte nicht kopiert werden");
+      window.setTimeout(() => setLinkFeedback(null), 2500);
+    }
+  }, [data]);
 
   const fetchOrder = useCallback(
     async (opts?: { manual?: boolean; isFirst?: boolean }) => {
       if (opts?.manual) setRefreshing(true);
       try {
         const res = await fetch(`/api/orders/${token}`, { cache: "no-store" });
+        if (res.status === 410) {
+          stopPollingRef.current = true;
+          const json = (await res.json()) as ExpiredTrackingPayload;
+          clearActiveOrderIfMatches(token);
+          setExpired(json);
+          setData(null);
+          setFatalError(null);
+          setPollError(false);
+          return;
+        }
+        if (res.status === 404) {
+          stopPollingRef.current = true;
+          clearActiveOrderIfMatches(token);
+          if (opts?.isFirst) {
+            setFatalError("Bestellung nicht gefunden.");
+          } else {
+            setPollError(true);
+          }
+          return;
+        }
         if (!res.ok) {
           if (opts?.isFirst) {
             setFatalError("Bestellung nicht gefunden.");
@@ -257,7 +345,7 @@ export function OrderTrackingView({ token }: { token: string }) {
       if (!active) return;
 
       intervalId = window.setInterval(() => {
-        if (!active) return;
+        if (!active || stopPollingRef.current) return;
         const current = prevStatusRef.current;
         if (current && isTerminalOrderStatus(current)) {
           return;
@@ -273,6 +361,50 @@ export function OrderTrackingView({ token }: { token: string }) {
       if (intervalId !== undefined) window.clearInterval(intervalId);
     };
   }, [fetchOrder]);
+
+  if (expired) {
+    const tel = restaurantTelHref(expired.restaurantPhone);
+    return (
+      <div className="mx-auto max-w-lg px-4 py-12 sm:py-16">
+        <h1 className="font-serif text-xl font-medium leading-tight text-stone-950 sm:text-2xl">
+          Dieser Bestell-Link ist abgelaufen
+        </h1>
+        <p className="mt-3 text-sm leading-relaxed text-stone-700">
+          Zu deinem Schutz sind Live-Links zur Bestellverfolgung nur 24 Stunden
+          gültig. Danach kann hier keine Detailansicht mehr geladen werden.
+        </p>
+        <p className="mt-4 text-sm text-stone-800">
+          Bestellnummer:{" "}
+          <span className="font-semibold text-stone-950">{expired.orderNumber}</span>
+        </p>
+        {tel ? (
+          <a
+            href={tel}
+            className="mt-6 flex min-h-12 w-full items-center justify-center rounded-2xl bg-red-900 px-4 font-serif text-lg font-semibold text-amber-50 transition hover:bg-red-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+          >
+            Anrufen
+          </a>
+        ) : null}
+        <nav
+          className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4"
+          aria-label="Weitere Aktionen"
+        >
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-center font-medium text-red-900 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+          >
+            Zur Startseite
+          </Link>
+          <Link
+            href="/bestellen"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-center font-medium text-red-900 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+          >
+            Noch etwas bestellen
+          </Link>
+        </nav>
+      </div>
+    );
+  }
 
   if (fatalError) {
     return (
@@ -315,9 +447,7 @@ export function OrderTrackingView({ token }: { token: string }) {
         })
       : null;
 
-  const tel =
-    data.restaurantPhone &&
-    `tel:${data.restaurantPhone.replace(/[\s()-]/g, "")}`;
+  const tel = restaurantTelHref(data.restaurantPhone);
 
   const FulfillmentIcon = fulfillment === "delivery" ? IconDelivery : IconPickup;
 
@@ -364,6 +494,24 @@ export function OrderTrackingView({ token }: { token: string }) {
             />
             <span className="hidden sm:inline">Aktualisieren</span>
           </button>
+          <button
+            type="button"
+            onClick={() => void handleShareOrCopyLink()}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-medium text-red-900 ring-1 ring-stone-200 transition hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+          >
+            {shareSupported ? "Link teilen" : "Link kopieren"}
+          </button>
+          <p
+            role="status"
+            aria-live="polite"
+            className={
+              linkFeedback
+                ? "w-full basis-full text-center text-xs font-medium text-stone-700"
+                : "sr-only"
+            }
+          >
+            {linkFeedback ?? ""}
+          </p>
           <button
             type="button"
             onClick={() => setSoundOn((v) => !v)}
