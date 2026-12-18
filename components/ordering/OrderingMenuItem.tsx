@@ -6,8 +6,9 @@ import { formatPriceCentsDe } from "@/lib/format";
 
 const ORDERING_TOUCH = "touch-manipulation";
 
-/** Matches price row height: 36px mobile, 32px desktop. */
-const CART_CTRL_H = "h-9 min-h-9 lg:h-8 lg:min-h-8";
+/** Flush with price row: 28px mobile/tablet, 32px desktop. */
+const CART_CTRL_H = "h-7 min-h-7 lg:h-8 lg:min-h-8";
+const CART_CTRL_PX = "px-2.5 lg:px-3";
 
 const DISH_IMAGE_CLASS =
   "rounded-xl object-cover shrink-0 w-20 h-20 sm:w-24 sm:h-24 lg:w-24 lg:h-24 xl:w-28 xl:h-28 2xl:w-32 2xl:h-32";
@@ -43,18 +44,18 @@ function MenuItemQtyStepper({
       <button
         type="button"
         onClick={() => onAdjust(-1)}
-        className="flex w-9 shrink-0 items-center justify-center border-r border-stone-300 bg-white text-base font-semibold leading-none text-stone-800 transition-colors hover:bg-stone-50 active:bg-stone-100 lg:w-8 lg:text-sm"
+        className="flex w-7 shrink-0 items-center justify-center border-r border-stone-300 bg-white text-sm font-semibold leading-none text-stone-800 transition-colors hover:bg-stone-50 active:bg-stone-100 lg:w-8 lg:text-sm"
         aria-label="Menge verringern"
       >
         −
       </button>
-      <span className="flex min-w-8 items-center justify-center px-1 text-sm font-semibold tabular-nums text-stone-950 lg:min-w-7 lg:text-sm">
+      <span className="flex min-w-6 items-center justify-center px-0.5 text-xs font-semibold tabular-nums text-stone-950 lg:min-w-7 lg:px-1 lg:text-sm">
         {qty}
       </span>
       <button
         type="button"
         onClick={() => onAdjust(1)}
-        className="flex w-9 shrink-0 items-center justify-center bg-red-900 text-base font-semibold leading-none text-amber-50 transition-colors hover:bg-[#6e1919] active:bg-[#5c1414] lg:w-8 lg:text-sm"
+        className="flex w-7 shrink-0 items-center justify-center bg-red-900 text-sm font-semibold leading-none text-amber-50 transition-colors hover:bg-[#6e1919] active:bg-[#5c1414] lg:w-8 lg:text-sm"
         aria-label="Menge erhöhen"
       >
         +
@@ -86,7 +87,7 @@ export function OrderingMenuItem({
         <button
           type="button"
           onClick={onOpenCustomize}
-          className={`relative inline-flex ${CART_CTRL_H} items-center justify-center rounded-lg px-3.5 text-sm font-semibold transition-colors lg:px-3 ${ORDERING_TOUCH} ${
+          className={`relative inline-flex ${CART_CTRL_H} ${CART_CTRL_PX} items-center justify-center rounded-lg text-xs font-semibold transition-colors lg:text-sm ${ORDERING_TOUCH} ${
             inCartQty > 0
               ? "bg-amber-200 text-stone-950 ring-2 ring-red-900/25"
               : "bg-red-900 text-amber-50 hover:bg-[#6e1919]"
@@ -108,7 +109,7 @@ export function OrderingMenuItem({
         <button
           type="button"
           onClick={onAddSimple}
-          className={`inline-flex ${CART_CTRL_H} min-w-9 items-center justify-center rounded-lg bg-red-900 px-3.5 text-base font-semibold leading-none text-amber-50 transition-colors hover:bg-[#6e1919] active:bg-[#5c1414] lg:px-3 lg:text-sm ${ORDERING_TOUCH}`}
+          className={`inline-flex ${CART_CTRL_H} ${CART_CTRL_PX} min-w-7 items-center justify-center rounded-lg bg-red-900 text-sm font-semibold leading-none text-amber-50 transition-colors hover:bg-[#6e1919] active:bg-[#5c1414] lg:text-sm ${ORDERING_TOUCH}`}
           aria-label={`${item.name} hinzufügen`}
         >
           +
@@ -150,9 +151,9 @@ export function OrderingMenuItem({
           ) : null}
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+        <div className="mt-auto flex min-h-7 items-center justify-between gap-2 pt-2 lg:min-h-8">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pr-1">
-            <span className="font-semibold leading-none text-red-900 lg:text-lg xl:text-xl">
+            <span className="text-base font-semibold leading-none text-red-900 lg:text-lg xl:text-xl">
               {formatPriceCentsDe(item.price_cents)}
             </span>
             {item.allergens ? (
