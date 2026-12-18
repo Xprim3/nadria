@@ -1,4 +1,5 @@
 import type { PublicSitePayload } from "@/lib/data/public-site";
+import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
 
 const fallbackAddress = ["Koblenzer Str. 1F", "54293 Trier", "Deutschland"];
 const fallbackPhone = "+49 651 966 45 88";
@@ -147,8 +148,12 @@ export function ContactSection({
 }
 
 function mapEmbedSrc(mapsUrl: string | null, address: string) {
-  if (mapsUrl?.includes("google.com/maps/embed")) return mapsUrl;
-  if (mapsUrl?.includes("mapbox.com") && mapsUrl.includes("html")) return mapsUrl;
+  if (isSafeHttpsUrlForRender(mapsUrl)) {
+    if (mapsUrl!.includes("google.com/maps/embed")) return mapsUrl;
+    if (mapsUrl!.includes("mapbox.com") && mapsUrl!.includes("html")) {
+      return mapsUrl;
+    }
+  }
   if (address) {
     return `https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed`;
   }

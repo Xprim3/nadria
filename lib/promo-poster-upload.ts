@@ -3,6 +3,8 @@ export const MAX_PROMO_POSTER_BYTES = 10 * 1024 * 1024;
 
 const PROMO_STORAGE_PATH_PATTERN = /^promo\/[0-9a-f-]{36}\.[a-z0-9]+$/;
 
+import { validateImageUpload } from "@/lib/storage/validate-upload";
+
 export const PROMO_POSTER_ERRORS = {
   required: "Poster image is required.",
   notImage: "Poster must be an image.",
@@ -34,14 +36,15 @@ export function promoPosterSelectionErrors(files: readonly File[]) {
     if (file.size === 0) return [`${name}: ${PROMO_POSTER_ERRORS.required}`];
 
     const errors: string[] = [];
-    if (!file.type.startsWith("image/")) {
-      errors.push(`${name}: ${PROMO_POSTER_ERRORS.notImage}`);
-    }
     if (file.size > MAX_PROMO_POSTER_BYTES) {
       errors.push(`${name}: ${PROMO_POSTER_ERRORS.tooLarge}`);
     }
     return errors;
   });
+}
+
+export async function validatePromoPosterFile(file: File) {
+  return validateImageUpload(file);
 }
 
 export function parsePromoStoragePaths(

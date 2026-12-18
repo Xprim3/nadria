@@ -1,5 +1,6 @@
 import Image from "@/components/AppImage";
 import type { NoticeRow } from "@/lib/data/public-site";
+import { sanitizeNoticeHtml } from "@/lib/sanitize-notice-html";
 
 const richTextPattern =
   /(\[big\][\s\S]+?\[\/big\]|\[small\][\s\S]+?\[\/small\]|\*\*[\s\S]+?\*\*|\*[^*]+?\*)/g;
@@ -64,7 +65,7 @@ function NoticeBody({ value, featured = false }: { value: string; featured?: boo
             ? "text-base text-stone-700 sm:text-lg [&_h3]:text-2xl"
             : "text-sm text-stone-600 [&_h3]:text-xl")
         }
-        dangerouslySetInnerHTML={{ __html: value }}
+        dangerouslySetInnerHTML={{ __html: sanitizeNoticeHtml(value) }}
       />
     );
   }

@@ -16,7 +16,7 @@ export function LoginForm() {
       <div>
         <label
           htmlFor="email"
-          className="block text-sm font-medium text-zinc-800"
+          className="block text-sm font-medium text-[#1c1917]"
         >
           Email
         </label>
@@ -32,7 +32,7 @@ export function LoginForm() {
       <div>
         <label
           htmlFor="password"
-          className="block text-sm font-medium text-zinc-800"
+          className="block text-sm font-medium text-[#1c1917]"
         >
           Password
         </label>
@@ -53,7 +53,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={isPending}
-        className="w-full rounded-xl bg-gradient-to-b from-zinc-800 to-zinc-900 py-2.5 text-sm font-medium text-white shadow-md shadow-zinc-900/20 transition hover:from-zinc-700 hover:to-zinc-800 disabled:opacity-60"
+        className="min-h-[44px] w-full rounded-xl border border-transparent bg-[#6e1919] text-sm font-semibold text-white transition hover:bg-[#581313] disabled:opacity-60 touch-manipulation"
       >
         {isPending ? "Signing in…" : "Log in"}
       </button>

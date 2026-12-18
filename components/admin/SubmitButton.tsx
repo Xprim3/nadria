@@ -1,5 +1,6 @@
 "use client";
 
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 export function SubmitButton({
@@ -7,26 +8,28 @@ export function SubmitButton({
   pendingLabel = "Saving…",
   variant = "primary",
   className = "",
+  ...props
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   pendingLabel?: string;
   variant?: "primary" | "secondary" | "danger";
   className?: string;
-}) {
+} & Pick<ButtonHTMLAttributes<HTMLButtonElement>, "formAction" | "name" | "value">) {
   const { pending } = useFormStatus();
   const styles = {
     primary:
-      "bg-gradient-to-b from-zinc-800 to-zinc-900 text-white shadow-md shadow-zinc-900/20 hover:from-zinc-700 hover:to-zinc-800",
+      "border border-transparent bg-[#6e1919] text-white hover:bg-[#581313] active:bg-[#4e1010]",
     secondary:
-      "border border-zinc-200 bg-white text-zinc-800 shadow-sm hover:border-zinc-300 hover:bg-zinc-50",
-    danger: "bg-red-600 text-white shadow-sm hover:bg-red-700",
+      "border border-stone-300 bg-white text-stone-900 hover:bg-stone-50",
+    danger: "border border-transparent bg-[#9f1239] text-white hover:bg-[#881337]",
   };
 
   return (
     <button
       type="submit"
       disabled={pending}
-      className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${styles[variant]} ${className}`}
+      className={`inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 text-sm font-semibold touch-manipulation transition disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-[38px] ${styles[variant]} ${className}`}
+      {...props}
     >
       {pending ? pendingLabel : children}
     </button>

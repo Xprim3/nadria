@@ -2,10 +2,14 @@ import { deletePromoPoster, updatePromoPoster } from "@/app/admin/actions";
 import { AddPromoPosterForm } from "./AddPromoPosterForm";
 import Image from "@/components/AppImage";
 import {
+  AdminExpandableRow,
+  AdminInsetDividers,
   AdminPageHeader,
   AdminPanel,
   EmptyState,
   Field,
+  adminFormActions,
+  adminFormGrid,
   inputClass,
 } from "@/components/admin/AdminUi";
 import { SubmitButton } from "@/components/admin/SubmitButton";
@@ -20,14 +24,13 @@ export default async function AdminPromoPage() {
   return (
     <div className="space-y-8">
       <AdminPageHeader
-        eyebrow="Marketing"
         title="Promo modal"
-        description="Upload posters for the homepage popup. Several can be active at once. Visitors see every active poster, newest first, and can swipe when there are two or more. Closing the popup hides it for 2 hours, until the set of active posters changes."
+        description="Upload posters for the homepage popup. Several can be active at once. Visitors see every active poster, newest first. Closing the popup hides it for 2 hours until the set of active posters changes."
       />
 
       <AdminPanel
         title="Add posters"
-        description="Saving adds one poster per image, with the same link and active setting. It does not replace or deactivate the others."
+        description="Saving adds one poster per image, with the same link and active setting."
       >
         <AddPromoPosterForm />
       </AdminPanel>
@@ -42,62 +45,76 @@ export default async function AdminPromoPage() {
             description="Add a poster to show it in the homepage popup."
           />
         ) : (
-          <div className="grid gap-4">
+          <AdminInsetDividers>
             {posters.map((poster) => (
-              <form
+              <AdminExpandableRow
                 key={poster.id}
-                action={updatePromoPoster}
-                className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4"
+                summary={
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-stone-200">
+                      {poster.imageUrl ? (
+                        <Image
+                          src={poster.imageUrl}
+                          alt=""
+                          width={48}
+                          height={48}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : null}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-[#1c1917]">
+                        {poster.link_url || "No link set"}
+                      </p>
+                      <p className="text-xs text-[#57534e]">
+                        {poster.is_active ? "Active" : "Hidden"}
+                      </p>
+                    </div>
+                  </div>
+                }
               >
-                <input type="hidden" name="id" value={poster.id} />
-                <div className="grid gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
-                  <div className="flex h-36 items-center justify-center overflow-hidden rounded-xl bg-zinc-200">
-                    {poster.imageUrl ? (
+                <form action={updatePromoPoster} className="space-y-4">
+                  <input type="hidden" name="id" value={poster.id} />
+                  {poster.imageUrl ? (
+                    <div className="relative aspect-video max-w-xs overflow-hidden rounded-xl bg-stone-200">
                       <Image
                         src={poster.imageUrl}
                         alt="Promo poster"
-                        width={144}
-                        height={144}
-                        className="block h-auto max-h-36 w-full max-w-full object-contain"
+                        width={320}
+                        height={180}
+                        className="h-auto w-full object-contain"
                       />
-                    ) : (
-                      <p className="px-2 text-center text-xs text-zinc-500">
-                        Image unavailable
-                      </p>
-                    )}
-                  </div>
-                  <div className="space-y-4">
+                    </div>
+                  ) : null}
+                  <div className={adminFormGrid}>
                     <Field label="Link URL">
                       <input
                         className={inputClass}
                         name="link_url"
                         type="url"
-                        placeholder="https://…"
+                        placeholder="https://example.com"
                         defaultValue={poster.link_url ?? ""}
                       />
                     </Field>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <label className="flex items-center gap-2 text-sm text-zinc-700">
-                        <input
-                          name="is_active"
-                          type="checkbox"
-                          defaultChecked={poster.is_active}
-                        />
-                        Active
-                      </label>
-                      <SubmitButton variant="secondary">Save</SubmitButton>
-                      <button
-                        formAction={deletePromoPoster}
-                        className="rounded-xl bg-red-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800"
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
+                      <input
+                        name="is_active"
+                        type="checkbox"
+                        defaultChecked={poster.is_active}
+                      />
+                      Active
+                    </label>
                   </div>
-                </div>
-              </form>
+                  <div className={adminFormActions}>
+                    <SubmitButton variant="secondary">Save</SubmitButton>
+                    <SubmitButton variant="danger" formAction={deletePromoPoster}>
+                      Delete
+                    </SubmitButton>
+                  </div>
+                </form>
+              </AdminExpandableRow>
             ))}
-          </div>
+          </AdminInsetDividers>
         )}
       </AdminPanel>
     </div>

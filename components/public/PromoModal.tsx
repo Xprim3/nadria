@@ -5,6 +5,7 @@ import {
   promoDismissSignature,
   type PublicPromoPoster,
 } from "@/lib/promo";
+import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
 import {
   useCallback,
   useEffect,
@@ -266,10 +267,10 @@ function PromoCard({
 
   const shellStyle = { width: frame.w, height: frame.h };
 
-  if (poster.linkUrl) {
+  if (isSafeHttpsUrlForRender(poster.linkUrl)) {
     return (
       <a
-        href={poster.linkUrl}
+        href={poster.linkUrl!}
         target="_blank"
         rel="noopener noreferrer"
         className={`block shrink-0 ${CARD_SHELL_CLASS}`}

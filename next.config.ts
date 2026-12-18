@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildContentSecurityPolicy } from "@/lib/security/csp";
 import {
   NEON_STORAGE_REMOTE_HOST_PATTERN,
   storageRemoteHostname,
@@ -35,6 +36,29 @@ const nextConfig: NextConfig = {
     return [
       { source: "/impressum", destination: "/imprint", permanent: true },
       { source: "/datenschutz", destination: "/privacy", permanent: true },
+    ];
+  },
+  async headers() {
+    const csp = buildContentSecurityPolicy();
+    const securityHeaders = [
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      {
+        key: "Permissions-Policy",
+        value: "camera=(), microphone=(), geolocation=()",
+      },
+      {
+        key: "Strict-Transport-Security",
+        value: "max-age=63072000; includeSubDomains; preload",
+      },
+      { key: "Content-Security-Policy", value: csp },
+    ];
+    return [
+      {
+        source: "/(.*)",
+        headers: securityHeaders,
+      },
     ];
   },
   images: {

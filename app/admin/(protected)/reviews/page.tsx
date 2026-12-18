@@ -4,10 +4,14 @@ import {
   updateReview,
 } from "@/app/admin/actions";
 import {
+  AdminExpandableRow,
+  AdminInsetDividers,
   AdminPageHeader,
   AdminPanel,
   EmptyState,
   Field,
+  adminFormActions,
+  adminFormGrid,
   inputClass,
   textareaClass,
 } from "@/components/admin/AdminUi";
@@ -23,40 +27,42 @@ export default async function AdminReviewsPage() {
   return (
     <div className="space-y-8">
       <AdminPageHeader
-        eyebrow="Guest feedback"
         title="Reviews"
         description="Add, edit, sort, and hide client reviews shown on the homepage."
       />
 
       <AdminPanel title="Add review">
-        <form action={createReview} className="grid gap-4 lg:grid-cols-4">
-          <div className="lg:col-span-4">
-            <Field label="Review text">
-              <textarea
-                className={textareaClass}
-                name="quote"
-                rows={4}
-                required
-                placeholder="The pizza was excellent and service was warm..."
+        <form action={createReview} className="space-y-4">
+          <Field label="Review text">
+            <textarea
+              className={textareaClass}
+              name="quote"
+              rows={4}
+              required
+              placeholder="The pizza was excellent and service was warm..."
+            />
+          </Field>
+          <div className={adminFormGrid}>
+            <Field label="Guest name">
+              <input className={inputClass} name="name" required placeholder="Michael S." />
+            </Field>
+            <Field label="Detail">
+              <input className={inputClass} name="detail" placeholder="Dinner guest" />
+            </Field>
+            <Field label="Order">
+              <input
+                className={inputClass}
+                name="sort_order"
+                type="number"
+                defaultValue={reviews.length + 1}
               />
             </Field>
-          </div>
-          <Field label="Guest name">
-            <input className={inputClass} name="name" required placeholder="Michael S." />
-          </Field>
-          <Field label="Detail">
-            <input className={inputClass} name="detail" placeholder="Dinner guest" />
-          </Field>
-          <Field label="Order">
-            <input className={inputClass} name="sort_order" type="number" defaultValue={reviews.length + 1} />
-          </Field>
-          <div className="flex items-end gap-4">
-            <label className="mb-2 flex items-center gap-2 text-sm text-stone-700">
+            <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
               <input name="is_active" type="checkbox" defaultChecked />
               Active
             </label>
-            <SubmitButton>Add</SubmitButton>
           </div>
+          <SubmitButton>Add</SubmitButton>
         </form>
       </AdminPanel>
 
@@ -67,57 +73,77 @@ export default async function AdminReviewsPage() {
             description="Add your first guest review to show social proof on the homepage."
           />
         ) : (
-          <div className="grid gap-4">
+          <AdminInsetDividers>
             {reviews.map((review) => (
-              <form
+              <AdminExpandableRow
                 key={review.id}
-                action={updateReview}
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-4"
-              >
-                <input type="hidden" name="id" value={review.id} />
-                <div className="grid gap-4 lg:grid-cols-4">
-                  <div className="lg:col-span-4">
-                    <Field label="Review text">
-                      <textarea
-                        className={textareaClass}
-                        name="quote"
-                        rows={4}
-                        required
-                        defaultValue={review.quote}
-                      />
-                    </Field>
+                summary={
+                  <div>
+                    <p className="line-clamp-2 text-sm font-medium text-[#1c1917]">
+                      {review.quote}
+                    </p>
+                    <p className="mt-1 text-sm text-[#57534e]">
+                      {review.name}
+                      {review.detail ? ` · ${review.detail}` : ""}
+                      {!review.is_active ? " · Hidden" : ""}
+                    </p>
                   </div>
-                  <Field label="Guest name">
-                    <input className={inputClass} name="name" required defaultValue={review.name} />
-                  </Field>
-                  <Field label="Detail">
-                    <input className={inputClass} name="detail" defaultValue={review.detail ?? ""} />
-                  </Field>
-                  <Field label="Order">
-                    <input
-                      className={inputClass}
-                      name="sort_order"
-                      type="number"
-                      defaultValue={review.sort_order}
+                }
+              >
+                <form action={updateReview} className="space-y-4">
+                  <input type="hidden" name="id" value={review.id} />
+                  <Field label="Review text">
+                    <textarea
+                      className={textareaClass}
+                      name="quote"
+                      rows={4}
+                      required
+                      defaultValue={review.quote}
                     />
                   </Field>
-                  <div className="flex items-end gap-2">
-                    <label className="mb-2 flex items-center gap-2 text-sm text-stone-700">
-                      <input name="is_active" type="checkbox" defaultChecked={review.is_active} />
+                  <div className={adminFormGrid}>
+                    <Field label="Guest name">
+                      <input
+                        className={inputClass}
+                        name="name"
+                        required
+                        defaultValue={review.name}
+                      />
+                    </Field>
+                    <Field label="Detail">
+                      <input
+                        className={inputClass}
+                        name="detail"
+                        defaultValue={review.detail ?? ""}
+                      />
+                    </Field>
+                    <Field label="Order">
+                      <input
+                        className={inputClass}
+                        name="sort_order"
+                        type="number"
+                        defaultValue={review.sort_order}
+                      />
+                    </Field>
+                    <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
+                      <input
+                        name="is_active"
+                        type="checkbox"
+                        defaultChecked={review.is_active}
+                      />
                       Active
                     </label>
-                    <SubmitButton variant="secondary">Save</SubmitButton>
-                    <button
-                      formAction={deleteReview}
-                      className="rounded-xl bg-red-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800"
-                    >
-                      Delete
-                    </button>
                   </div>
-                </div>
-              </form>
+                  <div className={adminFormActions}>
+                    <SubmitButton variant="secondary">Save</SubmitButton>
+                    <SubmitButton variant="danger" formAction={deleteReview}>
+                      Delete
+                    </SubmitButton>
+                  </div>
+                </form>
+              </AdminExpandableRow>
             ))}
-          </div>
+          </AdminInsetDividers>
         )}
       </AdminPanel>
     </div>

@@ -20,7 +20,17 @@ function IconDelivery(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
-function buildMenuCards(useHostedPdfs: boolean, dineInPdfUrl: string, deliveryPdfUrl: string) {
+function buildMenuCards(
+  useHostedPdfs: boolean,
+  dineInPdfUrl: string,
+  deliveryPdfUrl: string,
+  orderingEnabled: boolean,
+) {
+  const deliveryHref = orderingEnabled
+    ? "/bestellen"
+    : useHostedPdfs
+      ? deliveryPdfUrl
+      : skanomDeliveryUrl;
   return [
   {
     title: "Restaurant-Menü",
@@ -33,13 +43,15 @@ function buildMenuCards(useHostedPdfs: boolean, dineInPdfUrl: string, deliveryPd
     items: ["Holzofenpizza", "Hausgemachte Pasta", "Antipasti", "Desserts"],
     Icon: IconDining,
     deliveryStyle: false,
+    external: true,
   },
   {
     title: "Liefer-Menü",
     eyebrow: "Abholung & Lieferung",
     description:
       "Eine praktische Auswahl für Abholung und Lieferung, frisch aus unserer Küche zubereitet.",
-    href: useHostedPdfs ? deliveryPdfUrl : skanomDeliveryUrl,
+    href: deliveryHref,
+    external: !orderingEnabled,
     image:
       "https://images.unsplash.com/photo-1544148103-0773bf10d330?auto=format&fit=crop&w=1200&q=80",
     items: ["Pizza", "Pasta-Boxen", "Salate", "Familienfavoriten"],
@@ -53,14 +65,21 @@ export function MenuSection({
   restaurant,
   dineInPdfUrl,
   deliveryPdfUrl,
+  orderingEnabled = false,
 }: {
   restaurant: PublicSitePayload["restaurant"];
   dineInPdfUrl: string;
   deliveryPdfUrl: string;
+  orderingEnabled?: boolean;
 }) {
   const restaurantName = restaurant.name?.trim() || "unserem Restaurant";
   const useHostedPdfs = restaurant.show_daily_menu;
-  const menuCards = buildMenuCards(useHostedPdfs, dineInPdfUrl, deliveryPdfUrl);
+  const menuCards = buildMenuCards(
+    useHostedPdfs,
+    dineInPdfUrl,
+    deliveryPdfUrl,
+    orderingEnabled,
+  );
 
   return (
     <section
@@ -165,8 +184,9 @@ export function MenuSection({
 
                   <a
                     href={menu.href}
-                    target="_blank"
-                    rel="noreferrer"
+                    {...(menu.external
+                      ? { target: "_blank", rel: "noreferrer" }
+                      : {})}
                     className={
                       "mt-8 inline-flex w-fit items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold shadow-[0_14px_35px_rgba(0,0,0,0.2)] transition focus-visible:outline-2 focus-visible:outline-offset-2 " +
                       (menu.deliveryStyle
@@ -174,7 +194,11 @@ export function MenuSection({
                         : "border border-amber-200/55 bg-amber-100 text-red-950 hover:bg-white focus-visible:outline-amber-100")
                     }
                   >
-                    <span>Menü öffnen</span>
+                    <span>
+                      {menu.deliveryStyle && orderingEnabled
+                        ? "Online bestellen"
+                        : "Menü öffnen"}
+                    </span>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4" aria-hidden>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M8 5l8 7-8 7" />
                     </svg>
@@ -186,9 +210,11 @@ export function MenuSection({
         </div>
 
         <p className="mx-auto mt-8 max-w-2xl text-center text-sm leading-relaxed text-stone-300">
-          {useHostedPdfs
-            ? "Die Menü-Links öffnen die PDFs aus eurem Speicher (dine-in und Liefermenü)."
-            : "Das Restaurant-Menü öffnet digital bei DigMenu. Das Liefer-Menü führt dich zu Skanom für Abholung und Bestellung."}
+          {orderingEnabled
+            ? "Das Restaurant-Menü bleibt digital. Für Abholung und Lieferung bestellst du direkt über unsere Website."
+            : useHostedPdfs
+              ? "Die Menü-Links öffnen die PDFs aus eurem Speicher (dine-in und Liefermenü)."
+              : "Das Restaurant-Menü öffnet digital bei DigMenu. Das Liefer-Menü führt dich zu Skanom für Abholung und Bestellung."}
         </p>
       </div>
     </section>

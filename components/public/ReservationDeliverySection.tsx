@@ -78,9 +78,11 @@ function IconBadge({
 export function ReservationDeliverySection({
   telHref,
   mailtoHref,
+  orderingEnabled = false,
 }: {
   telHref: string | null;
   mailtoHref: string | null;
+  orderingEnabled?: boolean;
 }) {
   const phoneLink = telHref ?? fallbackTelHref;
   const emailLink = mailtoHref ?? fallbackMailtoHref;
@@ -254,15 +256,21 @@ export function ReservationDeliverySection({
                     Online bestellen
                   </p>
                   <p className="mt-2 text-sm leading-relaxed text-red-950/75">
-                    Zum Bestellen öffnest du Skanom mit dem Button. Lieferando bleibt eine zusätzliche Option.
+                    {orderingEnabled
+                      ? "Bestelle direkt auf unserer Website zum Abholen oder zur Lieferung."
+                      : "Zum Bestellen öffnest du Skanom mit dem Button. Lieferando bleibt eine zusätzliche Option."}
                   </p>
                   <a
-                    href={skanomUrl}
-                    target="_blank"
-                    rel="external noopener noreferrer"
+                    href={orderingEnabled ? "/bestellen" : skanomUrl}
+                    {...(orderingEnabled
+                      ? {}
+                      : {
+                          target: "_blank",
+                          rel: "external noopener noreferrer",
+                        })}
                     className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-red-800 px-5 py-3 text-base font-semibold text-white shadow-[0_14px_32px_rgba(127,29,29,0.24)] transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
                   >
-                    Bei Skanom bestellen
+                    {orderingEnabled ? "Jetzt online bestellen" : "Bei Skanom bestellen"}
                   </a>
                   <div className="mt-4 rounded-2xl border border-stone-200/90 bg-stone-50 px-4 py-3 text-center text-sm text-red-950/80">
                     <span className="font-medium text-stone-700">Alternativ: </span>

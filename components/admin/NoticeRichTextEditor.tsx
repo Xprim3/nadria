@@ -1,5 +1,6 @@
 "use client"; // TODO: remove this once we have a proper rich text editor
 
+import { inputClass } from "@/components/admin/ui/form-classes";
 import Placeholder from "@tiptap/extension-placeholder";
 import TextAlign from "@tiptap/extension-text-align";
 import { EditorContent, useEditor } from "@tiptap/react";
@@ -7,12 +8,12 @@ import StarterKit from "@tiptap/starter-kit";
 import { useState } from "react";
 
 const buttonClass =
-  "rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500";
+  "inline-flex min-h-[38px] items-center rounded-lg border border-stone-300 bg-white px-3 text-xs font-semibold text-[#57534e] transition hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6e1919]/30 touch-manipulation";
 
 const activeButtonClass =
-  "border-emerald-400 bg-emerald-50 text-emerald-800";
+  "border-[#6e1919]/40 bg-[#fdf2f2] text-[#6e1919]";
 
-function className(active = false) {
+function toolbarButtonClass(active = false) {
   return active ? `${buttonClass} ${activeButtonClass}` : buttonClass;
 }
 
@@ -38,8 +39,7 @@ export function NoticeRichTextEditor({
     content: defaultValue || "",
     editorProps: {
       attributes: {
-        class:
-          "min-h-36 rounded-xl border border-zinc-200 bg-zinc-50/80 px-3 py-2.5 text-sm leading-6 text-zinc-900 outline-none transition focus:border-emerald-500/50 focus:bg-white focus:ring-2 focus:ring-emerald-500/20",
+        class: `${inputClass} min-h-36 text-sm leading-6`,
       },
     },
     onUpdate({ editor }) {
@@ -64,76 +64,76 @@ export function NoticeRichTextEditor({
   return (
     <div className="space-y-2">
       <input type="hidden" name={name} value={html} />
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-3">
+      <div className="flex flex-wrap gap-2 border-b border-[#e7e5e4] pb-3">
         <button
           type="button"
-          className={className(editor?.isActive("bold"))}
+          className={toolbarButtonClass(editor?.isActive("bold"))}
           onClick={() => editor?.chain().focus().toggleBold().run()}
         >
           Bold
         </button>
         <button
           type="button"
-          className={className(editor?.isActive("italic"))}
+          className={toolbarButtonClass(editor?.isActive("italic"))}
           onClick={() => editor?.chain().focus().toggleItalic().run()}
         >
           Italic
         </button>
         <button
           type="button"
-          className={className(editor?.isActive("underline"))}
+          className={toolbarButtonClass(editor?.isActive("underline"))}
           onClick={() => editor?.chain().focus().toggleUnderline().run()}
         >
           Underline
         </button>
         <button
           type="button"
-          className={className(editor?.isActive("strike"))}
+          className={toolbarButtonClass(editor?.isActive("strike"))}
           onClick={() => editor?.chain().focus().toggleStrike().run()}
         >
           Strike
         </button>
         <button
           type="button"
-          className={className(editor?.isActive("heading", { level: 3 }))}
+          className={toolbarButtonClass(editor?.isActive("heading", { level: 3 }))}
           onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
         >
           Heading
         </button>
         <button
           type="button"
-          className={className(editor?.isActive("bulletList"))}
+          className={toolbarButtonClass(editor?.isActive("bulletList"))}
           onClick={() => editor?.chain().focus().toggleBulletList().run()}
         >
           Bullets
         </button>
         <button
           type="button"
-          className={className(editor?.isActive("orderedList"))}
+          className={toolbarButtonClass(editor?.isActive("orderedList"))}
           onClick={() => editor?.chain().focus().toggleOrderedList().run()}
         >
           Numbers
         </button>
-        <button type="button" className={className(editor?.isActive("link"))} onClick={setLink}>
+        <button type="button" className={toolbarButtonClass(editor?.isActive("link"))} onClick={setLink}>
           Link
         </button>
         <button
           type="button"
-          className={className(editor?.isActive({ textAlign: "left" }))}
+          className={toolbarButtonClass(editor?.isActive({ textAlign: "left" }))}
           onClick={() => editor?.chain().focus().setTextAlign("left").run()}
         >
           Left
         </button>
         <button
           type="button"
-          className={className(editor?.isActive({ textAlign: "center" }))}
+          className={toolbarButtonClass(editor?.isActive({ textAlign: "center" }))}
           onClick={() => editor?.chain().focus().setTextAlign("center").run()}
         >
           Center
         </button>
         <button
           type="button"
-          className={className(editor?.isActive({ textAlign: "right" }))}
+          className={toolbarButtonClass(editor?.isActive({ textAlign: "right" }))}
           onClick={() => editor?.chain().focus().setTextAlign("right").run()}
         >
           Right

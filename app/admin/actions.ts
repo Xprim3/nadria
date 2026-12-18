@@ -1,20 +1,30 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import {
+  galleryStoragePathForRestaurant,
+  menuItemImagePathForRestaurant,
+  noticeImagePathForRestaurant,
+} from "@/lib/admin/record-storage";
 import { getAdminClient, getRestaurant } from "@/lib/admin/data";
 import { firstRow, requireSql, rowsAsArray } from "@/lib/db";
 import { normalizeNoticeKind } from "@/lib/notice";
+import { sanitizeNoticeHtml } from "@/lib/sanitize-notice-html";
 import {
   parsePromoStoragePaths,
   promoPosterSelectionErrors,
-  promoPosterStoragePath,
 } from "@/lib/promo-poster-upload";
 import { getMenuPdfPath } from "@/lib/storage/public-urls";
 import {
   deleteObject,
   deleteObjects,
-  uploadFile,
+  uploadObject,
 } from "@/lib/storage/s3";
+import {
+  validateImageUpload,
+  validatePdfUpload,
+} from "@/lib/storage/validate-upload";
+import { normalizeHttpsUrlOrNull } from "@/lib/validate-https-url";
 import {
   parseNonNegativeCents,
   parsePositiveMinutes,
@@ -25,6 +35,8 @@ import {
 
 const ADMIN_PATHS = [
   "/",
+  "/bestellen",
+  "/speisekarte",
   "/admin",
   "/admin/menu",
   "/admin/categories",
@@ -145,10 +157,16 @@ function menuPdfKind(formData: FormData) {
   return kind;
 }
 
-function imagePath(folder: string, file: File) {
-  const rawExt = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
-  const ext = rawExt.replace(/[^a-z0-9]/g, "") || "jpg";
-  return `${folder}/${crypto.randomUUID()}.${ext}`;
+function storageObjectKey(folder: string, ext: string) {
+  const safeExt = ext.replace(/[^a-z0-9]/g, "") || "jpg";
+  return `${folder}/${crypto.randomUUID()}.${safeExt}`;
+}
+
+function noticeBodyFromForm(formData: FormData) {
+  const raw = nullableText(formData, "body");
+  if (!raw) return null;
+  const cleaned = sanitizeNoticeHtml(raw).trim();
+  return cleaned || null;
 }
 
 async function uploadImage(
@@ -157,8 +175,9 @@ async function uploadImage(
 ) {
   if (!(file instanceof File) || file.size === 0) return null;
   await getAdminClient();
-  const path = imagePath(folder, file);
-  await uploadFile(path, file);
+  const validated = await validateImageUpload(file);
+  const path = storageObjectKey(folder, validated.ext);
+  await uploadObject(path, validated.bytes, validated.contentType);
   return path;
 }
 
@@ -181,7 +200,9 @@ export async function updateMenuPdf(formData: FormData) {
   }
 
   await getAdminClient();
-  await uploadFile(getMenuPdfPath(kind), file);
+  const validated = await validatePdfUpload(file);
+  const key = getMenuPdfPath(kind);
+  await uploadObject(key, validated.bytes, validated.contentType);
   revalidateAdmin();
 }
 
@@ -282,9 +303,15 @@ export async function updateMenuItem(formData: FormData) {
     throw new Error("Item id, category, and name are required.");
   }
 
-  const currentImagePath = nullableText(formData, "current_image_path");
+  const restaurant = await getRestaurant();
+  const storedImagePath = await menuItemImagePathForRestaurant(
+    sql,
+    restaurant.id,
+    id,
+  );
   const uploadedImagePath = await uploadImage("items", formData.get("image"));
   const extra = menuItemFields(formData);
+  const nextImagePath = uploadedImagePath ?? storedImagePath;
   await sql`
     update menu_item
     set
@@ -292,7 +319,7 @@ export async function updateMenuItem(formData: FormData) {
       name = ${name},
       description = ${nullableText(formData, "description")},
       price_cents = ${priceToCents(text(formData, "price"))},
-      image_path = ${uploadedImagePath ?? currentImagePath},
+      image_path = ${nextImagePath},
       is_available = ${selected(formData, "is_available")},
       is_featured = ${selected(formData, "is_featured")},
       sort_order = ${intValue(formData, "sort_order")},
@@ -305,15 +332,23 @@ export async function updateMenuItem(formData: FormData) {
     where id = ${id}::uuid
   `;
   await syncMenuItemModifierGroups(id, modifierGroupIds(formData));
+  if (uploadedImagePath && storedImagePath) {
+    await deleteObject(storedImagePath);
+  }
   revalidateAdmin();
 }
 
 export async function deleteMenuItem(formData: FormData) {
   await getAdminClient();
+  const restaurant = await getRestaurant();
   const sql = requireSql();
   const id = text(formData, "id");
-  const imagePathValue = nullableText(formData, "image_path");
   if (!id) throw new Error("Item id is required.");
+  const imagePathValue = await menuItemImagePathForRestaurant(
+    sql,
+    restaurant.id,
+    id,
+  );
 
   await sql`delete from menu_item where id = ${id}::uuid`;
   if (imagePathValue) {
@@ -426,7 +461,7 @@ export async function createNotice(formData: FormData) {
     values (
       ${restaurant.id}::uuid,
       ${title},
-      ${nullableText(formData, "body")},
+      ${noticeBodyFromForm(formData)},
       ${nullableDate(formData, "starts_on")},
       ${nullableDate(formData, "ends_on")},
       ${selected(formData, "is_active")},
@@ -442,34 +477,45 @@ export async function updateNotice(formData: FormData) {
   const sql = requireSql();
   const id = text(formData, "id");
   const title = text(formData, "title");
-  const currentImagePath = nullableText(formData, "current_image_path");
+  const restaurant = await getRestaurant();
   if (!id || !title) throw new Error("Notice id and title are required.");
+  const storedImagePath = await noticeImagePathForRestaurant(
+    sql,
+    restaurant.id,
+    id,
+  );
   const uploadedImagePath = await uploadImage("notices", formData.get("image"));
+  const nextImagePath = uploadedImagePath ?? storedImagePath;
 
   await sql`
     update notice
     set
       title = ${title},
-      body = ${nullableText(formData, "body")},
+      body = ${noticeBodyFromForm(formData)},
       starts_on = ${nullableDate(formData, "starts_on")},
       ends_on = ${nullableDate(formData, "ends_on")},
       is_active = ${selected(formData, "is_active")},
       kind = ${noticeKind(formData)},
-      image_path = ${uploadedImagePath ?? currentImagePath}
+      image_path = ${nextImagePath}
     where id = ${id}::uuid
   `;
-  if (uploadedImagePath && currentImagePath) {
-    await deleteObject(currentImagePath);
+  if (uploadedImagePath && storedImagePath) {
+    await deleteObject(storedImagePath);
   }
   revalidateAdmin();
 }
 
 export async function deleteNotice(formData: FormData) {
   await getAdminClient();
+  const restaurant = await getRestaurant();
   const sql = requireSql();
   const id = text(formData, "id");
-  const imagePathValue = nullableText(formData, "image_path");
   if (!id) throw new Error("Notice id is required.");
+  const imagePathValue = await noticeImagePathForRestaurant(
+    sql,
+    restaurant.id,
+    id,
+  );
 
   await sql`delete from notice where id = ${id}::uuid`;
   if (imagePathValue) {
@@ -597,30 +643,44 @@ export async function updateGalleryImage(formData: FormData) {
   await getAdminClient();
   const sql = requireSql();
   const id = text(formData, "id");
-  const currentPath = nullableText(formData, "current_storage_path");
+  const restaurant = await getRestaurant();
   if (!id) throw new Error("Image id is required.");
+  const storedPath = await galleryStoragePathForRestaurant(
+    sql,
+    restaurant.id,
+    id,
+  );
 
   const uploadedPath = await uploadImage(
-    galleryFolderFromPath(currentPath),
+    galleryFolderFromPath(storedPath),
     formData.get("image"),
   );
+  const nextPath = uploadedPath ?? storedPath;
   await sql`
     update gallery_image
     set
-      storage_path = ${uploadedPath ?? currentPath},
+      storage_path = ${nextPath},
       caption = ${nullableText(formData, "caption")},
       sort_order = ${intValue(formData, "sort_order")}
     where id = ${id}::uuid
   `;
+  if (uploadedPath && storedPath) {
+    await deleteObject(storedPath);
+  }
   revalidateAdmin();
 }
 
 export async function deleteGalleryImage(formData: FormData) {
   await getAdminClient();
+  const restaurant = await getRestaurant();
   const sql = requireSql();
   const id = text(formData, "id");
-  const storagePath = nullableText(formData, "storage_path");
   if (!id) throw new Error("Image id is required.");
+  const storagePath = await galleryStoragePathForRestaurant(
+    sql,
+    restaurant.id,
+    id,
+  );
 
   await sql`delete from gallery_image where id = ${id}::uuid`;
   if (storagePath) {
@@ -656,9 +716,9 @@ export async function updateRestaurantSettings(formData: FormData) {
       city = ${nullableText(formData, "city")},
       postal_code = ${nullableText(formData, "postal_code")},
       country = ${nullableText(formData, "country") ?? "Germany"},
-      maps_url = ${nullableText(formData, "maps_url")},
-      social_instagram = ${nullableText(formData, "social_instagram")},
-      social_facebook = ${nullableText(formData, "social_facebook")},
+      maps_url = ${normalizeHttpsUrlOrNull(nullableText(formData, "maps_url"))},
+      social_instagram = ${normalizeHttpsUrlOrNull(nullableText(formData, "social_instagram"))},
+      social_facebook = ${normalizeHttpsUrlOrNull(nullableText(formData, "social_facebook"))},
       impressum_content = ${nullableText(formData, "impressum_content")},
       datenschutz_content = ${nullableText(formData, "datenschutz_content")},
       agb_content = ${nullableText(formData, "agb_content")},
@@ -693,15 +753,19 @@ export async function createPromoPosterFromForm(
   }
 
   const link = formData.get("link_url");
-  const linkUrl = typeof link === "string" && link.trim() ? link.trim() : null;
+  let linkUrl: string | null = null;
+  if (typeof link === "string" && link.trim()) {
+    linkUrl = normalizeHttpsUrlOrNull(link);
+  }
   const isActive = formData.get("is_active") === "on";
   const uploaded: string[] = [];
 
   try {
     for (const file of files) {
-      const path = promoPosterStoragePath(file.name);
-      await uploadFile(path, file);
-      uploaded.push(path);
+      const validated = await validateImageUpload(file);
+      const finalPath = `promo/${crypto.randomUUID()}.${validated.ext}`;
+      await uploadObject(finalPath, validated.bytes, validated.contentType);
+      uploaded.push(finalPath);
     }
     return await createPromoPoster({
       storagePaths: uploaded,
@@ -729,7 +793,7 @@ export async function createPromoPoster(input: {
 
   const linkUrl =
     typeof input.linkUrl === "string" && input.linkUrl.trim()
-      ? input.linkUrl.trim()
+      ? normalizeHttpsUrlOrNull(input.linkUrl)
       : null;
 
   try {
@@ -768,7 +832,7 @@ export async function updatePromoPoster(formData: FormData) {
   await sql`
     update promo_poster
     set
-      link_url = ${nullableText(formData, "link_url")},
+      link_url = ${normalizeHttpsUrlOrNull(nullableText(formData, "link_url"))},
       is_active = ${selected(formData, "is_active")}
     where id = ${id}::uuid and restaurant_id = ${restaurant.id}::uuid
   `;

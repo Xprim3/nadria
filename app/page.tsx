@@ -13,6 +13,7 @@ import { ReviewsSection } from "@/components/public/ReviewsSection";
 import { SiteFooter } from "@/components/public/SiteFooter";
 import { SiteHeader } from "@/components/public/SiteHeader";
 import { StorySection } from "@/components/public/StorySection";
+import { loadOrderingEnabledFlag } from "@/lib/data/ordering-storefront";
 import { loadPublicSiteData } from "@/lib/data/public-site";
 import { getMenuPdfUrl } from "@/lib/storage/public-urls";
 import { loadPublicSeo } from "@/lib/data/public-seo";
@@ -60,7 +61,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const data = await loadPublicSiteData();
+  const [data, orderingEnabled] = await Promise.all([
+    loadPublicSiteData(),
+    loadOrderingEnabledFlag(),
+  ]);
 
   if (!data) {
     return <PublicSetupFallback />;
@@ -107,10 +111,12 @@ export default async function Home() {
           restaurant={restaurant}
           dineInPdfUrl={getMenuPdfUrl("dineIn")}
           deliveryPdfUrl={getMenuPdfUrl("delivery")}
+          orderingEnabled={orderingEnabled}
         />
         <ReservationDeliverySection
           telHref={data.telHref}
           mailtoHref={data.mailtoHref}
+          orderingEnabled={orderingEnabled}
         />
         <ReviewsSection restaurant={restaurant} reviews={data.reviews} />
         <ContactSection
@@ -125,7 +131,11 @@ export default async function Home() {
         telHref={data.telHref}
         mailtoHref={data.mailtoHref}
       />
-      <MobileCtaBar telHref={data.telHref} directionsUrl={data.directionsUrl} />
+      <MobileCtaBar
+        telHref={data.telHref}
+        directionsUrl={data.directionsUrl}
+        orderingEnabled={orderingEnabled}
+      />
       <BackToTopButton />
       <PromoModal posters={data.promoPosters} />
     </div>
