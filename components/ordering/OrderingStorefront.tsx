@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActiveOrderBanner } from "@/components/ordering/ActiveOrderBanner";
 import { OpenStatusBadge } from "@/components/public/OpenStatusBadge";
 import { isBodyScrollLockActive } from "@/components/ordering/body-scroll-lock";
 import {
@@ -23,6 +24,7 @@ import {
 } from "@/components/ordering/cart-types";
 import type { OrderingStorefrontPayload } from "@/lib/data/ordering-storefront";
 import { formatPriceCentsDe } from "@/lib/format";
+import { saveActiveOrder } from "@/lib/ordering/active-order-storage";
 import { computeCheckoutBreakdown } from "@/lib/ordering/pricing";
 import type { CatalogMenuItem } from "@/lib/ordering/catalog";
 import { generateTimeSlots } from "@/lib/ordering/slots";
@@ -359,12 +361,23 @@ export function OrderingStorefront({
           })),
         }),
       });
-      const json = (await res.json()) as { error?: string; redirectUrl?: string };
+      const json = (await res.json()) as {
+        error?: string;
+        redirectUrl?: string;
+        orderNumber?: string;
+        publicToken?: string;
+      };
       if (!res.ok) {
         setSubmitError(json.error ?? "Bestellung fehlgeschlagen.");
         return;
       }
       localStorage.removeItem(CART_STORAGE_KEY);
+      if (json.publicToken && json.orderNumber) {
+        saveActiveOrder({
+          token: json.publicToken,
+          orderNumber: json.orderNumber,
+        });
+      }
       window.location.href = json.redirectUrl ?? "/";
     } catch {
       setSubmitError("Netzwerkfehler. Bitte erneut versuchen.");
@@ -509,6 +522,7 @@ export function OrderingStorefront({
           deaktiviert.
         </div>
       ) : null}
+      <ActiveOrderBanner />
       {noticeMessage ? (
         <OrderingPauseNotice message={noticeMessage} />
       ) : null}
