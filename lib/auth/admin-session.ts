@@ -1,8 +1,9 @@
+import { isAdminUserAllowed } from "@/lib/auth/admin-allowlist";
 import { auth } from "@/lib/auth/server";
 
-/** True when Neon Auth is configured and the request has a logged-in user. */
+/** True when Neon Auth is configured and the user passes admin allowlist checks. */
 export async function hasAdminSession(): Promise<boolean> {
   if (!auth) return false;
   const { data: session } = await auth.getSession();
-  return Boolean(session?.user);
+  return isAdminUserAllowed(session?.user);
 }

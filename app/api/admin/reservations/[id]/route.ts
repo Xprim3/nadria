@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/auth/admin-api";
 import { firstRow, requireSql } from "@/lib/db";
 import { RESERVATION_STATUSES, type ReservationStatus } from "@/lib/reservations/types";
+import {
+  parseJsonObjectBody,
+  readBoundedString,
+} from "@/lib/api/parse-json-object";
 import { isUuid } from "@/lib/validate-uuid";
 
 type Params = { params: Promise<{ id: string }> };
@@ -20,12 +24,17 @@ export async function PATCH(request: Request, { params }: Params) {
     return NextResponse.json({ error: "Invalid reservation id." }, { status: 400 });
   }
 
-  let body: PatchBody;
+  let raw: unknown;
   try {
-    body = (await request.json()) as PatchBody;
+    raw = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid body." }, { status: 400 });
   }
+  const parsedBody = parseJsonObjectBody(raw);
+  if (!parsedBody.ok) {
+    return NextResponse.json({ error: "Invalid body." }, { status: 400 });
+  }
+  const body = parsedBody.value as PatchBody;
 
   if (body.status && !RESERVATION_STATUSES.includes(body.status)) {
     return NextResponse.json({ error: "Invalid status." }, { status: 400 });
@@ -55,10 +64,21 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   const nextStatus = body.status ?? (existing.status as ReservationStatus);
-  const adminNote =
-    body.adminNote === undefined
-      ? undefined
-      : body.adminNote?.trim() || null;
+  let adminNote: string | null | undefined = undefined;
+  if (body.adminNote !== undefined) {
+    if (
+      body.adminNote === null ||
+      (typeof body.adminNote === "string" && !body.adminNote.trim())
+    ) {
+      adminNote = null;
+    } else {
+      const note = readBoundedString(body.adminNote, 1000);
+      if (!note) {
+        return NextResponse.json({ error: "Invalid admin note." }, { status: 400 });
+      }
+      adminNote = note;
+    }
+  }
 
   const updated = firstRow<{ id: string; status: string }>(
     adminNote !== undefined

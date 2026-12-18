@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { PublicSitePayload } from "@/lib/data/public-site";
+import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
 
 const fallbackAddress = ["Koblenzer Str. 1F", "54293 Trier", "Deutschland"];
 const fallbackPhone = "+49 651 966 45 88";
@@ -40,11 +41,11 @@ export function SiteFooter({
       .find(Boolean) ||
     "Authentische italienische Küche, herzliche Gastfreundschaft und entspannte Abende in Trier-Quint.";
   const socialLinks = [
-    restaurant.social_instagram
-      ? { href: restaurant.social_instagram, label: "Instagram" }
+    isSafeHttpsUrlForRender(restaurant.social_instagram)
+      ? { href: restaurant.social_instagram!, label: "Instagram" }
       : null,
-    restaurant.social_facebook
-      ? { href: restaurant.social_facebook, label: "Facebook" }
+    isSafeHttpsUrlForRender(restaurant.social_facebook)
+      ? { href: restaurant.social_facebook!, label: "Facebook" }
       : null,
   ].filter((link): link is { href: string; label: string } => Boolean(link));
 

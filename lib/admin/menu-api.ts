@@ -11,9 +11,14 @@ export async function readJsonBody<T>(request: Request): Promise<T> {
 export function menuApiError(error: unknown) {
   const message =
     error instanceof Error ? error.message : "Something went wrong.";
-  const status =
-    message.includes("not found") || message.includes("Invalid")
-      ? 400
-      : 500;
-  return NextResponse.json({ error: message }, { status });
+  const isClient =
+    message.includes("not found") ||
+    message.includes("Invalid") ||
+    message.includes("required") ||
+    message.includes("must");
+  if (!isClient) {
+    console.error("[admin-menu-api]", error);
+  }
+  const body = isClient ? message : "Something went wrong.";
+  return NextResponse.json({ error: body }, { status: isClient ? 400 : 500 });
 }

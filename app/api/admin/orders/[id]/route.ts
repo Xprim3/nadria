@@ -7,6 +7,11 @@ import {
   parseOrderStatus,
 } from "@/lib/ordering/status";
 import type { FulfillmentType } from "@/lib/ordering/types";
+import {
+  parseJsonObjectBody,
+  readBoundedString,
+  readEstimatedMinutes,
+} from "@/lib/api/parse-json-object";
 import { isUuid } from "@/lib/validate-uuid";
 
 type Params = { params: Promise<{ id: string }> };
@@ -27,12 +32,17 @@ export async function PATCH(request: Request, { params }: Params) {
     return NextResponse.json({ error: "Invalid order id." }, { status: 400 });
   }
 
-  let body: PatchBody;
+  let raw: unknown;
   try {
-    body = (await request.json()) as PatchBody;
+    raw = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid body." }, { status: 400 });
   }
+  const parsedBody = parseJsonObjectBody(raw);
+  if (!parsedBody.ok) {
+    return NextResponse.json({ error: "Invalid body." }, { status: 400 });
+  }
+  const body = parsedBody.value as PatchBody;
 
   const sql = requireSql();
   const existing = firstRow<{
@@ -59,8 +69,8 @@ export async function PATCH(request: Request, { params }: Params) {
   const fulfillment = existing.fulfillment_type as FulfillmentType;
 
   if (body.action === "accept") {
-    const minutes = Number(body.estimatedMinutes);
-    if (!Number.isFinite(minutes) || minutes <= 0) {
+    const minutes = readEstimatedMinutes(body.estimatedMinutes);
+    if (minutes === undefined) {
       return NextResponse.json({ error: "Estimated minutes required." }, { status: 400 });
     }
     if (!canTransition(current, "confirmed")) {
@@ -70,7 +80,7 @@ export async function PATCH(request: Request, { params }: Params) {
       await sql`
         update customer_order
         set status = 'confirmed',
-          estimated_minutes = ${Math.round(minutes)},
+          estimated_minutes = ${minutes},
           rejection_reason = null
         where id = ${id} and status = ${current}
         returning id
@@ -83,7 +93,7 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   if (body.action === "reject") {
-    const reason = body.rejectionReason?.trim();
+    const reason = readBoundedString(body.rejectionReason, 500);
     if (!reason) {
       return NextResponse.json({ error: "Rejection reason required." }, { status: 400 });
     }

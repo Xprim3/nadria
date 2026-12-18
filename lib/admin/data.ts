@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { isAdminUserAllowed } from "@/lib/auth/admin-allowlist";
 import { auth } from "@/lib/auth/server";
 import { firstRow, requireSql, rowsAsArray } from "@/lib/db";
 import { normalizeNoticeKind } from "@/lib/notice";
@@ -192,6 +193,9 @@ export async function getAdminClient() {
   }
   const { data: session } = await auth.getSession();
   if (!session?.user) {
+    redirect("/admin/login");
+  }
+  if (!isAdminUserAllowed(session.user)) {
     redirect("/admin/login");
   }
   return { user: session.user };
