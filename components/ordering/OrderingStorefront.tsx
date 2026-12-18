@@ -542,7 +542,7 @@ export function OrderingStorefront({
               <button
                 type="button"
                 onClick={() => openCheckoutSheet("reservation")}
-                className={`inline-flex items-center rounded-full border border-red-900/30 bg-white px-4 py-2 text-sm font-semibold text-red-900 ${ORDERING_TOUCH}`}
+                className={`inline-flex items-center rounded-full border border-red-900/30 bg-white px-4 py-2 text-sm font-semibold text-red-900 lg:hidden ${ORDERING_TOUCH}`}
               >
                 Tisch reservieren
               </button>
