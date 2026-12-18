@@ -6,7 +6,6 @@ import {
   useId,
   useRef,
   useState,
-  type CSSProperties,
   type ReactNode,
   type RefObject,
   type TouchEvent as ReactTouchEvent,
@@ -14,22 +13,14 @@ import {
 import { acquireBodyScrollLock } from "@/components/ordering/body-scroll-lock";
 import { IconClose } from "@/components/ordering/ordering-icons";
 
-const SHEET_TRANSITION_MS = 240;
-const SHEET_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
-const BACKDROP_FADE_MS = 240;
-const DISMISS_DRAG_PX = 90;
-const DISMISS_VELOCITY_PX_MS = 0.45;
-const DISMISS_MIN_VELOCITY_DRAG_PX = 30;
-const BODY_PULL_START_PX = 6;
+const SHEET_DURATION_MS = 200;
+
+const HEADER_SWIPE_DOWN_PX = 40;
+const BODY_SWIPE_DOWN_PX = 55;
 
 function prefersReducedMotion() {
   if (typeof window === "undefined") return false;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function isBottomSheetViewport() {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia("(max-width: 1023px)").matches;
 }
 
 function isInteractiveTouchTarget(target: EventTarget | null) {
@@ -41,14 +32,12 @@ function isInteractiveTouchTarget(target: EventTarget | null) {
   );
 }
 
-type DragSession = {
-  tracking: boolean;
-  active: boolean;
+type SwipeTouchRef = {
   startY: number;
-  startTime: number;
-  lastY: number;
-  lastTime: number;
+  startX: number;
+  active: boolean;
   fromBody: boolean;
+  closeRequested: boolean;
 };
 
 export function OrderingSlideSheet({
@@ -75,28 +64,17 @@ export function OrderingSlideSheet({
   const fallbackTitleId = useId();
   const titleId = labelledBy ?? fallbackTitleId;
   const [mounted, setMounted] = useState(open);
-  /** Sheet is in the open (settled) position; false while entering, exiting, or closed. */
-  const [settledOpen, setSettledOpen] = useState(false);
+  const [visible, setVisible] = useState(false);
   const [displayChildren, setDisplayChildren] = useState<ReactNode>(null);
-  const [dragY, setDragY] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  /** Animate transform (not actively following finger). */
-  const [motionEnabled, setMotionEnabled] = useState(false);
-  /** Drag-dismiss or parent close is animating off-screen; never zero dragY mid-animation. */
-  const [closing, setClosing] = useState(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const internalBodyRef = useRef<HTMLDivElement | null>(null);
-  const panelRef = useRef<HTMLDivElement | null>(null);
-  const dragSessionRef = useRef<DragSession>({
-    tracking: false,
-    active: false,
+  const swipeTouchRef = useRef<SwipeTouchRef>({
     startY: 0,
-    startTime: 0,
-    lastY: 0,
-    lastTime: 0,
+    startX: 0,
+    active: false,
     fromBody: false,
+    closeRequested: false,
   });
 
   const mergeBodyRef = useCallback(
@@ -115,103 +93,52 @@ export function OrderingSlideSheet({
     }
   }, [children]);
 
-  const clearDragSession = useCallback(() => {
-    dragSessionRef.current = {
-      tracking: false,
-      active: false,
+  const resetSwipeTouch = useCallback(() => {
+    swipeTouchRef.current = {
       startY: 0,
-      startTime: 0,
-      lastY: 0,
-      lastTime: 0,
+      startX: 0,
+      active: false,
       fromBody: false,
+      closeRequested: false,
     };
   }, []);
-
-  const resetAfterUnmount = useCallback(() => {
-    clearDragSession();
-    setDragY(0);
-    setIsDragging(false);
-    setMotionEnabled(false);
-    setClosing(false);
-  }, [clearDragSession]);
 
   const finishUnmount = useCallback(() => {
     if (closeTimerRef.current) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
-    if (dismissTimerRef.current) {
-      clearTimeout(dismissTimerRef.current);
-      dismissTimerRef.current = null;
-    }
+    resetSwipeTouch();
     setMounted(false);
-    setSettledOpen(false);
-    resetAfterUnmount();
+    setVisible(false);
     const previous = restoreFocusRef.current;
     restoreFocusRef.current = null;
     if (previous && document.contains(previous)) {
       previous.focus({ preventScroll: true });
     }
-  }, [resetAfterUnmount]);
-
-  const scheduleFinishUnmount = useCallback(() => {
-    if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current);
-    }
-    const delay = prefersReducedMotion() ? 0 : SHEET_TRANSITION_MS + 32;
-    closeTimerRef.current = setTimeout(() => {
-      closeTimerRef.current = null;
-      finishUnmount();
-    }, delay);
-  }, [finishUnmount]);
-
-  const animatePanelClosed = useCallback(() => {
-    const mobile = isBottomSheetViewport();
-    setIsDragging(false);
-    setMotionEnabled(true);
-    setSettledOpen(false);
-    setClosing(true);
-
-    if (mobile && dragY > 0) {
-      const panelHeight = panelRef.current?.offsetHeight ?? window.innerHeight;
-      requestAnimationFrame(() => {
-        setDragY(panelHeight);
-      });
-    }
-
-    scheduleFinishUnmount();
-  }, [scheduleFinishUnmount, dragY]);
+  }, [resetSwipeTouch]);
 
   useEffect(() => {
     let cancelled = false;
 
     if (open) {
-      if (dismissTimerRef.current) {
-        clearTimeout(dismissTimerRef.current);
-        dismissTimerRef.current = null;
-      }
       if (closeTimerRef.current) {
         clearTimeout(closeTimerRef.current);
         closeTimerRef.current = null;
       }
-      clearDragSession();
+      resetSwipeTouch();
       restoreFocusRef.current = document.activeElement as HTMLElement | null;
       queueMicrotask(() => {
         if (cancelled) return;
-        resetAfterUnmount();
         setMounted(true);
-        setSettledOpen(false);
-        setMotionEnabled(false);
+        setVisible(false);
         if (prefersReducedMotion()) {
-          setSettledOpen(true);
+          setVisible(true);
           return;
         }
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            if (!cancelled) {
-              setMotionEnabled(true);
-              setSettledOpen(true);
-            }
+            if (!cancelled) setVisible(true);
           });
         });
       });
@@ -222,30 +149,34 @@ export function OrderingSlideSheet({
 
     if (!mounted) return;
 
-    clearDragSession();
+    resetSwipeTouch();
 
     queueMicrotask(() => {
       if (cancelled) return;
-      setIsDragging(false);
-      if (closing) {
-        scheduleFinishUnmount();
-        return;
-      }
-      animatePanelClosed();
+      setVisible(false);
     });
+
+    if (prefersReducedMotion()) {
+      queueMicrotask(() => {
+        if (!cancelled) finishUnmount();
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    closeTimerRef.current = setTimeout(() => {
+      if (!cancelled) finishUnmount();
+    }, SHEET_DURATION_MS + 40);
 
     return () => {
       cancelled = true;
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
     };
-  }, [
-    open,
-    mounted,
-    closing,
-    clearDragSession,
-    resetAfterUnmount,
-    animatePanelClosed,
-    scheduleFinishUnmount,
-  ]);
+  }, [open, mounted, finishUnmount, resetSwipeTouch]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -253,7 +184,7 @@ export function OrderingSlideSheet({
   }, [mounted]);
 
   useEffect(() => {
-    if (!mounted || !settledOpen) return;
+    if (!mounted || !visible) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -262,178 +193,76 @@ export function OrderingSlideSheet({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mounted, settledOpen, onRequestClose]);
+  }, [mounted, visible, onRequestClose]);
 
-  const snapBack = useCallback(() => {
-    setIsDragging(false);
-    setMotionEnabled(true);
-    setDragY(0);
-    window.setTimeout(() => setMotionEnabled(false), SHEET_TRANSITION_MS);
-  }, []);
-
-  const dismissByDrag = useCallback(() => {
-    const panelHeight = panelRef.current?.offsetHeight ?? window.innerHeight;
-    setIsDragging(false);
-    setMotionEnabled(true);
-    setSettledOpen(false);
-    setClosing(true);
-    requestAnimationFrame(() => {
-      setDragY(panelHeight);
-    });
-
-    if (dismissTimerRef.current) {
-      clearTimeout(dismissTimerRef.current);
-    }
-    const delay = prefersReducedMotion() ? 0 : SHEET_TRANSITION_MS;
-    dismissTimerRef.current = setTimeout(() => {
-      dismissTimerRef.current = null;
-      onRequestClose();
-    }, delay);
+  const requestCloseFromSwipe = useCallback(() => {
+    const touch = swipeTouchRef.current;
+    if (touch.closeRequested) return;
+    touch.closeRequested = true;
+    touch.active = false;
+    onRequestClose();
   }, [onRequestClose]);
 
-  const endDrag = useCallback(() => {
-    const session = dragSessionRef.current;
-    if (!session.tracking) return;
-    session.tracking = false;
-
-    if (!session.active) {
-      return;
-    }
-    session.active = false;
-    setIsDragging(false);
-
-    const totalDelta = session.lastY - session.startY;
-    const elapsed = Math.max(1, performance.now() - session.startTime);
-    const velocity = totalDelta / elapsed;
-
-    const shouldDismiss =
-      totalDelta >= DISMISS_DRAG_PX ||
-      (velocity > DISMISS_VELOCITY_PX_MS &&
-        totalDelta >= DISMISS_MIN_VELOCITY_DRAG_PX);
-
-    if (shouldDismiss) {
-      dismissByDrag();
-    } else {
-      snapBack();
-    }
-  }, [dismissByDrag, snapBack]);
-
-  const beginHeaderDrag = useCallback((event: ReactTouchEvent) => {
-    if (!isBottomSheetViewport() || closing) return;
-    const y = event.touches[0]?.clientY;
-    if (y === undefined) return;
-    const now = performance.now();
-    dragSessionRef.current = {
-      tracking: true,
+  const onHeaderTouchStart = useCallback((event: ReactTouchEvent) => {
+    const t = event.touches[0];
+    if (!t) return;
+    swipeTouchRef.current = {
+      startY: t.clientY,
+      startX: t.clientX,
       active: true,
-      startY: y,
-      startTime: now,
-      lastY: y,
-      lastTime: now,
       fromBody: false,
+      closeRequested: false,
     };
-    setIsDragging(true);
-    setMotionEnabled(false);
-  }, [closing]);
-
-  const moveDrag = useCallback((event: ReactTouchEvent) => {
-    const session = dragSessionRef.current;
-    if (!session.tracking) return;
-    const y = event.touches[0]?.clientY;
-    if (y === undefined) return;
-
-    const deltaY = y - session.startY;
-    if (session.fromBody && !session.active) {
-      if (deltaY <= BODY_PULL_START_PX) return;
-      if (internalBodyRef.current && internalBodyRef.current.scrollTop > 0) {
-        session.tracking = false;
-        setIsDragging(false);
-        return;
-      }
-      session.active = true;
-      session.startY = y;
-      session.startTime = performance.now();
-      setIsDragging(true);
-      setMotionEnabled(false);
-      setDragY(0);
-      return;
-    }
-
-    if (!session.active) return;
-
-    if (deltaY <= 0) {
-      setMotionEnabled(false);
-      setDragY(0);
-      session.lastY = y;
-      session.lastTime = performance.now();
-      return;
-    }
-
-    event.preventDefault();
-    session.lastY = y;
-    session.lastTime = performance.now();
-    setDragY(deltaY);
   }, []);
 
-  const beginBodyDrag = useCallback((event: ReactTouchEvent) => {
-    if (!isBottomSheetViewport() || closing) return;
+  const onBodyTouchStart = useCallback((event: ReactTouchEvent) => {
     if (isInteractiveTouchTarget(event.target)) return;
     const body = internalBodyRef.current;
     if (!body || body.scrollTop > 0) return;
-    const y = event.touches[0]?.clientY;
-    if (y === undefined) return;
-    const now = performance.now();
-    dragSessionRef.current = {
-      tracking: true,
-      active: false,
-      startY: y,
-      startTime: now,
-      lastY: y,
-      lastTime: now,
+    const t = event.touches[0];
+    if (!t) return;
+    swipeTouchRef.current = {
+      startY: t.clientY,
+      startX: t.clientX,
+      active: true,
       fromBody: true,
+      closeRequested: false,
     };
-    setMotionEnabled(false);
-  }, [closing]);
+  }, []);
 
-  const cancelDrag = useCallback(() => {
-    if (!dragSessionRef.current.tracking) return;
-    endDrag();
-  }, [endDrag]);
+  const onSwipeTouchMove = useCallback(
+    (event: ReactTouchEvent) => {
+      const touch = swipeTouchRef.current;
+      if (!touch.active || touch.closeRequested) return;
+      const t = event.touches[0];
+      if (!t) return;
+
+      const deltaY = t.clientY - touch.startY;
+      const deltaX = t.clientX - touch.startX;
+      const threshold = touch.fromBody ? BODY_SWIPE_DOWN_PX : HEADER_SWIPE_DOWN_PX;
+
+      if (deltaY >= threshold && deltaY > Math.abs(deltaX)) {
+        requestCloseFromSwipe();
+      }
+    },
+    [requestCloseFromSwipe],
+  );
+
+  const onSwipeTouchEnd = useCallback(() => {
+    if (!swipeTouchRef.current.closeRequested) {
+      resetSwipeTouch();
+    }
+  }, [resetSwipeTouch]);
 
   if (!mounted) return null;
 
-  const mobile = isBottomSheetViewport();
-  const reduceMotion = prefersReducedMotion();
+  const sheetOpenClass = visible
+    ? "translate-y-0 opacity-100 lg:translate-x-0"
+    : "translate-y-full opacity-100 sm:translate-y-4 sm:opacity-0 lg:translate-x-full lg:translate-y-0 lg:opacity-100";
 
-  const panelStyle: CSSProperties = {};
-  if (mobile) {
-    let translateY: string;
-    if (isDragging) {
-      translateY = `${Math.max(0, dragY)}px`;
-    } else if (settledOpen && !closing) {
-      translateY = "0px";
-    } else if (closing) {
-      translateY = dragY > 0 ? `${Math.max(0, dragY)}px` : "100%";
-    } else {
-      translateY = "100%";
-    }
-    panelStyle.transform = `translate3d(0, ${translateY}, 0)`;
-    panelStyle.transition =
-      isDragging || reduceMotion || !motionEnabled
-        ? "none"
-        : `transform ${SHEET_TRANSITION_MS}ms ${SHEET_EASE}`;
-  }
-
-  let backdropOpacity = 0;
-  if (settledOpen && !closing) {
-    if (isDragging && dragY > 0) {
-      backdropOpacity = Math.max(0, 0.4 * (1 - Math.min(dragY / 320, 1)));
-    } else {
-      backdropOpacity = 0.4;
-    }
-  } else if (closing || dragY > 0) {
-    backdropOpacity = 0;
-  }
+  const backdropClass = visible
+    ? "opacity-100"
+    : "pointer-events-none opacity-0";
 
   const defaultHeader = (
     <div className="relative z-10 flex shrink-0 touch-none overscroll-none border-b border-stone-200/70 bg-[#faf7f2] px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top,0px))] lg:px-4 lg:pb-3 lg:pt-4">
@@ -459,11 +288,6 @@ export function OrderingSlideSheet({
     </div>
   );
 
-  const desktopPanelClass =
-    settledOpen && !closing
-      ? "lg:translate-x-0"
-      : "lg:translate-x-full";
-
   return (
     <div
       className={`fixed inset-0 overscroll-none ${layer === "above" ? "z-[70]" : "z-[60]"}`}
@@ -472,30 +296,22 @@ export function OrderingSlideSheet({
       <button
         type="button"
         aria-label="Schließen"
-        className="absolute inset-0 touch-none overscroll-none bg-stone-950 motion-reduce:transition-none"
-        style={{
-          opacity: backdropOpacity,
-          transition: reduceMotion
-            ? "none"
-            : `opacity ${BACKDROP_FADE_MS}ms ease-out`,
-        }}
+        className={`touch-manipulation absolute inset-0 overscroll-none bg-stone-950/40 motion-reduce:transition-none transition-opacity duration-200 ease-out ${backdropClass}`}
         onClick={onRequestClose}
       />
       <div
-        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`safe-area-pb absolute inset-x-0 bottom-0 flex max-h-[min(88vh,100dvh)] flex-col overflow-hidden overscroll-none rounded-t-3xl bg-[#faf7f2] shadow-2xl motion-reduce:transition-none lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:left-auto lg:h-full lg:max-h-none lg:w-full lg:max-w-md lg:rounded-none lg:rounded-l-3xl lg:transition-transform lg:duration-300 lg:ease-[cubic-bezier(0.32,0.72,0,1)] ${desktopPanelClass}`}
-        style={mobile ? panelStyle : undefined}
+        className={`safe-area-pb absolute inset-x-0 bottom-0 flex max-h-[min(88vh,100dvh)] flex-col overflow-hidden overscroll-none rounded-t-3xl bg-[#faf7f2] shadow-2xl motion-reduce:transition-none transition-transform duration-200 ease-out lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:left-auto lg:h-full lg:max-h-none lg:w-full lg:max-w-md lg:rounded-none lg:rounded-l-3xl ${sheetOpenClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div
           className="shrink-0 touch-none overscroll-none lg:touch-auto"
-          onTouchStart={beginHeaderDrag}
-          onTouchMove={moveDrag}
-          onTouchEnd={endDrag}
-          onTouchCancel={cancelDrag}
+          onTouchStart={onHeaderTouchStart}
+          onTouchMove={onSwipeTouchMove}
+          onTouchEnd={onSwipeTouchEnd}
+          onTouchCancel={onSwipeTouchEnd}
         >
           {header ?? defaultHeader}
         </div>
@@ -506,10 +322,10 @@ export function OrderingSlideSheet({
               ? "pb-3"
               : "pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
           }`}
-          onTouchStart={beginBodyDrag}
-          onTouchMove={moveDrag}
-          onTouchEnd={endDrag}
-          onTouchCancel={cancelDrag}
+          onTouchStart={onBodyTouchStart}
+          onTouchMove={onSwipeTouchMove}
+          onTouchEnd={onSwipeTouchEnd}
+          onTouchCancel={onSwipeTouchEnd}
         >
           {displayChildren}
         </div>
