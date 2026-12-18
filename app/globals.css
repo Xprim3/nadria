@@ -63,6 +63,68 @@ body {
   height: 0;
 }
 
+/* Desktop menu sticky toolbar: flush editorial bar, no card chrome. */
+@media (min-width: 1024px) {
+  .ordering-menu-toolbar {
+    border-radius: 0;
+    box-shadow: none;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+/* Desktop category rail: edge fade when horizontally scrollable. */
+@media (min-width: 1024px) {
+  .ordering-category-nav-fades::before,
+  .ordering-category-nav-fades::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2.5rem;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .ordering-category-nav-fade-left::before {
+    left: 0;
+    background: linear-gradient(
+      to right,
+      #faf7f2 0%,
+      rgba(250, 247, 242, 0.96) 50%,
+      transparent 100%
+    );
+  }
+
+  .ordering-category-nav-fade-right::after {
+    right: 0;
+    background: linear-gradient(
+      to left,
+      #faf7f2 0%,
+      rgba(250, 247, 242, 0.96) 50%,
+      transparent 100%
+    );
+  }
+
+  .ordering-menu-toolbar-scrolled .ordering-category-nav-fade-left::before {
+    background: linear-gradient(
+      to right,
+      rgba(250, 247, 242, 0.98) 0%,
+      rgba(250, 247, 242, 0.88) 50%,
+      transparent 100%
+    );
+  }
+
+  .ordering-menu-toolbar-scrolled .ordering-category-nav-fade-right::after {
+    background: linear-gradient(
+      to left,
+      rgba(250, 247, 242, 0.98) 0%,
+      rgba(250, 247, 242, 0.88) 50%,
+      transparent 100%
+    );
+  }
+}
+
 .admin-filter-scroll {
   overflow-x: auto;
   overflow-y: hidden;
@@ -124,18 +186,6 @@ body {
   }
 }
 
-@keyframes tracking-live-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.55;
-    transform: scale(0.92);
-  }
-}
-
 @keyframes tracking-step-pulse {
   0%,
   100% {
@@ -168,10 +218,6 @@ body {
   }
 }
 
-.tracking-live-dot {
-  animation: tracking-live-pulse 2s ease-in-out infinite;
-}
-
 .tracking-step-current {
   animation: tracking-step-pulse 2.4s ease-out infinite;
 }
@@ -185,7 +231,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tracking-live-dot,
   .tracking-step-current,
   .tracking-hero-icon-enter,
   .tracking-toast-enter {

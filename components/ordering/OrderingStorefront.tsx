@@ -5,14 +5,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActiveOrderBanner } from "@/components/ordering/ActiveOrderBanner";
 import { OpenStatusBadge } from "@/components/public/OpenStatusBadge";
 import { isBodyScrollLockActive } from "@/components/ordering/body-scroll-lock";
-import {
-  OrderingCheckoutFlow,
-  type CheckoutSheetEntry,
-} from "@/components/ordering/OrderingCheckoutFlow";
+import type { CheckoutSheetEntry } from "@/components/ordering/OrderingCheckoutFlow";
+import { OrderingReservationCheckout } from "@/components/ordering/OrderingCheckoutFlow";
+import { OrderingOrderCheckout } from "@/components/ordering/OrderingOrderCheckout";
+import { useIsLgUp } from "@/components/ordering/use-is-lg-up";
 import {
   ORDERING_QTY_MINUS_BTN,
   ORDERING_QTY_PLUS_BTN,
 } from "@/components/ordering/ordering-quantity-buttons";
+import { OrderingCategoryScroller } from "@/components/ordering/OrderingCategoryScroller";
+import { OrderingMenuItem } from "@/components/ordering/OrderingMenuItem";
+import { OrderingMenuSearch } from "@/components/ordering/OrderingMenuSearch";
 import { OrderingPauseNotice } from "@/components/ordering/ordering-pause-notice";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
@@ -111,10 +114,19 @@ export function OrderingStorefront({
   const [cartOpen, setCartOpen] = useState(false);
   const [sheetEntry, setSheetEntry] = useState<CheckoutSheetEntry>("order");
 
-  const openCheckoutSheet = useCallback((entry: CheckoutSheetEntry) => {
-    setSheetEntry(entry);
-    setCartOpen(true);
-  }, []);
+  const isLgUp = useIsLgUp();
+  const [menuToolbarScrolled, setMenuToolbarScrolled] = useState(false);
+
+  const openCheckoutSheet = useCallback(
+    (entry: CheckoutSheetEntry) => {
+      setSheetEntry(entry);
+      if (entry === "reservation" || !isLgUp) {
+        setCartOpen(true);
+      }
+    },
+    [isLgUp],
+  );
+
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -230,6 +242,27 @@ export function OrderingStorefront({
     setModifierSelection(initial);
   };
 
+  const adjustSimpleItemQty = useCallback((item: CatalogMenuItem, delta: number) => {
+    const key = lineKey(item.id, [], "");
+    setCart((prev) => {
+      const existing = prev.lines.find((l) => l.key === key);
+      if (!existing) return prev;
+      const nextQty = existing.quantity + delta;
+      if (nextQty <= 0) {
+        return {
+          ...prev,
+          lines: prev.lines.filter((l) => l.key !== key),
+        };
+      }
+      return {
+        ...prev,
+        lines: prev.lines.map((l) =>
+          l.key === key ? { ...l, quantity: nextQty } : l,
+        ),
+      };
+    });
+  }, []);
+
   const addSimpleItemToCart = useCallback((item: CatalogMenuItem) => {
     const key = lineKey(item.id, [], "");
     setCart((prev) => {
@@ -289,7 +322,10 @@ export function OrderingStorefront({
       return { ...prev, lines: [...prev.lines, line] };
     });
     setCustomizeItem(null);
-    setCartOpen(true);
+    if (!isLgUp) {
+      setSheetEntry("order");
+      setCartOpen(true);
+    }
   };
 
   const noticeMessage = data.settings.pause_message?.trim() || null;
@@ -419,6 +455,19 @@ export function OrderingStorefront({
     };
   }, [measureCategoryScrollOffset]);
 
+  useEffect(() => {
+    if (!isLgUp) {
+      queueMicrotask(() => setMenuToolbarScrolled(false));
+      return;
+    }
+    const onScroll = () => {
+      setMenuToolbarScrolled(window.scrollY > 12);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [isLgUp]);
+
   const centerCategoryPill = useCallback((categoryId: string) => {
     const container = categoryTabsRef.current;
     const btn = categoryButtonRefs.current[categoryId];
@@ -527,17 +576,20 @@ export function OrderingStorefront({
         <OrderingPauseNotice message={noticeMessage} />
       ) : null}
       <header className="relative z-20 border-b border-stone-200/60 bg-[#faf7f2]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:max-w-none lg:px-8 lg:py-4 xl:px-10 2xl:px-14">
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 lg:items-center lg:gap-4">
             <div className="min-w-0">
-              <Link href="/" className="text-sm font-medium text-red-900 hover:underline">
+              <Link
+                href="/"
+                className="text-sm font-medium text-red-900 hover:underline lg:text-base"
+              >
                 Zur Startseite
               </Link>
-              <h1 className="font-serif text-2xl font-medium text-stone-950 sm:text-3xl">
+              <h1 className="font-serif text-2xl font-medium text-stone-950 sm:text-3xl lg:text-4xl lg:leading-tight xl:text-[2.5rem]">
                 Online bestellen
               </h1>
             </div>
-            <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-2">
+            <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-2 lg:gap-3">
               <OpenStatusBadge status={data.openStatus} variant="plain" />
               <button
                 type="button"
@@ -546,63 +598,45 @@ export function OrderingStorefront({
               >
                 Tisch reservieren
               </button>
-              <button
-                type="button"
-                onClick={() => openCheckoutSheet("order")}
-                className={`hidden items-center gap-2 rounded-full bg-red-900 px-4 py-2 text-sm font-semibold text-amber-50 lg:inline-flex ${ORDERING_TOUCH}`}
-              >
-                Warenkorb
-                <span className="rounded-full bg-amber-100/20 px-2 py-0.5 text-xs">
-                  {cartCount}
-                  {breakdown
-                    ? ` · ${formatPriceCentsDe(breakdown.displayTotalCents)}`
-                    : ""}
-                </span>
-              </button>
             </div>
           </div>
 
-          <input
-            type="search"
+          <OrderingMenuSearch
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Menü durchsuchen..."
-            className="min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-base outline-none ring-amber-800/30 focus:ring-2 sm:text-sm"
+            onChange={setSearch}
+            variant="mobile"
+            className="lg:hidden"
           />
         </div>
       </header>
 
-      <div
-        ref={stickyCategoryBarRef}
-        className="sticky top-0 z-50 isolate border-b border-stone-200 bg-[#faf7f2] shadow-[0_1px_0_rgba(28,25,23,0.06)] [transform:translate3d(0,0,0)]"
-      >
-        <div
-          ref={categoryTabsRef}
-          className="ordering-category-scroll mx-auto flex max-w-7xl items-center gap-2 scroll-px-4 px-4 sm:scroll-px-6 sm:px-6 lg:scroll-px-8 lg:px-8"
-        >
-          {filteredCategories.map((cat) => (
-            <button
-              key={cat.id}
-              ref={(el) => {
-                categoryButtonRefs.current[cat.id] = el;
-              }}
-              type="button"
-              onClick={() => scrollToCategory(cat.id)}
-              className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 ${
-                activeCategory === cat.id
-                  ? "border border-transparent bg-amber-200 text-stone-950"
-                  : "border border-stone-200 bg-white text-stone-700"
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
-      </div>
+      <div className="mx-auto grid w-full max-w-7xl min-w-0 grid-cols-1 gap-6 px-4 pb-6 sm:px-6 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8 lg:px-8 lg:py-2 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-10 xl:px-10 2xl:grid-cols-[minmax(0,1fr)_460px] 2xl:px-14">
+        <main className="relative z-0 min-w-0">
+          <div
+            ref={stickyCategoryBarRef}
+            className={`ordering-menu-toolbar sticky top-0 z-40 isolate border-b border-stone-200 bg-[#faf7f2] [transform:translate3d(0,0,0)] max-lg:shadow-[0_1px_0_rgba(28,25,23,0.06)] lg:border-stone-200/70 lg:shadow-none motion-reduce:lg:backdrop-blur-none ${
+              menuToolbarScrolled
+                ? "ordering-menu-toolbar-scrolled lg:bg-[#faf7f2]/[0.94] lg:backdrop-blur-sm"
+                : "lg:bg-[#faf7f2]"
+            }`}
+          >
+            <div className="hidden lg:block lg:pb-1.5 lg:pt-3">
+              <OrderingMenuSearch
+                value={search}
+                onChange={setSearch}
+                variant="desktop"
+              />
+            </div>
+            <OrderingCategoryScroller
+              scrollRef={categoryTabsRef}
+              buttonRefs={categoryButtonRefs}
+              categories={filteredCategories}
+              activeCategoryId={activeCategory}
+              onSelectCategory={scrollToCategory}
+            />
+          </div>
 
-      <main className="relative z-0">
-        <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:max-w-5xl lg:px-8">
-          <div className="space-y-10 pb-28 lg:pb-8">
+          <div className="space-y-10 pb-28 pt-4 lg:space-y-12 lg:pb-10 lg:pt-8">
           {filteredCategories.map((cat) => (
             <section
               key={cat.id}
@@ -610,78 +644,93 @@ export function OrderingStorefront({
               className="scroll-mt-20"
               style={{ scrollMarginTop: categoryScrollOffset }}
             >
-              <h2 className="font-serif text-3xl font-medium text-stone-950">{cat.name}</h2>
+              <div className="flex flex-wrap items-end gap-2 lg:gap-3">
+                <h2 className="font-serif text-3xl font-medium text-stone-950 lg:text-3xl xl:text-4xl">
+                  {cat.name}
+                </h2>
+                <span className="hidden rounded-full bg-stone-200/90 px-2.5 py-0.5 text-sm font-medium tabular-nums text-stone-600 lg:inline-flex lg:text-[15px] xl:px-3 xl:py-1 xl:text-base">
+                  {cat.items.length}
+                </span>
+              </div>
               {cat.description ? (
-                <p className="mt-1 text-stone-600">{cat.description}</p>
+                <p className="mt-1 text-stone-600 lg:mt-2 lg:text-base lg:text-stone-600">
+                  {cat.description}
+                </p>
               ) : null}
-              <ul className="mt-4 divide-y divide-stone-200/80 border-y border-stone-200/80">
-                {cat.items.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-center justify-between gap-4 py-4"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-baseline gap-2">
-                        {item.item_number ? (
-                          <span className="text-xs font-semibold uppercase tracking-wider text-amber-900">
-                            {item.item_number}
-                          </span>
-                        ) : null}
-                        <h3 className="font-serif text-xl text-stone-950">{item.name}</h3>
-                      </div>
-                      {item.description ? (
-                        <p className="mt-1 text-sm leading-relaxed text-stone-600">
-                          {item.description}
-                        </p>
-                      ) : null}
-                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-                        <span className="font-semibold text-red-900">
-                          {formatPriceCentsDe(item.price_cents)}
-                        </span>
-                        {item.allergens ? (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-950">
-                            Allergene: {item.allergens}
-                          </span>
-                        ) : null}
-                        {item.additives ? (
-                          <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-800">
-                            Zusatzstoffe: {item.additives}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                    {(() => {
-                      const inCartQty = cartQtyByMenuItemId.get(item.id) ?? 0;
-                      const hasModifiers = item.modifierGroups.length > 0;
-                      return (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            hasModifiers ? openCustomize(item) : addSimpleItemToCart(item)
-                          }
-                          className={`relative inline-flex h-10 min-w-10 shrink-0 items-center justify-center self-center rounded-full px-3 text-sm font-semibold transition-colors ${ORDERING_TOUCH} ${
-                            inCartQty > 0 && !hasModifiers
-                              ? "bg-amber-200 text-stone-950 ring-2 ring-red-900/25"
-                              : "bg-red-900 text-amber-50"
-                          }`}
-                        >
-                          {hasModifiers ? "Anpassen" : inCartQty > 0 ? inCartQty : "+"}
-                          {hasModifiers && inCartQty > 0 ? (
-                            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-200 px-1 text-xs font-bold text-stone-950 ring-2 ring-[#faf7f2]">
-                              {inCartQty}
-                            </span>
-                          ) : null}
-                        </button>
-                      );
-                    })()}
-                  </li>
-                ))}
+              <ul className="mt-4 max-lg:divide-y max-lg:divide-stone-200/80 max-lg:border-y max-lg:border-stone-200/80 lg:mt-5 lg:grid lg:grid-cols-1 lg:gap-4 xl:grid-cols-2 xl:gap-5 2xl:grid-cols-3 2xl:gap-5">
+                {cat.items.map((item) => {
+                  const inCartQty = cartQtyByMenuItemId.get(item.id) ?? 0;
+                  const isSimpleInCart =
+                    inCartQty > 0 && item.modifierGroups.length === 0;
+                  return (
+                    <OrderingMenuItem
+                      key={item.id}
+                      item={item}
+                      inCartQty={inCartQty}
+                      isSimpleInCart={isSimpleInCart}
+                      onAddSimple={() => addSimpleItemToCart(item)}
+                      onOpenCustomize={() => openCustomize(item)}
+                      onAdjustSimpleQty={(delta) => adjustSimpleItemQty(item, delta)}
+                    />
+                  );
+                })}
               </ul>
             </section>
           ))}
           </div>
-        </div>
-      </main>
+        </main>
+
+        <OrderingOrderCheckout
+          open={cartOpen && sheetEntry === "order"}
+          onRequestClose={() => setCartOpen(false)}
+          cart={cart}
+          itemsById={itemsById}
+          breakdown={breakdown}
+          deliveryZone={deliveryZone}
+          deliveryZones={data.deliveryZones}
+          pickupEnabled={data.settings.pickup_enabled}
+          deliveryEnabled={data.settings.delivery_enabled}
+          openStatus={data.openStatus}
+          allowPreorders={data.settings.allow_preorders}
+          onFulfillment={setFulfillment}
+          cartHasFulfillmentConflict={cartHasFulfillmentConflict}
+          onDeliveryZone={setDeliveryZoneId}
+          customerName={customerName}
+          setCustomerName={setCustomerName}
+          customerPhone={customerPhone}
+          setCustomerPhone={setCustomerPhone}
+          customerEmail={customerEmail}
+          setCustomerEmail={setCustomerEmail}
+          customerNotes={customerNotes}
+          setCustomerNotes={setCustomerNotes}
+          street={street}
+          setStreet={setStreet}
+          houseNumber={houseNumber}
+          setHouseNumber={setHouseNumber}
+          postalCode={postalCode}
+          setPostalCode={setPostalCode}
+          city={city}
+          setCity={setCity}
+          floorNotes={floorNotes}
+          setFloorNotes={setFloorNotes}
+          requestedTimeType={requestedTimeType}
+          setRequestedTimeType={setRequestedTimeType}
+          requestedForIso={requestedForIso}
+          setRequestedForIso={setRequestedForIso}
+          timeSlots={timeSlots}
+          paymentMethod={paymentMethod}
+          setPaymentMethod={setPaymentMethod}
+          pickupEtaMinutes={data.settings.default_pickup_minutes}
+          deliveryEtaMinutes={data.settings.default_delivery_minutes}
+          globalMinOrderCents={data.settings.min_order_cents}
+          honeypot={honeypot}
+          setHoneypot={setHoneypot}
+          submitError={submitError}
+          submitting={submitting}
+          onSubmit={submitOrder}
+          onUpdateLine={updateLine}
+        />
+      </div>
 
       <div className="safe-area-pb fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-[#faf7f2]/95 p-3 backdrop-blur lg:hidden">
         <button
@@ -698,60 +747,19 @@ export function OrderingStorefront({
         </button>
       </div>
 
-      <OrderingCheckoutFlow
-        open={cartOpen}
+      <OrderingReservationCheckout
+        open={cartOpen && sheetEntry === "reservation"}
         onRequestClose={() => setCartOpen(false)}
-        entryFlow={sheetEntry}
         hours={data.hours}
         slotIntervalMinutes={data.settings.slot_interval_minutes}
         restaurant={data.restaurant}
         telHref={data.telHref}
-        cart={cart}
-        itemsById={itemsById}
-        breakdown={breakdown}
-        deliveryZone={deliveryZone}
-        deliveryZones={data.deliveryZones}
-        pickupEnabled={data.settings.pickup_enabled}
-        deliveryEnabled={data.settings.delivery_enabled}
-        openStatus={data.openStatus}
-        allowPreorders={data.settings.allow_preorders}
-        onFulfillment={setFulfillment}
-        cartHasFulfillmentConflict={cartHasFulfillmentConflict}
-        onDeliveryZone={setDeliveryZoneId}
         customerName={customerName}
         setCustomerName={setCustomerName}
         customerPhone={customerPhone}
         setCustomerPhone={setCustomerPhone}
         customerEmail={customerEmail}
         setCustomerEmail={setCustomerEmail}
-        customerNotes={customerNotes}
-        setCustomerNotes={setCustomerNotes}
-        street={street}
-        setStreet={setStreet}
-        houseNumber={houseNumber}
-        setHouseNumber={setHouseNumber}
-        postalCode={postalCode}
-        setPostalCode={setPostalCode}
-        city={city}
-        setCity={setCity}
-        floorNotes={floorNotes}
-        setFloorNotes={setFloorNotes}
-        requestedTimeType={requestedTimeType}
-        setRequestedTimeType={setRequestedTimeType}
-        requestedForIso={requestedForIso}
-        setRequestedForIso={setRequestedForIso}
-        timeSlots={timeSlots}
-        paymentMethod={paymentMethod}
-        setPaymentMethod={setPaymentMethod}
-        pickupEtaMinutes={data.settings.default_pickup_minutes}
-        deliveryEtaMinutes={data.settings.default_delivery_minutes}
-        globalMinOrderCents={data.settings.min_order_cents}
-        honeypot={honeypot}
-        setHoneypot={setHoneypot}
-        submitError={submitError}
-        submitting={submitting}
-        onSubmit={submitOrder}
-        onUpdateLine={updateLine}
       />
 
       <OrderingSlideSheet
