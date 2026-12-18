@@ -23,7 +23,6 @@ export default async function AdminReviewsPage() {
   return (
     <div className="space-y-8">
       <AdminPageHeader
-        eyebrow="Guest feedback"
         title="Reviews"
         description="Add, edit, sort, and hide client reviews shown on the homepage."
       />

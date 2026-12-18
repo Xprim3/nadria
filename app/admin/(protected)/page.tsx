@@ -1,6 +1,14 @@
 import Link from "next/link";
-import { AdminPageHeader, AdminPanel } from "@/components/admin/AdminUi";
-import { IconChevronRight, IconExternal } from "@/components/admin/icons";
+import {
+  AdminDividedList,
+  AdminDividedListItem,
+  AdminPageHeader,
+  AdminSection,
+  AdminStatStrip,
+  AdminStatusPill,
+} from "@/components/admin/AdminUi";
+import { IconChevronRight } from "@/components/admin/icons";
+import { formatPriceCents } from "@/lib/format";
 import { getDashboardData } from "@/lib/admin/data";
 
 export const metadata = {
@@ -9,167 +17,125 @@ export const metadata = {
 };
 
 export default async function AdminDashboardPage() {
-  const { restaurant, user, stats } = await getDashboardData();
+  const { restaurant, stats, orderingSettings } = await getDashboardData();
+
+  const storeOnline = orderingSettings.ordering_enabled;
+  const hoursOk = stats.missingHours === 0;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <AdminPageHeader
-        eyebrow="Overview"
-        title={restaurant.name}
-        description={`You are signed in as ${user.email}. Edits go live on the public site right after you save.`}
-      >
-        <Link
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 shadow-sm transition hover:border-zinc-300 hover:bg-zinc-50"
-        >
-          <span>View public site</span>
-          <IconExternal className="h-4 w-4 text-zinc-500" />
-        </Link>
-      </AdminPageHeader>
+        title="Dashboard"
+        description={`Signed in to ${restaurant.name}. Changes publish to the live site when you save.`}
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Menu PDFs"
-          value={2}
-          sub="Dine-in and delivery"
-          tone="emerald"
-        />
-        <StatCard
-          label="Active notices"
-          value={stats.activeNotices}
-          sub="Shown on the homepage"
-          tone="amber"
-        />
-        <StatCard
-          label="Gallery"
-          value={stats.galleryImages}
-          sub="Homepage gallery"
-          tone="sky"
-        />
-        <StatCard
-          label="Reviews"
-          value={stats.reviews}
-          sub="Shown on homepage"
-          tone="violet"
-        />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">
-            Shortcuts
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <QuickLink
-              href="/admin/menu"
-              title="Menu PDFs"
-              description="Replace dine-in and delivery menus"
-            />
-            <QuickLink
-              href="/admin/hours"
-              title="Hours"
-              description={
-                stats.missingHours
-                  ? `${stats.missingHours} days not set yet`
-                  : "Week complete"
-              }
-            />
-            <QuickLink
-              href="/admin/notices"
-              title="Notices"
-              description="Closures and temporary changes"
-            />
-            <QuickLink
-              href="/admin/reviews"
-              title="Reviews"
-              description="Add and manage client feedback"
-            />
-            <QuickLink
-              href="/admin/promo"
-              title="Promo modal"
-              description="Homepage poster popup"
-            />
-            <QuickLink
-              href="/admin/settings"
-              title="Reservation & delivery"
-              description="Phone, email, address, map, socials"
-            />
-          </div>
+      <AdminSection title="Store status">
+        <div className="flex flex-wrap gap-2">
+          <AdminStatusPill
+            variant={storeOnline ? "confirmed" : "neutral"}
+            label={storeOnline ? "Online ordering on" : "Online ordering off"}
+          />
+          <AdminStatusPill
+            variant={orderingSettings.pickup_enabled ? "confirmed" : "neutral"}
+            label={orderingSettings.pickup_enabled ? "Pickup on" : "Pickup off"}
+          />
+          <AdminStatusPill
+            variant={orderingSettings.delivery_enabled ? "confirmed" : "neutral"}
+            label={orderingSettings.delivery_enabled ? "Delivery on" : "Delivery off"}
+          />
         </div>
-
-        <div className="space-y-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">
-            Checklist
-          </h2>
-          <AdminPanel
-            title="Launch quality"
-            description="Tick these off for a client-ready public site."
-          >
-            <ul className="space-y-3 text-sm text-zinc-600">
-              <CheckItem done>
-                Upload your dine-in and delivery menu PDFs
-              </CheckItem>
-              <CheckItem done={stats.missingHours === 0}>
-                Fill in every day’s hours
-              </CheckItem>
-              <CheckItem done={Boolean(restaurant.phone && restaurant.address_line)}>
-                Add phone and address in settings
-              </CheckItem>
-            </ul>
-          </AdminPanel>
-        </div>
-      </div>
-
-      <AdminPanel
-        title="How publishing works"
-        description="The site reads from your Neon Postgres database. You stay in control; no code deploys needed for content."
-      >
-        <p className="text-sm leading-6 text-zinc-600">
-          Saved changes appear on the public restaurant website after a short refresh.
-          Use the gallery, notices, opening hours, and PDF menus to keep the
-          public site current before you share a link.
+        <p className="mt-3 text-sm text-[#57534e]">
+          <Link href="/admin/delivery" className="font-medium text-[#6e1919] underline-offset-2 hover:underline">
+            Delivery & ordering settings
+          </Link>{" "}
+          control pickup, delivery zones, and the public pause message.
         </p>
-      </AdminPanel>
+      </AdminSection>
+
+      <AdminStatStrip
+        items={[
+          {
+            label: "Pending orders",
+            value: stats.pendingOrders,
+          },
+          {
+            label: "Pending reservations",
+            value: stats.pendingReservations,
+          },
+          {
+            label: "Today's orders",
+            value: stats.todayOrders,
+          },
+          {
+            label: "Today's revenue",
+            value: formatPriceCents(stats.todayRevenueCents),
+          },
+        ]}
+      />
+
+      <AdminSection title="Needs attention">
+        <AdminDividedList>
+          {stats.pendingOrders > 0 ? (
+            <AdminDividedListItem>
+              <QuickRow
+                href="/admin/orders"
+                title={`${stats.pendingOrders} pending order${stats.pendingOrders === 1 ? "" : "s"}`}
+                description="Open the live board and confirm prep times."
+              />
+            </AdminDividedListItem>
+          ) : null}
+          {stats.pendingReservations > 0 ? (
+            <AdminDividedListItem>
+              <QuickRow
+                href="/admin/reservations"
+                title={`${stats.pendingReservations} pending reservation${stats.pendingReservations === 1 ? "" : "s"}`}
+                description="Confirm or decline table requests."
+              />
+            </AdminDividedListItem>
+          ) : null}
+          {stats.pendingOrders === 0 && stats.pendingReservations === 0 ? (
+            <AdminDividedListItem>
+              <p className="text-sm text-[#57534e]">
+                Nothing waiting in the queue. New orders and reservations appear here automatically.
+              </p>
+            </AdminDividedListItem>
+          ) : null}
+        </AdminDividedList>
+      </AdminSection>
+
+      <AdminSection title="Storefront health">
+        <dl className="grid gap-4 sm:grid-cols-2">
+          <HealthRow
+            label="Opening hours"
+            value={hoursOk ? "7 days set" : `${stats.missingHours} days missing`}
+            ok={hoursOk}
+            href="/admin/hours"
+          />
+          <HealthRow
+            label="Delivery zones"
+            value={`${stats.activeDeliveryZones} active`}
+            ok={stats.activeDeliveryZones > 0 || !orderingSettings.delivery_enabled}
+            href="/admin/delivery"
+          />
+          <HealthRow
+            label="Menu items"
+            value={String(stats.menuItems)}
+            ok={stats.menuItems > 0}
+            href="/admin/menu"
+          />
+          <HealthRow
+            label="Active notices"
+            value={String(stats.activeNotices)}
+            ok
+            href="/admin/notices"
+          />
+        </dl>
+      </AdminSection>
     </div>
   );
 }
 
-const toneBorder: Record<"emerald" | "violet" | "amber" | "sky", string> = {
-  emerald: "border-l-4 border-l-emerald-500",
-  violet: "border-l-4 border-l-violet-500",
-  amber: "border-l-4 border-l-amber-500",
-  sky: "border-l-4 border-l-sky-500",
-};
-
-function StatCard({
-  label,
-  value,
-  sub,
-  tone,
-}: {
-  label: string;
-  value: number;
-  sub: string;
-  tone: keyof typeof toneBorder;
-}) {
-  return (
-    <div
-      className={`rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm ring-1 ring-zinc-950/5 ${toneBorder[tone]}`}
-    >
-      <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-        {label}
-      </p>
-      <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-zinc-900">
-        {value}
-      </p>
-      <p className="mt-1 text-sm text-zinc-500">{sub}</p>
-    </div>
-  );
-}
-
-function QuickLink({
+function QuickRow({
   href,
   title,
   description,
@@ -181,37 +147,42 @@ function QuickLink({
   return (
     <Link
       href={href}
-      className="group flex items-start justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm ring-1 ring-zinc-950/5 transition hover:-translate-y-0.5 hover:border-zinc-300/90 hover:shadow-md"
+      className="group flex items-center justify-between gap-3 touch-manipulation"
     >
       <div>
-        <p className="font-semibold text-zinc-900">{title}</p>
-        <p className="mt-0.5 text-sm text-zinc-500">{description}</p>
+        <p className="font-semibold text-[#1c1917]">{title}</p>
+        <p className="text-sm text-[#57534e]">{description}</p>
       </div>
-      <IconChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-zinc-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-600" />
+      <IconChevronRight className="h-5 w-5 shrink-0 text-stone-300 transition group-hover:text-[#6e1919]" />
     </Link>
   );
 }
 
-function CheckItem({
-  done,
-  children,
+function HealthRow({
+  label,
+  value,
+  ok,
+  href,
 }: {
-  done: boolean;
-  children: React.ReactNode;
+  label: string;
+  value: string;
+  ok: boolean;
+  href: string;
 }) {
   return (
-    <li className="flex items-start gap-3">
-      <span
-        className={
-          done
-            ? "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800"
-            : "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-zinc-300 bg-white text-zinc-400"
-        }
-        aria-hidden
-      >
-        {done ? "OK" : ""}
-      </span>
-      <span className={done ? "text-zinc-700" : "text-zinc-500"}>{children}</span>
-    </li>
+    <div className="flex items-start justify-between gap-3">
+      <div>
+        <dt className="text-sm font-medium text-[#57534e]">{label}</dt>
+        <dd className="mt-0.5 text-base font-semibold tabular-nums text-[#1c1917]">
+          {value}
+        </dd>
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-2">
+        <AdminStatusPill variant={ok ? "confirmed" : "pending"} label={ok ? "OK" : "Review"} />
+        <Link href={href} className="text-xs font-semibold text-[#6e1919] hover:underline">
+          Open
+        </Link>
+      </div>
+    </div>
   );
 }

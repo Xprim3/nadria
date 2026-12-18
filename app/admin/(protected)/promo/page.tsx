@@ -20,7 +20,6 @@ export default async function AdminPromoPage() {
   return (
     <div className="space-y-8">
       <AdminPageHeader
-        eyebrow="Marketing"
         title="Promo modal"
         description="Upload posters for the homepage popup. Several can be active at once. Visitors see every active poster, newest first, and can swipe when there are two or more. Closing the popup hides it for 2 hours, until the set of active posters changes."
       />

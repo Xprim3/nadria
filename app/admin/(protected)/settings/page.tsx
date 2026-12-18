@@ -19,7 +19,6 @@ export default async function AdminSettingsPage() {
   return (
     <div className="space-y-8">
       <AdminPageHeader
-        eyebrow="Business"
         title="Restaurant settings"
         description="Edit the core content used across the homepage, contact area, footer, and legal pages."
       />

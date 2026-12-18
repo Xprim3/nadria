@@ -31,7 +31,6 @@ export default async function AdminDeliveryPage() {
   return (
     <div className="space-y-10">
       <AdminPageHeader
-        eyebrow="Ordering"
         title="Delivery & ordering settings"
         description="Manage delivery zones and switches for online ordering. Ordering stays off by default until you turn it on."
       />
@@ -42,7 +41,7 @@ export default async function AdminDeliveryPage() {
       >
         <form action={updateOrderingSettings} className="space-y-5">
           <div className="grid gap-3">
-            <label className="flex items-start gap-3 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 text-sm text-zinc-700">
+            <label className="flex min-h-[44px] items-start gap-3 border-b border-[#e7e5e4] py-3 text-sm text-[#57534e] last:border-b-0">
               <input
                 className="mt-1"
                 name="ordering_enabled"

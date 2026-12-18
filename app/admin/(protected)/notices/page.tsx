@@ -25,7 +25,6 @@ export default async function AdminNoticesPage() {
   return (
     <div className="space-y-8">
       <AdminPageHeader
-        eyebrow="Updates"
         title="Notices"
         description="Show important messages on the public site, such as holiday closures or changed opening hours."
       />

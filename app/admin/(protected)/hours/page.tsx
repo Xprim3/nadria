@@ -19,7 +19,6 @@ export default async function AdminHoursPage() {
   return (
     <div className="space-y-8">
       <AdminPageHeader
-        eyebrow="Schedule"
         title="Opening hours"
         description="Set lunch and evening opening times for each day. Mark closed days clearly for customers."
       />

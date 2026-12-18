@@ -456,25 +456,95 @@ export async function getReviews() {
 export async function getDashboardData() {
   const { user } = await getAdminClient();
   const restaurant = await getRestaurant();
+  const sql = requireSql();
 
-  const [notices, gallery, hours, reviews] = await Promise.all([
+  const [
+    notices,
+    gallery,
+    hours,
+    reviews,
+    zones,
+    orderingSettings,
+    menuStats,
+    opsCounts,
+  ] = await Promise.all([
     getNotices(),
     getGalleryImages(),
     getOpeningHours(),
     getReviews(),
+    getDeliveryZones(),
+    getOrderingSettings(),
+    (async () => {
+      const categories = await getCategories();
+      const categoryIds = categories.map((c) => c.id);
+      if (categoryIds.length === 0) {
+        return { menuItems: 0 };
+      }
+      const row = firstRow<{ c: number }>(
+        await sql`
+          select count(*)::int as c
+          from menu_item
+          where category_id = any(${categoryIds}::uuid[])
+        `,
+      );
+      return { menuItems: row?.c ?? 0 };
+    })(),
+    (async () => {
+      const [pendingOrders, pendingReservations, todayRow] = await Promise.all([
+        firstRow<{ c: number }>(
+          await sql`
+            select count(*)::int as c
+            from customer_order
+            where restaurant_id = ${restaurant.id}
+              and status = 'pending'
+          `,
+        ),
+        firstRow<{ c: number }>(
+          await sql`
+            select count(*)::int as c
+            from table_reservation
+            where restaurant_id = ${restaurant.id}
+              and status = 'pending'
+          `,
+        ),
+        firstRow<{ order_count: number; revenue_cents: number }>(
+          await sql`
+            select
+              count(*)::int as order_count,
+              coalesce(sum(total_cents), 0)::int as revenue_cents
+            from customer_order
+            where restaurant_id = ${restaurant.id}
+              and status not in ('cancelled')
+              and created_at >= (now() at time zone 'Europe/Berlin')::date
+                at time zone 'Europe/Berlin'
+          `,
+        ),
+      ]);
+      return {
+        pendingOrders: pendingOrders?.c ?? 0,
+        pendingReservations: pendingReservations?.c ?? 0,
+        todayOrders: todayRow?.order_count ?? 0,
+        todayRevenueCents: todayRow?.revenue_cents ?? 0,
+      };
+    })(),
   ]);
 
   const activeNotices = notices.filter((notice) => notice.is_active).length;
   const missingHours = Math.max(0, 7 - hours.hours.length);
+  const activeDeliveryZones = zones.filter((z) => z.is_active).length;
 
   return {
     restaurant,
     user,
+    orderingSettings,
     stats: {
       activeNotices,
       galleryImages: gallery.length,
       missingHours,
       reviews: reviews.length,
+      menuItems: menuStats.menuItems,
+      activeDeliveryZones,
+      ...opsCounts,
     },
     databaseReady: Boolean(process.env.DATABASE_URL),
   };

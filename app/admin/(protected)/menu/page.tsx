@@ -14,6 +14,7 @@ import {
   updateModifierOption,
 } from "@/app/admin/actions";
 import Image from "@/components/AppImage";
+import { MenuAdminTabs } from "@/components/admin/MenuAdminTabs";
 import {
   AdminPageHeader,
   AdminPanel,
@@ -48,15 +49,8 @@ export default async function AdminMenuPage() {
     getMenuItemModifierMap(),
   ]);
 
-  return (
-    <div className="space-y-12">
-      <AdminPageHeader
-        eyebrow="Ordering"
-        title="Manage menu"
-        description="Categories, dishes, extras, and PDF menus for the public site. The customer ordering flow arrives in a later release."
-      />
-
-      <section id="menu-pdfs" className="scroll-mt-24 space-y-6">
+  const pdfsPanel = (
+    <section id="menu-pdfs" className="space-y-6">
         <h2 className="text-lg font-semibold text-zinc-900">Menu PDFs</h2>
         <p className="text-sm text-zinc-600">
           These downloads stay on the homepage until you replace or remove the
@@ -76,9 +70,11 @@ export default async function AdminMenuPage() {
             href={getMenuPdfUrl("delivery")}
           />
         </div>
-      </section>
+    </section>
+  );
 
-      <section id="categories" className="scroll-mt-24">
+  const categoriesPanel = (
+      <section id="categories">
         <AdminPanel
           title="Categories"
           description="Organize dishes into groups such as pizza, pasta, salads, and drinks."
@@ -169,8 +165,10 @@ export default async function AdminMenuPage() {
           )}
         </AdminPanel>
       </section>
+  );
 
-      <section id="dishes" className="scroll-mt-24">
+  const itemsPanel = (
+      <section id="dishes">
         <AdminPanel
           title="Menu items"
           description="Prices in EUR, VAT at 7% or 19%, allergens, and linked extras."
@@ -265,8 +263,10 @@ export default async function AdminMenuPage() {
           )}
         </AdminPanel>
       </section>
+  );
 
-      <section id="extras" className="scroll-mt-24">
+  const modifiersPanel = (
+      <section id="extras">
         <AdminPanel
           title="Extras & options"
           description='For example "Extra toppings", pasta swaps, or sides with a surcharge.'
@@ -484,6 +484,20 @@ export default async function AdminMenuPage() {
           )}
         </AdminPanel>
       </section>
+  );
+
+  return (
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Menu"
+        description="Categories, dishes, modifiers, and PDF menus for the public site and /bestellen."
+      />
+      <MenuAdminTabs
+        itemsPanel={itemsPanel}
+        categoriesPanel={categoriesPanel}
+        modifiersPanel={modifiersPanel}
+        pdfsPanel={pdfsPanel}
+      />
     </div>
   );
 }

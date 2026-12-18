@@ -1,21 +1,38 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { formatPriceCents } from "@/lib/format";
-import { adminStatusGroup, adminStatusLabel } from "@/lib/ordering/status";
-import { vatBreakdownFromLines } from "@/lib/ordering/pricing";
 import {
   playAdminChime,
   playAdminConfirmChime,
 } from "@/components/admin/admin-chime";
+import {
+  AdminButton,
+  AdminEmptyState,
+  AdminFilterTabs,
+  AdminModal,
+  AdminModalActions,
+  AdminNoteBlock,
+  AdminOrderStatusPill,
+  AdminPageHeader,
+  AdminSection,
+  AdminStatStrip,
+} from "@/components/admin/AdminUi";
+import { inputClass } from "@/components/admin/ui/form-classes";
+import { formatPriceCents } from "@/lib/format";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
+import { vatBreakdownFromLines } from "@/lib/ordering/pricing";
+import { adminStatusGroup } from "@/lib/ordering/status";
+import type { OrderStatus } from "@/lib/ordering/types";
 
 type ApiResponse = { orders: AdminOrderRow[]; pendingCount: number };
+
+type FilterId = "all" | "pending" | "active" | "completed";
 
 export function OrdersBoard() {
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
+  const [filter, setFilter] = useState<FilterId>("all");
   const seenPending = useRef<Set<string>>(new Set());
   const pendingBootstrapped = useRef(false);
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
@@ -39,9 +56,7 @@ export function OrdersBoard() {
   }, [soundOn]);
 
   useEffect(() => {
-    const tick = () => {
-      void load();
-    };
+    const tick = () => void load();
     const boot = window.setTimeout(tick, 0);
     const id = window.setInterval(tick, 6000);
     return () => {
@@ -60,8 +75,25 @@ export function OrdersBoard() {
       else if (g === "active") active.push(o);
       else done.push(o);
     }
-    return { pending, active, done };
+    return { pending, active, done, all: orders };
   }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    switch (filter) {
+      case "pending":
+        return grouped.pending;
+      case "active":
+        return grouped.active;
+      case "completed":
+        return grouped.done;
+      case "all":
+        return grouped.all;
+      default: {
+        const _exhaustive: never = filter;
+        return _exhaustive;
+      }
+    }
+  }, [filter, grouped]);
 
   const summary = useMemo(() => {
     let subtotal = 0;
@@ -133,104 +165,102 @@ export function OrdersBoard() {
     URL.revokeObjectURL(url);
   };
 
+  const tabs = [
+    { id: "all", label: "All", count: orders.length },
+    { id: "pending", label: "Pending", count: grouped.pending.length },
+    { id: "active", label: "Active", count: grouped.active.length },
+    { id: "completed", label: "Completed", count: grouped.done.length },
+  ] as const;
+
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-zinc-600">
-          Today&apos;s orders ·{" "}
-          <span className="font-semibold text-zinc-900">{orders.length}</span>
-          {pendingCount > 0 ? (
-            <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-950">
-              {pendingCount} new
-            </span>
-          ) : null}
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Orders"
+        description="Live board for incoming tickets. Refreshes every few seconds."
+      >
+        <AdminButton
+          variant="secondary"
+          onClick={() =>
+            setSoundOn((v) => {
+              const next = !v;
+              if (next) void playAdminConfirmChime();
+              return next;
+            })
+          }
+        >
+          Sound {soundOn ? "On" : "Off"}
+        </AdminButton>
+        <AdminButton variant="secondary" onClick={exportCsv}>
+          Export CSV
+        </AdminButton>
+      </AdminPageHeader>
+
+      {pendingCount > 0 ? (
+        <p className="text-sm text-[#57534e]">
+          <span className="font-semibold tabular-nums text-[#78350f]">
+            {pendingCount}
+          </span>{" "}
+          new {pendingCount === 1 ? "order needs" : "orders need"} confirmation.
         </p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              setSoundOn((v) => {
-                const next = !v;
-                if (next) void playAdminConfirmChime();
-                return next;
-              })
-            }
-            className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-medium"
-          >
-            Sound {soundOn ? "On" : "Off"}
-          </button>
-          <button
-            type="button"
-            onClick={exportCsv}
-            className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-medium"
-          >
-            Export CSV
-          </button>
-        </div>
-      </div>
+      ) : null}
 
-      <section className="rounded-2xl border border-zinc-200 bg-white p-4 text-sm">
-        <h2 className="font-semibold text-zinc-900">Daily summary</h2>
-        <dl className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <dt className="text-zinc-500">Subtotal</dt>
-            <dd>{formatPriceCents(summary.subtotal)}</dd>
-          </div>
-          <div>
-            <dt className="text-zinc-500">Delivery fees</dt>
-            <dd>{formatPriceCents(summary.deliveryFees)}</dd>
-          </div>
-          <div>
-            <dt className="text-zinc-500">Cash</dt>
-            <dd>{formatPriceCents(summary.cash)}</dd>
-          </div>
-          <div>
-            <dt className="text-zinc-500">Card</dt>
-            <dd>{formatPriceCents(summary.card)}</dd>
-          </div>
-          <div>
-            <dt className="text-zinc-500">VAT 7%</dt>
-            <dd>{formatPriceCents(summary.vat7)}</dd>
-          </div>
-          <div>
-            <dt className="text-zinc-500">VAT 19%</dt>
-            <dd>{formatPriceCents(summary.vat19)}</dd>
-          </div>
-        </dl>
-      </section>
+      <AdminStatStrip
+        items={[
+          {
+            label: "Today's orders",
+            value: orders.length,
+          },
+          {
+            label: "Subtotal",
+            value: formatPriceCents(summary.subtotal),
+            hint: `Delivery ${formatPriceCents(summary.deliveryFees)}`,
+          },
+          {
+            label: "Cash / Card",
+            value: (
+              <span className="text-lg sm:text-2xl">
+                {formatPriceCents(summary.cash)}{" "}
+                <span className="text-[#57534e]">/</span>{" "}
+                {formatPriceCents(summary.card)}
+              </span>
+            ),
+          },
+          {
+            label: "VAT 7% / 19%",
+            value: (
+              <span className="text-lg sm:text-2xl">
+                {formatPriceCents(summary.vat7)}{" "}
+                <span className="text-[#57534e]">/</span>{" "}
+                {formatPriceCents(summary.vat19)}
+              </span>
+            ),
+          },
+        ]}
+      />
 
-      <OrderGroup title="New / Pending" orders={grouped.pending} onPatch={patch} onPrint={setPrintOrder} />
-      <OrderGroup title="Active" orders={grouped.active} onPatch={patch} onPrint={setPrintOrder} />
-      <OrderGroup title="Completed / Cancelled today" orders={grouped.done} onPatch={patch} onPrint={setPrintOrder} />
+      <AdminFilterTabs
+        tabs={tabs.map((t) => ({ ...t }))}
+        activeId={filter}
+        onChange={(id) => setFilter(id as FilterId)}
+      />
+
+      {filteredOrders.length === 0 ? (
+        <AdminEmptyState
+          title="No orders in this view"
+          description="Try another filter or wait for the next customer checkout."
+        />
+      ) : (
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {filteredOrders.map((o) => (
+            <OrderCard key={o.id} order={o} onPatch={patch} onPrint={setPrintOrder} />
+          ))}
+        </ul>
+      )}
 
       {printOrder ? (
         <PrintReceipt order={printOrder} onClose={() => setPrintOrder(null)} />
       ) : null}
     </div>
-  );
-}
-
-function OrderGroup({
-  title,
-  orders,
-  onPatch,
-  onPrint,
-}: {
-  title: string;
-  orders: AdminOrderRow[];
-  onPatch: (id: string, body: Record<string, unknown>) => Promise<void>;
-  onPrint: (o: AdminOrderRow) => void;
-}) {
-  if (orders.length === 0) return null;
-  return (
-    <section>
-      <h2 className="text-lg font-semibold text-zinc-900">{title}</h2>
-      <ul className="mt-3 space-y-4">
-        {orders.map((o) => (
-          <OrderCard key={o.id} order={o} onPatch={onPatch} onPrint={onPrint} />
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -243,129 +273,182 @@ function OrderCard({
   onPatch: (id: string, body: Record<string, unknown>) => Promise<void>;
   onPrint: (o: AdminOrderRow) => void;
 }) {
-  const placed = new Date(o.created_at).toLocaleString("de-DE", {
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+
+  const placed = new Date(o.created_at).toLocaleString("en-GB", {
     timeZone: "Europe/Berlin",
+    dateStyle: "short",
+    timeStyle: "short",
   });
   const fulfillmentLabel = o.fulfillment_type === "pickup" ? "Pickup" : "Delivery";
   const timeLabel =
     o.requested_time_type === "asap"
       ? "ASAP"
       : o.requested_for
-        ? new Date(o.requested_for).toLocaleString("de-DE", {
+        ? new Date(o.requested_for).toLocaleString("en-GB", {
             timeZone: "Europe/Berlin",
+            dateStyle: "short",
+            timeStyle: "short",
           })
         : "Scheduled";
 
-  return (
-    <li className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="font-semibold text-zinc-900">{o.order_number}</p>
-          <p className="text-xs text-zinc-500">{placed}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <span className="rounded-full bg-zinc-100 px-2 py-1 text-xs font-medium">
-            {fulfillmentLabel}
-          </span>
-          <span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-900">
-            {adminStatusLabel(o.status)}
-          </span>
-        </div>
-      </div>
-      <p className="mt-2 text-sm text-zinc-700">
-        <span className="font-medium">{o.customer_name}</span> ·{" "}
-        <a href={`tel:${o.customer_phone}`} className="text-emerald-800 underline">
-          {o.customer_phone}
-        </a>
-      </p>
-      <p className="text-sm text-zinc-600">
-        {timeLabel} · {o.payment_method === "cash" ? "Cash" : "Card"} ·{" "}
-        {formatPriceCents(o.total_cents)}
-      </p>
-      {o.fulfillment_type === "delivery" ? (
-        <p className="mt-1 text-sm text-zinc-600">
-          {o.delivery_street} {o.delivery_house_number}, {o.delivery_postal_code}{" "}
-          {o.delivery_city}
-          {o.delivery_zone_name ? ` (${o.delivery_zone_name})` : ""}
-        </p>
-      ) : null}
-      <ul className="mt-3 space-y-1 border-t border-zinc-100 pt-3 text-sm text-zinc-700">
-        {o.items.map((item) => (
-          <li key={item.id}>
-            {item.quantity}× {item.name_snapshot}
-            {item.modifiers.map((m) => (
-              <span key={m.option_name_snapshot} className="text-zinc-500">
-                {" "}
-                + {m.option_name_snapshot}
-              </span>
-            ))}
-          </li>
-        ))}
-      </ul>
-      {o.customer_notes ? (
-        <p className="mt-2 text-sm text-zinc-600">Note: {o.customer_notes}</p>
-      ) : null}
+  const submitReject = () => {
+    const trimmed = rejectReason.trim();
+    if (!trimmed) return;
+    void onPatch(o.id, { action: "reject", rejectionReason: trimmed });
+    setRejectOpen(false);
+    setRejectReason("");
+  };
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {o.status === "pending" ? (
-          <>
-            {[20, 30, 45, 60].map((min) => (
-              <button
-                key={min}
-                type="button"
-                onClick={() => onPatch(o.id, { action: "accept", estimatedMinutes: min })}
-                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white"
-              >
-                Accept {min}m
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                const reason = window.prompt("Rejection reason?");
-                if (reason) onPatch(o.id, { action: "reject", rejectionReason: reason });
-              }}
-              className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white"
+  return (
+  <li>
+      <AdminSection className="h-full">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="font-semibold tabular-nums text-[#1c1917]">
+                {o.order_number}
+              </p>
+              <p className="text-xs tabular-nums text-[#57534e]">{placed}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <span className="inline-flex rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-800">
+                {fulfillmentLabel}
+              </span>
+              <AdminOrderStatusPill status={o.status as OrderStatus} />
+            </div>
+          </div>
+
+          <p className="text-sm text-[#1c1917]">
+            <span className="font-medium">{o.customer_name}</span>
+            <br />
+            <a
+              href={`tel:${o.customer_phone}`}
+              className="font-medium tabular-nums text-[#6e1919] underline-offset-2 hover:underline"
             >
-              Reject
-            </button>
-          </>
-        ) : null}
-        {o.status === "confirmed" ? (
-          <button
-            type="button"
-            onClick={() => onPatch(o.id, { action: "advance", target: "preparing" })}
-            className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white"
-          >
-            Preparing
-          </button>
-        ) : null}
-        {o.status === "preparing" ? (
-          <button
-            type="button"
-            onClick={() => onPatch(o.id, { action: "advance", target: "ready" })}
-            className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white"
-          >
-            {o.fulfillment_type === "delivery" ? "Out for delivery" : "Ready"}
-          </button>
-        ) : null}
-        {o.status === "ready" || o.status === "out_for_delivery" ? (
-          <button
-            type="button"
-            onClick={() => onPatch(o.id, { action: "advance", target: "complete" })}
-            className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white"
-          >
-            Completed
-          </button>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => onPrint(o)}
-          className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium"
-        >
-          Print 80mm
-        </button>
-      </div>
+              {o.customer_phone}
+            </a>
+          </p>
+
+          <p className="text-sm text-[#57534e]">
+            {timeLabel} · {o.payment_method === "cash" ? "Cash" : "Card"} ·{" "}
+            <span className="font-semibold tabular-nums text-[#1c1917]">
+              {formatPriceCents(o.total_cents)}
+            </span>
+          </p>
+
+          {o.fulfillment_type === "delivery" ? (
+            <p className="text-sm text-[#57534e]">
+              {o.delivery_street} {o.delivery_house_number},{" "}
+              {o.delivery_postal_code} {o.delivery_city}
+              {o.delivery_zone_name ? ` (${o.delivery_zone_name})` : ""}
+            </p>
+          ) : null}
+
+          <ul className="space-y-1 border-t border-[#e7e5e4] pt-3 text-sm text-[#1c1917]">
+            {o.items.map((item) => (
+              <li key={item.id}>
+                <span className="tabular-nums">{item.quantity}×</span>{" "}
+                {item.name_snapshot}
+                {item.modifiers.map((m) => (
+                  <span key={m.option_name_snapshot} className="text-[#57534e]">
+                    {" "}
+                    + {m.option_name_snapshot}
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ul>
+
+          {o.customer_notes ? (
+            <AdminNoteBlock>
+              <span className="font-medium text-[#1c1917]">Note:</span>{" "}
+              {o.customer_notes}
+            </AdminNoteBlock>
+          ) : null}
+
+          <div className="flex flex-wrap gap-2 border-t border-[#e7e5e4] pt-3">
+            {o.status === "pending" ? (
+              <>
+                {[20, 30, 45, 60].map((min) => (
+                  <AdminButton
+                    key={min}
+                    variant="primary"
+                    onClick={() =>
+                      onPatch(o.id, { action: "accept", estimatedMinutes: min })
+                    }
+                  >
+                    Accept {min}m
+                  </AdminButton>
+                ))}
+                <AdminButton variant="danger" onClick={() => setRejectOpen(true)}>
+                  Reject
+                </AdminButton>
+              </>
+            ) : null}
+            {o.status === "confirmed" ? (
+              <AdminButton
+                variant="primary"
+                onClick={() => onPatch(o.id, { action: "advance", target: "preparing" })}
+              >
+                Preparing
+              </AdminButton>
+            ) : null}
+            {o.status === "preparing" ? (
+              <AdminButton
+                variant="primary"
+                onClick={() => onPatch(o.id, { action: "advance", target: "ready" })}
+              >
+                {o.fulfillment_type === "delivery" ? "Out for delivery" : "Ready"}
+              </AdminButton>
+            ) : null}
+            {o.status === "ready" || o.status === "out_for_delivery" ? (
+              <AdminButton
+                variant="primary"
+                onClick={() => onPatch(o.id, { action: "advance", target: "complete" })}
+              >
+                Completed
+              </AdminButton>
+            ) : null}
+            <AdminButton variant="secondary" onClick={() => onPrint(o)}>
+              Print 80mm
+            </AdminButton>
+          </div>
+        </div>
+      </AdminSection>
+
+      <AdminModal
+        open={rejectOpen}
+        title="Reject order"
+        description="Tell the customer why this order cannot be fulfilled."
+        onClose={() => {
+          setRejectOpen(false);
+          setRejectReason("");
+        }}
+        footer={
+          <AdminModalActions
+            onCancel={() => {
+              setRejectOpen(false);
+              setRejectReason("");
+            }}
+            onConfirm={submitReject}
+            confirmLabel="Reject order"
+            confirmVariant="danger"
+            confirmDisabled={!rejectReason.trim()}
+          />
+        }
+      >
+        <label className="block text-sm font-medium text-[#1c1917]">
+          Reason
+          <textarea
+            className={`${inputClass} mt-1.5 min-h-[100px]`}
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            placeholder="Example: We are closed for delivery tonight."
+          />
+        </label>
+      </AdminModal>
     </li>
   );
 }
@@ -384,7 +467,7 @@ function PrintReceipt({ order, onClose }: { order: AdminOrderRow; onClose: () =>
         <div id="thermal-receipt" className="font-mono text-xs">
           <p className="text-center font-bold">Pizzeria Adria</p>
           <p className="text-center">{order.order_number}</p>
-          <p>{new Date(order.created_at).toLocaleString("de-DE")}</p>
+          <p>{new Date(order.created_at).toLocaleString("en-GB")}</p>
           <hr className="my-2 border-dashed" />
           {order.items.map((item) => (
             <div key={item.id} className="mb-1">
@@ -402,13 +485,9 @@ function PrintReceipt({ order, onClose }: { order: AdminOrderRow; onClose: () =>
           <p>Total: {formatPriceCents(order.total_cents)}</p>
           <p>{order.payment_method === "cash" ? "Cash" : "Card"}</p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-4 w-full rounded-lg border border-zinc-200 py-2 print:hidden"
-        >
+        <AdminButton variant="secondary" onClick={onClose} className="mt-4 w-full print:hidden">
           Close
-        </button>
+        </AdminButton>
       </div>
     </div>
   );

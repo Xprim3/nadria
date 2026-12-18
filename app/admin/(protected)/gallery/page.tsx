@@ -30,7 +30,6 @@ export default async function AdminGalleryPage() {
   return (
     <div className="space-y-8">
       <AdminPageHeader
-        eyebrow="Media"
         title="Gallery"
         description="Clear upload structure: Hero images, 4 static boxes, and gallery slider images."
       />
