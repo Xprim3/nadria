@@ -20,15 +20,28 @@ import {
   IconSettings,
 } from "@/components/admin/icons";
 
+type PendingBadgeKey = "orders" | "reservations";
+
 const nav: {
   href: string;
   label: string;
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
+  pendingBadge?: PendingBadgeKey;
 }[] = [
   { href: "/admin", label: "Dashboard", Icon: IconDashboard },
   { href: "/admin/menu", label: "Menu", Icon: IconMenu },
-  { href: "/admin/orders", label: "Orders", Icon: IconOrders },
-  { href: "/admin/reservations", label: "Reservations", Icon: IconReservations },
+  {
+    href: "/admin/orders",
+    label: "Orders",
+    Icon: IconOrders,
+    pendingBadge: "orders",
+  },
+  {
+    href: "/admin/reservations",
+    label: "Reservations",
+    Icon: IconReservations,
+    pendingBadge: "reservations",
+  },
   { href: "/admin/delivery", label: "Delivery", Icon: IconDelivery },
   { href: "/admin/hours", label: "Hours", Icon: IconClock },
   { href: "/admin/notices", label: "Notices", Icon: IconNotice },
@@ -55,15 +68,23 @@ function navLinkClass(active: boolean) {
 function NavList({
   pathname,
   onNavigate,
+  pendingCounts,
 }: {
   pathname: string;
   onNavigate?: () => void;
+  pendingCounts: { pendingOrders: number; pendingReservations: number };
 }) {
   return (
     <nav className="flex flex-col gap-0.5" aria-label="Main">
       {nav.map((item) => {
         const active = isActivePath(pathname, item.href);
         const Icon = item.Icon;
+        const badgeCount =
+          item.pendingBadge === "orders"
+            ? pendingCounts.pendingOrders
+            : item.pendingBadge === "reservations"
+              ? pendingCounts.pendingReservations
+              : 0;
         return (
           <Link
             key={item.href}
@@ -80,7 +101,12 @@ function NavList({
             >
               <Icon className="h-5 w-5" />
             </span>
-            {item.label}
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            {badgeCount > 0 ? (
+              <span className="ml-auto shrink-0 rounded-full bg-amber-400/20 px-2 py-0.5 text-xs font-semibold tabular-nums text-amber-300">
+                {badgeCount}
+              </span>
+            ) : null}
           </Link>
         );
       })}
@@ -88,9 +114,42 @@ function NavList({
   );
 }
 
+type PendingCounts = { pendingOrders: number; pendingReservations: number };
+
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/admin";
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [pendingCounts, setPendingCounts] = useState<PendingCounts>({
+    pendingOrders: 0,
+    pendingReservations: 0,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchCounts = async () => {
+      try {
+        const res = await fetch("/api/admin/pending-counts", {
+          cache: "no-store",
+        });
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as PendingCounts;
+        if (!cancelled) setPendingCounts(json);
+      } catch {
+        // ignore network errors
+      }
+    };
+
+    void fetchCounts();
+    const id = window.setInterval(() => void fetchCounts(), 10_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, []);
+
+  const pendingAlertTotal =
+    pendingCounts.pendingOrders + pendingCounts.pendingReservations;
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -108,9 +167,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-zinc-700 transition hover:bg-zinc-100 md:hidden"
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-zinc-700 transition hover:bg-zinc-100 md:hidden"
             aria-label="Open menu"
           >
+            {pendingAlertTotal > 0 ? (
+              <span
+                className="absolute right-2 top-2 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-white"
+                aria-hidden
+              />
+            ) : null}
             <span className="sr-only">Open menu</span>
             <svg
               className="h-5 w-5"
@@ -182,7 +247,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <p className="px-1 pb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
               Workspace
             </p>
-            <NavList pathname={pathname} />
+            <NavList pathname={pathname} pendingCounts={pendingCounts} />
             <div className="mt-auto border-t border-zinc-800/80 pt-4">
               <p className="px-1 text-xs text-zinc-500">
                 Tip: keep photos bright and your menu up to date.
@@ -234,6 +299,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <div className="flex-1 overflow-y-auto p-3">
               <NavList
                 pathname={pathname}
+                pendingCounts={pendingCounts}
                 onNavigate={() => setMobileOpen(false)}
               />
             </div>

@@ -1,6 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  playAdminChime,
+  playAdminConfirmChime,
+} from "@/components/admin/admin-chime";
 import type { AdminReservationRow } from "@/lib/reservations/admin-reservations";
 import { reservationStatusLabel } from "@/lib/reservations/admin-reservations";
 import type { ReservationStatus } from "@/lib/reservations/types";
@@ -34,6 +38,9 @@ function formatTime(time: string) {
 export function ReservationsBoard() {
   const [rows, setRows] = useState<AdminReservationRow[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
+  const [soundOn, setSoundOn] = useState(false);
+  const seenPending = useRef<Set<string>>(new Set());
+  const pendingBootstrapped = useRef(false);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/reservations", { cache: "no-store" });
@@ -41,7 +48,17 @@ export function ReservationsBoard() {
     const json = (await res.json()) as ApiResponse;
     setRows(json.reservations);
     setPendingCount(json.pendingCount);
-  }, []);
+
+    for (const r of json.reservations) {
+      if (r.status !== "pending") continue;
+      if (seenPending.current.has(r.id)) continue;
+      seenPending.current.add(r.id);
+      if (pendingBootstrapped.current && soundOn) {
+        void playAdminChime();
+      }
+    }
+    pendingBootstrapped.current = true;
+  }, [soundOn]);
 
   useEffect(() => {
     const tick = () => void load();
@@ -85,13 +102,28 @@ export function ReservationsBoard() {
               : "No pending requests"}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void load()}
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800"
-        >
-          Refresh
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              setSoundOn((v) => {
+                const next = !v;
+                if (next) void playAdminConfirmChime();
+                return next;
+              })
+            }
+            className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800"
+          >
+            Sound {soundOn ? "On" : "Off"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800"
+          >
+            Refresh
+          </button>
+        </div>
       </div>
 
       <ReservationSection title="Pending" items={grouped.pending} onPatch={patch} />

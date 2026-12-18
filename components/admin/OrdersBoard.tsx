@@ -4,29 +4,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatPriceCents } from "@/lib/format";
 import { adminStatusGroup, adminStatusLabel } from "@/lib/ordering/status";
 import { vatBreakdownFromLines } from "@/lib/ordering/pricing";
+import {
+  playAdminChime,
+  playAdminConfirmChime,
+} from "@/components/admin/admin-chime";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 
 type ApiResponse = { orders: AdminOrderRow[]; pendingCount: number };
-
-function playChime() {
-  const ctx = new AudioContext();
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = "sine";
-  osc.frequency.value = 880;
-  gain.gain.value = 0.08;
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start();
-  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
-  osc.stop(ctx.currentTime + 0.4);
-}
 
 export function OrdersBoard() {
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
   const seenPending = useRef<Set<string>>(new Set());
+  const pendingBootstrapped = useRef(false);
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
 
   const load = useCallback(async () => {
@@ -37,11 +28,14 @@ export function OrdersBoard() {
     setPendingCount(json.pendingCount);
 
     for (const o of json.orders) {
-      if (o.status === "pending" && !seenPending.current.has(o.id)) {
-        seenPending.current.add(o.id);
-        if (soundOn) playChime();
+      if (o.status !== "pending") continue;
+      if (seenPending.current.has(o.id)) continue;
+      seenPending.current.add(o.id);
+      if (pendingBootstrapped.current && soundOn) {
+        void playAdminChime();
       }
     }
+    pendingBootstrapped.current = true;
   }, [soundOn]);
 
   useEffect(() => {
@@ -154,7 +148,13 @@ export function OrdersBoard() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => setSoundOn((v) => !v)}
+            onClick={() =>
+              setSoundOn((v) => {
+                const next = !v;
+                if (next) void playAdminConfirmChime();
+                return next;
+              })
+            }
             className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-medium"
           >
             Sound {soundOn ? "On" : "Off"}
