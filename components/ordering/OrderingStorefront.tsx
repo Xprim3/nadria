@@ -574,11 +574,11 @@ export function OrderingStorefront({
         <main className="relative z-0 min-w-0">
           <div
             ref={stickyCategoryBarRef}
-            className="sticky top-0 z-40 -mx-4 isolate border-b border-stone-200 bg-[#faf7f2] shadow-[0_1px_0_rgba(28,25,23,0.06)] [transform:translate3d(0,0,0)] sm:-mx-6 lg:mx-0 lg:shadow-none"
+            className="sticky top-0 z-40 isolate border-b border-stone-200 bg-[#faf7f2] shadow-[0_1px_0_rgba(28,25,23,0.06)] [transform:translate3d(0,0,0)] lg:shadow-none"
           >
             <div
               ref={categoryTabsRef}
-              className="ordering-category-scroll flex min-w-0 items-center gap-2 scroll-px-4 py-2 sm:scroll-px-6"
+              className="ordering-category-scroll flex min-w-0 items-center gap-2 py-2"
             >
               {filteredCategories.map((cat) => (
                 <button
