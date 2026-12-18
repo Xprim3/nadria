@@ -424,7 +424,7 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
           type="button"
           onClick={props.onRequestClose}
           aria-label="Schließen"
-          className={`${ORDERING_TOUCH} inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-sm`}
+          className={`${ORDERING_TOUCH} hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-sm sm:inline-flex`}
         >
           <IconClose className="h-5 w-5" />
         </button>
