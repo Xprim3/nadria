@@ -124,18 +124,6 @@ body {
   }
 }
 
-@keyframes tracking-live-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.55;
-    transform: scale(0.92);
-  }
-}
-
 @keyframes tracking-step-pulse {
   0%,
   100% {
@@ -168,10 +156,6 @@ body {
   }
 }
 
-.tracking-live-dot {
-  animation: tracking-live-pulse 2s ease-in-out infinite;
-}
-
 .tracking-step-current {
   animation: tracking-step-pulse 2.4s ease-out infinite;
 }
@@ -185,7 +169,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tracking-live-dot,
   .tracking-step-current,
   .tracking-hero-icon-enter,
   .tracking-toast-enter {

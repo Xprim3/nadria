@@ -19,42 +19,6 @@ export function IconTrackingCheck(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function IconTrackingRefresh(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg {...strokeIcon(props)} aria-hidden>
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182"
-      />
-    </svg>
-  );
-}
-
-export function IconTrackingSoundOn(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg {...strokeIcon(props)} aria-hidden>
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 0 1 2.25 12c0-.83.112-1.633.322-2.396.234-.847.961-1.354 1.838-1.354h2.24Z"
-      />
-    </svg>
-  );
-}
-
-export function IconTrackingSoundOff(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg {...strokeIcon(props)} aria-hidden>
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M17.25 9.75 19.5 12m0 0 2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6.66 4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 0 1 2.25 12c0-.83.112-1.633.322-2.396.234-.847.961-1.354 1.838-1.354h2.24Z"
-      />
-    </svg>
-  );
-}
-
 export function IconOrderReceived(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...strokeIcon(props)} aria-hidden>
