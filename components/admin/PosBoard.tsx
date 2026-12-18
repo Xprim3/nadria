@@ -22,7 +22,14 @@ import {
   AdminButton,
   AdminEmptyState,
 } from "@/components/admin/AdminUi";
+import {
+  IconArrowsExpand,
+  IconDashboard,
+  IconRefresh,
+  IconSpeakerWave,
+} from "@/components/admin/icons";
 import { AdminFilterTabs } from "@/components/admin/ui/AdminFilterTabs";
+import { adminButtonClass } from "@/components/admin/ui/AdminButton";
 import {
   createPendingChimeState,
   fetchAdminOrders,
@@ -200,81 +207,142 @@ export function PosBoard() {
     ? formatRelativeSyncLabel(lastSynced, nowMs)
     : "Waiting for first sync";
 
+  const berlinTime =
+    lastSynced != null
+      ? lastSynced.toLocaleString("en-GB", {
+          timeZone: "Europe/Berlin",
+          timeStyle: "short",
+        })
+      : null;
+
   return (
     <div className="flex min-h-svh min-w-0 flex-col bg-[#f8f7f5] text-[#1c1917]">
-      <header className="sticky top-0 z-30 border-b border-[#e7e5e4] bg-[#f8f7f5]/95 px-3 py-3 backdrop-blur-sm sm:px-4">
-        <div className="mx-auto flex max-w-[1920px] flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
-            <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
-              Live Order POS
-            </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
-              </span>
-              Live
-            </span>
-            {pendingCount > 0 ? (
-              <span className="rounded-full bg-[#6e1919] px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
-                {pendingCount} pending
-              </span>
-            ) : null}
-            <p className="w-full text-xs text-[#57534e] sm:w-auto sm:text-sm">
-              {syncLabel}
-              {lastSynced ? (
-                <span className="hidden tabular-nums sm:inline">
-                  {" "}
-                  ({lastSynced.toLocaleString("en-GB", {
-                    timeZone: "Europe/Berlin",
-                    timeStyle: "short",
-                  })}{" "}
-                  Berlin)
+      <header className="sticky top-0 z-30 border-b border-[#e7e5e4] bg-[#f8f7f5]/95 backdrop-blur-sm">
+        <div className="mx-auto max-w-[1920px] px-2 py-2 sm:px-4 sm:py-3">
+          <div className="flex flex-col gap-2 sm:hidden">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <h1 className="truncate text-base font-semibold tracking-tight">
+                  Live Order POS
+                </h1>
+                <PosLivePill compact />
+              </div>
+              {pendingCount > 0 ? (
+                <span className="shrink-0 rounded-full bg-[#6e1919] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">
+                  {pendingCount}
                 </span>
               ) : null}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <AdminButton variant="secondary" onClick={toggleSound}>
-              Sound {soundOn ? "On" : "Off"}
-            </AdminButton>
-            <AdminButton variant="secondary" onClick={() => void load()}>
-              Refresh
-            </AdminButton>
-            {fullscreenEnabled ? (
-              <AdminButton variant="secondary" onClick={() => void toggleFullscreen()}>
-                {fullscreen ? "Exit fullscreen" : "Fullscreen"}
-              </AdminButton>
-            ) : null}
-            <Link
-              href="/admin/orders"
-              className="inline-flex min-h-[44px] items-center rounded-xl px-4 text-sm font-semibold text-[#6e1919] underline-offset-2 hover:underline sm:min-h-[38px]"
+            </div>
+            <div
+              className={[
+                "grid gap-1",
+                fullscreenEnabled ? "grid-cols-4" : "grid-cols-3",
+              ].join(" ")}
             >
-              Admin
-            </Link>
+              <PosCompactTool
+                label={soundOn ? "Sound on" : "Sound off"}
+                caption={soundOn ? "On" : "Off"}
+                onClick={toggleSound}
+              >
+                <IconSpeakerWave className="h-4 w-4" />
+              </PosCompactTool>
+              <PosCompactTool
+                label="Refresh orders"
+                caption="Refresh"
+                onClick={() => void load()}
+              >
+                <IconRefresh className="h-4 w-4" />
+              </PosCompactTool>
+              {fullscreenEnabled ? (
+                <PosCompactTool
+                  label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+                  caption={fullscreen ? "Exit" : "Full"}
+                  onClick={() => void toggleFullscreen()}
+                >
+                  <IconArrowsExpand className="h-4 w-4" />
+                </PosCompactTool>
+              ) : null}
+              <Link
+                href="/admin/orders"
+                className={adminButtonClass(
+                  "secondary",
+                  "min-h-[44px] flex-col gap-0.5 px-1 py-1.5 text-[10px] font-semibold leading-tight",
+                )}
+              >
+                <IconDashboard className="h-4 w-4" />
+                Admin
+              </Link>
+            </div>
+            <p className="truncate text-[11px] text-[#57534e]">{syncLabel}</p>
+          </div>
+
+          <div className="hidden flex-col gap-3 sm:flex lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+              <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
+                Live Order POS
+              </h1>
+              <PosLivePill />
+              {pendingCount > 0 ? (
+                <span className="rounded-full bg-[#6e1919] px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
+                  {pendingCount} pending
+                </span>
+              ) : null}
+              <p className="w-full text-xs text-[#57534e] lg:w-auto lg:text-sm">
+                {syncLabel}
+                {berlinTime ? (
+                  <span className="tabular-nums"> ({berlinTime} Berlin)</span>
+                ) : null}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminButton variant="secondary" onClick={toggleSound}>
+                Sound {soundOn ? "On" : "Off"}
+              </AdminButton>
+              <AdminButton variant="secondary" onClick={() => void load()}>
+                Refresh
+              </AdminButton>
+              {fullscreenEnabled ? (
+                <AdminButton
+                  variant="secondary"
+                  onClick={() => void toggleFullscreen()}
+                >
+                  {fullscreen ? "Exit fullscreen" : "Fullscreen"}
+                </AdminButton>
+              ) : null}
+              <Link
+                href="/admin/orders"
+                className={adminButtonClass("secondary")}
+              >
+                Admin
+              </Link>
+            </div>
+          </div>
+
+          {pollError ? (
+            <p className="mt-2 text-sm text-[#9f1239]">
+              Could not reach the server. Retrying automatically.
+            </p>
+          ) : null}
+          {conflictNotice ? (
+            <p className="mt-2 text-sm font-medium text-[#78350f]">
+              {conflictNotice}
+            </p>
+          ) : null}
+
+          <div className="mt-2 border-t border-[#e7e5e4] pt-2 xl:hidden">
+            <AdminFilterTabs
+              className="gap-1.5 [&_button]:min-h-10 [&_button]:min-w-[calc(33.333%-0.375rem)] [&_button]:px-2 [&_button]:text-xs sm:[&_button]:min-h-[38px] sm:[&_button]:min-w-0 sm:[&_button]:flex-none sm:[&_button]:px-4 sm:[&_button]:text-sm"
+              tabs={mobileTabs}
+              activeId={mobileFilter}
+              onChange={(id) => setMobileFilter(id as PosMobileFilter)}
+            />
           </div>
         </div>
-        {pollError ? (
-          <p className="mx-auto mt-2 max-w-[1920px] text-sm text-[#9f1239]">
-            Could not reach the server. Retrying automatically.
-          </p>
-        ) : null}
-        {conflictNotice ? (
-          <p className="mx-auto mt-2 max-w-[1920px] text-sm font-medium text-[#78350f]">
-            {conflictNotice}
-          </p>
-        ) : null}
       </header>
 
       <main className="min-w-0 flex-1 px-3 py-4 sm:px-4">
         <div className="mx-auto max-w-[1920px] min-w-0 space-y-4">
           <div className="xl:hidden">
-            <AdminFilterTabs
-              className="sticky top-[calc(var(--pos-bar,5.5rem))] z-20 -mx-1 bg-[#f8f7f5]/95 px-1 py-2 backdrop-blur-sm"
-              tabs={mobileTabs}
-              activeId={mobileFilter}
-              onChange={(id) => setMobileFilter(id as PosMobileFilter)}
-            />
             {mobileOrders.length === 0 ? (
               <AdminEmptyState
                 title="No orders in this view"
@@ -364,6 +432,50 @@ export function PosBoard() {
         <AdminPrintReceipt order={printOrder} onClose={() => setPrintOrder(null)} />
       ) : null}
     </div>
+  );
+}
+
+function PosLivePill({ compact }: { compact?: boolean }) {
+  return (
+    <span
+      className={[
+        "inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 font-semibold text-emerald-800 ring-1 ring-emerald-200",
+        compact ? "px-2 py-0.5 text-[10px]" : "gap-1.5 px-2.5 py-1 text-xs",
+      ].join(" ")}
+    >
+      <span className="relative flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+      </span>
+      Live
+    </span>
+  );
+}
+
+function PosCompactTool({
+  label,
+  caption,
+  onClick,
+  children,
+}: {
+  label: string;
+  caption: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className={adminButtonClass(
+        "secondary",
+        "min-h-[44px] flex-col gap-0.5 px-1 py-1.5 text-[10px] font-semibold leading-tight",
+      )}
+    >
+      {children}
+      {caption}
+    </button>
   );
 }
 

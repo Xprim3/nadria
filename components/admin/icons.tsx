@@ -172,6 +172,42 @@ export function IconReservations(p: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function IconRefresh(p: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...stroke(p)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182"
+      />
+    </svg>
+  );
+}
+
+export function IconSpeakerWave(p: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...stroke(p)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25h-1.5a1.5 1.5 0 0 0-1.5 1.5v3.75a1.5 1.5 0 0 0 1.5 1.5h1.5l4.125 3.75H12.75V4.5L6.75 8.25Z"
+      />
+    </svg>
+  );
+}
+
+export function IconArrowsExpand(p: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...stroke(p)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0 9 9m0-9v4.5m9-4.5h-4.5m4.5 0v4.5m0 9v-4.5m0 4.5h-4.5m4.5 0-9-9m0 9h-4.5m-4.5 0v-4.5"
+      />
+    </svg>
+  );
+}
+
 export function IconPromo(p: SVGProps<SVGSVGElement>) {
   return (
     <svg {...stroke(p)} aria-hidden>
