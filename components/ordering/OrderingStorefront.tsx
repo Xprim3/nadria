@@ -13,6 +13,9 @@ import {
   ORDERING_QTY_MINUS_BTN,
   ORDERING_QTY_PLUS_BTN,
 } from "@/components/ordering/ordering-quantity-buttons";
+import { OrderingCategoryScroller } from "@/components/ordering/OrderingCategoryScroller";
+import { OrderingMenuItem } from "@/components/ordering/OrderingMenuItem";
+import { OrderingMenuSearch } from "@/components/ordering/OrderingMenuSearch";
 import { OrderingPauseNotice } from "@/components/ordering/ordering-pause-notice";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
@@ -237,6 +240,27 @@ export function OrderingStorefront({
     for (const g of item.modifierGroups) initial[g.id] = [];
     setModifierSelection(initial);
   };
+
+  const adjustSimpleItemQty = useCallback((item: CatalogMenuItem, delta: number) => {
+    const key = lineKey(item.id, [], "");
+    setCart((prev) => {
+      const existing = prev.lines.find((l) => l.key === key);
+      if (!existing) return prev;
+      const nextQty = existing.quantity + delta;
+      if (nextQty <= 0) {
+        return {
+          ...prev,
+          lines: prev.lines.filter((l) => l.key !== key),
+        };
+      }
+      return {
+        ...prev,
+        lines: prev.lines.map((l) =>
+          l.key === key ? { ...l, quantity: nextQty } : l,
+        ),
+      };
+    });
+  }, []);
 
   const addSimpleItemToCart = useCallback((item: CatalogMenuItem) => {
     const key = lineKey(item.id, [], "");
@@ -538,77 +562,63 @@ export function OrderingStorefront({
         <OrderingPauseNotice message={noticeMessage} />
       ) : null}
       <header className="relative z-20 border-b border-stone-200/60 bg-[#faf7f2]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:max-w-none lg:px-8 lg:py-4 xl:px-10 2xl:px-14">
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 lg:items-center lg:gap-4">
             <div className="min-w-0">
-              <Link href="/" className="text-sm font-medium text-red-900 hover:underline">
+              <Link
+                href="/"
+                className="text-sm font-medium text-red-900 hover:underline lg:text-base"
+              >
                 Zur Startseite
               </Link>
-              <h1 className="font-serif text-2xl font-medium text-stone-950 sm:text-3xl">
+              <h1 className="font-serif text-2xl font-medium text-stone-950 sm:text-3xl lg:text-4xl lg:leading-tight xl:text-[2.5rem]">
                 Online bestellen
               </h1>
             </div>
-            <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-2">
+            <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-2 lg:gap-3">
               <OpenStatusBadge status={data.openStatus} variant="plain" />
               <button
                 type="button"
                 onClick={() => openCheckoutSheet("reservation")}
-                className={`inline-flex items-center rounded-full border border-red-900/30 bg-white px-4 py-2 text-sm font-semibold text-red-900 ${ORDERING_TOUCH}`}
+                className={`inline-flex items-center rounded-full border border-red-900/30 bg-white px-4 py-2 text-sm font-semibold text-red-900 lg:px-5 lg:py-2.5 lg:text-base ${ORDERING_TOUCH}`}
               >
                 Tisch reservieren
               </button>
             </div>
           </div>
 
-          <input
-            type="search"
+          <OrderingMenuSearch
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Menü durchsuchen..."
-            className="min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-base outline-none ring-amber-800/30 focus:ring-2 sm:text-sm lg:hidden"
+            onChange={setSearch}
+            variant="mobile"
+            className="lg:hidden"
           />
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl min-w-0 grid-cols-1 gap-8 px-4 pb-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:px-8 lg:py-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="mx-auto grid w-full max-w-7xl min-w-0 grid-cols-1 gap-6 px-4 pb-6 sm:px-6 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8 lg:px-8 lg:py-2 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-10 xl:px-10 2xl:grid-cols-[minmax(0,1fr)_460px] 2xl:px-14">
         <main className="relative z-0 min-w-0">
           <div
             ref={stickyCategoryBarRef}
-            className="sticky top-0 z-40 isolate border-b border-stone-200 bg-[#faf7f2] shadow-[0_1px_0_rgba(28,25,23,0.06)] [transform:translate3d(0,0,0)] lg:shadow-none"
+            className="sticky top-0 z-40 isolate border-b border-stone-200 bg-[#faf7f2] shadow-[0_1px_0_rgba(28,25,23,0.06)] [transform:translate3d(0,0,0)] lg:border-stone-200/80 lg:bg-[#faf7f2]/95 lg:shadow-[0_4px_20px_rgba(28,25,23,0.06)] lg:backdrop-blur-sm"
           >
-            <div
-              ref={categoryTabsRef}
-              className="ordering-category-scroll flex min-w-0 items-center gap-2 py-2"
-            >
-              {filteredCategories.map((cat) => (
-                <button
-                  key={cat.id}
-                  ref={(el) => {
-                    categoryButtonRefs.current[cat.id] = el;
-                  }}
-                  type="button"
-                  onClick={() => scrollToCategory(cat.id)}
-                  className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 ${
-                    activeCategory === cat.id
-                      ? "border border-transparent bg-amber-200 text-stone-950"
-                      : "border border-stone-200 bg-white text-stone-700"
-                  }`}
-                >
-                  {cat.name}
-                </button>
-              ))}
+            <div className="hidden lg:block lg:pb-2 lg:pt-4">
+              <OrderingMenuSearch
+                value={search}
+                onChange={setSearch}
+                variant="desktop"
+              />
             </div>
+            <OrderingCategoryScroller
+              scrollRef={categoryTabsRef}
+              buttonRefs={categoryButtonRefs}
+              categories={filteredCategories}
+              activeCategoryId={activeCategory}
+              onSelectCategory={scrollToCategory}
+            />
           </div>
 
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Menü durchsuchen..."
-            className="mb-6 mt-4 hidden min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-base outline-none ring-amber-800/30 focus:ring-2 sm:text-sm lg:block"
-          />
-
-          <div className="space-y-10 pb-28 pt-4 lg:pb-8 lg:pt-6">
+          <div className="space-y-10 pb-28 pt-4 lg:space-y-12 lg:pb-10 lg:pt-8">
           {filteredCategories.map((cat) => (
             <section
               key={cat.id}
@@ -616,72 +626,36 @@ export function OrderingStorefront({
               className="scroll-mt-20"
               style={{ scrollMarginTop: categoryScrollOffset }}
             >
-              <h2 className="font-serif text-3xl font-medium text-stone-950">{cat.name}</h2>
+              <div className="flex flex-wrap items-end gap-2 lg:gap-3">
+                <h2 className="font-serif text-3xl font-medium text-stone-950 lg:text-3xl xl:text-4xl">
+                  {cat.name}
+                </h2>
+                <span className="hidden rounded-full bg-stone-200/90 px-2.5 py-0.5 text-sm font-medium tabular-nums text-stone-600 lg:inline-flex lg:text-[15px] xl:px-3 xl:py-1 xl:text-base">
+                  {cat.items.length}
+                </span>
+              </div>
               {cat.description ? (
-                <p className="mt-1 text-stone-600">{cat.description}</p>
+                <p className="mt-1 text-stone-600 lg:mt-2 lg:text-base lg:text-stone-600">
+                  {cat.description}
+                </p>
               ) : null}
-              <ul className="mt-4 divide-y divide-stone-200/80 border-y border-stone-200/80">
-                {cat.items.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-center justify-between gap-4 py-4"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-baseline gap-2">
-                        {item.item_number ? (
-                          <span className="text-xs font-semibold uppercase tracking-wider text-amber-900">
-                            {item.item_number}
-                          </span>
-                        ) : null}
-                        <h3 className="font-serif text-xl text-stone-950">{item.name}</h3>
-                      </div>
-                      {item.description ? (
-                        <p className="mt-1 text-sm leading-relaxed text-stone-600">
-                          {item.description}
-                        </p>
-                      ) : null}
-                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-                        <span className="font-semibold text-red-900">
-                          {formatPriceCentsDe(item.price_cents)}
-                        </span>
-                        {item.allergens ? (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-950">
-                            Allergene: {item.allergens}
-                          </span>
-                        ) : null}
-                        {item.additives ? (
-                          <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-800">
-                            Zusatzstoffe: {item.additives}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                    {(() => {
-                      const inCartQty = cartQtyByMenuItemId.get(item.id) ?? 0;
-                      const hasModifiers = item.modifierGroups.length > 0;
-                      return (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            hasModifiers ? openCustomize(item) : addSimpleItemToCart(item)
-                          }
-                          className={`relative inline-flex h-10 min-w-10 shrink-0 items-center justify-center self-center rounded-full px-3 text-sm font-semibold transition-colors ${ORDERING_TOUCH} ${
-                            inCartQty > 0 && !hasModifiers
-                              ? "bg-amber-200 text-stone-950 ring-2 ring-red-900/25"
-                              : "bg-red-900 text-amber-50"
-                          }`}
-                        >
-                          {hasModifiers ? "Anpassen" : inCartQty > 0 ? inCartQty : "+"}
-                          {hasModifiers && inCartQty > 0 ? (
-                            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-200 px-1 text-xs font-bold text-stone-950 ring-2 ring-[#faf7f2]">
-                              {inCartQty}
-                            </span>
-                          ) : null}
-                        </button>
-                      );
-                    })()}
-                  </li>
-                ))}
+              <ul className="mt-4 max-lg:divide-y max-lg:divide-stone-200/80 max-lg:border-y max-lg:border-stone-200/80 lg:mt-5 lg:grid lg:grid-cols-1 lg:gap-4 xl:grid-cols-2 xl:gap-5 2xl:grid-cols-3 2xl:gap-5">
+                {cat.items.map((item) => {
+                  const inCartQty = cartQtyByMenuItemId.get(item.id) ?? 0;
+                  const isSimpleInCart =
+                    inCartQty > 0 && item.modifierGroups.length === 0;
+                  return (
+                    <OrderingMenuItem
+                      key={item.id}
+                      item={item}
+                      inCartQty={inCartQty}
+                      isSimpleInCart={isSimpleInCart}
+                      onAddSimple={() => addSimpleItemToCart(item)}
+                      onOpenCustomize={() => openCustomize(item)}
+                      onAdjustSimpleQty={(delta) => adjustSimpleItemQty(item, delta)}
+                    />
+                  );
+                })}
               </ul>
             </section>
           ))}

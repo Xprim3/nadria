@@ -63,6 +63,40 @@ body {
   height: 0;
 }
 
+/* Desktop category rail: edge fade when horizontally scrollable. */
+@media (min-width: 1024px) {
+  .ordering-category-nav-fades::before,
+  .ordering-category-nav-fades::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2.5rem;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .ordering-category-nav-fade-left::before {
+    left: 0;
+    background: linear-gradient(
+      to right,
+      #faf7f2 0%,
+      rgba(250, 247, 242, 0.92) 45%,
+      transparent 100%
+    );
+  }
+
+  .ordering-category-nav-fade-right::after {
+    right: 0;
+    background: linear-gradient(
+      to left,
+      #faf7f2 0%,
+      rgba(250, 247, 242, 0.92) 45%,
+      transparent 100%
+    );
+  }
+}
+
 .admin-filter-scroll {
   overflow-x: auto;
   overflow-y: hidden;

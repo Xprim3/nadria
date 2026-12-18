@@ -99,6 +99,37 @@ export function IconCardTerminal(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Search / Suche. */
+export function IconSearch(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...strokeIcon(props)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+      />
+    </svg>
+  );
+}
+
+/** Chevron left. */
+export function IconChevronLeft(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...strokeIcon(props)} aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+    </svg>
+  );
+}
+
+/** Chevron right. */
+export function IconChevronRight(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...strokeIcon(props)} aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+    </svg>
+  );
+}
+
 /** Delivery / Lieferung (van). */
 export function IconDelivery(props: SVGProps<SVGSVGElement>) {
   return (
