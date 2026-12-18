@@ -1,21 +1,13 @@
 "use client";
 
 import Image from "@/components/AppImage";
-import {
-  ORDERING_QTY_MINUS_BTN,
-  ORDERING_QTY_PLUS_BTN,
-} from "@/components/ordering/ordering-quantity-buttons";
 import type { CatalogMenuItem } from "@/lib/ordering/catalog";
 import { formatPriceCentsDe } from "@/lib/format";
 
 const ORDERING_TOUCH = "touch-manipulation";
 
-/** Mobile/tablet: full-size tap targets; desktop: 32px stepper, 36px add. */
-const QTY_BTN_RESPONSIVE =
-  "h-9 w-9 text-lg max-lg:h-9 max-lg:w-9 lg:h-8 lg:w-8 lg:text-base";
-
-const ADD_BTN_RESPONSIVE =
-  "h-10 w-10 text-lg max-lg:h-10 max-lg:w-10 lg:h-9 lg:w-9 lg:text-lg";
+/** Matches price row height: 36px mobile, 32px desktop. */
+const CART_CTRL_H = "h-9 min-h-9 lg:h-8 lg:min-h-8";
 
 const DISH_IMAGE_CLASS =
   "rounded-xl object-cover shrink-0 w-20 h-20 sm:w-24 sm:h-24 lg:w-24 lg:h-24 xl:w-28 xl:h-28 2xl:w-32 2xl:h-32";
@@ -32,6 +24,42 @@ function DishPhoto({ item }: { item: CatalogMenuItem }) {
       sizes="(max-width: 640px) 80px, (max-width: 1280px) 96px, 128px"
       loading="lazy"
     />
+  );
+}
+
+function MenuItemQtyStepper({
+  qty,
+  onAdjust,
+}: {
+  qty: number;
+  onAdjust: (delta: number) => void;
+}) {
+  return (
+    <div
+      className={`inline-flex ${CART_CTRL_H} shrink-0 items-stretch overflow-hidden rounded-lg border border-stone-300 bg-white shadow-xs ${ORDERING_TOUCH}`}
+      role="group"
+      aria-label="Menge"
+    >
+      <button
+        type="button"
+        onClick={() => onAdjust(-1)}
+        className="flex w-9 shrink-0 items-center justify-center border-r border-stone-300 bg-white text-base font-semibold leading-none text-stone-800 transition-colors hover:bg-stone-50 active:bg-stone-100 lg:w-8 lg:text-sm"
+        aria-label="Menge verringern"
+      >
+        −
+      </button>
+      <span className="flex min-w-8 items-center justify-center px-1 text-sm font-semibold tabular-nums text-stone-950 lg:min-w-7 lg:text-sm">
+        {qty}
+      </span>
+      <button
+        type="button"
+        onClick={() => onAdjust(1)}
+        className="flex w-9 shrink-0 items-center justify-center bg-red-900 text-base font-semibold leading-none text-amber-50 transition-colors hover:bg-[#6e1919] active:bg-[#5c1414] lg:w-8 lg:text-sm"
+        aria-label="Menge erhöhen"
+      >
+        +
+      </button>
+    </div>
   );
 }
 
@@ -58,7 +86,7 @@ export function OrderingMenuItem({
         <button
           type="button"
           onClick={onOpenCustomize}
-          className={`relative inline-flex h-10 min-w-10 items-center justify-center rounded-full px-4 text-sm font-semibold transition-colors max-lg:min-h-[44px] lg:h-9 lg:min-h-9 lg:min-w-[6.75rem] lg:px-4 lg:text-sm ${ORDERING_TOUCH} ${
+          className={`relative inline-flex ${CART_CTRL_H} items-center justify-center rounded-lg px-3.5 text-sm font-semibold transition-colors lg:px-3 ${ORDERING_TOUCH} ${
             inCartQty > 0
               ? "bg-amber-200 text-stone-950 ring-2 ring-red-900/25"
               : "bg-red-900 text-amber-50 hover:bg-[#6e1919]"
@@ -66,38 +94,21 @@ export function OrderingMenuItem({
         >
           Anpassen
           {inCartQty > 0 ? (
-            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-200 px-1 text-xs font-bold text-stone-950 ring-2 ring-[#faf7f2] lg:h-5 lg:min-w-5">
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-200 px-1 text-xs font-bold text-stone-950 ring-2 ring-[#faf7f2]">
               {inCartQty}
             </span>
           ) : null}
         </button>
       ) : isSimpleInCart ? (
-        <div className="flex items-center gap-1.5 lg:gap-1.5">
-          <button
-            type="button"
-            onClick={() => onAdjustSimpleQty(-1)}
-            className={`${ORDERING_QTY_MINUS_BTN} ${QTY_BTN_RESPONSIVE}`}
-            aria-label="Menge verringern"
-          >
-            −
-          </button>
-          <span className="w-8 text-center text-base font-semibold tabular-nums lg:w-7 lg:text-sm">
-            {inCartQty}
-          </span>
-          <button
-            type="button"
-            onClick={() => onAdjustSimpleQty(1)}
-            className={`${ORDERING_QTY_PLUS_BTN} ${QTY_BTN_RESPONSIVE}`}
-            aria-label="Menge erhöhen"
-          >
-            +
-          </button>
-        </div>
+        <MenuItemQtyStepper
+          qty={inCartQty}
+          onAdjust={onAdjustSimpleQty}
+        />
       ) : (
         <button
           type="button"
           onClick={onAddSimple}
-          className={`inline-flex items-center justify-center rounded-full bg-red-900 font-semibold text-amber-50 transition-colors hover:bg-[#6e1919] ${ADD_BTN_RESPONSIVE} ${ORDERING_TOUCH}`}
+          className={`inline-flex ${CART_CTRL_H} min-w-9 items-center justify-center rounded-lg bg-red-900 px-3.5 text-base font-semibold leading-none text-amber-50 transition-colors hover:bg-[#6e1919] active:bg-[#5c1414] lg:px-3 lg:text-sm ${ORDERING_TOUCH}`}
           aria-label={`${item.name} hinzufügen`}
         >
           +
@@ -141,7 +152,7 @@ export function OrderingMenuItem({
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pr-1">
-            <span className="font-semibold text-red-900 lg:text-lg xl:text-xl">
+            <span className="font-semibold leading-none text-red-900 lg:text-lg xl:text-xl">
               {formatPriceCentsDe(item.price_cents)}
             </span>
             {item.allergens ? (
