@@ -510,7 +510,7 @@ export function OrderingStorefront({
         </div>
       ) : null}
       {noticeMessage ? (
-        <OrderingPauseNotice message={noticeMessage} variant="page" />
+        <OrderingPauseNotice message={noticeMessage} />
       ) : null}
       <header className="relative z-20 border-b border-stone-200/60 bg-[#faf7f2]">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
@@ -738,7 +738,6 @@ export function OrderingStorefront({
         submitting={submitting}
         onSubmit={submitOrder}
         onUpdateLine={updateLine}
-        noticeMessage={noticeMessage}
       />
 
       <OrderingSlideSheet
