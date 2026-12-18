@@ -34,7 +34,11 @@ import {
   IconDelivery,
   IconPickup,
 } from "@/components/ordering/ordering-icons";
+
+const SIDEBAR_QTY_BTN =
+  "lg:h-11 lg:w-11 lg:text-xl max-lg:h-9 max-lg:w-9 max-lg:text-lg";
 import { useIsLgUp } from "@/components/ordering/use-is-lg-up";
+import { formatCartArticleCount } from "@/lib/ordering/cart-article-label";
 import type { OrderingStorefrontPayload } from "@/lib/data/ordering-storefront";
 import { formatPriceCentsDe } from "@/lib/format";
 import type { OpenStatusResult } from "@/lib/open-status";
@@ -286,8 +290,13 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
           : "Zahlungspflichtig bestellen";
 
   const progressPct = (step / ORDER_TOTAL_STEPS) * 100;
+  const cartItemCount = props.cart.lines.reduce((s, l) => s + l.quantity, 0);
+  const showCheckoutProgress =
+    variant === "sheet" ||
+    step > 1 ||
+    (variant === "sidebar" && props.cart.lines.length > 0);
 
-  const primaryButtonClass = `min-h-12 flex-1 rounded-full bg-red-900 px-3 py-3 text-sm font-semibold leading-tight text-amber-50 disabled:opacity-50 ${ORDERING_TOUCH}`;
+  const primaryButtonClass = `min-h-12 flex-1 rounded-full bg-red-900 px-3 py-3 text-sm font-semibold leading-tight text-amber-50 disabled:opacity-50 lg:min-h-[3.25rem] lg:text-base xl:text-lg ${ORDERING_TOUCH}`;
 
   const isCashSelected =
     props.paymentMethod === "cash_pickup" ||
@@ -332,34 +341,45 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
       <div className={`flex items-start gap-3 ${variant === "sheet" ? "pt-4 lg:pt-0" : ""}`}>
         <div className="min-w-0 flex-1">
           {variant === "sidebar" && step === 1 ? (
-            <h2
-              id="ordering-order-checkout-title"
-              className="font-serif text-xl font-medium text-stone-950"
-            >
-              Warenkorb
-            </h2>
+            <div className="flex flex-wrap items-center gap-2 lg:gap-3">
+              <h2
+                id="ordering-order-checkout-title"
+                className="font-serif text-xl font-medium text-stone-950 lg:text-2xl xl:text-[1.75rem]"
+              >
+                Warenkorb
+              </h2>
+              {cartItemCount > 0 ? (
+                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-950 lg:px-3 lg:py-1 lg:text-sm">
+                  {formatCartArticleCount(cartItemCount)}
+                </span>
+              ) : null}
+            </div>
           ) : null}
-          <p
-            className={`text-xs font-medium text-stone-500 ${
-              variant === "sidebar" && step === 1 ? "mt-2" : ""
-            }`}
-          >
-            Schritt {step} von {ORDER_TOTAL_STEPS}
-          </p>
-          {variant === "sheet" || step > 1 ? (
-            <p
-              id={variant === "sheet" ? "ordering-order-checkout-title" : undefined}
-              className="truncate font-serif text-lg font-medium text-stone-950"
-            >
-              {stepTitle}
-            </p>
+          {showCheckoutProgress ? (
+            <>
+              <p
+                className={`text-xs font-medium text-stone-500 lg:text-sm ${
+                  variant === "sidebar" && step === 1 ? "mt-2 lg:mt-3" : ""
+                }`}
+              >
+                Schritt {step} von {ORDER_TOTAL_STEPS}
+              </p>
+              {variant === "sheet" || step > 1 ? (
+                <p
+                  id={variant === "sheet" ? "ordering-order-checkout-title" : undefined}
+                  className="truncate font-serif text-lg font-medium text-stone-950 lg:text-xl"
+                >
+                  {stepTitle}
+                </p>
+              ) : null}
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-stone-200 lg:mt-2.5 lg:h-1.5">
+                <div
+                  className="h-full rounded-full bg-red-900 transition-[width] duration-200 ease-out motion-reduce:transition-none"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            </>
           ) : null}
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-stone-200">
-            <div
-              className="h-full rounded-full bg-red-900 transition-[width] duration-200 ease-out motion-reduce:transition-none"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
         </div>
         {variant === "sheet" ? (
           <button
@@ -378,6 +398,9 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
   const hideFooterOnEmptyDesktop =
     variant === "sidebar" && step === 1 && props.cart.lines.length === 0;
 
+  const sidebarStep1Summary =
+    variant === "sidebar" && step === 1 && props.breakdown && props.cart.lines.length > 0;
+
   const footer = hideFooterOnEmptyDesktop ? null : step > 1 ? (
       <div className="flex items-center gap-2.5">
         <button
@@ -393,6 +416,27 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
           disabled={primaryDisabled}
           onClick={handlePrimaryAction}
           className={primaryButtonClass}
+        >
+          {primaryLabel}
+        </button>
+      </div>
+    ) : sidebarStep1Summary ? (
+      <div className="space-y-3">
+        <dl className="space-y-1.5 text-sm lg:text-base">
+          <div className="flex justify-between gap-3 text-stone-700">
+            <dt>Zwischensumme</dt>
+            <dd>{formatPriceCentsDe(props.breakdown!.subtotalCents)}</dd>
+          </div>
+          <div className="flex justify-between gap-3 text-lg font-semibold text-stone-950 lg:text-xl">
+            <dt>Gesamt</dt>
+            <dd>{formatPriceCentsDe(props.breakdown!.displayTotalCents)}</dd>
+          </div>
+        </dl>
+        <button
+          type="button"
+          disabled={primaryDisabled}
+          onClick={handlePrimaryAction}
+          className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-red-900 px-4 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50 lg:min-h-[3.25rem] lg:text-base xl:text-lg`}
         >
           {primaryLabel}
         </button>
@@ -414,11 +458,14 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
         <div className="space-y-4 pb-2">
           {props.cart.lines.length === 0 ? (
             variant === "sidebar" ? (
-              <div className="py-6 text-center">
-                <p className="font-serif text-lg text-stone-950">
+              <div className="flex flex-col items-center py-8 text-center lg:py-10">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100/90 text-red-900 lg:h-16 lg:w-16">
+                  <IconPickup className="h-7 w-7 lg:h-8 lg:w-8" />
+                </span>
+                <p className="mt-4 font-serif text-lg text-stone-950 lg:text-xl">
                   Ihr Warenkorb ist noch leer
                 </p>
-                <p className="mt-2 text-sm leading-relaxed text-stone-600">
+                <p className="mt-2 max-w-[16rem] text-sm leading-relaxed text-stone-600 lg:max-w-none lg:text-base">
                   Wählen Sie Gerichte aus der Speisekarte links und legen Sie sie
                   hier ab.
                 </p>
@@ -427,7 +474,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
               <p className="text-sm text-stone-600">Noch keine Gerichte im Warenkorb.</p>
             )
           ) : (
-            <ul className="space-y-0 text-sm">
+            <ul className="space-y-0 text-sm lg:text-base">
               {props.cart.lines.map((line) => {
                 const item = props.itemsById.get(line.menuItemId);
                 if (!item) return null;
@@ -437,29 +484,36 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
                 return (
                   <li
                     key={line.key}
-                    className="border-b border-stone-200/80 py-3 last:border-b-0"
+                    className="border-b border-stone-200/80 py-3 last:border-b-0 lg:py-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium text-stone-950">{item.name}</p>
+                        <p className="font-medium text-stone-950 lg:text-base xl:text-[17px]">
+                          {item.name}
+                        </p>
+                        {unit !== undefined ? (
+                          <p className="mt-0.5 text-xs text-stone-500 lg:text-sm">
+                            {formatPriceCentsDe(unit)} · {line.quantity}×
+                          </p>
+                        ) : null}
                         {lineTotal !== null ? (
-                          <p className="mt-0.5 text-stone-600">
+                          <p className="mt-1 font-semibold text-red-900 lg:text-base">
                             {formatPriceCentsDe(lineTotal)}
                           </p>
                         ) : null}
                       </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
+                      <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
                         <button
                           type="button"
                           onClick={() =>
                             props.onUpdateLine(line.key, line.quantity - 1)
                           }
-                          className={ORDERING_QTY_MINUS_BTN}
+                          className={`${ORDERING_QTY_MINUS_BTN} ${variant === "sidebar" ? SIDEBAR_QTY_BTN : ""}`}
                           aria-label="Menge verringern"
                         >
                           −
                         </button>
-                        <span className="w-7 text-center font-semibold tabular-nums">
+                        <span className="w-7 text-center font-semibold tabular-nums lg:w-9 lg:text-lg">
                           {line.quantity}
                         </span>
                         <button
@@ -467,7 +521,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
                           onClick={() =>
                             props.onUpdateLine(line.key, line.quantity + 1)
                           }
-                          className={ORDERING_QTY_PLUS_BTN}
+                          className={`${ORDERING_QTY_PLUS_BTN} ${variant === "sidebar" ? SIDEBAR_QTY_BTN : ""}`}
                           aria-label="Menge erhöhen"
                         >
                           +
@@ -482,7 +536,9 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
               })}
             </ul>
           )}
-          {props.breakdown && props.cart.lines.length > 0 ? (
+          {props.breakdown &&
+          props.cart.lines.length > 0 &&
+          !(variant === "sidebar" && step === 1) ? (
             <dl className="space-y-1 border-t border-stone-200 pt-3 text-sm">
               <div className="flex justify-between gap-3">
                 <dt>Zwischensumme</dt>
@@ -798,18 +854,18 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
   if (variant === "sidebar") {
     return (
       <aside
-        className="sticky top-3 z-10 hidden min-h-[min(420px,calc(100vh-1.5rem))] max-h-[calc(100vh-1.5rem)] w-full min-w-0 flex-col self-start overflow-hidden rounded-2xl border border-stone-200/80 bg-[#faf7f2] shadow-[0_8px_30px_rgba(28,25,23,0.06)] lg:flex"
+        className="sticky top-4 z-10 hidden min-h-[min(420px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] w-full min-w-0 flex-col self-start overflow-hidden rounded-2xl border border-stone-200/80 bg-[#faf7f2] shadow-[0_10px_40px_rgba(28,25,23,0.08)] lg:flex xl:rounded-3xl"
         aria-label="Warenkorb und Kasse"
       >
         {header}
         <div
           ref={scrollRef}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 lg:px-5 lg:pt-4"
         >
           {stepContent}
         </div>
         {footer ? (
-          <div className="shrink-0 border-t border-stone-200/80 bg-[#faf7f2] px-4 py-3">
+          <div className="shrink-0 border-t border-stone-200/80 bg-[#faf7f2] px-4 py-3 lg:px-5 lg:py-4">
             {footer}
           </div>
         ) : null}

@@ -1,0 +1,124 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type MutableRefObject,
+  type RefObject,
+} from "react";
+import {
+  IconChevronLeft,
+  IconChevronRight,
+} from "@/components/ordering/ordering-icons";
+
+const ORDERING_TOUCH = "touch-manipulation";
+
+const CHEVRON_BTN = [
+  "h-10 w-10 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-sm",
+  "lg:border-stone-200/80 lg:bg-[#faf7f2] lg:shadow-none lg:hover:border-stone-300 lg:hover:bg-[#f3efe6]",
+  "transition-colors hover:border-stone-300 hover:bg-stone-50",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 motion-reduce:transition-none",
+  "xl:h-11 xl:w-11",
+  ORDERING_TOUCH,
+].join(" ");
+
+type OrderingCategoryScrollerProps = {
+  scrollRef: RefObject<HTMLDivElement | null>;
+  buttonRefs: MutableRefObject<Record<string, HTMLButtonElement | null>>;
+  categories: { id: string; name: string }[];
+  activeCategoryId: string;
+  onSelectCategory: (id: string) => void;
+};
+
+export function OrderingCategoryScroller({
+  scrollRef,
+  buttonRefs,
+  categories,
+  activeCategoryId,
+  onSelectCategory,
+}: OrderingCategoryScrollerProps) {
+  const [hints, setHints] = useState({ left: false, right: false });
+
+  const refreshHints = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setHints({
+      left: el.scrollLeft > 6,
+      right: max - el.scrollLeft > 6,
+    });
+  }, [scrollRef]);
+
+  useEffect(() => {
+    refreshHints();
+    const el = scrollRef.current;
+    if (!el) return;
+
+    el.addEventListener("scroll", refreshHints, { passive: true });
+    const ro = new ResizeObserver(refreshHints);
+    ro.observe(el);
+    window.addEventListener("resize", refreshHints);
+    return () => {
+      el.removeEventListener("scroll", refreshHints);
+      ro.disconnect();
+      window.removeEventListener("resize", refreshHints);
+    };
+  }, [categories, refreshHints, scrollRef]);
+
+  const scrollBy = (direction: -1 | 1) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const delta = Math.max(180, Math.floor(el.clientWidth * 0.55)) * direction;
+    el.scrollBy({ left: delta, behavior: "smooth" });
+  };
+
+  return (
+    <div className="ordering-category-nav relative flex min-w-0 items-center gap-1 lg:gap-2">
+      <button
+        type="button"
+        className={`${CHEVRON_BTN} ${hints.left ? "hidden lg:inline-flex" : "hidden"}`}
+        aria-label="Kategorien nach links scrollen"
+        onClick={() => scrollBy(-1)}
+      >
+        <IconChevronLeft className="h-5 w-5" />
+      </button>
+      <div
+        className={`ordering-category-nav-fades relative min-w-0 flex-1 ${
+          hints.left ? "ordering-category-nav-fade-left" : ""
+        } ${hints.right ? "ordering-category-nav-fade-right" : ""}`}
+      >
+        <div
+          ref={scrollRef}
+          className="ordering-category-scroll flex min-w-0 items-center gap-2 py-2 lg:gap-2.5 lg:py-2.5 xl:gap-3"
+        >
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              ref={(el) => {
+                buttonRefs.current[cat.id] = el;
+              }}
+              type="button"
+              onClick={() => onSelectCategory(cat.id)}
+              className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 lg:px-4 lg:py-2.5 lg:text-[15px] xl:px-5 xl:py-3 xl:text-base ${
+                activeCategoryId === cat.id
+                  ? "border border-transparent bg-amber-200 text-stone-950 shadow-sm"
+                  : "border border-stone-200 bg-white text-stone-700 hover:border-stone-300"
+              }`}
+            >
+              {cat.name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <button
+        type="button"
+        className={`${CHEVRON_BTN} ${hints.right ? "hidden lg:inline-flex" : "hidden"}`}
+        aria-label="Kategorien nach rechts scrollen"
+        onClick={() => scrollBy(1)}
+      >
+        <IconChevronRight className="h-5 w-5" />
+      </button>
+    </div>
+  );
+}
