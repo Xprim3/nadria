@@ -1,0 +1,83 @@
+import { updateMenuPdf } from "@/app/admin/actions";
+import {
+  AdminExpandableRow,
+  AdminInsetDividers,
+  AdminPanel,
+  Field,
+  adminFormActions,
+  inputClass,
+} from "@/components/admin/AdminUi";
+import { adminButtonClass } from "@/components/admin/ui/AdminButton";
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import { getMenuPdfUrl } from "@/lib/storage/public-urls";
+
+export function MenuPdfsPanel() {
+  return (
+    <AdminPanel
+      title="Menu PDFs"
+      description="These downloads stay on the homepage until you replace the files."
+    >
+      <AdminInsetDividers>
+        <MenuPdfRow
+          kind="dineIn"
+          title="Dine-in menu"
+          description="Opened from the dine-in card on the homepage."
+          href={getMenuPdfUrl("dineIn")}
+        />
+        <MenuPdfRow
+          kind="delivery"
+          title="Takeaway & delivery menu"
+          description="Opened from the takeaway and delivery card."
+          href={getMenuPdfUrl("delivery")}
+        />
+      </AdminInsetDividers>
+    </AdminPanel>
+  );
+}
+
+function MenuPdfRow({
+  kind,
+  title,
+  description,
+  href,
+}: {
+  kind: "dineIn" | "delivery";
+  title: string;
+  description: string;
+  href: string;
+}) {
+  return (
+    <AdminExpandableRow
+      summary={
+        <div>
+          <p className="font-semibold text-[#1c1917]">{title}</p>
+          <p className="text-sm text-[#57534e]">{description}</p>
+        </div>
+      }
+    >
+      <form action={updateMenuPdf} className="space-y-4">
+        <input type="hidden" name="menu_kind" value={kind} />
+        <Field label="PDF file" hint="Uploading again replaces the current file.">
+          <input
+            className={inputClass}
+            name="pdf"
+            type="file"
+            accept="application/pdf,.pdf"
+            required
+          />
+        </Field>
+        <div className={adminFormActions}>
+          <SubmitButton>Upload PDF</SubmitButton>
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className={adminButtonClass("secondary")}
+          >
+            Open current PDF
+          </a>
+        </div>
+      </form>
+    </AdminExpandableRow>
+  );
+}

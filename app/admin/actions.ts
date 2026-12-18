@@ -25,6 +25,8 @@ import {
 
 const ADMIN_PATHS = [
   "/",
+  "/bestellen",
+  "/speisekarte",
   "/admin",
   "/admin/menu",
   "/admin/categories",

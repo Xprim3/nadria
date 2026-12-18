@@ -27,5 +27,6 @@ export {
   reservationStatusPillVariant,
 } from "@/components/admin/ui/AdminStatusPill";
 export { AdminStatStrip, type AdminStatItem } from "@/components/admin/ui/AdminStatStrip";
+export { AdminToggle } from "@/components/admin/ui/AdminToggle";
 export { Field } from "@/components/admin/ui/Field";
 export { inputClass, labelClass, selectClass, textareaClass } from "@/components/admin/ui/form-classes";

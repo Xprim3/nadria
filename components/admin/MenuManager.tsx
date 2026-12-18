@@ -1,0 +1,1222 @@
+"use client";
+
+import { MenuAdminTabs } from "@/components/admin/MenuAdminTabs";
+import {
+  AdminButton,
+  AdminDividedList,
+  AdminDividedListItem,
+  AdminEmptyState,
+  AdminModal,
+  AdminModalActions,
+  AdminSection,
+  AdminToggle,
+  Field,
+  adminFormGrid,
+  inputClass,
+  selectClass,
+  textareaClass,
+} from "@/components/admin/ui";
+import { swapInOrderedIds } from "@/lib/admin/menu-reorder";
+import { centsToEuroInput } from "@/lib/admin/euro";
+import type { Category, MenuItemWithCategory } from "@/lib/admin/data";
+import { formatPriceCentsDe } from "@/lib/format";
+import type { ReactNode } from "react";
+import { useCallback, useMemo, useState } from "react";
+
+export type MenuManagerData = {
+  categories: Category[];
+  items: MenuItemWithCategory[];
+  modifierGroups: { id: string; name: string }[];
+  itemModifierGroupIds: Record<string, string[]>;
+};
+
+async function menuJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+  });
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(data.error ?? "Request failed");
+  return data as T;
+}
+
+type ItemFormState = {
+  category_id: string;
+  name: string;
+  item_number: string;
+  price: string;
+  description: string;
+  vat_rate: 7 | 19;
+  modifier_group_ids: string[];
+};
+
+function emptyItemForm(categories: Category[]): ItemFormState {
+  return {
+    category_id: categories[0]?.id ?? "",
+    name: "",
+    item_number: "",
+    price: "",
+    description: "",
+    vat_rate: 7,
+    modifier_group_ids: [],
+  };
+}
+
+function itemToForm(
+  item: MenuItemWithCategory,
+  modifierIds: string[],
+): ItemFormState {
+  return {
+    category_id: item.category_id,
+    name: item.name,
+    item_number: item.item_number ?? "",
+    price: centsToEuroInput(item.price_cents),
+    description: item.description ?? "",
+    vat_rate: item.vat_rate === 19 ? 19 : 7,
+    modifier_group_ids: modifierIds,
+  };
+}
+
+export function MenuManager({
+  initial,
+  modifiersPanel,
+  pdfsPanel,
+}: {
+  initial: MenuManagerData;
+  modifiersPanel: ReactNode;
+  pdfsPanel: ReactNode;
+}) {
+  const [categories, setCategories] = useState(initial.categories);
+  const [items, setItems] = useState(initial.items);
+  const [modifierMap, setModifierMap] = useState(initial.itemModifierGroupIds);
+
+  const sortedCategories = useMemo(
+    () => [...categories].sort((a, b) => a.sort_order - b.sort_order),
+    [categories],
+  );
+
+  const itemsPanel =
+    categories.length === 0 ? (
+      <AdminSection
+        title="Menu items"
+        description="Add at least one category before creating dishes."
+      >
+        <AdminEmptyState
+          title="Categories required"
+          description="Open the Categories tab and create your first group."
+        />
+      </AdminSection>
+    ) : (
+      <ItemsTab
+        categories={sortedCategories}
+        items={items}
+        setItems={setItems}
+        modifierGroups={initial.modifierGroups}
+        modifierMap={modifierMap}
+        setModifierMap={setModifierMap}
+      />
+    );
+
+  const categoriesPanel = (
+    <CategoriesTab
+      categories={sortedCategories}
+      items={items}
+      setCategories={setCategories}
+      setItems={setItems}
+    />
+  );
+
+  return (
+    <MenuAdminTabs
+      itemsPanel={itemsPanel}
+      categoriesPanel={categoriesPanel}
+      modifiersPanel={modifiersPanel}
+      pdfsPanel={pdfsPanel}
+    />
+  );
+}
+
+function ItemsTab({
+  categories,
+  items,
+  setItems,
+  modifierGroups,
+  modifierMap,
+  setModifierMap,
+}: {
+  categories: Category[];
+  items: MenuItemWithCategory[];
+  setItems: React.Dispatch<React.SetStateAction<MenuItemWithCategory[]>>;
+  modifierGroups: { id: string; name: string }[];
+  modifierMap: Record<string, string[]>;
+  setModifierMap: React.Dispatch<
+    React.SetStateAction<Record<string, string[]>>
+  >;
+}) {
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [addOpen, setAddOpen] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState<ItemFormState>(() =>
+    emptyItemForm(categories),
+  );
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
+
+  const counts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of items) {
+      map.set(item.category_id, (map.get(item.category_id) ?? 0) + 1);
+    }
+    return map;
+  }, [items]);
+
+  const needle = search.trim().toLowerCase();
+
+  const filteredItems = useMemo(() => {
+    return items.filter((item) => {
+      if (categoryFilter !== "all" && item.category_id !== categoryFilter) {
+        return false;
+      }
+      if (!needle) return true;
+      const hay = [
+        item.name,
+        item.item_number ?? "",
+        item.description ?? "",
+        item.categoryName,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(needle);
+    });
+  }, [items, categoryFilter, needle]);
+
+  const groupsToRender = useMemo(() => {
+    if (categoryFilter !== "all") {
+      return [
+        {
+          categoryId: categoryFilter,
+          title:
+            categories.find((c) => c.id === categoryFilter)?.name ?? "Category",
+          list: filteredItems
+            .filter((i) => i.category_id === categoryFilter)
+            .sort((a, b) => a.sort_order - b.sort_order),
+        },
+      ];
+    }
+    return categories
+      .map((category) => ({
+        categoryId: category.id,
+        title: category.name,
+        list: filteredItems
+          .filter((i) => i.category_id === category.id)
+          .sort((a, b) => a.sort_order - b.sort_order),
+      }))
+      .filter((group) => group.list.length > 0);
+  }, [categoryFilter, categories, filteredItems]);
+
+  const openAdd = () => {
+    setForm(emptyItemForm(categories));
+    setFormError(null);
+    setDeleteConfirm(false);
+    setAddOpen(true);
+  };
+
+  const openEdit = (item: MenuItemWithCategory) => {
+    setForm(itemToForm(item, modifierMap[item.id] ?? []));
+    setFormError(null);
+    setDeleteConfirm(false);
+    setEditId(item.id);
+  };
+
+  const closeModals = () => {
+    setAddOpen(false);
+    setEditId(null);
+    setDeleteConfirm(false);
+    setFormError(null);
+  };
+
+  const submitCreate = async () => {
+    setSaving(true);
+    setFormError(null);
+    try {
+      const result = await menuJson<{ id: string }>("/api/admin/menu/items", {
+        method: "POST",
+        body: JSON.stringify({
+          category_id: form.category_id,
+          name: form.name,
+          item_number: form.item_number || null,
+          price: form.price,
+          description: form.description || null,
+          vat_rate: form.vat_rate,
+          modifier_group_ids: form.modifier_group_ids,
+        }),
+      });
+      const category = categories.find((c) => c.id === form.category_id);
+      const maxOrder =
+        items
+          .filter((i) => i.category_id === form.category_id)
+          .reduce((m, i) => Math.max(m, i.sort_order), 0) + 1;
+      const priceCents = Math.round(
+        Number.parseFloat(form.price.replace(",", ".")) * 100,
+      );
+      const newItem: MenuItemWithCategory = {
+        id: result.id,
+        category_id: form.category_id,
+        name: form.name.trim(),
+        description: form.description.trim() || null,
+        price_cents: Number.isFinite(priceCents) ? priceCents : 0,
+        image_path: null,
+        imageUrl: null,
+        is_available: true,
+        is_featured: false,
+        sort_order: maxOrder,
+        item_number: form.item_number.trim() || null,
+        allergens: null,
+        additives: null,
+        vat_rate: form.vat_rate,
+        is_pickup_available: true,
+        is_delivery_available: true,
+        categoryName: category?.name ?? "",
+      };
+      setItems((prev) => [...prev, newItem]);
+      setModifierMap((prev) => ({
+        ...prev,
+        [result.id]: form.modifier_group_ids,
+      }));
+      closeModals();
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : "Could not add dish.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submitEdit = async () => {
+    if (!editId) return;
+    setSaving(true);
+    setFormError(null);
+    try {
+      await menuJson(`/api/admin/menu/items/${editId}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          category_id: form.category_id,
+          name: form.name,
+          item_number: form.item_number || null,
+          price: form.price,
+          description: form.description || null,
+          vat_rate: form.vat_rate,
+          modifier_group_ids: form.modifier_group_ids,
+        }),
+      });
+      const category = categories.find((c) => c.id === form.category_id);
+      setItems((prev) =>
+        prev.map((item) => {
+          if (item.id !== editId) return item;
+          const priceCents = Math.round(
+            Number.parseFloat(form.price.replace(",", ".")) * 100,
+          );
+          return {
+            ...item,
+            category_id: form.category_id,
+            categoryName: category?.name ?? item.categoryName,
+            name: form.name.trim(),
+            item_number: form.item_number.trim() || null,
+            description: form.description.trim() || null,
+            price_cents: Number.isFinite(priceCents)
+              ? priceCents
+              : item.price_cents,
+            vat_rate: form.vat_rate,
+          };
+        }),
+      );
+      setModifierMap((prev) => ({
+        ...prev,
+        [editId]: form.modifier_group_ids,
+      }));
+      closeModals();
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : "Could not save dish.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submitDelete = async () => {
+    if (!editId) return;
+    setSaving(true);
+    setFormError(null);
+    try {
+      await menuJson(`/api/admin/menu/items/${editId}`, { method: "DELETE" });
+      setItems((prev) => prev.filter((i) => i.id !== editId));
+      setModifierMap((prev) => {
+        const next = { ...prev };
+        delete next[editId];
+        return next;
+      });
+      closeModals();
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : "Could not delete dish.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const reorderItem = useCallback(
+    async (categoryId: string, itemId: string, direction: "up" | "down") => {
+      const inCategory = items
+        .filter((i) => i.category_id === categoryId)
+        .sort((a, b) => a.sort_order - b.sort_order);
+      const ids = inCategory.map((i) => i.id);
+      const nextIds = swapInOrderedIds(ids, itemId, direction);
+      if (!nextIds) return;
+
+      const previous = items;
+      const orderMap = new Map(nextIds.map((id, index) => [id, index + 1]));
+      setItems((prev) =>
+        [...prev]
+          .map((item) =>
+            orderMap.has(item.id)
+              ? { ...item, sort_order: orderMap.get(item.id)! }
+              : item,
+          )
+          .sort((a, b) => a.sort_order - b.sort_order),
+      );
+
+      try {
+        await menuJson("/api/admin/menu/reorder", {
+          method: "POST",
+          body: JSON.stringify({
+            type: "item",
+            categoryId,
+            orderedIds: nextIds,
+          }),
+        });
+      } catch {
+        setItems(previous);
+      }
+    },
+    [items, setItems],
+  );
+
+  const dishFormBody = (showDelete: boolean) => (
+    <>
+      <ItemFormFields
+        form={form}
+        setForm={setForm}
+        categories={categories}
+        modifierGroups={modifierGroups}
+      />
+      {formError ? (
+        <p className="mt-3 text-sm text-[#9f1239]" role="alert">
+          {formError}
+        </p>
+      ) : null}
+      {showDelete ? (
+        <div className="mt-6 border-t border-[#e7e5e4] pt-4">
+          {deleteConfirm ? (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <p className="text-sm text-[#57534e]">
+                Delete this dish permanently?
+              </p>
+              <AdminButton
+                variant="danger"
+                type="button"
+                disabled={saving}
+                onClick={submitDelete}
+              >
+                Yes, delete
+              </AdminButton>
+              <AdminButton
+                variant="secondary"
+                type="button"
+                onClick={() => setDeleteConfirm(false)}
+              >
+                Cancel
+              </AdminButton>
+            </div>
+          ) : (
+            <AdminButton
+              variant="dangerSoft"
+              type="button"
+              onClick={() => setDeleteConfirm(true)}
+            >
+              Delete dish
+            </AdminButton>
+          )}
+        </div>
+      ) : null}
+    </>
+  );
+
+  return (
+    <>
+      <AdminSection
+        title="Menu items"
+        description="Search, filter, reorder, and update prices in a few taps."
+        actions={
+          <AdminButton variant="primary" type="button" onClick={openAdd}>
+            + Add dish
+          </AdminButton>
+        }
+      >
+        <div className="mb-4 flex flex-col gap-3">
+          <input
+            type="search"
+            className={inputClass}
+            placeholder="Search dishes…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            <CategoryPill
+              active={categoryFilter === "all"}
+              onClick={() => setCategoryFilter("all")}
+              label={`All (${items.length})`}
+            />
+            {categories.map((category) => (
+              <CategoryPill
+                key={category.id}
+                active={categoryFilter === category.id}
+                onClick={() => setCategoryFilter(category.id)}
+                label={`${category.name} (${counts.get(category.id) ?? 0})`}
+              />
+            ))}
+          </div>
+        </div>
+
+        {groupsToRender.length === 0 ? (
+          <AdminEmptyState
+            title={items.length === 0 ? "No dishes yet" : "No matches"}
+            description={
+              items.length === 0
+                ? "Tap Add dish to create your first item."
+                : "Try another search or category filter."
+            }
+          />
+        ) : (
+          <div className="space-y-6">
+            {groupsToRender.map((group) => (
+              <div key={group.categoryId}>
+                {categoryFilter === "all" ? (
+                  <h3 className="mb-2 text-sm font-semibold text-[#1c1917]">
+                    {group.title}
+                  </h3>
+                ) : null}
+                <AdminDividedList>
+                  {group.list.map((item, index) => (
+                    <AdminDividedListItem key={item.id}>
+                      <DishRow
+                        item={item}
+                        modifierCount={
+                          (modifierMap[item.id] ?? []).length
+                        }
+                        isFirst={index === 0}
+                        isLast={index === group.list.length - 1}
+                        onMove={(dir) =>
+                          reorderItem(group.categoryId, item.id, dir)
+                        }
+                        onEdit={() => openEdit(item)}
+                        onToggleAvailable={async (next) => {
+                          const prev = items;
+                          setItems((all) =>
+                            all.map((row) =>
+                              row.id === item.id
+                                ? { ...row, is_available: next }
+                                : row,
+                            ),
+                          );
+                          try {
+                            await menuJson(`/api/admin/menu/items/${item.id}`, {
+                              method: "PATCH",
+                              body: JSON.stringify({ is_available: next }),
+                            });
+                          } catch {
+                            setItems(prev);
+                          }
+                        }}
+                        onPriceSaved={(cents) => {
+                          setItems((all) =>
+                            all.map((row) =>
+                              row.id === item.id
+                                ? { ...row, price_cents: cents }
+                                : row,
+                            ),
+                          );
+                        }}
+                      />
+                    </AdminDividedListItem>
+                  ))}
+                </AdminDividedList>
+              </div>
+            ))}
+          </div>
+        )}
+      </AdminSection>
+
+      <AdminModal
+        open={addOpen}
+        title="Add dish"
+        onClose={closeModals}
+        footer={
+          <AdminModalActions
+            onCancel={closeModals}
+            onConfirm={submitCreate}
+            confirmLabel={saving ? "Saving…" : "Save"}
+            confirmDisabled={saving}
+          />
+        }
+      >
+        {dishFormBody(false)}
+      </AdminModal>
+      <AdminModal
+        open={editId !== null}
+        title="Edit dish"
+        onClose={closeModals}
+        footer={
+          <AdminModalActions
+            onCancel={closeModals}
+            onConfirm={submitEdit}
+            confirmLabel={saving ? "Saving…" : "Save"}
+            confirmDisabled={saving}
+          />
+        }
+      >
+        {dishFormBody(true)}
+      </AdminModal>
+    </>
+  );
+}
+
+function CategoryPill({
+  active,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={[
+        "shrink-0 rounded-full px-3 py-2 text-sm font-medium touch-manipulation",
+        "min-h-[44px]",
+        active
+          ? "bg-[#6e1919] text-white"
+          : "border border-[#e7e5e4] bg-white text-[#57534e] hover:bg-stone-50",
+      ].join(" ")}
+    >
+      {label}
+    </button>
+  );
+}
+
+function DishRow({
+  item,
+  modifierCount,
+  isFirst,
+  isLast,
+  onMove,
+  onEdit,
+  onToggleAvailable,
+  onPriceSaved,
+}: {
+  item: MenuItemWithCategory;
+  modifierCount: number;
+  isFirst: boolean;
+  isLast: boolean;
+  onMove: (direction: "up" | "down") => void;
+  onEdit: () => void;
+  onToggleAvailable: (next: boolean) => void | Promise<void>;
+  onPriceSaved: (cents: number) => void;
+}) {
+  const [editingPrice, setEditingPrice] = useState(false);
+  const [priceInput, setPriceInput] = useState("");
+  const [priceBusy, setPriceBusy] = useState(false);
+  const [savedFlash, setSavedFlash] = useState(false);
+
+  const startPriceEdit = () => {
+    setPriceInput(centsToEuroInput(item.price_cents));
+    setEditingPrice(true);
+  };
+
+  const cancelPrice = () => {
+    setEditingPrice(false);
+    setPriceInput("");
+  };
+
+  const savePrice = async () => {
+    setPriceBusy(true);
+    try {
+      const result = await menuJson<{ price_cents: number }>(
+        `/api/admin/menu/items/${item.id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ price: priceInput }),
+        },
+      );
+      onPriceSaved(result.price_cents);
+      setEditingPrice(false);
+      setSavedFlash(true);
+      window.setTimeout(() => setSavedFlash(false), 1500);
+    } catch {
+      /* keep editor open */
+    } finally {
+      setPriceBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-1 gap-2">
+        <div className="flex shrink-0 flex-col gap-1">
+          <ReorderButton
+            direction="up"
+            disabled={isFirst}
+            onClick={() => onMove("up")}
+          />
+          <ReorderButton
+            direction="down"
+            disabled={isLast}
+            onClick={() => onMove("down")}
+          />
+        </div>
+        <div className="min-w-0">
+          <p className="font-semibold text-[#1c1917]">
+            {item.item_number ? (
+              <span className="tabular-nums text-[#57534e]">
+                {item.item_number}{" "}
+              </span>
+            ) : null}
+            {item.name}
+            {modifierCount > 0 ? (
+              <span className="ml-2 inline-flex rounded-md bg-[#f5f5f4] px-2 py-0.5 text-xs font-medium text-[#57534e]">
+                {modifierCount} extra{modifierCount === 1 ? "" : "s"}
+              </span>
+            ) : null}
+          </p>
+          {item.description ? (
+            <p className="truncate text-sm text-[#57534e]">
+              {item.description}
+            </p>
+          ) : null}
+          {!item.is_available ? (
+            <p className="text-xs font-medium text-[#9f1239]">Hidden on menu</p>
+          ) : null}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+        {editingPrice ? (
+          <div className="flex items-center gap-1">
+            <input
+              className={`${inputClass} w-24 text-base tabular-nums`}
+              inputMode="decimal"
+              value={priceInput}
+              onChange={(e) => setPriceInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void savePrice();
+                if (e.key === "Escape") cancelPrice();
+              }}
+              autoFocus
+            />
+            <IconAction
+              label="Save price"
+              onClick={() => void savePrice()}
+              disabled={priceBusy}
+            >
+              ✓
+            </IconAction>
+            <IconAction label="Cancel" onClick={cancelPrice} disabled={priceBusy}>
+              ×
+            </IconAction>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={startPriceEdit}
+            className="min-h-[44px] rounded-xl border border-[#e7e5e4] bg-white px-3 text-base font-semibold tabular-nums text-[#1c1917] hover:bg-stone-50"
+          >
+            {formatPriceCentsDe(item.price_cents)}
+          </button>
+        )}
+        {savedFlash ? (
+          <span className="text-xs font-medium text-[#15803d]">Saved</span>
+        ) : null}
+        <AdminToggle
+          checked={item.is_available}
+          label={item.is_available ? "Visible on menu" : "Hidden on menu"}
+          onChange={(next) => void onToggleAvailable(next)}
+        />
+        <AdminButton variant="secondary" type="button" onClick={onEdit}>
+          Edit
+        </AdminButton>
+      </div>
+    </div>
+  );
+}
+
+function ReorderButton({
+  direction,
+  disabled,
+  onClick,
+}: {
+  direction: "up" | "down";
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      aria-label={direction === "up" ? "Move up" : "Move down"}
+      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#e7e5e4] text-sm font-semibold text-[#57534e] hover:bg-stone-50 disabled:opacity-30"
+    >
+      {direction === "up" ? "↑" : "↓"}
+    </button>
+  );
+}
+
+function IconAction({
+  children,
+  label,
+  onClick,
+  disabled,
+}: {
+  children: ReactNode;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#e7e5e4] text-lg font-semibold hover:bg-stone-50 disabled:opacity-50"
+    >
+      {children}
+    </button>
+  );
+}
+
+function ItemFormFields({
+  form,
+  setForm,
+  categories,
+  modifierGroups,
+}: {
+  form: ItemFormState;
+  setForm: React.Dispatch<React.SetStateAction<ItemFormState>>;
+  categories: Category[];
+  modifierGroups: { id: string; name: string }[];
+}) {
+  const toggleGroup = (id: string) => {
+    setForm((prev) => {
+      const set = new Set(prev.modifier_group_ids);
+      if (set.has(id)) set.delete(id);
+      else set.add(id);
+      return { ...prev, modifier_group_ids: [...set] };
+    });
+  };
+
+  return (
+    <div className={adminFormGrid}>
+      <Field label="Category">
+        <select
+          className={selectClass}
+          value={form.category_id}
+          onChange={(e) =>
+            setForm((prev) => ({ ...prev, category_id: e.target.value }))
+          }
+          required
+        >
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Item number">
+        <input
+          className={inputClass}
+          value={form.item_number}
+          onChange={(e) =>
+            setForm((prev) => ({ ...prev, item_number: e.target.value }))
+          }
+          placeholder="201"
+        />
+      </Field>
+      <Field label="Name">
+        <input
+          className={inputClass}
+          value={form.name}
+          onChange={(e) =>
+            setForm((prev) => ({ ...prev, name: e.target.value }))
+          }
+          required
+        />
+      </Field>
+      <Field label="Price (EUR)">
+        <input
+          className={inputClass}
+          inputMode="decimal"
+          value={form.price}
+          onChange={(e) =>
+            setForm((prev) => ({ ...prev, price: e.target.value }))
+          }
+          required
+        />
+      </Field>
+      <div className="md:col-span-2">
+        <Field label="Description">
+          <textarea
+            className={`${textareaClass} min-h-20`}
+            value={form.description}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, description: e.target.value }))
+            }
+            rows={3}
+          />
+        </Field>
+      </div>
+      <Field label="VAT">
+        <select
+          className={selectClass}
+          value={form.vat_rate}
+          onChange={(e) =>
+            setForm((prev) => ({
+              ...prev,
+              vat_rate: Number(e.target.value) === 19 ? 19 : 7,
+            }))
+          }
+        >
+          <option value={7}>7%</option>
+          <option value={19}>19%</option>
+        </select>
+      </Field>
+      {modifierGroups.length > 0 ? (
+        <div className="md:col-span-2">
+          <p className="mb-2 text-sm font-medium text-[#1c1917]">
+            Modifier groups
+          </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {modifierGroups.map((group) => (
+              <label
+                key={group.id}
+                className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]"
+              >
+                <input
+                  type="checkbox"
+                  checked={form.modifier_group_ids.includes(group.id)}
+                  onChange={() => toggleGroup(group.id)}
+                />
+                {group.name}
+              </label>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function CategoriesTab({
+  categories,
+  items,
+  setCategories,
+  setItems,
+}: {
+  categories: Category[];
+  items: MenuItemWithCategory[];
+  setCategories: React.Dispatch<React.SetStateAction<Category[]>>;
+  setItems: React.Dispatch<React.SetStateAction<MenuItemWithCategory[]>>;
+}) {
+  const [addOpen, setAddOpen] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
+
+  const counts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of items) {
+      map.set(item.category_id, (map.get(item.category_id) ?? 0) + 1);
+    }
+    return map;
+  }, [items]);
+
+  const openAdd = () => {
+    setName("");
+    setDescription("");
+    setError(null);
+    setAddOpen(true);
+  };
+
+  const openEdit = (category: Category) => {
+    setName(category.name);
+    setDescription(category.description ?? "");
+    setError(null);
+    setDeleteConfirm(false);
+    setEditId(category.id);
+  };
+
+  const close = () => {
+    setAddOpen(false);
+    setEditId(null);
+    setDeleteConfirm(false);
+    setError(null);
+  };
+
+  const createCategory = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const { category } = await menuJson<{
+        category: Category;
+      }>("/api/admin/menu/categories", {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          description: description || null,
+        }),
+      });
+      setCategories((prev) =>
+        [...prev, category].sort((a, b) => a.sort_order - b.sort_order),
+      );
+      close();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not add category.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveCategory = async () => {
+    if (!editId) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await menuJson(`/api/admin/menu/categories/${editId}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          name,
+          description: description || null,
+        }),
+      });
+      setCategories((prev) =>
+        prev.map((c) =>
+          c.id === editId
+            ? {
+                ...c,
+                name: name.trim(),
+                description: description.trim() || null,
+              }
+            : c,
+        ),
+      );
+      setItems((prev) =>
+        prev.map((item) =>
+          item.category_id === editId
+            ? { ...item, categoryName: name.trim() }
+            : item,
+        ),
+      );
+      close();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save category.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteCategory = async () => {
+    if (!editId) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await menuJson(`/api/admin/menu/categories/${editId}`, {
+        method: "DELETE",
+      });
+      setCategories((prev) => prev.filter((c) => c.id !== editId));
+      setItems((prev) => prev.filter((i) => i.category_id !== editId));
+      close();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete category.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const reorderCategory = async (
+    categoryId: string,
+    direction: "up" | "down",
+  ) => {
+    const ids = categories.map((c) => c.id);
+    const nextIds = swapInOrderedIds(ids, categoryId, direction);
+    if (!nextIds) return;
+    const previous = categories;
+    const orderMap = new Map(nextIds.map((id, index) => [id, index + 1]));
+    setCategories((prev) =>
+      [...prev]
+        .map((c) =>
+          orderMap.has(c.id) ? { ...c, sort_order: orderMap.get(c.id)! } : c,
+        )
+        .sort((a, b) => a.sort_order - b.sort_order),
+    );
+    try {
+      await menuJson("/api/admin/menu/reorder", {
+        method: "POST",
+        body: JSON.stringify({ type: "category", orderedIds: nextIds }),
+      });
+    } catch {
+      setCategories(previous);
+    }
+  };
+
+  const categoryForm = (onSave: () => void, title: string, withDelete: boolean) => (
+    <AdminModal
+      open
+      title={title}
+      onClose={close}
+      footer={
+        <AdminModalActions
+          onCancel={close}
+          onConfirm={onSave}
+          confirmLabel={saving ? "Saving…" : "Save"}
+          confirmDisabled={saving}
+        />
+      }
+    >
+      <div className="space-y-4">
+        <Field label="Name">
+          <input
+            className={inputClass}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+        </Field>
+        <Field label="Description">
+          <textarea
+            className={`${textareaClass} min-h-16`}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={2}
+          />
+        </Field>
+      </div>
+      {error ? (
+        <p className="mt-3 text-sm text-[#9f1239]" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {withDelete ? (
+        <div className="mt-6 border-t border-[#e7e5e4] pt-4">
+          {deleteConfirm ? (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <p className="text-sm text-[#57534e]">
+                Delete this category and all its dishes?
+              </p>
+              <AdminButton
+                variant="danger"
+                type="button"
+                disabled={saving}
+                onClick={deleteCategory}
+              >
+                Yes, delete
+              </AdminButton>
+              <AdminButton variant="secondary" type="button" onClick={() => setDeleteConfirm(false)}>
+                Cancel
+              </AdminButton>
+            </div>
+          ) : (
+            <AdminButton
+              variant="dangerSoft"
+              type="button"
+              onClick={() => setDeleteConfirm(true)}
+            >
+              Delete category
+            </AdminButton>
+          )}
+        </div>
+      ) : null}
+    </AdminModal>
+  );
+
+  return (
+    <>
+      <AdminSection
+        title="Categories"
+        description="Reorder groups and rename them without touching sort numbers."
+        actions={
+          <AdminButton variant="primary" type="button" onClick={openAdd}>
+            + Add category
+          </AdminButton>
+        }
+      >
+        {categories.length === 0 ? (
+          <AdminEmptyState
+            title="No categories yet"
+            description="Add a category, then start adding dishes on the Items tab."
+          />
+        ) : (
+          <AdminDividedList>
+            {categories.map((category, index) => (
+              <AdminDividedListItem key={category.id}>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 flex-1 gap-2">
+                    <div className="flex shrink-0 flex-col gap-1">
+                      <ReorderButton
+                        direction="up"
+                        disabled={index === 0}
+                        onClick={() => reorderCategory(category.id, "up")}
+                      />
+                      <ReorderButton
+                        direction="down"
+                        disabled={index === categories.length - 1}
+                        onClick={() => reorderCategory(category.id, "down")}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#1c1917]">
+                        {category.name}
+                      </p>
+                      <p className="text-sm text-[#57534e]">
+                        {counts.get(category.id) ?? 0} dish
+                        {(counts.get(category.id) ?? 0) === 1 ? "" : "es"}
+                        {category.description
+                          ? ` · ${category.description}`
+                          : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <AdminButton
+                    variant="secondary"
+                    type="button"
+                    onClick={() => openEdit(category)}
+                  >
+                    Edit
+                  </AdminButton>
+                </div>
+              </AdminDividedListItem>
+            ))}
+          </AdminDividedList>
+        )}
+      </AdminSection>
+      {addOpen ? categoryForm(createCategory, "Add category", false) : null}
+      {editId ? categoryForm(saveCategory, "Edit category", true) : null}
+    </>
+  );
+}
