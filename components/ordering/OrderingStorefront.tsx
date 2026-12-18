@@ -15,7 +15,10 @@ import {
 } from "@/components/ordering/cart-types";
 import type { OrderingStorefrontPayload } from "@/lib/data/ordering-storefront";
 import { formatPriceCentsDe } from "@/lib/format";
-import { computePriceBreakdown } from "@/lib/ordering/pricing";
+import {
+  computeCheckoutBreakdown,
+  type CheckoutBreakdown,
+} from "@/lib/ordering/pricing";
 import type { CatalogMenuItem } from "@/lib/ordering/catalog";
 import { generateTimeSlots } from "@/lib/ordering/slots";
 import type { FulfillmentType, PaymentMethod } from "@/lib/ordering/types";
@@ -164,24 +167,20 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
     data.deliveryZones.find((z) => z.id === cart.deliveryZoneId) ?? null;
 
   const breakdown = useMemo(() => {
-    try {
-      if (cart.lines.length === 0) return null;
-      return computePriceBreakdown({
-        lines: cart.lines.map((l) => ({
-          menuItemId: l.menuItemId,
-          quantity: l.quantity,
-          note: l.note,
-          modifiers: l.modifierOptionIds.map((optionId) => ({ optionId })),
-        })),
-        catalog,
-        fulfillment: cart.fulfillment,
-        globalMinOrderCents: data.settings.min_order_cents,
-        deliveryZone: cart.fulfillment === "delivery" ? deliveryZone : null,
-      });
-    } catch {
-      return null;
-    }
-  }, [cart, catalog, data.settings.min_order_cents, deliveryZone]);
+    return computeCheckoutBreakdown({
+      lines: cart.lines.map((l) => ({
+        menuItemId: l.menuItemId,
+        quantity: l.quantity,
+        note: l.note,
+        modifiers: l.modifierOptionIds.map((optionId) => ({ optionId })),
+      })),
+      catalog,
+      fulfillment: cart.fulfillment,
+      globalMinOrderCents: data.settings.min_order_cents,
+      deliveryZone: cart.fulfillment === "delivery" ? deliveryZone : null,
+      customerPostalCode: postalCode,
+    });
+  }, [cart, catalog, data.settings.min_order_cents, deliveryZone, postalCode]);
 
   const timeSlots = useMemo(
     () =>
@@ -292,8 +291,24 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
       );
       return;
     }
-    if (!breakdown?.minOrderMet) {
-      setSubmitError("Der Mindestbestellwert ist noch nicht erreicht.");
+    if (!breakdown?.checkoutReady) {
+      if (cart.fulfillment === "delivery" && !cart.deliveryZoneId) {
+        setSubmitError("Bitte wähle ein Liefergebiet.");
+        return;
+      }
+      if (cart.fulfillment === "delivery" && breakdown?.deliveryFeeState.kind === "unavailable") {
+        setSubmitError("Lieferung ist für diese PLZ nicht verfügbar.");
+        return;
+      }
+      if (cart.fulfillment === "delivery" && !postalCode.trim()) {
+        setSubmitError("Bitte gib deine PLZ für die Lieferung ein.");
+        return;
+      }
+      if (!breakdown?.minOrderMet) {
+        setSubmitError("Der Mindestbestellwert ist noch nicht erreicht.");
+        return;
+      }
+      setSubmitError("Bitte vervollständige die Lieferadresse.");
       return;
     }
     setSubmitting(true);
@@ -507,6 +522,8 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
       paymentMethod={paymentMethod}
       setPaymentMethod={setPaymentMethod}
       etaMinutes={etaMinutes}
+      restaurantName={data.restaurant.name}
+      globalMinOrderCents={data.settings.min_order_cents}
       honeypot={honeypot}
       setHoneypot={setHoneypot}
       submitError={submitError}
@@ -539,7 +556,9 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
                 Warenkorb
                 <span className="rounded-full bg-amber-100/20 px-2 py-0.5 text-xs">
                   {cartCount}
-                  {breakdown ? ` · ${formatPriceCentsDe(breakdown.totalCents)}` : ""}
+                  {breakdown
+                    ? ` · ${formatPriceCentsDe(breakdown.displayTotalCents)}`
+                    : ""}
                 </span>
               </button>
             </div>
@@ -674,7 +693,9 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
         >
           <span className="font-semibold">Warenkorb ({cartCount})</span>
           <span className="font-semibold">
-            {breakdown ? formatPriceCentsDe(breakdown.totalCents) : "0,00 €"}
+            {breakdown
+              ? formatPriceCentsDe(breakdown.displayTotalCents)
+              : "0,00 €"}
           </span>
         </button>
       </div>
@@ -802,7 +823,7 @@ function CustomizeQuantity({
 type CartPanelProps = {
   cart: StoredCart;
   itemsById: Map<string, CatalogMenuItem & { categoryName: string }>;
-  breakdown: ReturnType<typeof computePriceBreakdown> | null;
+  breakdown: CheckoutBreakdown | null;
   deliveryZone: OrderingStorefrontPayload["deliveryZones"][0] | null;
   deliveryZones: OrderingStorefrontPayload["deliveryZones"];
   pickupEnabled: boolean;
@@ -836,6 +857,8 @@ type CartPanelProps = {
   paymentMethod: PaymentMethod;
   setPaymentMethod: (v: PaymentMethod) => void;
   etaMinutes: number;
+  restaurantName: string;
+  globalMinOrderCents: number;
   honeypot: string;
   setHoneypot: (v: string) => void;
   submitError: string | null;
@@ -911,8 +934,12 @@ function FulfillmentChoice({
   return null;
 }
 
+function formatFeeLabel(cents: number): string {
+  return cents === 0 ? "Kostenlos" : formatPriceCentsDe(cents);
+}
+
 function CartPanel(props: CartPanelProps) {
-  const { cart, breakdown, deliveryZones } = props;
+  const { cart, breakdown, deliveryZones, deliveryZone } = props;
   const paymentOptions: { id: PaymentMethod; label: string }[] =
     cart.fulfillment === "pickup"
       ? [
@@ -974,27 +1001,100 @@ function CartPanel(props: CartPanelProps) {
       )}
 
       {breakdown ? (
-        <dl className="space-y-1 border-t border-stone-200 pt-3 text-sm">
-          <div className="flex justify-between">
-            <dt>Zwischensumme</dt>
-            <dd>{formatPriceCentsDe(breakdown.subtotalCents)}</dd>
-          </div>
-          {breakdown.deliveryFeeCents > 0 ? (
-            <div className="flex justify-between">
-              <dt>Liefergebühr</dt>
-              <dd>{formatPriceCentsDe(breakdown.deliveryFeeCents)}</dd>
+        <>
+          <dl className="space-y-1 border-t border-stone-200 pt-3 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt>Zwischensumme</dt>
+              <dd>{formatPriceCentsDe(breakdown.subtotalCents)}</dd>
             </div>
-          ) : null}
-          <div className="flex justify-between font-semibold text-stone-950">
-            <dt>Gesamt</dt>
-            <dd>{formatPriceCentsDe(breakdown.totalCents)}</dd>
-          </div>
-          {!breakdown.minOrderMet ? (
-            <p className="text-amber-900">
-              Mindestbestellwert: {formatPriceCentsDe(breakdown.effectiveMinOrderCents)}
-            </p>
-          ) : null}
-        </dl>
+            {breakdown.deliveryFeeState.kind === "pickup" ? (
+              <div className="flex justify-between gap-3">
+                <dt>Abholung</dt>
+                <dd>{formatFeeLabel(0)}</dd>
+              </div>
+            ) : null}
+            {breakdown.deliveryFeeState.kind === "pending" ? (
+              <div className="flex justify-between gap-3">
+                <dt>Liefergebühr</dt>
+                <dd className="text-right text-stone-600">
+                  {deliveryZone
+                    ? `ca. ${formatFeeLabel(deliveryZone.fee_cents)} (nach PLZ)`
+                    : "wird nach PLZ berechnet"}
+                </dd>
+              </div>
+            ) : null}
+            {breakdown.deliveryFeeState.kind === "unavailable" ? (
+              <div className="flex justify-between gap-3">
+                <dt>Liefergebühr</dt>
+                <dd className="text-right font-medium text-red-800">
+                  PLZ nicht im Liefergebiet
+                </dd>
+              </div>
+            ) : null}
+            {breakdown.deliveryFeeState.kind === "fee" ? (
+              <div className="flex justify-between gap-3">
+                <dt>Liefergebühr</dt>
+                <dd>{formatFeeLabel(breakdown.deliveryFeeState.cents)}</dd>
+              </div>
+            ) : null}
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-stone-200/80 pt-2 font-semibold text-stone-950">
+              <dt>Gesamt</dt>
+              <dd className="text-right">
+                {formatPriceCentsDe(breakdown.displayTotalCents)}
+                {breakdown.displayTotalHint ? (
+                  <span className="ml-1 text-xs font-normal text-stone-600">
+                    {breakdown.displayTotalHint}
+                  </span>
+                ) : null}
+              </dd>
+            </div>
+            {!breakdown.minOrderMet ? (
+              <p className="text-amber-900">
+                Mindestbestellwert:{" "}
+                {formatPriceCentsDe(breakdown.effectiveMinOrderCents)}
+              </p>
+            ) : null}
+          </dl>
+
+          {cart.fulfillment === "pickup" ? (
+            <div className="rounded-xl bg-stone-50 px-3 py-2.5 text-xs leading-relaxed text-stone-700">
+              <p className="font-medium text-stone-900">Abholung bei {props.restaurantName}</p>
+              <p className="mt-1">
+                Vorbereitung ca. {props.etaMinutes} Min. Du zahlst bar oder mit Karte bei
+                Abholung.
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-xl bg-stone-50 px-3 py-2.5 text-xs leading-relaxed text-stone-700">
+              <p className="font-medium text-stone-900">Lieferung zu dir</p>
+              <p className="mt-1">
+                Lieferzeit ca. {props.etaMinutes} Min. Zahlung bar oder mit Karte bei Lieferung.
+              </p>
+              {deliveryZone ? (
+                <p className="mt-1">
+                  Mindestbestellwert in diesem Gebiet:{" "}
+                  {formatPriceCentsDe(
+                    Math.max(props.globalMinOrderCents, deliveryZone.min_order_cents),
+                  )}
+                </p>
+              ) : props.globalMinOrderCents > 0 ? (
+                <p className="mt-1">
+                  Mindestbestellwert: {formatPriceCentsDe(props.globalMinOrderCents)}
+                </p>
+              ) : null}
+              {breakdown.deliveryFeeState.kind === "unavailable" ? (
+                <p className="mt-2 font-medium text-red-800">
+                  Für diese PLZ liefern wir leider nicht. Bitte prüfe Liefergebiet und PLZ
+                  oder wähle Abholung.
+                </p>
+              ) : null}
+            </div>
+          )}
+        </>
+      ) : cart.lines.length > 0 ? (
+        <p className="border-t border-stone-200 pt-3 text-sm text-stone-600">
+          Preise werden berechnet…
+        </p>
       ) : null}
 
       {props.cartHasFulfillmentConflict ? (
@@ -1202,13 +1302,17 @@ function CartPanel(props: CartPanelProps) {
           disabled={
             props.submitting ||
             props.cartHasFulfillmentConflict ||
-            !breakdown?.minOrderMet ||
+            !breakdown?.checkoutReady ||
             cart.lines.length === 0
           }
           onClick={props.onSubmit}
           className={`w-full rounded-full bg-red-900 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50 ${ORDERING_TOUCH}`}
         >
-          {props.submitting ? "Wird gesendet…" : "Zahlungspflichtig bestellen"}
+          {props.submitting
+            ? "Wird gesendet…"
+            : breakdown
+              ? `Zahlungspflichtig bestellen · ${formatPriceCentsDe(breakdown.displayTotalCents)}`
+              : "Zahlungspflichtig bestellen"}
         </button>
       </div>
     </div>

@@ -8,6 +8,7 @@ import type {
   CatalogDeliveryZone,
   CatalogMenuItem,
 } from "@/lib/ordering/catalog";
+import { customerPostalMatchesZone } from "@/lib/ordering/delivery-zone-postal";
 import { validateModifierBounds } from "@/lib/ordering/validation";
 
 export class OrderValidationError extends Error {
@@ -196,6 +197,172 @@ export function computePriceBreakdown(input: {
     effectiveMinOrderCents,
     minOrderMet,
   };
+}
+
+export type CheckoutDeliveryFeeState =
+  | { kind: "pickup" }
+  | { kind: "pending" }
+  | { kind: "unavailable" }
+  | { kind: "fee"; cents: number };
+
+export type CheckoutBreakdown = PriceBreakdown & {
+  deliveryFeeState: CheckoutDeliveryFeeState;
+  /** Total shown in UI (subtotal when delivery fee is still pending). */
+  displayTotalCents: number;
+  /** Small hint beside Gesamt, e.g. zzgl. Liefergebühr */
+  displayTotalHint: string | null;
+  /** True when the cart can be submitted (strict totals + min order). */
+  checkoutReady: boolean;
+};
+
+export function computeCheckoutBreakdown(input: {
+  lines: CartLineInput[];
+  catalog: Map<string, CatalogMenuItem>;
+  fulfillment: FulfillmentType;
+  globalMinOrderCents: number;
+  deliveryZone: CatalogDeliveryZone | null;
+  customerPostalCode: string;
+}): CheckoutBreakdown | null {
+  if (input.lines.length === 0) return null;
+
+  if (input.fulfillment === "pickup") {
+    try {
+      const core = computePriceBreakdown({
+        lines: input.lines,
+        catalog: input.catalog,
+        fulfillment: "pickup",
+        globalMinOrderCents: input.globalMinOrderCents,
+        deliveryZone: null,
+      });
+      return {
+        ...core,
+        deliveryFeeState: { kind: "pickup" },
+        displayTotalCents: core.totalCents,
+        displayTotalHint: null,
+        checkoutReady: core.minOrderMet,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  const zone = input.deliveryZone;
+  const plz = input.customerPostalCode.trim();
+
+  if (!zone || !zone.is_active) {
+    try {
+      const pricedLines = priceCartLines(
+        input.lines,
+        input.catalog,
+        "delivery",
+      );
+      const subtotalCents = pricedLines.reduce(
+        (sum, line) => sum + line.lineTotalCents,
+        0,
+      );
+      const effectiveMinOrderCents = input.globalMinOrderCents;
+      const minOrderMet = subtotalCents >= effectiveMinOrderCents;
+      return {
+        lines: pricedLines,
+        subtotalCents,
+        deliveryFeeCents: 0,
+        totalCents: subtotalCents,
+        effectiveMinOrderCents,
+        minOrderMet,
+        deliveryFeeState: { kind: "pending" },
+        displayTotalCents: subtotalCents,
+        displayTotalHint: "(zzgl. Liefergebühr)",
+        checkoutReady: false,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  if (plz && !customerPostalMatchesZone(plz, zone)) {
+    try {
+      const pricedLines = priceCartLines(
+        input.lines,
+        input.catalog,
+        "delivery",
+      );
+      const subtotalCents = pricedLines.reduce(
+        (sum, line) => sum + line.lineTotalCents,
+        0,
+      );
+      const effectiveMinOrderCents = Math.max(
+        input.globalMinOrderCents,
+        zone.min_order_cents,
+      );
+      const minOrderMet = subtotalCents >= effectiveMinOrderCents;
+      return {
+        lines: pricedLines,
+        subtotalCents,
+        deliveryFeeCents: 0,
+        totalCents: subtotalCents,
+        effectiveMinOrderCents,
+        minOrderMet,
+        deliveryFeeState: { kind: "unavailable" },
+        displayTotalCents: subtotalCents,
+        displayTotalHint: null,
+        checkoutReady: false,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  if (!plz) {
+    try {
+      const pricedLines = priceCartLines(
+        input.lines,
+        input.catalog,
+        "delivery",
+      );
+      const subtotalCents = pricedLines.reduce(
+        (sum, line) => sum + line.lineTotalCents,
+        0,
+      );
+      const effectiveMinOrderCents = Math.max(
+        input.globalMinOrderCents,
+        zone.min_order_cents,
+      );
+      const minOrderMet = subtotalCents >= effectiveMinOrderCents;
+      return {
+        lines: pricedLines,
+        subtotalCents,
+        deliveryFeeCents: zone.fee_cents,
+        totalCents: subtotalCents + zone.fee_cents,
+        effectiveMinOrderCents,
+        minOrderMet,
+        deliveryFeeState: { kind: "pending" },
+        displayTotalCents: subtotalCents,
+        displayTotalHint: "(zzgl. Liefergebühr)",
+        checkoutReady: false,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  try {
+    const core = computePriceBreakdown({
+      lines: input.lines,
+      catalog: input.catalog,
+      fulfillment: "delivery",
+      globalMinOrderCents: input.globalMinOrderCents,
+      deliveryZone: zone,
+    });
+    return {
+      ...core,
+      deliveryFeeState: { kind: "fee", cents: core.deliveryFeeCents },
+      displayTotalCents: core.totalCents,
+      displayTotalHint: null,
+      checkoutReady: core.minOrderMet,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function vatBreakdownFromLines(lines: PricedCartLine[]) {

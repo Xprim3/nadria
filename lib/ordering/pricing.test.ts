@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { CatalogMenuItem } from "@/lib/ordering/catalog";
-import { computePriceBreakdown, OrderValidationError } from "@/lib/ordering/pricing";
+import {
+  computeCheckoutBreakdown,
+  computePriceBreakdown,
+  OrderValidationError,
+} from "@/lib/ordering/pricing";
 import type { CartLineInput } from "@/lib/ordering/types";
 
 function sampleItem(overrides: Partial<CatalogMenuItem> = {}): CatalogMenuItem {
@@ -125,5 +129,52 @@ describe("computePriceBreakdown", () => {
         }),
       (err: unknown) => err instanceof OrderValidationError && err.code === "modifier_min",
     );
+  });
+});
+
+describe("computeCheckoutBreakdown", () => {
+  const catalog = new Map([
+    ["item-1", sampleItem({ modifierGroups: [] })],
+  ]);
+  const lines: CartLineInput[] = [
+    { menuItemId: "item-1", quantity: 2, modifiers: [] },
+  ];
+  const zone = {
+    id: "z1",
+    name: "Quint",
+    postal_code: "54295",
+    fee_cents: 250,
+    min_order_cents: 1500,
+    is_active: true,
+  };
+
+  it("shows Gesamt for delivery without zone (subtotal only)", () => {
+    const result = computeCheckoutBreakdown({
+      lines,
+      catalog,
+      fulfillment: "delivery",
+      globalMinOrderCents: 1000,
+      deliveryZone: null,
+      customerPostalCode: "",
+    });
+    assert.ok(result);
+    assert.equal(result.displayTotalCents, 2000);
+    assert.equal(result.displayTotalHint, "(zzgl. Liefergebühr)");
+    assert.equal(result.checkoutReady, false);
+  });
+
+  it("includes delivery fee when zone and PLZ match", () => {
+    const result = computeCheckoutBreakdown({
+      lines,
+      catalog,
+      fulfillment: "delivery",
+      globalMinOrderCents: 1000,
+      deliveryZone: zone,
+      customerPostalCode: "54295",
+    });
+    assert.ok(result);
+    assert.equal(result.totalCents, 2250);
+    assert.equal(result.displayTotalCents, 2250);
+    assert.equal(result.checkoutReady, true);
   });
 });
