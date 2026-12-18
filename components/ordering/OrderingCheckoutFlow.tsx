@@ -402,19 +402,7 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
       >
         <div className="h-1 w-10 rounded-full bg-stone-300" />
       </div>
-      <div className="flex items-center gap-2 pt-4 lg:pt-0">
-        {step > 1 ? (
-          <button
-            type="button"
-            aria-label="Zurück"
-            onClick={() => goToStep(step - 1, -1)}
-            className={`${ORDERING_TOUCH} inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-sm`}
-          >
-            <IconBack className="h-5 w-5" />
-          </button>
-        ) : (
-          <span className="h-11 w-11 shrink-0" aria-hidden />
-        )}
+      <div className="flex items-start gap-3 pt-4 lg:pt-0">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-stone-500">
             Schritt {step} von {TOTAL_STEPS}
@@ -444,16 +432,38 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
     </div>
   );
 
-  const footer = (
-    <button
-      type="button"
-      disabled={primaryDisabled}
-      onClick={handlePrimaryAction}
-      className={`w-full rounded-full bg-red-900 py-3.5 text-sm font-semibold text-amber-50 disabled:opacity-50 ${ORDERING_TOUCH}`}
-    >
-      {primaryLabel}
-    </button>
-  );
+  const primaryButtonClass = `min-h-12 flex-1 rounded-full bg-red-900 px-3 py-3 text-sm font-semibold leading-tight text-amber-50 disabled:opacity-50 ${ORDERING_TOUCH}`;
+
+  const footer =
+    step > 1 ? (
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => goToStep(step - 1, -1)}
+          className={`${ORDERING_TOUCH} inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800`}
+        >
+          <IconBack className="h-4 w-4" />
+          Zurück
+        </button>
+        <button
+          type="button"
+          disabled={primaryDisabled}
+          onClick={handlePrimaryAction}
+          className={primaryButtonClass}
+        >
+          {primaryLabel}
+        </button>
+      </div>
+    ) : (
+      <button
+        type="button"
+        disabled={primaryDisabled}
+        onClick={handlePrimaryAction}
+        className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-red-900 px-4 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50`}
+      >
+        {primaryLabel}
+      </button>
+    );
 
   const isCashSelected =
     props.paymentMethod === "cash_pickup" ||
