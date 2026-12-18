@@ -12,6 +12,7 @@ import {
   readBoundedString,
   readEstimatedMinutes,
 } from "@/lib/api/parse-json-object";
+import { defaultAcceptEstimatedMinutes } from "@/lib/ordering/accept-estimated-minutes";
 import { isUuid } from "@/lib/validate-uuid";
 
 type Params = { params: Promise<{ id: string }> };
@@ -49,11 +50,19 @@ export async function PATCH(request: Request, { params }: Params) {
     id: string;
     status: string;
     fulfillment_type: string;
+    default_pickup_minutes: number | null;
+    default_delivery_minutes: number | null;
   }>(
     await sql`
-      select id, status, fulfillment_type
-      from customer_order
-      where id = ${id}
+      select
+        o.id,
+        o.status,
+        o.fulfillment_type,
+        os.default_pickup_minutes,
+        os.default_delivery_minutes
+      from customer_order o
+      left join ordering_settings os on os.restaurant_id = o.restaurant_id
+      where o.id = ${id}
       limit 1
     `,
   );
@@ -69,9 +78,21 @@ export async function PATCH(request: Request, { params }: Params) {
   const fulfillment = existing.fulfillment_type as FulfillmentType;
 
   if (body.action === "accept") {
-    const minutes = readEstimatedMinutes(body.estimatedMinutes);
-    if (minutes === undefined) {
-      return NextResponse.json({ error: "Estimated minutes required." }, { status: 400 });
+    let minutes: number;
+    if (body.estimatedMinutes === undefined) {
+      minutes = defaultAcceptEstimatedMinutes(fulfillment, {
+        default_pickup_minutes: existing.default_pickup_minutes,
+        default_delivery_minutes: existing.default_delivery_minutes,
+      });
+    } else {
+      const parsed = readEstimatedMinutes(body.estimatedMinutes);
+      if (parsed === undefined) {
+        return NextResponse.json(
+          { error: "Invalid estimated minutes." },
+          { status: 400 },
+        );
+      }
+      minutes = parsed;
     }
     if (!canTransition(current, "confirmed")) {
       return NextResponse.json({ error: "Cannot accept this order." }, { status: 409 });

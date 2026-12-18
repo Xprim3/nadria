@@ -54,7 +54,9 @@ function OrderCardActions({
     <div
       className={[
         "grid gap-2 border-t border-[#e7e5e4] pt-3 lg:flex lg:flex-wrap lg:justify-end",
-        pending ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-1 min-[420px]:grid-cols-2",
+        pending
+          ? "grid-cols-2 min-[420px]:grid-cols-3"
+          : "grid-cols-1 min-[420px]:grid-cols-2",
       ].join(" ")}
     >
       {children}
@@ -195,24 +197,26 @@ export function AdminOrderCard({
           <OrderCardActions pending={isPending}>
             {isPending ? (
               <>
-                {[20, 30, 45, 60].map((min) => (
-                  <AdminButton
-                    key={min}
-                    variant="primary"
-                    className="w-full lg:w-auto"
-                    onClick={() =>
-                      onPatch(o.id, { action: "accept", estimatedMinutes: min })
-                    }
-                  >
-                    Accept {min}m
-                  </AdminButton>
-                ))}
+                <AdminButton
+                  variant="primary"
+                  className="col-span-2 w-full min-[420px]:col-span-1 lg:w-auto"
+                  onClick={() => onPatch(o.id, { action: "accept" })}
+                >
+                  Accept Order
+                </AdminButton>
                 <AdminButton
                   variant="danger"
                   className="w-full lg:w-auto"
                   onClick={() => setRejectOpen(true)}
                 >
                   Reject
+                </AdminButton>
+                <AdminButton
+                  variant="secondary"
+                  className="w-full lg:w-auto"
+                  onClick={() => onPrint(o)}
+                >
+                  Print 80mm
                 </AdminButton>
               </>
             ) : null}
@@ -243,13 +247,15 @@ export function AdminOrderCard({
                 Completed
               </AdminButton>
             ) : null}
-            <AdminButton
-              variant="secondary"
-              className="w-full lg:w-auto"
-              onClick={() => onPrint(o)}
-            >
-              Print 80mm
-            </AdminButton>
+            {!isPending ? (
+              <AdminButton
+                variant="secondary"
+                className="w-full lg:w-auto"
+                onClick={() => onPrint(o)}
+              >
+                Print 80mm
+              </AdminButton>
+            ) : null}
           </OrderCardActions>
         </div>
       </AdminSection>
