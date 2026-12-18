@@ -57,16 +57,16 @@ describe("ordering hours", () => {
     );
   });
 
-  it("rejects scheduled slots beyond the horizon", () => {
+  it("rejects scheduled slots on a future calendar day", () => {
     const mondayNoon = new Date("2025-01-06T12:00:00+01:00");
-    const tooFar = new Date("2025-02-20T12:00:00+01:00");
+    const tuesdayNoon = new Date("2025-01-07T12:00:00+01:00");
     assert.throws(() =>
       assertOrderingAllowedNow({
         at: mondayNoon,
         hours,
         allowPreorders: true,
         requestedTimeType: "scheduled",
-        requestedFor: tooFar,
+        requestedFor: tuesdayNoon,
         slotIntervalMinutes: 15,
       }),
     );

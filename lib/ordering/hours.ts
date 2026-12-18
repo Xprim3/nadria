@@ -59,17 +59,29 @@ export function scheduledSlotIsValid(
   });
 }
 
-export const SCHEDULED_ORDER_HORIZON_DAYS = 7;
+/** Scheduled orders: same calendar day in the restaurant timezone only. */
+export const SCHEDULED_ORDER_HORIZON_DAYS = 1;
+
+function zonedDateKey(at: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(at);
+}
 
 export function assertScheduledWithinHorizon(
   at: Date,
   requestedFor: Date,
-  horizonDays = SCHEDULED_ORDER_HORIZON_DAYS,
 ) {
-  const horizonEnd =
-    at.getTime() + horizonDays * 24 * 60 * 60 * 1000;
-  if (requestedFor.getTime() > horizonEnd) {
-    throw new Error("Der gewählte Zeitpunkt liegt zu weit in der Zukunft.");
+  if (
+    zonedDateKey(at, restaurantTimeZone) !==
+    zonedDateKey(requestedFor, restaurantTimeZone)
+  ) {
+    throw new Error(
+      "Abhol- und Lieferzeiten können nur für heute gewählt werden.",
+    );
   }
 }
 

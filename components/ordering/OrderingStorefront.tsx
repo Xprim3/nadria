@@ -1121,21 +1121,29 @@ function CartPanel(props: CartPanelProps) {
               checked={props.requestedTimeType === "scheduled"}
               onChange={() => props.setRequestedTimeType("scheduled")}
             />
-            Wunschtermin
+            Wunschuhrzeit (heute)
           </label>
           {props.requestedTimeType === "scheduled" ? (
-            <select
-              value={props.requestedForIso}
-              onChange={(e) => props.setRequestedForIso(e.target.value)}
-              className={ORDERING_FIELD_CLASS}
-            >
-              <option value="">Zeitfenster wählen</option>
-              {props.timeSlots.map((s) => (
-                <option key={s.iso} value={s.iso}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+            props.timeSlots.length === 0 ? (
+              <p className="mt-2 text-sm leading-relaxed text-stone-600">
+                Für heute sind keine weiteren Zeitfenster mehr verfügbar. Bitte
+                wähle „So schnell wie möglich“, falls wir noch geöffnet haben.
+              </p>
+            ) : (
+              <select
+                value={props.requestedForIso}
+                onChange={(e) => props.setRequestedForIso(e.target.value)}
+                className={ORDERING_FIELD_CLASS}
+                aria-label="Uhrzeit für heute"
+              >
+                <option value="">Uhrzeit wählen</option>
+                {props.timeSlots.map((s) => (
+                  <option key={s.iso} value={s.iso}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            )
           ) : null}
         </fieldset>
 

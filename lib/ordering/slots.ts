@@ -1,10 +1,7 @@
 import { getDbDayOfWeek } from "@/lib/format";
 import type { HoursRow } from "@/lib/ordering/hours";
 import { restaurantTimeZone } from "@/lib/open-status";
-import {
-  SCHEDULED_ORDER_HORIZON_DAYS,
-  scheduledSlotIsValid,
-} from "@/lib/ordering/hours";
+import { scheduledSlotIsValid } from "@/lib/ordering/hours";
 
 export type TimeSlotOption = {
   iso: string;
@@ -72,57 +69,54 @@ function dateFromZoned(
   return result;
 }
 
+/** German time-only label for a slot (e.g. `12:30 Uhr`). */
+export function formatSlotTimeLabel(at: Date): string {
+  const parts = new Intl.DateTimeFormat("de-DE", {
+    timeZone: restaurantTimeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(at);
+  const hour = parts.find((p) => p.type === "hour")?.value ?? "00";
+  const minute = parts.find((p) => p.type === "minute")?.value ?? "00";
+  return `${hour}:${minute} Uhr`;
+}
+
 export function generateTimeSlots(input: {
   now: Date;
   hours: HoursRow[];
   slotIntervalMinutes: number;
-  daysAhead?: number;
   leadMinutes?: number;
 }): TimeSlotOption[] {
-  const daysAhead = input.daysAhead ?? SCHEDULED_ORDER_HORIZON_DAYS;
   const leadMinutes = input.leadMinutes ?? 30;
   const slots: TimeSlotOption[] = [];
   const seen = new Set<string>();
 
-  const baseDay = new Date(input.now);
+  const dp = zonedParts(input.now);
+  const dayIndex = getDbDayOfWeek(input.now, restaurantTimeZone);
+  const row = input.hours.find((h) => h.day_of_week === dayIndex);
+  if (!row || row.is_closed) return slots;
 
-  for (let offset = 0; offset < daysAhead; offset += 1) {
-    const dayDate = new Date(baseDay.getTime() + offset * 86_400_000);
-    const dp = zonedParts(dayDate);
-    const dayIndex = getDbDayOfWeek(dayDate, restaurantTimeZone);
-    const row = input.hours.find((h) => h.day_of_week === dayIndex);
-    if (!row || row.is_closed) continue;
-
-    for (let minute = 0; minute < 24 * 60; minute += input.slotIntervalMinutes) {
-      const hour = Math.floor(minute / 60);
-      const mi = minute % 60;
-      const candidate = dateFromZoned(dp.y, dp.mo, dp.d, hour, mi);
-      if (candidate.getTime() < input.now.getTime() + leadMinutes * 60_000) {
-        continue;
-      }
-      if (
-        !scheduledSlotIsValid(
-          candidate,
-          input.hours,
-          input.slotIntervalMinutes,
-        )
-      ) {
-        continue;
-      }
-      const iso = candidate.toISOString();
-      if (seen.has(iso)) continue;
-      seen.add(iso);
-      const label = new Intl.DateTimeFormat("de-DE", {
-        timeZone: restaurantTimeZone,
-        weekday: "short",
-        day: "2-digit",
-        month: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(candidate);
-      slots.push({ iso, label });
-      if (slots.length >= 48) return slots;
+  for (let minute = 0; minute < 24 * 60; minute += input.slotIntervalMinutes) {
+    const hour = Math.floor(minute / 60);
+    const mi = minute % 60;
+    const candidate = dateFromZoned(dp.y, dp.mo, dp.d, hour, mi);
+    if (candidate.getTime() < input.now.getTime() + leadMinutes * 60_000) {
+      continue;
     }
+    if (
+      !scheduledSlotIsValid(
+        candidate,
+        input.hours,
+        input.slotIntervalMinutes,
+      )
+    ) {
+      continue;
+    }
+    const iso = candidate.toISOString();
+    if (seen.has(iso)) continue;
+    seen.add(iso);
+    slots.push({ iso, label: formatSlotTimeLabel(candidate) });
   }
 
   return slots;
