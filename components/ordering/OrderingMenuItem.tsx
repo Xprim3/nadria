@@ -10,7 +10,7 @@ import { formatPriceCentsDe } from "@/lib/format";
 
 const ORDERING_TOUCH = "touch-manipulation";
 
-/** Mobile/tablet: full-size tap targets; desktop: slightly smaller but still >= 36px. */
+/** Mobile/tablet: full-size tap targets; desktop: 32px stepper, 36px add. */
 const QTY_BTN_RESPONSIVE =
   "h-9 w-9 text-lg max-lg:h-9 max-lg:w-9 lg:h-8 lg:w-8 lg:text-base";
 
@@ -53,7 +53,7 @@ export function OrderingMenuItem({
   const hasModifiers = item.modifierGroups.length > 0;
 
   const controls = (
-    <div className="flex shrink-0 items-center justify-end self-center">
+    <div className="flex shrink-0 items-center justify-end">
       {hasModifiers ? (
         <button
           type="button"
@@ -108,52 +108,56 @@ export function OrderingMenuItem({
 
   return (
     <li
-      className={`flex items-center gap-3 py-4 sm:gap-4 lg:h-full lg:gap-4 lg:rounded-2xl lg:border lg:border-stone-200/90 lg:bg-white lg:p-4 lg:py-4 lg:shadow-[0_1px_3px_rgba(28,25,23,0.05)] lg:transition-[box-shadow,border-color,transform] lg:duration-200 motion-reduce:lg:transition-none lg:hover:border-amber-200/90 lg:hover:shadow-[0_6px_22px_rgba(28,25,23,0.08)] max-lg:justify-between ${
+      className={`flex gap-3 py-4 sm:gap-4 lg:h-full lg:gap-4 lg:rounded-2xl lg:border lg:border-stone-200/90 lg:bg-white lg:p-4 lg:py-4 lg:shadow-[0_1px_3px_rgba(28,25,23,0.05)] lg:transition-[box-shadow,border-color,transform] lg:duration-200 motion-reduce:lg:transition-none lg:hover:border-amber-200/90 lg:hover:shadow-[0_6px_22px_rgba(28,25,23,0.08)] ${
         isSimpleInCart
           ? "lg:border-amber-200/80 lg:ring-2 lg:ring-red-900/12"
           : ""
       }`}
     >
       {item.imageUrl ? (
-        <div className="shrink-0 self-center">
+        <div className="flex shrink-0 items-center self-center">
           <DishPhoto item={item} />
         </div>
       ) : null}
 
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-2">
-          {item.item_number ? (
-            <span className="text-xs font-semibold uppercase tracking-wider text-amber-900 lg:text-sm">
-              {item.item_number}
-            </span>
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 lg:min-h-0 lg:h-full">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-2">
+            {item.item_number ? (
+              <span className="text-xs font-semibold uppercase tracking-wider text-amber-900 lg:text-sm">
+                {item.item_number}
+              </span>
+            ) : null}
+            <h3 className="font-serif text-xl text-stone-950 lg:text-lg xl:text-xl">
+              {item.name}
+            </h3>
+          </div>
+          {item.description ? (
+            <p className="mt-1 text-sm leading-relaxed text-stone-600 lg:mt-1 lg:text-[15px] lg:leading-snug xl:text-base xl:leading-relaxed">
+              {item.description}
+            </p>
           ) : null}
-          <h3 className="font-serif text-xl text-stone-950 lg:text-lg xl:text-xl">
-            {item.name}
-          </h3>
         </div>
-        {item.description ? (
-          <p className="mt-1 text-sm leading-relaxed text-stone-600 lg:mt-1 lg:text-[15px] lg:leading-snug xl:text-base xl:leading-relaxed">
-            {item.description}
-          </p>
-        ) : null}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 lg:mt-2">
-          <span className="font-semibold text-red-900 lg:text-lg xl:text-xl">
-            {formatPriceCentsDe(item.price_cents)}
-          </span>
-          {item.allergens ? (
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-950 lg:px-2.5 lg:py-0.5 lg:text-xs">
-              Allergene: {item.allergens}
+
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pr-1">
+            <span className="font-semibold text-red-900 lg:text-lg xl:text-xl">
+              {formatPriceCentsDe(item.price_cents)}
             </span>
-          ) : null}
-          {item.additives ? (
-            <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-800 lg:px-2.5 lg:py-0.5 lg:text-xs">
-              Zusatzstoffe: {item.additives}
-            </span>
-          ) : null}
+            {item.allergens ? (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-950 lg:px-2.5 lg:py-0.5 lg:text-xs">
+                Allergene: {item.allergens}
+              </span>
+            ) : null}
+            {item.additives ? (
+              <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-800 lg:px-2.5 lg:py-0.5 lg:text-xs">
+                Zusatzstoffe: {item.additives}
+              </span>
+            ) : null}
+          </div>
+          {controls}
         </div>
       </div>
-
-      {controls}
     </li>
   );
 }
