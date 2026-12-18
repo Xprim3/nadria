@@ -24,7 +24,6 @@ import {
   IconClose,
   IconDelivery,
   IconPickup,
-  IconTable,
 } from "@/components/ordering/ordering-icons";
 import type { OrderingStorefrontPayload } from "@/lib/data/ordering-storefront";
 import { formatPriceCentsDe } from "@/lib/format";
@@ -58,7 +57,6 @@ const RESERVATION_STEP_TITLES = [
 ] as const;
 
 export type CheckoutSheetEntry = "order" | "reservation";
-export type BestellartChoice = "reservation" | FulfillmentType;
 
 const ORDERING_FIELD_CLASS =
   "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-sm outline-none transition-[border-color,box-shadow] focus:border-red-900 focus:ring-2 focus:ring-red-900/20 sm:text-sm";
@@ -259,12 +257,12 @@ export type OrderingCheckoutFlowProps = {
 
 export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const sheetWasOpenRef = useRef(false);
   const [activeFlow, setActiveFlow] = useState<CheckoutSheetEntry>("order");
   const [step, setStep] = useState(1);
   const [slideDir, setSlideDir] = useState<1 | -1>(1);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [legalAccepted, setLegalAccepted] = useState(false);
-  const [bestellartChoice, setBestellartChoice] = useState<BestellartChoice>("pickup");
   const [partySize, setPartySize] = useState(2);
   const [reservationDate, setReservationDate] = useState("");
   const [reservationTime, setReservationTime] = useState("");
@@ -274,8 +272,6 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
   const [reservationError, setReservationError] = useState<string | null>(null);
   const [reservationResult, setReservationResult] =
     useState<PublicReservationSummary | null>(null);
-  const [reservationFromOrderStep2, setReservationFromOrderStep2] = useState(false);
-
   const canOrder = orderingAllowedNow(props.openStatus, props.allowPreorders);
   const etaMinutes =
     props.cart.fulfillment === "pickup"
@@ -290,13 +286,23 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
     return map;
   }, [props.breakdown?.lines]);
 
-  const minActiveDeliveryFee = useMemo(() => {
-    const fees = props.deliveryZones
+  const deliveryBestellartSubtitle = useMemo(() => {
+    const activeFees = props.deliveryZones
       .filter((z) => z.is_active)
       .map((z) => z.fee_cents);
-    if (fees.length === 0) return null;
-    return Math.min(...fees);
-  }, [props.deliveryZones]);
+    const eta = props.deliveryEtaMinutes;
+    if (activeFees.length === 0) {
+      return `Liefergebühr je nach PLZ · ca. ${eta} Min.`;
+    }
+    if (activeFees.every((fee) => fee === 0)) {
+      return `Kostenlos · ca. ${eta} Min.`;
+    }
+    const minFee = Math.min(...activeFees);
+    if (minFee > 0) {
+      return `Liefergebühr je nach PLZ · ab ${formatFeeLabel(minFee)} · ca. ${eta} Min.`;
+    }
+    return `Liefergebühr je nach PLZ · ca. ${eta} Min.`;
+  }, [props.deliveryZones, props.deliveryEtaMinutes]);
 
   const reservationDateOptions = useMemo(
     () => listReservationDateOptions(props.hours, new Date()),
@@ -314,25 +320,29 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
   }, [reservationDate, props.hours, props.slotIntervalMinutes]);
 
   useEffect(() => {
-    if (props.open) {
-      queueMicrotask(() => {
-        setActiveFlow(props.entryFlow);
-        setStep(1);
-        setFieldErrors({});
-        setLegalAccepted(false);
-        setReservationLegalAccepted(false);
-        setReservationError(null);
-        setReservationResult(null);
-        setReservationNotes("");
-        setReservationTime("");
-        setPartySize(2);
-        setReservationFromOrderStep2(false);
-        setBestellartChoice(props.cart.fulfillment);
-        const firstDate = listReservationDateOptions(props.hours, new Date())[0];
-        setReservationDate(firstDate?.value ?? "");
-      });
+    if (!props.open) {
+      sheetWasOpenRef.current = false;
+      return;
     }
-  }, [props.open, props.entryFlow, props.cart.fulfillment, props.hours]);
+    if (sheetWasOpenRef.current) {
+      return;
+    }
+    sheetWasOpenRef.current = true;
+    queueMicrotask(() => {
+      setActiveFlow(props.entryFlow);
+      setStep(1);
+      setFieldErrors({});
+      setLegalAccepted(false);
+      setReservationLegalAccepted(false);
+      setReservationError(null);
+      setReservationResult(null);
+      setReservationNotes("");
+      setReservationTime("");
+      setPartySize(2);
+      const firstDate = listReservationDateOptions(props.hours, new Date())[0];
+      setReservationDate(firstDate?.value ?? "");
+    });
+  }, [props.open, props.entryFlow, props.hours]);
 
   const cartFulfillment = props.cart.fulfillment;
   const deliveryZones = props.deliveryZones;
@@ -497,13 +507,6 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
 
   const handleBack = () => {
     if (activeFlow === "reservation") {
-      if (step === 1 && reservationFromOrderStep2) {
-        setActiveFlow("order");
-        setReservationFromOrderStep2(false);
-        setBestellartChoice("reservation");
-        goToStep(2, -1);
-        return;
-      }
       if (step > 1) {
         goToStep(step - 1, -1);
       }
@@ -540,12 +543,6 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
       return;
     }
     if (step === 2) {
-      if (bestellartChoice === "reservation") {
-        setActiveFlow("reservation");
-        setReservationFromOrderStep2(true);
-        goToStep(1, 1);
-        return;
-      }
       goToStep(3, 1);
       return;
     }
@@ -587,10 +584,10 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
       : (step === 1 &&
           (props.cart.lines.length === 0 || !canOrder || props.cartHasFulfillmentConflict)) ||
         (step === 2 &&
-          bestellartChoice === "pickup" &&
+          props.cart.fulfillment === "pickup" &&
           !props.pickupEnabled) ||
         (step === 2 &&
-          bestellartChoice === "delivery" &&
+          props.cart.fulfillment === "delivery" &&
           !props.deliveryEnabled) ||
         (step === 5 &&
           (props.submitting ||
@@ -668,11 +665,8 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
 
   const primaryButtonClass = `min-h-12 flex-1 rounded-full bg-red-900 px-3 py-3 text-sm font-semibold leading-tight text-amber-50 disabled:opacity-50 ${ORDERING_TOUCH}`;
 
-  const reservationShowBackOnStep1 =
-    activeFlow === "reservation" && step === 1 && reservationFromOrderStep2;
-
   const footer = showFooter ? (
-    step > 1 || reservationShowBackOnStep1 ? (
+    step > 1 ? (
       <div className="flex items-center gap-2.5">
         <button
           type="button"
@@ -865,20 +859,10 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
 
         {activeFlow === "order" && step === 2 ? (
           <div className="space-y-3 pb-2">
-            <SelectableRow
-              selected={bestellartChoice === "reservation"}
-              onSelect={() => setBestellartChoice("reservation")}
-              icon={<IconTable className="h-5 w-5" />}
-              title="Reservierung"
-              subtitle="Tisch im Restaurant reservieren (ohne Essensbestellung)"
-            />
             {props.pickupEnabled ? (
               <SelectableRow
-                selected={bestellartChoice === "pickup"}
-                onSelect={() => {
-                  setBestellartChoice("pickup");
-                  props.onFulfillment("pickup");
-                }}
+                selected={props.cart.fulfillment === "pickup"}
+                onSelect={() => props.onFulfillment("pickup")}
                 icon={<IconPickup className="h-5 w-5" />}
                 title="Abholung"
                 subtitle={`Kostenlos · ca. ${props.pickupEtaMinutes} Min.`}
@@ -886,18 +870,11 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
             ) : null}
             {props.deliveryEnabled ? (
               <SelectableRow
-                selected={bestellartChoice === "delivery"}
-                onSelect={() => {
-                  setBestellartChoice("delivery");
-                  props.onFulfillment("delivery");
-                }}
+                selected={props.cart.fulfillment === "delivery"}
+                onSelect={() => props.onFulfillment("delivery")}
                 icon={<IconDelivery className="h-5 w-5" />}
                 title="Lieferung"
-                subtitle={
-                  minActiveDeliveryFee !== null
-                    ? `Liefergebühr je nach PLZ · ab ${formatFeeLabel(minActiveDeliveryFee)} · ca. ${props.deliveryEtaMinutes} Min.`
-                    : `Liefergebühr je nach PLZ · ca. ${props.deliveryEtaMinutes} Min.`
-                }
+                subtitle={deliveryBestellartSubtitle}
               />
             ) : null}
             {props.cartHasFulfillmentConflict ? (
