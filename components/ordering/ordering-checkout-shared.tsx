@@ -1,0 +1,160 @@
+"use client";
+
+import type { ReactNode } from "react";
+import type { OrderingStorefrontPayload } from "@/lib/data/ordering-storefront";
+import { formatPriceCentsDe } from "@/lib/format";
+import type { OpenStatusResult } from "@/lib/open-status";
+import type { CheckoutBreakdown } from "@/lib/ordering/pricing";
+
+export const ORDERING_TOUCH = "touch-manipulation";
+
+export const ORDERING_FIELD_CLASS =
+  "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-sm outline-none transition-[border-color,box-shadow] focus:border-red-900 focus:ring-2 focus:ring-red-900/20 sm:text-sm";
+
+export const ORDER_STEP_TITLES = [
+  "Warenkorb",
+  "Bestellart",
+  "Deine Daten",
+  "Termin",
+  "Zahlungsart",
+] as const;
+
+export const ORDER_TOTAL_STEPS = 5;
+
+export function formatFeeLabel(cents: number): string {
+  return cents === 0 ? "Kostenlos" : formatPriceCentsDe(cents);
+}
+
+export function orderingAllowedNow(
+  openStatus: OpenStatusResult,
+  allowPreorders: boolean,
+): boolean {
+  return openStatus.state === "open" || allowPreorders;
+}
+
+export function CustomRadio({ selected }: { selected: boolean }) {
+  return (
+    <span
+      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+        selected ? "border-red-900" : "border-stone-300"
+      }`}
+      aria-hidden
+    >
+      {selected ? <span className="h-2.5 w-2.5 rounded-full bg-red-900" /> : null}
+    </span>
+  );
+}
+
+export function SelectableRow({
+  selected,
+  onSelect,
+  icon,
+  title,
+  subtitle,
+}: {
+  selected: boolean;
+  onSelect: () => void;
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`${ORDERING_TOUCH} flex w-full items-center gap-3.5 rounded-xl border bg-white px-4 py-3.5 text-left transition-colors ${
+        selected
+          ? "border-red-900 ring-1 ring-red-900/20"
+          : "border-stone-200 hover:border-stone-300"
+      }`}
+    >
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-stone-100 text-red-900">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-stone-950">{title}</span>
+        <span className="mt-0.5 block text-sm text-stone-600">{subtitle}</span>
+      </span>
+      <CustomRadio selected={selected} />
+    </button>
+  );
+}
+
+export function CheckoutPriceSummary({
+  breakdown,
+  deliveryZone,
+  compact = false,
+}: {
+  breakdown: CheckoutBreakdown;
+  deliveryZone: OrderingStorefrontPayload["deliveryZones"][0] | null;
+  compact?: boolean;
+}) {
+  return (
+    <dl className={`space-y-1 text-sm ${compact ? "" : "border-t border-stone-200 pt-3"}`}>
+      <div className="flex justify-between gap-3">
+        <dt>Zwischensumme</dt>
+        <dd>{formatPriceCentsDe(breakdown.subtotalCents)}</dd>
+      </div>
+      {breakdown.deliveryFeeState.kind === "pickup" ? (
+        <div className="flex justify-between gap-3">
+          <dt>Abholung</dt>
+          <dd>{formatFeeLabel(0)}</dd>
+        </div>
+      ) : null}
+      {breakdown.deliveryFeeState.kind === "pending" ? (
+        <div className="flex justify-between gap-3">
+          <dt>Liefergebühr</dt>
+          <dd className="text-right text-stone-600">
+            {deliveryZone
+              ? `ca. ${formatFeeLabel(deliveryZone.fee_cents)} (nach PLZ)`
+              : "wird nach PLZ berechnet"}
+          </dd>
+        </div>
+      ) : null}
+      {breakdown.deliveryFeeState.kind === "unavailable" ? (
+        <div className="flex justify-between gap-3">
+          <dt>Liefergebühr</dt>
+          <dd className="text-right font-medium text-red-800">PLZ nicht im Liefergebiet</dd>
+        </div>
+      ) : null}
+      {breakdown.deliveryFeeState.kind === "fee" ? (
+        <div className="flex justify-between gap-3">
+          <dt>Liefergebühr</dt>
+          <dd>{formatFeeLabel(breakdown.deliveryFeeState.cents)}</dd>
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-stone-200/80 pt-2 font-semibold text-stone-950">
+        <dt>Gesamt</dt>
+        <dd className="text-right">
+          {formatPriceCentsDe(breakdown.displayTotalCents)}
+          {breakdown.displayTotalHint ? (
+            <span className="ml-1 text-xs font-normal text-stone-600">
+              {breakdown.displayTotalHint}
+            </span>
+          ) : null}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+export function StepPanel({
+  step,
+  direction,
+  children,
+}: {
+  step: number;
+  direction: 1 | -1;
+  children: ReactNode;
+}) {
+  const enterClass =
+    direction > 0
+      ? "ordering-checkout-step-enter-right"
+      : "ordering-checkout-step-enter-left";
+
+  return (
+    <div key={step} className={enterClass}>
+      {children}
+    </div>
+  );
+}

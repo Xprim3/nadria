@@ -5,10 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActiveOrderBanner } from "@/components/ordering/ActiveOrderBanner";
 import { OpenStatusBadge } from "@/components/public/OpenStatusBadge";
 import { isBodyScrollLockActive } from "@/components/ordering/body-scroll-lock";
-import {
-  OrderingCheckoutFlow,
-  type CheckoutSheetEntry,
-} from "@/components/ordering/OrderingCheckoutFlow";
+import type { CheckoutSheetEntry } from "@/components/ordering/OrderingCheckoutFlow";
+import { OrderingReservationCheckout } from "@/components/ordering/OrderingCheckoutFlow";
+import { OrderingOrderCheckout } from "@/components/ordering/OrderingOrderCheckout";
+import { useIsLgUp } from "@/components/ordering/use-is-lg-up";
 import {
   ORDERING_QTY_MINUS_BTN,
   ORDERING_QTY_PLUS_BTN,
@@ -111,10 +111,18 @@ export function OrderingStorefront({
   const [cartOpen, setCartOpen] = useState(false);
   const [sheetEntry, setSheetEntry] = useState<CheckoutSheetEntry>("order");
 
-  const openCheckoutSheet = useCallback((entry: CheckoutSheetEntry) => {
-    setSheetEntry(entry);
-    setCartOpen(true);
-  }, []);
+  const isLgUp = useIsLgUp();
+
+  const openCheckoutSheet = useCallback(
+    (entry: CheckoutSheetEntry) => {
+      setSheetEntry(entry);
+      if (entry === "reservation" || !isLgUp) {
+        setCartOpen(true);
+      }
+    },
+    [isLgUp],
+  );
+
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -289,7 +297,10 @@ export function OrderingStorefront({
       return { ...prev, lines: [...prev.lines, line] };
     });
     setCustomizeItem(null);
-    setCartOpen(true);
+    if (!isLgUp) {
+      setSheetEntry("order");
+      setCartOpen(true);
+    }
   };
 
   const noticeMessage = data.settings.pause_message?.trim() || null;
@@ -546,19 +557,6 @@ export function OrderingStorefront({
               >
                 Tisch reservieren
               </button>
-              <button
-                type="button"
-                onClick={() => openCheckoutSheet("order")}
-                className={`hidden items-center gap-2 rounded-full bg-red-900 px-4 py-2 text-sm font-semibold text-amber-50 lg:inline-flex ${ORDERING_TOUCH}`}
-              >
-                Warenkorb
-                <span className="rounded-full bg-amber-100/20 px-2 py-0.5 text-xs">
-                  {cartCount}
-                  {breakdown
-                    ? ` · ${formatPriceCentsDe(breakdown.displayTotalCents)}`
-                    : ""}
-                </span>
-              </button>
             </div>
           </div>
 
@@ -567,42 +565,50 @@ export function OrderingStorefront({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Menü durchsuchen..."
-            className="min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-base outline-none ring-amber-800/30 focus:ring-2 sm:text-sm"
+            className="min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-base outline-none ring-amber-800/30 focus:ring-2 sm:text-sm lg:hidden"
           />
         </div>
       </header>
 
-      <div
-        ref={stickyCategoryBarRef}
-        className="sticky top-0 z-50 isolate border-b border-stone-200 bg-[#faf7f2] shadow-[0_1px_0_rgba(28,25,23,0.06)] [transform:translate3d(0,0,0)]"
-      >
-        <div
-          ref={categoryTabsRef}
-          className="ordering-category-scroll mx-auto flex max-w-7xl items-center gap-2 scroll-px-4 px-4 sm:scroll-px-6 sm:px-6 lg:scroll-px-8 lg:px-8"
-        >
-          {filteredCategories.map((cat) => (
-            <button
-              key={cat.id}
-              ref={(el) => {
-                categoryButtonRefs.current[cat.id] = el;
-              }}
-              type="button"
-              onClick={() => scrollToCategory(cat.id)}
-              className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 ${
-                activeCategory === cat.id
-                  ? "border border-transparent bg-amber-200 text-stone-950"
-                  : "border border-stone-200 bg-white text-stone-700"
-              }`}
+      <div className="mx-auto grid max-w-7xl min-w-0 grid-cols-1 gap-8 px-4 pb-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:px-8 lg:py-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <main className="relative z-0 min-w-0">
+          <div
+            ref={stickyCategoryBarRef}
+            className="sticky top-0 z-40 isolate border-b border-stone-200 bg-[#faf7f2] shadow-[0_1px_0_rgba(28,25,23,0.06)] [transform:translate3d(0,0,0)] lg:shadow-none"
+          >
+            <div
+              ref={categoryTabsRef}
+              className="ordering-category-scroll flex min-w-0 items-center gap-2 py-2"
             >
-              {cat.name}
-            </button>
-          ))}
-        </div>
-      </div>
+              {filteredCategories.map((cat) => (
+                <button
+                  key={cat.id}
+                  ref={(el) => {
+                    categoryButtonRefs.current[cat.id] = el;
+                  }}
+                  type="button"
+                  onClick={() => scrollToCategory(cat.id)}
+                  className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 ${
+                    activeCategory === cat.id
+                      ? "border border-transparent bg-amber-200 text-stone-950"
+                      : "border border-stone-200 bg-white text-stone-700"
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+          </div>
 
-      <main className="relative z-0">
-        <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:max-w-5xl lg:px-8">
-          <div className="space-y-10 pb-28 lg:pb-8">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Menü durchsuchen..."
+            className="mb-6 mt-4 hidden min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-base outline-none ring-amber-800/30 focus:ring-2 sm:text-sm lg:block"
+          />
+
+          <div className="space-y-10 pb-28 pt-4 lg:pb-8 lg:pt-6">
           {filteredCategories.map((cat) => (
             <section
               key={cat.id}
@@ -680,8 +686,59 @@ export function OrderingStorefront({
             </section>
           ))}
           </div>
-        </div>
-      </main>
+        </main>
+
+        <OrderingOrderCheckout
+          open={cartOpen && sheetEntry === "order"}
+          onRequestClose={() => setCartOpen(false)}
+          cart={cart}
+          itemsById={itemsById}
+          breakdown={breakdown}
+          deliveryZone={deliveryZone}
+          deliveryZones={data.deliveryZones}
+          pickupEnabled={data.settings.pickup_enabled}
+          deliveryEnabled={data.settings.delivery_enabled}
+          openStatus={data.openStatus}
+          allowPreorders={data.settings.allow_preorders}
+          onFulfillment={setFulfillment}
+          cartHasFulfillmentConflict={cartHasFulfillmentConflict}
+          onDeliveryZone={setDeliveryZoneId}
+          customerName={customerName}
+          setCustomerName={setCustomerName}
+          customerPhone={customerPhone}
+          setCustomerPhone={setCustomerPhone}
+          customerEmail={customerEmail}
+          setCustomerEmail={setCustomerEmail}
+          customerNotes={customerNotes}
+          setCustomerNotes={setCustomerNotes}
+          street={street}
+          setStreet={setStreet}
+          houseNumber={houseNumber}
+          setHouseNumber={setHouseNumber}
+          postalCode={postalCode}
+          setPostalCode={setPostalCode}
+          city={city}
+          setCity={setCity}
+          floorNotes={floorNotes}
+          setFloorNotes={setFloorNotes}
+          requestedTimeType={requestedTimeType}
+          setRequestedTimeType={setRequestedTimeType}
+          requestedForIso={requestedForIso}
+          setRequestedForIso={setRequestedForIso}
+          timeSlots={timeSlots}
+          paymentMethod={paymentMethod}
+          setPaymentMethod={setPaymentMethod}
+          pickupEtaMinutes={data.settings.default_pickup_minutes}
+          deliveryEtaMinutes={data.settings.default_delivery_minutes}
+          globalMinOrderCents={data.settings.min_order_cents}
+          honeypot={honeypot}
+          setHoneypot={setHoneypot}
+          submitError={submitError}
+          submitting={submitting}
+          onSubmit={submitOrder}
+          onUpdateLine={updateLine}
+        />
+      </div>
 
       <div className="safe-area-pb fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-[#faf7f2]/95 p-3 backdrop-blur lg:hidden">
         <button
@@ -698,60 +755,19 @@ export function OrderingStorefront({
         </button>
       </div>
 
-      <OrderingCheckoutFlow
-        open={cartOpen}
+      <OrderingReservationCheckout
+        open={cartOpen && sheetEntry === "reservation"}
         onRequestClose={() => setCartOpen(false)}
-        entryFlow={sheetEntry}
         hours={data.hours}
         slotIntervalMinutes={data.settings.slot_interval_minutes}
         restaurant={data.restaurant}
         telHref={data.telHref}
-        cart={cart}
-        itemsById={itemsById}
-        breakdown={breakdown}
-        deliveryZone={deliveryZone}
-        deliveryZones={data.deliveryZones}
-        pickupEnabled={data.settings.pickup_enabled}
-        deliveryEnabled={data.settings.delivery_enabled}
-        openStatus={data.openStatus}
-        allowPreorders={data.settings.allow_preorders}
-        onFulfillment={setFulfillment}
-        cartHasFulfillmentConflict={cartHasFulfillmentConflict}
-        onDeliveryZone={setDeliveryZoneId}
         customerName={customerName}
         setCustomerName={setCustomerName}
         customerPhone={customerPhone}
         setCustomerPhone={setCustomerPhone}
         customerEmail={customerEmail}
         setCustomerEmail={setCustomerEmail}
-        customerNotes={customerNotes}
-        setCustomerNotes={setCustomerNotes}
-        street={street}
-        setStreet={setStreet}
-        houseNumber={houseNumber}
-        setHouseNumber={setHouseNumber}
-        postalCode={postalCode}
-        setPostalCode={setPostalCode}
-        city={city}
-        setCity={setCity}
-        floorNotes={floorNotes}
-        setFloorNotes={setFloorNotes}
-        requestedTimeType={requestedTimeType}
-        setRequestedTimeType={setRequestedTimeType}
-        requestedForIso={requestedForIso}
-        setRequestedForIso={setRequestedForIso}
-        timeSlots={timeSlots}
-        paymentMethod={paymentMethod}
-        setPaymentMethod={setPaymentMethod}
-        pickupEtaMinutes={data.settings.default_pickup_minutes}
-        deliveryEtaMinutes={data.settings.default_delivery_minutes}
-        globalMinOrderCents={data.settings.min_order_cents}
-        honeypot={honeypot}
-        setHoneypot={setHoneypot}
-        submitError={submitError}
-        submitting={submitting}
-        onSubmit={submitOrder}
-        onUpdateLine={updateLine}
       />
 
       <OrderingSlideSheet
