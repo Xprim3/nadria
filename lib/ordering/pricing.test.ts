@@ -22,6 +22,7 @@ function sampleItem(overrides: Partial<CatalogMenuItem> = {}): CatalogMenuItem {
     vat_rate: 7,
     is_pickup_available: true,
     is_delivery_available: true,
+    imageUrl: null,
     modifierGroups: [
       {
         id: "g1",

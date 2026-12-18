@@ -11,6 +11,11 @@ import {
   parseVatRate,
 } from "@/lib/ordering/validation";
 import { isUuid } from "@/lib/validate-uuid";
+import {
+  applyMenuItemImagePatch,
+  uploadMenuItemImageFromFile,
+} from "@/lib/storage/menu-item-upload";
+import { getMenuImageUrl } from "@/lib/storage/public-urls";
 import { deleteObject } from "@/lib/storage/s3";
 
 async function restaurantId() {
@@ -186,7 +191,17 @@ export type CreateMenuItemInput = {
   allergens?: string | null;
   additives?: string | null;
   modifier_group_ids?: string[];
+  image?: File | null;
 };
+
+async function deleteStoredImageIfSafe(path: string | null) {
+  if (!path) return;
+  try {
+    await deleteObject(path);
+  } catch {
+    /* storage delete is best-effort */
+  }
+}
 
 export async function createMenuItemRecord(input: CreateMenuItemInput) {
   if (!isUuid(input.category_id)) throw new Error("Invalid category id.");
@@ -207,6 +222,11 @@ export async function createMenuItemRecord(input: CreateMenuItemInput) {
   const sql = requireSql();
   const sort_order = await nextItemSortOrder(sql, input.category_id);
 
+  let image_path: string | null = null;
+  if (input.image && input.image.size > 0) {
+    image_path = await uploadMenuItemImageFromFile(input.image);
+  }
+
   const inserted = await sql`
     insert into menu_item (
       category_id, name, description, price_cents, image_path,
@@ -218,7 +238,7 @@ export async function createMenuItemRecord(input: CreateMenuItemInput) {
       ${name},
       ${input.description?.trim() || null},
       ${price_cents},
-      ${null},
+      ${image_path},
       ${input.is_available ?? true},
       ${input.is_featured ?? false},
       ${sort_order},
@@ -237,7 +257,11 @@ export async function createMenuItemRecord(input: CreateMenuItemInput) {
     await syncMenuItemModifierGroups(id, input.modifier_group_ids);
   }
   revalidateMenuPaths();
-  return { id };
+  return {
+    id,
+    image_path,
+    imageUrl: getMenuImageUrl(image_path),
+  };
 }
 
 export type PatchMenuItemInput = Partial<{
@@ -257,7 +281,16 @@ export type PatchMenuItemInput = Partial<{
   modifier_group_ids: string[];
 }>;
 
-export async function patchMenuItemRecord(itemId: string, patch: PatchMenuItemInput) {
+export type MenuItemImageUploadOptions = {
+  file?: File | null;
+  clear?: boolean;
+};
+
+export async function patchMenuItemRecord(
+  itemId: string,
+  patch: PatchMenuItemInput,
+  imageOptions?: MenuItemImageUploadOptions,
+) {
   if (!isUuid(itemId)) throw new Error("Invalid item id.");
   await assertMenuItemOwned(itemId);
 
@@ -267,6 +300,7 @@ export async function patchMenuItemRecord(itemId: string, patch: PatchMenuItemIn
     name: string;
     description: string | null;
     price_cents: number;
+    image_path: string | null;
     item_number: string | null;
     allergens: string | null;
     additives: string | null;
@@ -278,13 +312,26 @@ export async function patchMenuItemRecord(itemId: string, patch: PatchMenuItemIn
   }>(
     await sql`
       select
-        category_id, name, description, price_cents, item_number, allergens,
-        additives, vat_rate, is_available, is_featured, is_pickup_available,
-        is_delivery_available
+        category_id, name, description, price_cents, image_path, item_number,
+        allergens, additives, vat_rate, is_available, is_featured,
+        is_pickup_available, is_delivery_available
       from menu_item where id = ${itemId}::uuid
     `,
   );
   if (!current) throw new Error("Menu item not found.");
+
+  let image_path = current.image_path;
+  if (imageOptions !== undefined) {
+    const { nextPath, deleteStoredPath } = await applyMenuItemImagePatch({
+      storedPath: current.image_path,
+      file: imageOptions.file ?? null,
+      clear: imageOptions.clear === true,
+    });
+    image_path = nextPath;
+    if (deleteStoredPath && deleteStoredPath !== nextPath) {
+      await deleteStoredImageIfSafe(deleteStoredPath);
+    }
+  }
 
   let category_id = current.category_id;
   if (patch.category_id !== undefined) {
@@ -320,6 +367,9 @@ export async function patchMenuItemRecord(itemId: string, patch: PatchMenuItemIn
           : current.description
       },
       price_cents = ${price_cents},
+      image_path = ${
+        imageOptions !== undefined ? image_path : current.image_path
+      },
       item_number = ${
         patch.item_number !== undefined
           ? patch.item_number?.trim() || null
@@ -352,7 +402,15 @@ export async function patchMenuItemRecord(itemId: string, patch: PatchMenuItemIn
   }
 
   revalidateMenuPaths();
-  return { id: itemId, price_cents, is_available: patch.is_available ?? current.is_available };
+  const resolvedImagePath =
+    imageOptions !== undefined ? image_path : current.image_path;
+  return {
+    id: itemId,
+    price_cents,
+    is_available: patch.is_available ?? current.is_available,
+    image_path: resolvedImagePath,
+    imageUrl: getMenuImageUrl(resolvedImagePath),
+  };
 }
 
 export async function deleteMenuItemRecord(itemId: string) {

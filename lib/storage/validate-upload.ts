@@ -3,8 +3,8 @@ export const MAX_PDF_BYTES = 15 * 1024 * 1024;
 
 export type ValidatedImage = {
   bytes: Uint8Array;
-  contentType: "image/jpeg" | "image/png" | "image/webp";
-  ext: "jpg" | "png" | "webp";
+  contentType: "image/jpeg" | "image/png" | "image/webp" | "image/avif";
+  ext: "jpg" | "png" | "webp" | "avif";
 };
 
 export type ValidatedPdf = {
@@ -55,6 +55,18 @@ function isWebp(bytes: Uint8Array) {
   return riff && webp;
 }
 
+function isAvif(bytes: Uint8Array) {
+  if (bytes.length < 12) return false;
+  const ftyp =
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70;
+  if (!ftyp) return false;
+  const brand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+  return brand === "avif" || brand === "avis" || brand === "mif1";
+}
+
 function looksLikeSvgOrHtml(bytes: Uint8Array) {
   const sample = new TextDecoder("utf-8", { fatal: false })
     .decode(readHeader(bytes, 256))
@@ -88,7 +100,10 @@ export async function validateImageUpload(file: File): Promise<ValidatedImage> {
   if (isWebp(bytes)) {
     return { bytes, contentType: "image/webp", ext: "webp" };
   }
-  throw new Error("Only JPEG, PNG, and WebP images are allowed.");
+  if (isAvif(bytes)) {
+    return { bytes, contentType: "image/avif", ext: "avif" };
+  }
+  throw new Error("Only JPEG, PNG, WebP, and AVIF images are allowed.");
 }
 
 export async function validatePdfUpload(file: File): Promise<ValidatedPdf> {

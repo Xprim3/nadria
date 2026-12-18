@@ -15,6 +15,7 @@ import {
   promoPosterSelectionErrors,
 } from "@/lib/promo-poster-upload";
 import { getMenuPdfPath } from "@/lib/storage/public-urls";
+import { uploadMenuItemImageFromFile } from "@/lib/storage/menu-item-upload";
 import {
   deleteObject,
   deleteObjects,
@@ -175,6 +176,9 @@ async function uploadImage(
 ) {
   if (!(file instanceof File) || file.size === 0) return null;
   await getAdminClient();
+  if (folder === "items") {
+    return uploadMenuItemImageFromFile(file);
+  }
   const validated = await validateImageUpload(file);
   const path = storageObjectKey(folder, validated.ext);
   await uploadObject(path, validated.bytes, validated.contentType);
@@ -309,9 +313,20 @@ export async function updateMenuItem(formData: FormData) {
     restaurant.id,
     id,
   );
+  const clearImage =
+    formData.get("clear_image") === "on" ||
+    formData.get("clear_image") === "true";
   const uploadedImagePath = await uploadImage("items", formData.get("image"));
   const extra = menuItemFields(formData);
-  const nextImagePath = uploadedImagePath ?? storedImagePath;
+  let nextImagePath = storedImagePath;
+  let pathToDelete: string | null = null;
+  if (clearImage) {
+    nextImagePath = null;
+    pathToDelete = storedImagePath;
+  } else if (uploadedImagePath) {
+    nextImagePath = uploadedImagePath;
+    if (storedImagePath) pathToDelete = storedImagePath;
+  }
   await sql`
     update menu_item
     set
@@ -332,8 +347,12 @@ export async function updateMenuItem(formData: FormData) {
     where id = ${id}::uuid
   `;
   await syncMenuItemModifierGroups(id, modifierGroupIds(formData));
-  if (uploadedImagePath && storedImagePath) {
-    await deleteObject(storedImagePath);
+  if (pathToDelete) {
+    try {
+      await deleteObject(pathToDelete);
+    } catch {
+      /* best-effort storage cleanup */
+    }
   }
   revalidateAdmin();
 }
