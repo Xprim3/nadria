@@ -173,8 +173,8 @@ export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayloa
       itemRows = rowsAsArray(
         await sql`
           select
-            id, category_id, name, description, price_cents, is_available,
-            item_number, allergens, additives, vat_rate,
+            id, category_id, name, description, price_cents, image_path,
+            is_available, item_number, allergens, additives, vat_rate,
             is_pickup_available, is_delivery_available
           from menu_item
           where category_id = any(${categoryIds}::uuid[])
@@ -357,8 +357,8 @@ export async function loadOrderingCatalogForRestaurant(
   const itemRows = rowsAsArray<Record<string, unknown>>(
     await sql`
       select
-        id, category_id, name, description, price_cents, is_available,
-        item_number, allergens, additives, vat_rate,
+        id, category_id, name, description, price_cents, image_path,
+        is_available, item_number, allergens, additives, vat_rate,
         is_pickup_available, is_delivery_available
       from menu_item
       where category_id in (

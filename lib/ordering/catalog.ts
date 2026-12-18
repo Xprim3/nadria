@@ -1,5 +1,6 @@
 import type { VatRate } from "@/lib/ordering/validation";
 import { parseVatRate } from "@/lib/ordering/validation";
+import { getMenuImageUrl } from "@/lib/storage/public-urls";
 
 export type CatalogModifierOption = {
   id: string;
@@ -34,6 +35,7 @@ export type CatalogMenuItem = {
   vat_rate: VatRate;
   is_pickup_available: boolean;
   is_delivery_available: boolean;
+  imageUrl: string | null;
   modifierGroups: CatalogModifierGroup[];
 };
 
@@ -63,6 +65,7 @@ export function mapMenuItemRow(
     vat_rate: parseVatRate(Number(row.vat_rate)),
     is_pickup_available: Boolean(row.is_pickup_available ?? true),
     is_delivery_available: Boolean(row.is_delivery_available ?? true),
+    imageUrl: getMenuImageUrl((row.image_path as string | null) ?? null),
     modifierGroups: groups,
   };
 }

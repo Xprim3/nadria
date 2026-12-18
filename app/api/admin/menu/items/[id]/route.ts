@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/auth/admin-api";
-import { menuApiError, readJsonBody } from "@/lib/admin/menu-api";
-import {
-  deleteMenuItemRecord,
-  patchMenuItemRecord,
-  type PatchMenuItemInput,
-} from "@/lib/admin/menu-service";
+import { menuApiError, readPatchMenuItemRequest } from "@/lib/admin/menu-api";
+import { deleteMenuItemRecord, patchMenuItemRecord } from "@/lib/admin/menu-service";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -15,8 +11,8 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   try {
     const { id } = await context.params;
-    const body = await readJsonBody<PatchMenuItemInput>(request);
-    const result = await patchMenuItemRecord(id, body);
+    const { patch, imageOptions } = await readPatchMenuItemRequest(request);
+    const result = await patchMenuItemRecord(id, patch, imageOptions);
     return NextResponse.json(result);
   } catch (error) {
     return menuApiError(error);

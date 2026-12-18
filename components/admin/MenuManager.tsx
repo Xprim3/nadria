@@ -19,9 +19,13 @@ import {
 import { swapInOrderedIds } from "@/lib/admin/menu-reorder";
 import { centsToEuroInput } from "@/lib/admin/euro";
 import type { Category, MenuItemWithCategory } from "@/lib/admin/data";
+import Image from "@/components/AppImage";
 import { formatPriceCentsDe } from "@/lib/format";
 import type { ReactNode } from "react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+const DISH_IMAGE_ACCEPT =
+  "image/jpeg,image/png,image/webp,image/avif";
 
 export type MenuManagerData = {
   categories: Category[];
@@ -41,6 +45,69 @@ async function menuJson<T>(path: string, init?: RequestInit): Promise<T> {
   const data = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) throw new Error(data.error ?? "Request failed");
   return data as T;
+}
+
+async function menuMultipart<T>(
+  path: string,
+  formData: FormData,
+  method: "POST" | "PATCH",
+): Promise<T> {
+  const res = await fetch(path, { method, body: formData });
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(data.error ?? "Request failed");
+  return data as T;
+}
+
+type DishImageFormState = {
+  file: File | null;
+  previewUrl: string | null;
+  clearImage: boolean;
+  existingUrl: string | null;
+};
+
+function emptyDishImageState(): DishImageFormState {
+  return {
+    file: null,
+    previewUrl: null,
+    clearImage: false,
+    existingUrl: null,
+  };
+}
+
+function dishImageStateFromItem(item: MenuItemWithCategory): DishImageFormState {
+  return {
+    file: null,
+    previewUrl: null,
+    clearImage: false,
+    existingUrl: item.imageUrl,
+  };
+}
+
+function revokePreviewUrl(url: string | null) {
+  if (url?.startsWith("blob:")) {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function appendDishFormFields(
+  formData: FormData,
+  form: ItemFormState,
+  image: DishImageFormState,
+) {
+  formData.set("category_id", form.category_id);
+  formData.set("name", form.name);
+  formData.set("item_number", form.item_number);
+  formData.set("price", form.price);
+  formData.set("description", form.description);
+  formData.set("vat_rate", String(form.vat_rate));
+  formData.set("clear_image", image.clearImage ? "true" : "false");
+  formData.set("modifier_group_ids_present", "1");
+  for (const groupId of form.modifier_group_ids) {
+    formData.append("modifier_group_ids", groupId);
+  }
+  if (image.file) {
+    formData.set("image", image.file);
+  }
 }
 
 type ItemFormState = {
@@ -166,6 +233,13 @@ function ItemsTab({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [dishImage, setDishImage] = useState<DishImageFormState>(() =>
+    emptyDishImageState(),
+  );
+
+  useEffect(() => {
+    return () => revokePreviewUrl(dishImage.previewUrl);
+  }, [dishImage.previewUrl]);
 
   const counts = useMemo(() => {
     const map = new Map<string, number>();
@@ -221,6 +295,7 @@ function ItemsTab({
 
   const openAdd = () => {
     setForm(emptyItemForm(categories));
+    setDishImage(emptyDishImageState());
     setFormError(null);
     setDeleteConfirm(false);
     setAddOpen(true);
@@ -228,6 +303,7 @@ function ItemsTab({
 
   const openEdit = (item: MenuItemWithCategory) => {
     setForm(itemToForm(item, modifierMap[item.id] ?? []));
+    setDishImage(dishImageStateFromItem(item));
     setFormError(null);
     setDeleteConfirm(false);
     setEditId(item.id);
@@ -238,24 +314,23 @@ function ItemsTab({
     setEditId(null);
     setDeleteConfirm(false);
     setFormError(null);
+    setDishImage((prev) => {
+      revokePreviewUrl(prev.previewUrl);
+      return emptyDishImageState();
+    });
   };
 
   const submitCreate = async () => {
     setSaving(true);
     setFormError(null);
     try {
-      const result = await menuJson<{ id: string }>("/api/admin/menu/items", {
-        method: "POST",
-        body: JSON.stringify({
-          category_id: form.category_id,
-          name: form.name,
-          item_number: form.item_number || null,
-          price: form.price,
-          description: form.description || null,
-          vat_rate: form.vat_rate,
-          modifier_group_ids: form.modifier_group_ids,
-        }),
-      });
+      const formData = new FormData();
+      appendDishFormFields(formData, form, dishImage);
+      const result = await menuMultipart<{
+        id: string;
+        image_path: string | null;
+        imageUrl: string | null;
+      }>("/api/admin/menu/items", formData, "POST");
       const category = categories.find((c) => c.id === form.category_id);
       const maxOrder =
         items
@@ -270,8 +345,8 @@ function ItemsTab({
         name: form.name.trim(),
         description: form.description.trim() || null,
         price_cents: Number.isFinite(priceCents) ? priceCents : 0,
-        image_path: null,
-        imageUrl: null,
+        image_path: result.image_path,
+        imageUrl: result.imageUrl,
         is_available: true,
         is_featured: false,
         sort_order: maxOrder,
@@ -301,18 +376,12 @@ function ItemsTab({
     setSaving(true);
     setFormError(null);
     try {
-      await menuJson(`/api/admin/menu/items/${editId}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          category_id: form.category_id,
-          name: form.name,
-          item_number: form.item_number || null,
-          price: form.price,
-          description: form.description || null,
-          vat_rate: form.vat_rate,
-          modifier_group_ids: form.modifier_group_ids,
-        }),
-      });
+      const formData = new FormData();
+      appendDishFormFields(formData, form, dishImage);
+      const result = await menuMultipart<{
+        image_path: string | null;
+        imageUrl: string | null;
+      }>(`/api/admin/menu/items/${editId}`, formData, "PATCH");
       const category = categories.find((c) => c.id === form.category_id);
       setItems((prev) =>
         prev.map((item) => {
@@ -331,6 +400,8 @@ function ItemsTab({
               ? priceCents
               : item.price_cents,
             vat_rate: form.vat_rate,
+            image_path: result.image_path,
+            imageUrl: result.imageUrl,
           };
         }),
       );
@@ -410,6 +481,8 @@ function ItemsTab({
         setForm={setForm}
         categories={categories}
         modifierGroups={modifierGroups}
+        dishImage={dishImage}
+        setDishImage={setDishImage}
       />
       {formError ? (
         <p className="mt-3 text-sm text-[#9f1239]" role="alert">
@@ -688,6 +761,17 @@ function DishRow({
             onClick={() => onMove("down")}
           />
         </div>
+        {item.imageUrl ? (
+          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-stone-100">
+            <Image
+              src={item.imageUrl}
+              alt=""
+              fill
+              className="object-cover"
+              sizes="48px"
+            />
+          </div>
+        ) : null}
         <div className="min-w-0">
           <p className="font-semibold text-[#1c1917]">
             {item.item_number ? (
@@ -813,11 +897,15 @@ function ItemFormFields({
   setForm,
   categories,
   modifierGroups,
+  dishImage,
+  setDishImage,
 }: {
   form: ItemFormState;
   setForm: React.Dispatch<React.SetStateAction<ItemFormState>>;
   categories: Category[];
   modifierGroups: { id: string; name: string }[];
+  dishImage: DishImageFormState;
+  setDishImage: React.Dispatch<React.SetStateAction<DishImageFormState>>;
 }) {
   const toggleGroup = (id: string) => {
     setForm((prev) => {
@@ -889,6 +977,9 @@ function ItemFormFields({
           />
         </Field>
       </div>
+      <div className="md:col-span-2">
+        <DishImageField dishImage={dishImage} setDishImage={setDishImage} />
+      </div>
       <Field label="VAT">
         <select
           className={selectClass}
@@ -927,6 +1018,79 @@ function ItemFormFields({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function DishImageField({
+  dishImage,
+  setDishImage,
+}: {
+  dishImage: DishImageFormState;
+  setDishImage: React.Dispatch<React.SetStateAction<DishImageFormState>>;
+}) {
+  const displayUrl =
+    dishImage.previewUrl ??
+    (dishImage.clearImage ? null : dishImage.existingUrl);
+
+  const onPickFile = (file: File | undefined) => {
+    if (!file || file.size === 0) return;
+    setDishImage((prev) => {
+      revokePreviewUrl(prev.previewUrl);
+      return {
+        ...prev,
+        file,
+        previewUrl: URL.createObjectURL(file),
+        clearImage: false,
+      };
+    });
+  };
+
+  const onRemove = () => {
+    setDishImage((prev) => {
+      revokePreviewUrl(prev.previewUrl);
+      return {
+        file: null,
+        previewUrl: null,
+        clearImage: true,
+        existingUrl: prev.existingUrl,
+      };
+    });
+  };
+
+  return (
+    <Field label="Dish photo">
+      {displayUrl ? (
+        <div className="mb-3 flex items-start gap-3">
+          <div className="relative aspect-square h-32 w-32 shrink-0 overflow-hidden rounded-xl bg-stone-100">
+            <Image
+              src={displayUrl}
+              alt="Dish preview"
+              fill
+              className="object-cover"
+              sizes="128px"
+              unoptimized={displayUrl.startsWith("blob:")}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <AdminButton variant="secondary" type="button" onClick={onRemove}>
+              Remove photo
+            </AdminButton>
+            <p className="text-xs text-[#57534e]">
+              Removing clears the photo when you save.
+            </p>
+          </div>
+        </div>
+      ) : null}
+      <input
+        className={inputClass}
+        type="file"
+        accept={DISH_IMAGE_ACCEPT}
+        onChange={(e) => onPickFile(e.target.files?.[0])}
+      />
+      <p className="mt-1.5 text-xs text-[#57534e]">
+        JPEG, PNG, WebP, or AVIF, up to 10 MB. Photos are optimized for mobile.
+      </p>
+    </Field>
   );
 }
 
