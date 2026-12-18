@@ -23,7 +23,7 @@ import type { FulfillmentType, PaymentMethod } from "@/lib/ordering/types";
 const ORDERING_TOUCH = "touch-manipulation";
 
 const ORDERING_FIELD_CLASS =
-  "mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-base sm:text-sm";
+  "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-sm outline-none transition-[border-color,box-shadow] focus:border-red-900 focus:ring-2 focus:ring-red-900/20 sm:text-sm";
 
 function loadCart(): StoredCart {
   if (typeof window === "undefined") return emptyCart();
@@ -233,7 +233,6 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
       };
       return { ...prev, lines: [...prev.lines, line] };
     });
-    setCartOpen(true);
   }, []);
 
   const toggleModifier = (groupId: string, optionId: string, max: number) => {
@@ -276,6 +275,14 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
   };
 
   const cartCount = cart.lines.reduce((s, l) => s + l.quantity, 0);
+
+  const cartQtyByMenuItemId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const line of cart.lines) {
+      map.set(line.menuItemId, (map.get(line.menuItemId) ?? 0) + line.quantity);
+    }
+    return map;
+  }, [cart.lines]);
 
   const submitOrder = async () => {
     setSubmitError(null);
@@ -626,17 +633,30 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
                         ) : null}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                        onClick={() =>
-                          item.modifierGroups.length > 0
-                            ? openCustomize(item)
-                            : addSimpleItemToCart(item)
-                        }
-                      className={`inline-flex h-10 min-w-10 shrink-0 items-center justify-center self-center rounded-full bg-red-900 px-3 text-sm font-semibold text-amber-50 ${ORDERING_TOUCH}`}
-                    >
-                      {item.modifierGroups.length > 0 ? "Anpassen" : "+"}
-                    </button>
+                    {(() => {
+                      const inCartQty = cartQtyByMenuItemId.get(item.id) ?? 0;
+                      const hasModifiers = item.modifierGroups.length > 0;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            hasModifiers ? openCustomize(item) : addSimpleItemToCart(item)
+                          }
+                          className={`relative inline-flex h-10 min-w-10 shrink-0 items-center justify-center self-center rounded-full px-3 text-sm font-semibold transition-colors ${ORDERING_TOUCH} ${
+                            inCartQty > 0 && !hasModifiers
+                              ? "bg-amber-200 text-stone-950 ring-2 ring-red-900/25"
+                              : "bg-red-900 text-amber-50"
+                          }`}
+                        >
+                          {hasModifiers ? "Anpassen" : inCartQty > 0 ? inCartQty : "+"}
+                          {hasModifiers && inCartQty > 0 ? (
+                            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-200 px-1 text-xs font-bold text-stone-950 ring-2 ring-[#faf7f2]">
+                              {inCartQty}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })()}
                   </li>
                 ))}
               </ul>
@@ -674,7 +694,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
         layer="above"
       >
         {customizeItem ? (
-          <div className="bg-[#fff8f3] lg:bg-transparent">
+          <div>
             <div className="flex items-start justify-between gap-3">
               <h2
                 id="customize-dish-title"
@@ -1107,7 +1127,7 @@ function CartPanel(props: CartPanelProps) {
             <select
               value={props.requestedForIso}
               onChange={(e) => props.setRequestedForIso(e.target.value)}
-              className={`mt-2 w-full rounded-xl border border-stone-200 px-3 py-2 text-base sm:text-sm`}
+              className={ORDERING_FIELD_CLASS}
             >
               <option value="">Zeitfenster wählen</option>
               {props.timeSlots.map((s) => (

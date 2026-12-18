@@ -11,9 +11,22 @@ type BodyInlineStyles = {
 let lockCount = 0;
 let savedScrollY = 0;
 let savedStyles: BodyInlineStyles | null = null;
+let scrollRestorePending = false;
 
 export function isBodyScrollLockActive(): boolean {
-  return lockCount > 0;
+  return lockCount > 0 || scrollRestorePending;
+}
+
+function restoreScrollPositionInstant(scrollY: number) {
+  const html = document.documentElement;
+  const previousScrollBehavior = html.style.scrollBehavior;
+  html.style.scrollBehavior = "auto";
+
+  window.scrollTo({ top: scrollY, left: 0, behavior: "instant" });
+  html.scrollTop = scrollY;
+  document.body.scrollTop = scrollY;
+
+  html.style.scrollBehavior = previousScrollBehavior;
 }
 
 /** Ref-counted iOS-safe page scroll lock. Call the returned function to release. */
@@ -52,6 +65,8 @@ export function acquireBodyScrollLock(): () => void {
 
     const body = document.body;
     const scrollY = savedScrollY;
+    scrollRestorePending = true;
+
     body.style.position = savedStyles.position;
     body.style.top = savedStyles.top;
     body.style.left = savedStyles.left;
@@ -61,6 +76,12 @@ export function acquireBodyScrollLock(): () => void {
     body.style.paddingRight = savedStyles.paddingRight;
     savedStyles = null;
 
-    window.scrollTo(0, scrollY);
+    restoreScrollPositionInstant(scrollY);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        scrollRestorePending = false;
+      });
+    });
   };
 }
