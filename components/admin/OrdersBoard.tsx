@@ -227,6 +227,7 @@ export function OrdersBoard() {
           {
             label: "Cash / Card",
             wideOnMobile: true,
+            mobileValueOnly: true,
             value: (
               <AdminStatSplitValue
                 left={formatPriceCents(summary.cash)}
@@ -239,6 +240,7 @@ export function OrdersBoard() {
           {
             label: "VAT 7% / 19%",
             wideOnMobile: true,
+            mobileValueOnly: true,
             value: (
               <AdminStatSplitValue
                 left={formatPriceCents(summary.vat7)}
@@ -364,7 +366,7 @@ function OrderCard({
 
   return (
     <li className="min-w-0">
-      <AdminSection className="h-full min-w-0">
+      <AdminSection className="@container h-full min-w-0">
         <div className="min-w-0 space-y-4">
           <OrderCardHeader
             orderNumber={o.order_number}
@@ -372,7 +374,7 @@ function OrderCard({
             status={o.status as OrderStatus}
           />
 
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 text-sm sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm @[26rem]:grid-cols-4">
             <div className="min-w-0">
               <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
                 Fulfillment

@@ -6,6 +6,8 @@ export type AdminStatItem = {
   hint?: string;
   /** Span full width on the 2-column mobile grid (split stats). */
   wideOnMobile?: boolean;
+  /** Hide visible heading on mobile; value rows carry their own labels (split stats). */
+  mobileValueOnly?: boolean;
 };
 
 export function AdminStatSplitValue({
@@ -21,21 +23,21 @@ export function AdminStatSplitValue({
 }) {
   return (
     <>
-      <span className="flex flex-col gap-1.5 sm:hidden">
-        <span className="flex items-baseline justify-between gap-3 text-base font-semibold tabular-nums text-[#1c1917]">
-          <span className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
-            {leftLabel}
-          </span>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 sm:hidden">
+        <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
+          {leftLabel}
+        </dt>
+        <dd className="text-right text-base font-semibold tabular-nums text-[#1c1917]">
           {left}
-        </span>
-        <span className="flex items-baseline justify-between gap-3 text-base font-semibold tabular-nums text-[#1c1917]">
-          <span className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
-            {rightLabel}
-          </span>
+        </dd>
+        <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
+          {rightLabel}
+        </dt>
+        <dd className="text-right text-base font-semibold tabular-nums text-[#1c1917]">
           {right}
-        </span>
-      </span>
-      <span className="hidden text-lg font-semibold tabular-nums text-[#1c1917] sm:inline sm:text-2xl">
+        </dd>
+      </dl>
+      <span className="hidden whitespace-nowrap text-base font-semibold tabular-nums text-[#1c1917] sm:inline lg:text-lg xl:text-2xl">
         {left}{" "}
         <span className="font-normal text-[#57534e]" aria-hidden>
           /
@@ -62,16 +64,28 @@ export function AdminStatStrip({ items }: { items: AdminStatItem[] }) {
         <div
           key={item.label}
           className={[
-            "min-w-0 bg-white px-3 py-3.5 sm:px-5 sm:py-4",
+            "min-w-0 bg-white px-3 sm:px-5",
+            item.mobileValueOnly ? "py-2.5 sm:py-4" : "py-3.5 sm:py-4",
             item.wideOnMobile ? "col-span-2 lg:col-span-1" : "",
           ]
             .filter(Boolean)
             .join(" ")}
         >
-          <p className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
-            {item.label}
-          </p>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-[#1c1917] sm:text-2xl">
+          {item.mobileValueOnly ? (
+            <p className="hidden text-xs font-medium uppercase tracking-wide text-[#57534e] sm:block">
+              {item.label}
+            </p>
+          ) : (
+            <p className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
+              {item.label}
+            </p>
+          )}
+          <div
+            className={[
+              "text-xl font-semibold tabular-nums text-[#1c1917] sm:text-2xl",
+              item.mobileValueOnly ? "mt-0 sm:mt-1" : "mt-1",
+            ].join(" ")}
+          >
             {item.value}
           </div>
           {item.hint ? (
