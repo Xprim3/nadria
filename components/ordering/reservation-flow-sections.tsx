@@ -55,36 +55,40 @@ export function ReservationStepDateTime({
 }) {
   return (
     <div className="space-y-5 pb-2 text-sm">
-      <label className="block">
-        Personen *
-        <div className="mt-1 flex h-12 w-full items-center justify-between gap-2 rounded-xl border border-stone-300 bg-white px-3 shadow-sm">
-          <button
-            type="button"
-            disabled={partySize <= 1}
-            onClick={() => setPartySize(Math.max(1, partySize - 1))}
-            className={ORDERING_QTY_MINUS_BTN}
-            aria-label="Weniger Personen"
-          >
-            −
-          </button>
-          <span className="flex min-w-0 flex-1 items-center justify-center gap-2 text-base font-medium tabular-nums text-stone-900">
+      <div>
+        <div className="flex items-center justify-between gap-4 py-1">
+          <span className="flex min-w-0 items-center gap-2 text-base font-medium text-stone-900">
             <IconPersonSmall />
-            {partySize === 1 ? "1 Person" : `${partySize} Personen`}
+            Personen
           </span>
-          <button
-            type="button"
-            disabled={partySize >= 20}
-            onClick={() => setPartySize(Math.min(20, partySize + 1))}
-            className={ORDERING_QTY_PLUS_BTN}
-            aria-label="Mehr Personen"
-          >
-            +
-          </button>
+          <div className="flex shrink-0 items-center gap-3">
+            <button
+              type="button"
+              disabled={partySize <= 1}
+              onClick={() => setPartySize(Math.max(1, partySize - 1))}
+              className={ORDERING_QTY_MINUS_BTN}
+              aria-label="Weniger Personen"
+            >
+              −
+            </button>
+            <span className="min-w-7 text-center text-base font-semibold tabular-nums text-stone-900">
+              {partySize}
+            </span>
+            <button
+              type="button"
+              disabled={partySize >= 20}
+              onClick={() => setPartySize(Math.min(20, partySize + 1))}
+              className={ORDERING_QTY_PLUS_BTN}
+              aria-label="Mehr Personen"
+            >
+              +
+            </button>
+          </div>
         </div>
         {fieldErrors.partySize ? (
           <p className="mt-1 text-xs font-medium text-red-800">{fieldErrors.partySize}</p>
         ) : null}
-      </label>
+      </div>
 
       <label className="block">
         Datum *
