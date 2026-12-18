@@ -14,7 +14,6 @@ import {
   ORDERING_QTY_MINUS_BTN,
   ORDERING_QTY_PLUS_BTN,
 } from "@/components/ordering/ordering-quantity-buttons";
-import { OrderingPauseNotice } from "@/components/ordering/ordering-pause-notice";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
   ReservationStepConfirm,
@@ -258,7 +257,6 @@ export type OrderingCheckoutFlowProps = {
   submitting: boolean;
   onSubmit: () => void;
   onUpdateLine: (key: string, quantity: number) => void;
-  noticeMessage?: string | null;
 };
 
 export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
@@ -671,44 +669,36 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
 
   const primaryButtonClass = `min-h-12 flex-1 rounded-full bg-red-900 px-3 py-3 text-sm font-semibold leading-tight text-amber-50 disabled:opacity-50 ${ORDERING_TOUCH}`;
 
-  const footerNotice =
-    props.noticeMessage && showFooter ? (
-      <OrderingPauseNotice message={props.noticeMessage} variant="sheet" />
-    ) : null;
-
   const footer = showFooter ? (
-    <div className="space-y-0">
-      {footerNotice}
-      {step > 1 ? (
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleBack}
-            className={`${ORDERING_TOUCH} inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800`}
-          >
-            <IconBack className="h-4 w-4" />
-            Zurück
-          </button>
-          <button
-            type="button"
-            disabled={primaryDisabled}
-            onClick={handlePrimaryAction}
-            className={primaryButtonClass}
-          >
-            {primaryLabel}
-          </button>
-        </div>
-      ) : (
+    step > 1 ? (
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={handleBack}
+          className={`${ORDERING_TOUCH} inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800`}
+        >
+          <IconBack className="h-4 w-4" />
+          Zurück
+        </button>
         <button
           type="button"
           disabled={primaryDisabled}
           onClick={handlePrimaryAction}
-          className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-red-900 px-4 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50`}
+          className={primaryButtonClass}
         >
           {primaryLabel}
         </button>
-      )}
-    </div>
+      </div>
+    ) : (
+      <button
+        type="button"
+        disabled={primaryDisabled}
+        onClick={handlePrimaryAction}
+        className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-red-900 px-4 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50`}
+      >
+        {primaryLabel}
+      </button>
+    )
   ) : null;
 
   const isCashSelected =
