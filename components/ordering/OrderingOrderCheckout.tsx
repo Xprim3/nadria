@@ -331,7 +331,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
       ) : null}
       <div className={`flex items-start gap-3 ${variant === "sheet" ? "pt-4 lg:pt-0" : ""}`}>
         <div className="min-w-0 flex-1">
-          {variant === "sidebar" ? (
+          {variant === "sidebar" && step === 1 ? (
             <h2
               id="ordering-order-checkout-title"
               className="font-serif text-xl font-medium text-stone-950"
@@ -339,17 +339,21 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
               Warenkorb
             </h2>
           ) : null}
-          <p className="text-xs font-medium text-stone-500">
-            Schritt {step} von {ORDER_TOTAL_STEPS}
-          </p>
           <p
-            id={variant === "sheet" ? "ordering-order-checkout-title" : undefined}
-            className={`truncate font-serif text-lg font-medium text-stone-950 ${
-              variant === "sidebar" ? "mt-0.5" : ""
+            className={`text-xs font-medium text-stone-500 ${
+              variant === "sidebar" && step === 1 ? "mt-2" : ""
             }`}
           >
-            {stepTitle}
+            Schritt {step} von {ORDER_TOTAL_STEPS}
           </p>
+          {variant === "sheet" || step > 1 ? (
+            <p
+              id={variant === "sheet" ? "ordering-order-checkout-title" : undefined}
+              className="truncate font-serif text-lg font-medium text-stone-950"
+            >
+              {stepTitle}
+            </p>
+          ) : null}
           <div className="mt-2 h-1 overflow-hidden rounded-full bg-stone-200">
             <div
               className="h-full rounded-full bg-red-900 transition-[width] duration-200 ease-out motion-reduce:transition-none"
@@ -371,8 +375,10 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
     </div>
   );
 
-  const footer =
-    step > 1 ? (
+  const hideFooterOnEmptyDesktop =
+    variant === "sidebar" && step === 1 && props.cart.lines.length === 0;
+
+  const footer = hideFooterOnEmptyDesktop ? null : step > 1 ? (
       <div className="flex items-center gap-2.5">
         <button
           type="button"
@@ -802,9 +808,11 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
         >
           {stepContent}
         </div>
-        <div className="shrink-0 border-t border-stone-200/80 bg-[#faf7f2] px-4 py-3">
-          {footer}
-        </div>
+        {footer ? (
+          <div className="shrink-0 border-t border-stone-200/80 bg-[#faf7f2] px-4 py-3">
+            {footer}
+          </div>
+        ) : null}
       </aside>
     );
   }

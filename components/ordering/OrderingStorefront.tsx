@@ -570,47 +570,45 @@ export function OrderingStorefront({
         </div>
       </header>
 
-      <div
-        ref={stickyCategoryBarRef}
-        className="sticky top-0 z-50 isolate border-b border-stone-200 bg-[#faf7f2] shadow-[0_1px_0_rgba(28,25,23,0.06)] [transform:translate3d(0,0,0)]"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-8 xl:grid-cols-[minmax(0,1fr)_400px]">
-          <div
-            ref={categoryTabsRef}
-            className="ordering-category-scroll flex min-w-0 items-center gap-2 scroll-px-4 py-2 sm:scroll-px-6 lg:scroll-px-0"
-          >
-            {filteredCategories.map((cat) => (
-              <button
-                key={cat.id}
-                ref={(el) => {
-                  categoryButtonRefs.current[cat.id] = el;
-                }}
-                type="button"
-                onClick={() => scrollToCategory(cat.id)}
-                className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 ${
-                  activeCategory === cat.id
-                    ? "border border-transparent bg-amber-200 text-stone-950"
-                    : "border border-stone-200 bg-white text-stone-700"
-                }`}
-              >
-                {cat.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto grid max-w-7xl min-w-0 grid-cols-1 gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:px-8 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="mx-auto grid max-w-7xl min-w-0 grid-cols-1 gap-8 px-4 pb-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:px-8 lg:py-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <main className="relative z-0 min-w-0">
+          <div
+            ref={stickyCategoryBarRef}
+            className="sticky top-0 z-40 -mx-4 isolate border-b border-stone-200 bg-[#faf7f2] shadow-[0_1px_0_rgba(28,25,23,0.06)] [transform:translate3d(0,0,0)] sm:-mx-6 lg:mx-0 lg:shadow-none"
+          >
+            <div
+              ref={categoryTabsRef}
+              className="ordering-category-scroll flex min-w-0 items-center gap-2 scroll-px-4 py-2 sm:scroll-px-6"
+            >
+              {filteredCategories.map((cat) => (
+                <button
+                  key={cat.id}
+                  ref={(el) => {
+                    categoryButtonRefs.current[cat.id] = el;
+                  }}
+                  type="button"
+                  onClick={() => scrollToCategory(cat.id)}
+                  className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 ${
+                    activeCategory === cat.id
+                      ? "border border-transparent bg-amber-200 text-stone-950"
+                      : "border border-stone-200 bg-white text-stone-700"
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Menü durchsuchen..."
-            className="mb-6 hidden min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-base outline-none ring-amber-800/30 focus:ring-2 sm:text-sm lg:block"
+            className="mb-6 mt-4 hidden min-w-0 w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-base outline-none ring-amber-800/30 focus:ring-2 sm:text-sm lg:block"
           />
 
-          <div className="space-y-10 pb-28 lg:pb-8">
+          <div className="space-y-10 pb-28 pt-4 lg:pb-8 lg:pt-6">
           {filteredCategories.map((cat) => (
             <section
               key={cat.id}
