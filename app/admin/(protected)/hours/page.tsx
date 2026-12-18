@@ -1,8 +1,13 @@
 import { copyOpeningHoursToWeek, updateOpeningHour } from "@/app/admin/actions";
 import {
+  AdminExpandableRow,
+  AdminInsetDividers,
+  AdminNoteBlock,
   AdminPageHeader,
   AdminPanel,
   Field,
+  adminFormActions,
+  adminFormGrid,
   inputClass,
 } from "@/components/admin/AdminUi";
 import { SubmitButton } from "@/components/admin/SubmitButton";
@@ -24,85 +29,96 @@ export default async function AdminHoursPage() {
       />
 
       <AdminPanel title="Weekly schedule">
-        <form
-          action={copyOpeningHoursToWeek}
-          className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4"
-        >
-          <Field label="Copy from day">
-            <select name="source_day" className={inputClass} defaultValue="1">
-              {[1, 2, 3, 4, 5, 6].map((day) => (
-                <option key={day} value={day}>
-                  {weekdayLabel(day)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <SubmitButton variant="secondary" className="border-amber-300 bg-amber-100 text-amber-950 hover:border-amber-400 hover:bg-amber-200">
-            Copy selected day to Tue-Sun
-          </SubmitButton>
-        </form>
-        <div className="grid gap-4">
+        <AdminNoteBlock>
+          <form
+            action={copyOpeningHoursToWeek}
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_auto] lg:items-end"
+          >
+            <Field label="Copy from day">
+              <select name="source_day" className={inputClass} defaultValue="1">
+                {[1, 2, 3, 4, 5, 6].map((day) => (
+                  <option key={day} value={day}>
+                    {weekdayLabel(day)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <SubmitButton variant="secondary">
+              Copy selected day to Tue-Sun
+            </SubmitButton>
+          </form>
+        </AdminNoteBlock>
+
+        <AdminInsetDividers className="mt-6">
           {[0, 1, 2, 3, 4, 5, 6].map((day) => {
             const row = byDay.get(day);
+            const closed = row?.is_closed ?? false;
             return (
-              <form
+              <AdminExpandableRow
                 key={day}
-                action={updateOpeningHour}
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-4"
-              >
-                <input type="hidden" name="day_of_week" value={day} />
-                <div className="grid gap-4 md:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto] md:items-end">
+                summary={
                   <div>
-                    <p className="text-sm font-semibold text-stone-950">
-                      {weekdayLabel(day)}
+                    <p className="font-semibold text-[#1c1917]">{weekdayLabel(day)}</p>
+                    <p className="text-sm text-[#57534e]">
+                      {closed
+                        ? "Closed"
+                        : `${row?.open_time?.slice(0, 5) ?? "?"} - ${row?.close_time?.slice(0, 5) ?? "?"}`}
                     </p>
-                    <label className="mt-2 flex items-center gap-2 text-sm text-stone-700">
-                      <input
-                        name="is_closed"
-                        type="checkbox"
-                        defaultChecked={row?.is_closed ?? false}
-                      />
-                      Closed
-                    </label>
                   </div>
-                  <Field label="Opens 1">
+                }
+              >
+                <form action={updateOpeningHour} className="space-y-4">
+                  <input type="hidden" name="day_of_week" value={day} />
+                  <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
                     <input
-                      className={inputClass}
-                      name="open_time"
-                      type="time"
-                      defaultValue={row?.open_time?.slice(0, 5) ?? ""}
+                      name="is_closed"
+                      type="checkbox"
+                      defaultChecked={closed}
                     />
-                  </Field>
-                  <Field label="Closes 1">
-                    <input
-                      className={inputClass}
-                      name="close_time"
-                      type="time"
-                      defaultValue={row?.close_time?.slice(0, 5) ?? ""}
-                    />
-                  </Field>
-                  <Field label="Opens 2">
-                    <input
-                      className={inputClass}
-                      name="second_open_time"
-                      type="time"
-                      defaultValue={row?.second_open_time?.slice(0, 5) ?? ""}
-                    />
-                  </Field>
-                  <Field label="Closes 2">
-                    <input
-                      className={inputClass}
-                      name="second_close_time"
-                      type="time"
-                      defaultValue={row?.second_close_time?.slice(0, 5) ?? ""}
-                    />
-                  </Field>
-                  <SubmitButton variant="secondary">Save</SubmitButton>
-                </div>
-              </form>
+                    Closed all day
+                  </label>
+                  <div className={adminFormGrid}>
+                    <Field label="Opens 1">
+                      <input
+                        className={inputClass}
+                        name="open_time"
+                        type="time"
+                        defaultValue={row?.open_time?.slice(0, 5) ?? ""}
+                      />
+                    </Field>
+                    <Field label="Closes 1">
+                      <input
+                        className={inputClass}
+                        name="close_time"
+                        type="time"
+                        defaultValue={row?.close_time?.slice(0, 5) ?? ""}
+                      />
+                    </Field>
+                    <Field label="Opens 2">
+                      <input
+                        className={inputClass}
+                        name="second_open_time"
+                        type="time"
+                        defaultValue={row?.second_open_time?.slice(0, 5) ?? ""}
+                      />
+                    </Field>
+                    <Field label="Closes 2">
+                      <input
+                        className={inputClass}
+                        name="second_close_time"
+                        type="time"
+                        defaultValue={row?.second_close_time?.slice(0, 5) ?? ""}
+                      />
+                    </Field>
+                  </div>
+                  <div className={adminFormActions}>
+                    <SubmitButton variant="secondary">Save day</SubmitButton>
+                  </div>
+                </form>
+              </AdminExpandableRow>
             );
           })}
-        </div>
+        </AdminInsetDividers>
       </AdminPanel>
     </div>
   );

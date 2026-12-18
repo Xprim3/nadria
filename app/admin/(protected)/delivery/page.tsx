@@ -5,10 +5,14 @@ import {
   updateOrderingSettings,
 } from "@/app/admin/actions";
 import {
+  AdminExpandableRow,
+  AdminInsetDividers,
   AdminPageHeader,
   AdminPanel,
   EmptyState,
   Field,
+  adminFormActions,
+  adminFormGrid,
   inputClass,
   textareaClass,
 } from "@/components/admin/AdminUi";
@@ -49,15 +53,15 @@ export default async function AdminDeliveryPage() {
                 defaultChecked={settings.ordering_enabled}
               />
               <span>
-                <span className="block font-semibold text-zinc-900">
+                <span className="block font-semibold text-[#1c1917]">
                   Online ordering enabled
                 </span>
-                <span className="mt-1 block text-zinc-500">
+                <span className="mt-1 block text-[#57534e]">
                   Turn this on only after the menu and delivery zones are ready.
                 </span>
               </span>
             </label>
-            <label className="flex items-center gap-3 text-sm text-zinc-700">
+            <label className="flex min-h-[44px] items-center gap-3 border-b border-[#e7e5e4] py-2 text-sm text-[#57534e] last:border-b-0">
               <input
                 name="pickup_enabled"
                 type="checkbox"
@@ -65,7 +69,7 @@ export default async function AdminDeliveryPage() {
               />
               Allow pickup
             </label>
-            <label className="flex items-center gap-3 text-sm text-zinc-700">
+            <label className="flex min-h-[44px] items-center gap-3 border-b border-[#e7e5e4] py-2 text-sm text-[#57534e] last:border-b-0">
               <input
                 name="delivery_enabled"
                 type="checkbox"
@@ -73,7 +77,7 @@ export default async function AdminDeliveryPage() {
               />
               Allow delivery
             </label>
-            <label className="flex items-center gap-3 text-sm text-zinc-700">
+            <label className="flex min-h-[44px] items-center gap-3 border-b border-[#e7e5e4] py-2 text-sm text-[#57534e] last:border-b-0">
               <input
                 name="allow_preorders"
                 type="checkbox"
@@ -177,7 +181,7 @@ export default async function AdminDeliveryPage() {
             />
           </Field>
           <div className="flex flex-col justify-end gap-2 md:pt-6">
-            <label className="flex items-center gap-2 text-sm text-zinc-700">
+            <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
               <input name="is_active" type="checkbox" defaultChecked />
               Active
             </label>
@@ -193,56 +197,66 @@ export default async function AdminDeliveryPage() {
             description="Add at least one zone with a delivery fee and minimum order."
           />
         ) : (
-          <div className="grid gap-4">
+          <AdminInsetDividers>
             {zones.map((zone) => (
-              <form
+              <AdminExpandableRow
                 key={zone.id}
-                action={updateDeliveryZone}
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-4"
+                summary={
+                  <div>
+                    <p className="font-semibold text-[#1c1917]">{zone.name}</p>
+                    <p className="text-sm text-[#57534e]">
+                      {zone.postal_code ? `PLZ ${zone.postal_code}` : "All PLZ"} ·{" "}
+                      <span className="tabular-nums">
+                        {centsToEuroInput(zone.fee_cents)} € fee
+                      </span>
+                      {!zone.is_active ? " · Inactive" : ""}
+                    </p>
+                  </div>
+                }
               >
-                <input type="hidden" name="id" value={zone.id} />
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[1fr_100px_110px_110px_80px_auto]">
-                  <Field label="Area name">
-                    <input
-                      className={inputClass}
-                      name="name"
-                      required
-                      defaultValue={zone.name}
-                    />
-                  </Field>
-                  <Field label="Postal code">
-                    <input
-                      className={inputClass}
-                      name="postal_code"
-                      defaultValue={zone.postal_code ?? ""}
-                    />
-                  </Field>
-                  <Field label="Fee (EUR)">
-                    <input
-                      className={inputClass}
-                      name="fee"
-                      inputMode="decimal"
-                      defaultValue={centsToEuroInput(zone.fee_cents)}
-                    />
-                  </Field>
-                  <Field label="Min. order (EUR)">
-                    <input
-                      className={inputClass}
-                      name="min_order"
-                      inputMode="decimal"
-                      defaultValue={centsToEuroInput(zone.min_order_cents)}
-                    />
-                  </Field>
-                  <Field label="Order">
-                    <input
-                      className={inputClass}
-                      name="sort_order"
-                      type="number"
-                      defaultValue={zone.sort_order}
-                    />
-                  </Field>
-                  <div className="flex flex-wrap items-end gap-2 md:pt-6">
-                    <label className="flex items-center gap-2 text-sm">
+                <form action={updateDeliveryZone} className="space-y-4">
+                  <input type="hidden" name="id" value={zone.id} />
+                  <div className={adminFormGrid}>
+                    <Field label="Area name">
+                      <input
+                        className={inputClass}
+                        name="name"
+                        required
+                        defaultValue={zone.name}
+                      />
+                    </Field>
+                    <Field label="Postal code">
+                      <input
+                        className={inputClass}
+                        name="postal_code"
+                        defaultValue={zone.postal_code ?? ""}
+                      />
+                    </Field>
+                    <Field label="Fee (EUR)">
+                      <input
+                        className={inputClass}
+                        name="fee"
+                        inputMode="decimal"
+                        defaultValue={centsToEuroInput(zone.fee_cents)}
+                      />
+                    </Field>
+                    <Field label="Min. order (EUR)">
+                      <input
+                        className={inputClass}
+                        name="min_order"
+                        inputMode="decimal"
+                        defaultValue={centsToEuroInput(zone.min_order_cents)}
+                      />
+                    </Field>
+                    <Field label="Order">
+                      <input
+                        className={inputClass}
+                        name="sort_order"
+                        type="number"
+                        defaultValue={zone.sort_order}
+                      />
+                    </Field>
+                    <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
                       <input
                         name="is_active"
                         type="checkbox"
@@ -250,19 +264,17 @@ export default async function AdminDeliveryPage() {
                       />
                       Active
                     </label>
-                    <SubmitButton variant="secondary">Save</SubmitButton>
-                    <button
-                      formAction={deleteDeliveryZone}
-                      className="rounded-xl bg-red-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800"
-                      type="submit"
-                    >
-                      Delete
-                    </button>
                   </div>
-                </div>
-              </form>
+                  <div className={adminFormActions}>
+                    <SubmitButton variant="secondary">Save</SubmitButton>
+                    <SubmitButton variant="danger" formAction={deleteDeliveryZone}>
+                      Delete
+                    </SubmitButton>
+                  </div>
+                </form>
+              </AdminExpandableRow>
             ))}
-          </div>
+          </AdminInsetDividers>
         )}
       </AdminPanel>
     </div>

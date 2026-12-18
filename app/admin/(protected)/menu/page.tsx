@@ -16,13 +16,19 @@ import {
 import Image from "@/components/AppImage";
 import { MenuAdminTabs } from "@/components/admin/MenuAdminTabs";
 import {
+  AdminExpandableRow,
+  AdminInsetDividers,
   AdminPageHeader,
   AdminPanel,
   EmptyState,
   Field,
+  adminFormActions,
+  adminFormGrid,
   inputClass,
   textareaClass,
 } from "@/components/admin/AdminUi";
+import { adminButtonClass } from "@/components/admin/ui/AdminButton";
+import { formatPriceCents } from "@/lib/format";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import {
   getCategories,
@@ -50,38 +56,42 @@ export default async function AdminMenuPage() {
   ]);
 
   const pdfsPanel = (
-    <section id="menu-pdfs" className="space-y-6">
-        <h2 className="text-lg font-semibold text-zinc-900">Menu PDFs</h2>
-        <p className="text-sm text-zinc-600">
-          These downloads stay on the homepage until you replace or remove the
-          files.
-        </p>
-        <div className="grid gap-6 lg:grid-cols-2">
-          <MenuPdfPanel
-            kind="dineIn"
-            title="Dine-in menu"
-            description="PDF opened from the dine-in menu card on the homepage."
-            href={getMenuPdfUrl("dineIn")}
-          />
-          <MenuPdfPanel
-            kind="delivery"
-            title="Takeaway & delivery menu"
-            description="PDF opened from the takeaway and delivery menu card."
-            href={getMenuPdfUrl("delivery")}
-          />
-        </div>
-    </section>
+    <AdminPanel
+      title="Menu PDFs"
+      description="These downloads stay on the homepage until you replace the files."
+    >
+      <AdminInsetDividers>
+        <MenuPdfRow
+          kind="dineIn"
+          title="Dine-in menu"
+          description="Opened from the dine-in card on the homepage."
+          href={getMenuPdfUrl("dineIn")}
+        />
+        <MenuPdfRow
+          kind="delivery"
+          title="Takeaway & delivery menu"
+          description="Opened from the takeaway and delivery card."
+          href={getMenuPdfUrl("delivery")}
+        />
+      </AdminInsetDividers>
+    </AdminPanel>
   );
 
   const categoriesPanel = (
-      <section id="categories">
-        <AdminPanel
-          title="Categories"
-          description="Organize dishes into groups such as pizza, pasta, salads, and drinks."
+    <AdminPanel
+      title="Categories"
+      description="Organize dishes into groups such as pizza, pasta, salads, and drinks."
+    >
+      <AdminInsetDividers>
+        <AdminExpandableRow
+          defaultOpen
+          summary={
+            <p className="font-semibold text-[#1c1917]">Add category</p>
+          }
         >
           <form
             action={createCategory}
-            className="mb-6 grid gap-4 md:grid-cols-[1fr_1fr_120px_auto] md:items-end"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_7rem_auto] lg:items-end"
           >
             <Field label="Name">
               <input
@@ -108,172 +118,177 @@ export default async function AdminMenuPage() {
             </Field>
             <SubmitButton>Add</SubmitButton>
           </form>
-
-          {categories.length === 0 ? (
-            <EmptyState
-              title="No categories yet"
-              description="Create categories first, then add menu items."
-            />
-          ) : (
-            <div className="grid gap-4">
-              {categories.map((category) => (
-                <form
-                  key={category.id}
-                  action={updateCategory}
-                  className="rounded-2xl border border-stone-200 bg-stone-50 p-4"
-                >
-                  <input type="hidden" name="id" value={category.id} />
-                  <div className="grid gap-4 md:grid-cols-[1fr_1fr_110px_auto] md:items-start">
-                    <Field label="Name">
-                      <input
-                        className={inputClass}
-                        name="name"
-                        required
-                        defaultValue={category.name}
-                      />
-                    </Field>
-                    <Field label="Description">
-                      <textarea
-                        className={`${textareaClass} min-h-10`}
-                        name="description"
-                        defaultValue={category.description ?? ""}
-                        rows={1}
-                      />
-                    </Field>
-                    <Field label="Order">
-                      <input
-                        className={inputClass}
-                        name="sort_order"
-                        type="number"
-                        defaultValue={category.sort_order}
-                      />
-                    </Field>
-                    <div className="flex gap-2 md:pt-6">
-                      <SubmitButton variant="secondary">Save</SubmitButton>
-                      <button
-                        formAction={deleteCategory}
-                        type="submit"
-                        className="rounded-xl bg-red-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                </form>
-              ))}
-            </div>
-          )}
-        </AdminPanel>
-      </section>
+        </AdminExpandableRow>
+        {categories.map((category) => (
+          <AdminExpandableRow
+            key={category.id}
+            summary={
+              <div>
+                <p className="font-semibold text-[#1c1917]">{category.name}</p>
+                <p className="text-sm text-[#57534e]">
+                  Order{" "}
+                  <span className="tabular-nums">{category.sort_order}</span>
+                </p>
+              </div>
+            }
+          >
+            <form action={updateCategory} className="space-y-4">
+              <input type="hidden" name="id" value={category.id} />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_7rem]">
+                <Field label="Name">
+                  <input
+                    className={inputClass}
+                    name="name"
+                    required
+                    defaultValue={category.name}
+                  />
+                </Field>
+                <Field label="Description">
+                  <textarea
+                    className={`${textareaClass} min-h-10`}
+                    name="description"
+                    defaultValue={category.description ?? ""}
+                    rows={2}
+                  />
+                </Field>
+                <Field label="Order">
+                  <input
+                    className={inputClass}
+                    name="sort_order"
+                    type="number"
+                    defaultValue={category.sort_order}
+                  />
+                </Field>
+              </div>
+              <div className={adminFormActions}>
+                <SubmitButton variant="secondary">Save</SubmitButton>
+                <SubmitButton variant="danger" formAction={deleteCategory}>
+                  Delete
+                </SubmitButton>
+              </div>
+            </form>
+          </AdminExpandableRow>
+        ))}
+      </AdminInsetDividers>
+      {categories.length === 0 ? (
+        <div className="mt-4">
+          <EmptyState
+            title="No categories yet"
+            description="Create categories first, then add menu items."
+          />
+        </div>
+      ) : null}
+    </AdminPanel>
   );
 
-  const itemsPanel = (
-      <section id="dishes">
-        <AdminPanel
-          title="Menu items"
-          description="Prices in EUR, VAT at 7% or 19%, allergens, and linked extras."
-        >
-          {categories.length === 0 ? (
-            <EmptyState
-              title="Categories required"
-              description="Add at least one category before creating menu items."
-            />
-          ) : (
-            <>
-              <form
-                action={createMenuItem}
-                className="mb-8 space-y-4 rounded-2xl border border-dashed border-stone-300 bg-white p-4"
-              >
-                <p className="text-sm font-semibold text-zinc-900">New item</p>
+  const itemsPanel =
+    categories.length === 0 ? (
+      <AdminPanel
+        title="Menu items"
+        description="Add at least one category before creating dishes."
+      >
+        <EmptyState
+          title="Categories required"
+          description="Open the Categories tab and create your first group."
+        />
+      </AdminPanel>
+    ) : (
+      <AdminPanel
+        title="Menu items"
+        description="Prices in EUR, VAT at 7% or 19%, allergens, and linked extras."
+      >
+        <AdminInsetDividers>
+          <AdminExpandableRow
+            defaultOpen
+            summary={<p className="font-semibold text-[#1c1917]">New dish</p>}
+          >
+            <form action={createMenuItem} className="space-y-4">
+              <MenuItemFields
+                categories={categories}
+                modifierGroups={modifierGroups}
+                assignedGroupIds={[]}
+              />
+              <SubmitButton>Add item</SubmitButton>
+            </form>
+          </AdminExpandableRow>
+          {items.map((item) => (
+            <AdminExpandableRow
+              key={item.id}
+              summary={
+                <div>
+                  <p className="font-semibold text-[#1c1917]">
+                    {item.item_number ? `${item.item_number} ` : ""}
+                    {item.name}
+                  </p>
+                  <p className="text-sm text-[#57534e]">
+                    {item.categoryName} ·{" "}
+                    <span className="tabular-nums font-medium text-[#1c1917]">
+                      {formatPriceCents(item.price_cents)}
+                    </span>
+                    {!item.is_available ? " · Hidden" : ""}
+                  </p>
+                </div>
+              }
+            >
+              <form action={updateMenuItem} className="space-y-4">
+                <input type="hidden" name="id" value={item.id} />
+                <input
+                  type="hidden"
+                  name="current_image_path"
+                  value={item.image_path ?? ""}
+                />
+                <input type="hidden" name="image_path" value={item.image_path ?? ""} />
+                {item.imageUrl ? (
+                  <div className="relative aspect-video max-w-sm overflow-hidden rounded-xl bg-stone-200">
+                    <Image
+                      src={item.imageUrl}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      sizes="320px"
+                    />
+                  </div>
+                ) : null}
                 <MenuItemFields
                   categories={categories}
+                  item={item}
                   modifierGroups={modifierGroups}
-                  assignedGroupIds={[]}
+                  assignedGroupIds={itemModifierMap.get(item.id) ?? []}
                 />
-                <SubmitButton>Add item</SubmitButton>
-              </form>
-
-              {items.length === 0 ? (
-                <EmptyState
-                  title="No menu items yet"
-                  description="Add your first dish to the menu."
-                />
-              ) : (
-                <div className="grid gap-4">
-                  {items.map((item) => (
-                    <form
-                      key={item.id}
-                      action={updateMenuItem}
-                      className="rounded-2xl border border-stone-200 bg-stone-50 p-4"
-                    >
-                      <input type="hidden" name="id" value={item.id} />
-                      <input
-                        type="hidden"
-                        name="current_image_path"
-                        value={item.image_path ?? ""}
-                      />
-                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-semibold text-zinc-900">
-                          {item.item_number ? `${item.item_number} ` : ""}
-                          {item.name}
-                        </p>
-                        <span className="text-xs text-zinc-500">
-                          {item.categoryName}
-                        </span>
-                      </div>
-                      {item.imageUrl ? (
-                        <div className="relative mb-4 aspect-video max-w-xs overflow-hidden rounded-xl bg-zinc-200">
-                          <Image
-                            src={item.imageUrl}
-                            alt=""
-                            fill
-                            className="object-cover"
-                            sizes="320px"
-                          />
-                        </div>
-                      ) : null}
-                      <MenuItemFields
-                        categories={categories}
-                        item={item}
-                        modifierGroups={modifierGroups}
-                        assignedGroupIds={
-                          itemModifierMap.get(item.id) ?? []
-                        }
-                      />
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        <SubmitButton variant="secondary">Save</SubmitButton>
-                        <button
-                          formAction={deleteMenuItem}
-                          type="submit"
-                          className="rounded-xl bg-red-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800"
-                        >
-                          Delete
-                        </button>
-                        <input
-                          type="hidden"
-                          name="image_path"
-                          value={item.image_path ?? ""}
-                        />
-                      </div>
-                    </form>
-                  ))}
+                <div className={adminFormActions}>
+                  <SubmitButton variant="secondary">Save</SubmitButton>
+                  <SubmitButton variant="danger" formAction={deleteMenuItem}>
+                    Delete
+                  </SubmitButton>
                 </div>
-              )}
-            </>
-          )}
-        </AdminPanel>
-      </section>
-  );
+              </form>
+            </AdminExpandableRow>
+          ))}
+        </AdminInsetDividers>
+        {items.length === 0 ? (
+          <div className="mt-4">
+            <EmptyState
+              title="No menu items yet"
+              description="Use New dish above to add your first item."
+            />
+          </div>
+        ) : null}
+      </AdminPanel>
+    );
 
   const modifiersPanel = (
-      <section id="extras">
-        <AdminPanel
-          title="Extras & options"
-          description='For example "Extra toppings", pasta swaps, or sides with a surcharge.'
+    <AdminPanel
+      title="Extras & options"
+      description='For example "Extra toppings", pasta swaps, or sides with a surcharge.'
+    >
+      <AdminInsetDividers>
+        <AdminExpandableRow
+          defaultOpen
+          summary={<p className="font-semibold text-[#1c1917]">New modifier group</p>}
         >
           <form
             action={createModifierGroup}
-            className="mb-6 grid gap-4 md:grid-cols-2 lg:grid-cols-[1fr_1fr_80px_80px_80px_auto]"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
           >
             <Field label="Group name">
               <input
@@ -312,98 +327,108 @@ export default async function AdminMenuPage() {
                 defaultValue={modifierGroups.length + 1}
               />
             </Field>
-            <div className="flex flex-col justify-end gap-2 md:pt-6">
-              <label className="flex items-center gap-2 text-sm">
+            <div className="flex flex-col justify-end gap-3 sm:col-span-2 lg:col-span-3">
+              <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
                 <input name="is_required" type="checkbox" />
                 Required selection
               </label>
               <SubmitButton>Add group</SubmitButton>
             </div>
           </form>
+        </AdminExpandableRow>
 
-          {modifierGroups.length === 0 ? (
-            <EmptyState
-              title="No modifier groups yet"
-              description="Create groups, then assign them to individual menu items."
-            />
-          ) : (
-            <div className="grid gap-6">
-              {modifierGroups.map((group) => (
-                <div key={group.id}>
-                  <form
-                    action={updateModifierGroup}
-                    className="rounded-2xl border border-stone-200 bg-stone-50 p-4"
+        {modifierGroups.map((group) => (
+          <AdminExpandableRow
+            key={group.id}
+            summary={
+              <div>
+                <p className="font-semibold text-[#1c1917]">{group.name}</p>
+                <p className="text-sm text-[#57534e]">
+                  {group.options.length} option
+                  {group.options.length === 1 ? "" : "s"}
+                  {group.is_required ? " · Required" : ""}
+                </p>
+              </div>
+            }
+          >
+            <form action={updateModifierGroup} className="space-y-4">
+              <input type="hidden" name="id" value={group.id} />
+              <div className={adminFormGrid}>
+                <Field label="Name">
+                  <input
+                    className={inputClass}
+                    name="name"
+                    required
+                    defaultValue={group.name}
+                  />
+                </Field>
+                <Field label="Description">
+                  <input
+                    className={inputClass}
+                    name="description"
+                    defaultValue={group.description ?? ""}
+                  />
+                </Field>
+                <Field label="Min">
+                  <input
+                    className={inputClass}
+                    name="min_select"
+                    type="number"
+                    defaultValue={group.min_select}
+                  />
+                </Field>
+                <Field label="Max">
+                  <input
+                    className={inputClass}
+                    name="max_select"
+                    type="number"
+                    defaultValue={group.max_select}
+                  />
+                </Field>
+                <Field label="Order">
+                  <input
+                    className={inputClass}
+                    name="sort_order"
+                    type="number"
+                    defaultValue={group.sort_order}
+                  />
+                </Field>
+                <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
+                  <input
+                    name="is_required"
+                    type="checkbox"
+                    defaultChecked={group.is_required}
+                  />
+                  Required
+                </label>
+              </div>
+              <div className={adminFormActions}>
+                <SubmitButton variant="secondary">Save group</SubmitButton>
+                <SubmitButton variant="danger" formAction={deleteModifierGroup}>
+                  Delete group
+                </SubmitButton>
+              </div>
+            </form>
+
+            <div className="mt-6 border-t border-[#e7e5e4] pt-4">
+              <p className="text-sm font-semibold text-[#1c1917]">Options</p>
+              <div className="mt-3 divide-y divide-[#e7e5e4]">
+                {group.options.map((option) => (
+                  <AdminExpandableRow
+                    key={option.id}
+                    className="px-0 sm:px-0"
+                    summary={
+                      <p className="text-sm font-medium text-[#1c1917]">
+                        {option.name}{" "}
+                        <span className="tabular-nums text-[#57534e]">
+                          +{centsToEuroInput(option.price_cents)} €
+                        </span>
+                      </p>
+                    }
                   >
-                    <input type="hidden" name="id" value={group.id} />
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[1fr_1fr_72px_72px_72px_auto]">
-                      <Field label="Name">
-                        <input
-                          className={inputClass}
-                          name="name"
-                          required
-                          defaultValue={group.name}
-                        />
-                      </Field>
-                      <Field label="Description">
-                        <input
-                          className={inputClass}
-                          name="description"
-                          defaultValue={group.description ?? ""}
-                        />
-                      </Field>
-                      <Field label="Min">
-                        <input
-                          className={inputClass}
-                          name="min_select"
-                          type="number"
-                          defaultValue={group.min_select}
-                        />
-                      </Field>
-                      <Field label="Max">
-                        <input
-                          className={inputClass}
-                          name="max_select"
-                          type="number"
-                          defaultValue={group.max_select}
-                        />
-                      </Field>
-                      <Field label="Order">
-                        <input
-                          className={inputClass}
-                          name="sort_order"
-                          type="number"
-                          defaultValue={group.sort_order}
-                        />
-                      </Field>
-                      <div className="flex flex-wrap items-end gap-2 md:pt-6">
-                        <label className="flex items-center gap-2 text-sm">
-                          <input
-                            name="is_required"
-                            type="checkbox"
-                            defaultChecked={group.is_required}
-                          />
-                          Required
-                        </label>
-                        <SubmitButton variant="secondary">Save</SubmitButton>
-                        <button
-                          formAction={deleteModifierGroup}
-                          type="submit"
-                          className="rounded-xl bg-red-700 px-3 py-2 text-sm font-medium text-white"
-                        >
-                          Delete group
-                        </button>
-                      </div>
-                    </div>
-                  </form>
-
-                  <div className="mt-4 space-y-3 pl-0 sm:pl-4">
-                    {group.options.map((option) => (
-                      <form
-                        key={option.id}
-                        action={updateModifierOption}
-                        className="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-3 sm:flex-row sm:flex-wrap sm:items-end"
-                      >
-                        <input type="hidden" name="id" value={option.id} />
+                    <form action={updateModifierOption} className="space-y-4">
+                      <input type="hidden" name="id" value={option.id} />
+                      <div className={adminFormGrid}>
                         <Field label="Option">
                           <input
                             className={inputClass}
@@ -427,7 +452,7 @@ export default async function AdminMenuPage() {
                             defaultValue={option.sort_order}
                           />
                         </Field>
-                        <label className="flex items-center gap-2 text-sm">
+                        <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
                           <input
                             name="is_available"
                             type="checkbox"
@@ -435,55 +460,57 @@ export default async function AdminMenuPage() {
                           />
                           Available
                         </label>
-                        <div className="flex gap-2">
-                          <SubmitButton variant="secondary">Save option</SubmitButton>
-                          <button
-                            formAction={deleteModifierOption}
-                            type="submit"
-                            className="rounded-xl bg-red-700 px-3 py-2 text-sm text-white"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </form>
-                    ))}
-
-                    <form
-                      action={createModifierOption}
-                      className="flex flex-col gap-3 rounded-xl border border-dashed border-stone-300 p-3 sm:flex-row sm:flex-wrap sm:items-end"
-                    >
-                      <input type="hidden" name="group_id" value={group.id} />
-                      <Field label="New option">
-                        <input className={inputClass} name="name" required />
-                      </Field>
-                      <Field label="Extra price (EUR)">
-                        <input
-                          className={inputClass}
-                          name="price"
-                          defaultValue="0.00"
-                        />
-                      </Field>
-                      <Field label="Order">
-                        <input
-                          className={inputClass}
-                          name="sort_order"
-                          type="number"
-                          defaultValue={group.options.length + 1}
-                        />
-                      </Field>
-                      <label className="flex items-center gap-2 text-sm">
-                        <input name="is_available" type="checkbox" defaultChecked />
-                        Available
-                      </label>
-                      <SubmitButton>Add option</SubmitButton>
+                      </div>
+                      <div className={adminFormActions}>
+                        <SubmitButton variant="secondary">Save option</SubmitButton>
+                        <SubmitButton variant="danger" formAction={deleteModifierOption}>
+                          Delete
+                        </SubmitButton>
+                      </div>
                     </form>
+                  </AdminExpandableRow>
+                ))}
+              </div>
+              <div className="border-t border-[#e7e5e4] pt-4">
+                <p className="mb-3 text-sm font-medium text-[#57534e]">New option</p>
+                <form action={createModifierOption} className="space-y-4">
+                  <input type="hidden" name="group_id" value={group.id} />
+                  <div className={adminFormGrid}>
+                    <Field label="Name">
+                      <input className={inputClass} name="name" required />
+                    </Field>
+                    <Field label="Extra price (EUR)">
+                      <input className={inputClass} name="price" defaultValue="0.00" />
+                    </Field>
+                    <Field label="Order">
+                      <input
+                        className={inputClass}
+                        name="sort_order"
+                        type="number"
+                        defaultValue={group.options.length + 1}
+                      />
+                    </Field>
+                    <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
+                      <input name="is_available" type="checkbox" defaultChecked />
+                      Available
+                    </label>
                   </div>
-                </div>
-              ))}
+                  <SubmitButton>Add option</SubmitButton>
+                </form>
+              </div>
             </div>
-          )}
-        </AdminPanel>
-      </section>
+          </AdminExpandableRow>
+        ))}
+      </AdminInsetDividers>
+      {modifierGroups.length === 0 ? (
+        <div className="mt-4">
+          <EmptyState
+            title="No modifier groups yet"
+            description="Create groups, then assign them to menu items."
+          />
+        </div>
+      ) : null}
+    </AdminPanel>
   );
 
   return (
@@ -502,7 +529,7 @@ export default async function AdminMenuPage() {
   );
 }
 
-function MenuPdfPanel({
+function MenuPdfRow({
   kind,
   title,
   description,
@@ -514,7 +541,14 @@ function MenuPdfPanel({
   href: string;
 }) {
   return (
-    <AdminPanel title={title} description={description}>
+    <AdminExpandableRow
+      summary={
+        <div>
+          <p className="font-semibold text-[#1c1917]">{title}</p>
+          <p className="text-sm text-[#57534e]">{description}</p>
+        </div>
+      }
+    >
       <form action={updateMenuPdf} className="space-y-4">
         <input type="hidden" name="menu_kind" value={kind} />
         <Field label="PDF file" hint="Uploading again replaces the current file.">
@@ -526,19 +560,19 @@ function MenuPdfPanel({
             required
           />
         </Field>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className={adminFormActions}>
           <SubmitButton>Upload PDF</SubmitButton>
           <a
             href={href}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-10 items-center rounded-xl border border-stone-200 bg-white px-4 text-sm font-medium text-stone-800 shadow-sm transition hover:border-stone-300 hover:bg-stone-50"
+            className={adminButtonClass("secondary")}
           >
             Open current PDF
           </a>
         </div>
       </form>
-    </AdminPanel>
+    </AdminExpandableRow>
   );
 }
 
@@ -576,7 +610,7 @@ function MenuItemFields({
   const assigned = new Set(assignedGroupIds);
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className={adminFormGrid}>
       <Field label="Category">
         <select
           className={inputClass}
@@ -660,7 +694,7 @@ function MenuItemFields({
       <Field label="Image (optional)">
         <input className={inputClass} name="image" type="file" accept="image/*" />
       </Field>
-      <div className="flex flex-col gap-2 text-sm text-zinc-700 md:pt-6">
+      <div className="flex flex-col gap-2 text-sm text-[#57534e] sm:col-span-2">
         <label className="flex items-center gap-2">
           <input
             name="is_available"
@@ -696,12 +730,12 @@ function MenuItemFields({
       </div>
       {modifierGroups.length > 0 ? (
         <div className="md:col-span-2">
-          <p className="mb-2 text-sm font-medium text-zinc-800">Modifier groups</p>
-          <div className="flex flex-wrap gap-3">
+          <p className="mb-2 text-sm font-medium text-[#1c1917]">Modifier groups</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
             {modifierGroups.map((group) => (
               <label
                 key={group.id}
-                className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"
+                className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]"
               >
                 <input
                   type="checkbox"

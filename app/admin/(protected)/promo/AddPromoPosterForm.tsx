@@ -1,16 +1,13 @@
 "use client";
 
 import { createPromoPosterFromForm } from "@/app/admin/actions";
-import { Field, inputClass } from "@/components/admin/AdminUi";
+import { Field, adminButtonClass, inputClass } from "@/components/admin/AdminUi";
 import {
   promoPosterSelectionErrors,
   promoUploadProgressLabel,
 } from "@/lib/promo-poster-upload";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-
-const submitClass =
-  "inline-flex items-center justify-center rounded-xl bg-gradient-to-b from-zinc-800 to-zinc-900 px-4 py-2 text-sm font-medium text-white shadow-md shadow-zinc-900/20 transition hover:from-zinc-700 hover:to-zinc-800 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function AddPromoPosterForm() {
   const router = useRouter();
@@ -103,7 +100,7 @@ export function AddPromoPosterForm() {
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-4">
-        <label className="flex items-center gap-2 text-sm text-zinc-700">
+        <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
           <input
             name="is_active"
             type="checkbox"
@@ -116,7 +113,7 @@ export function AddPromoPosterForm() {
           type="submit"
           disabled={pending}
           aria-live="polite"
-          className={submitClass}
+          className={adminButtonClass("primary")}
         >
           {pending ? (progress ?? "Uploading…") : "Add posters"}
         </button>

@@ -13,6 +13,13 @@ export {
   AdminSection,
 } from "@/components/admin/ui/AdminSection";
 export {
+  AdminExpandableRow,
+  AdminInsetDividers,
+  adminFormActions,
+  adminFormGrid,
+  adminFormGridWide,
+} from "@/components/admin/ui/AdminExpandableRow";
+export {
   AdminOrderStatusPill,
   AdminReservationStatusPill,
   AdminStatusPill,

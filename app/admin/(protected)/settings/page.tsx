@@ -63,7 +63,7 @@ export default async function AdminSettingsPage() {
             <Field label="Main about image">
               <div className="space-y-3">
                 {restaurant.aboutImageUrl ? (
-                  <div className="relative aspect-4/3 overflow-hidden rounded-2xl bg-zinc-200">
+                  <div className="relative aspect-4/3 overflow-hidden rounded-xl bg-stone-200">
                     <Image
                       src={restaurant.aboutImageUrl}
                       alt="Current main about image"
@@ -84,7 +84,7 @@ export default async function AdminSettingsPage() {
             <Field label="Small detail image">
               <div className="space-y-3">
                 {restaurant.aboutDetailImageUrl ? (
-                  <div className="relative aspect-4/3 overflow-hidden rounded-2xl bg-zinc-200">
+                  <div className="relative aspect-4/3 overflow-hidden rounded-xl bg-stone-200">
                     <Image
                       src={restaurant.aboutDetailImageUrl}
                       alt="Current small about image"
@@ -110,7 +110,7 @@ export default async function AdminSettingsPage() {
           description="Choose which optional content blocks should appear on the public homepage."
         >
           <div className="grid gap-3">
-            <label className="flex items-start gap-3 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 text-sm text-zinc-700">
+            <label className="flex min-h-[44px] items-start gap-3 border-b border-[#e7e5e4] py-3 text-sm text-[#57534e] last:border-b-0">
               <input
                 className="mt-1"
                 name="show_notices"
@@ -118,15 +118,15 @@ export default async function AdminSettingsPage() {
                 defaultChecked={restaurant.show_notices}
               />
               <span>
-                <span className="block font-semibold text-zinc-900">
+                <span className="block font-semibold text-[#1c1917]">
                   Show notices section
                 </span>
-                <span className="mt-1 block text-zinc-500">
+                <span className="mt-1 block text-[#57534e]">
                   Turn this off when you do not have current announcements.
                 </span>
               </span>
             </label>
-            <label className="flex items-start gap-3 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 text-sm text-zinc-700">
+            <label className="flex min-h-[44px] items-start gap-3 border-b border-[#e7e5e4] py-3 text-sm text-[#57534e] last:border-b-0">
               <input
                 className="mt-1"
                 name="show_daily_menu"
@@ -134,10 +134,10 @@ export default async function AdminSettingsPage() {
                 defaultChecked={restaurant.show_daily_menu}
               />
               <span>
-                <span className="block font-semibold text-zinc-900">
+                <span className="block font-semibold text-[#1c1917]">
                   Show hosted menu PDFs
                 </span>
-                <span className="mt-1 block text-zinc-500">
+                <span className="mt-1 block text-[#57534e]">
                   When enabled, menu cards link to your uploaded PDFs in object
                   storage instead of DigMenu and Skanom.
                 </span>

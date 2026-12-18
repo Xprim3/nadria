@@ -1,5 +1,6 @@
 "use client";
 
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 export function SubmitButton({
@@ -7,12 +8,13 @@ export function SubmitButton({
   pendingLabel = "Saving…",
   variant = "primary",
   className = "",
+  ...props
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   pendingLabel?: string;
   variant?: "primary" | "secondary" | "danger";
   className?: string;
-}) {
+} & Pick<ButtonHTMLAttributes<HTMLButtonElement>, "formAction" | "name" | "value">) {
   const { pending } = useFormStatus();
   const styles = {
     primary:
@@ -27,6 +29,7 @@ export function SubmitButton({
       type="submit"
       disabled={pending}
       className={`inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 text-sm font-semibold touch-manipulation transition disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-[38px] ${styles[variant]} ${className}`}
+      {...props}
     >
       {pending ? pendingLabel : children}
     </button>

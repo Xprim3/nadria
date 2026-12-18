@@ -16,7 +16,7 @@ export function LoginForm() {
       <div>
         <label
           htmlFor="email"
-          className="block text-sm font-medium text-zinc-800"
+          className="block text-sm font-medium text-[#1c1917]"
         >
           Email
         </label>
@@ -32,7 +32,7 @@ export function LoginForm() {
       <div>
         <label
           htmlFor="password"
-          className="block text-sm font-medium text-zinc-800"
+          className="block text-sm font-medium text-[#1c1917]"
         >
           Password
         </label>
