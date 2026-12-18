@@ -12,6 +12,25 @@ const ORDERING_TOUCH = "touch-manipulation";
 export const RESERVATION_FIELD_CLASS =
   "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-sm outline-none transition-[border-color,box-shadow] focus:border-red-900 focus:ring-2 focus:ring-red-900/20 sm:text-sm";
 
+const RESERVATION_STEPPER_BTN =
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-lg leading-none text-stone-800 transition-colors enabled:active:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40";
+
+function IconPersonSmall() {
+  return (
+    <svg
+      className="h-4 w-4 text-stone-500"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden
+    >
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5.5 20c.7-3.2 3.3-5 6.5-5s5.8 1.8 6.5 5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function ReservationStepDateTime({
   partySize,
   setPartySize,
@@ -35,38 +54,27 @@ export function ReservationStepDateTime({
 }) {
   return (
     <div className="space-y-5 pb-2 text-sm">
-      <div>
-        <p className="font-medium text-stone-900">Personen</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {[2, 4, 6].map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => setPartySize(n)}
-              className={`${ORDERING_TOUCH} rounded-full border px-4 py-2 text-sm font-semibold ${
-                partySize === n
-                  ? "border-red-900 bg-red-900 text-amber-50"
-                  : "border-stone-200 bg-white text-stone-800"
-              }`}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-        <div className="mt-3 flex items-center gap-3">
+      <label className="block">
+        Personen *
+        <div className="mt-1 flex h-12 w-full items-center justify-between gap-2 rounded-xl border border-stone-300 bg-white px-3 shadow-sm">
           <button
             type="button"
+            disabled={partySize <= 1}
             onClick={() => setPartySize(Math.max(1, partySize - 1))}
-            className={`h-10 w-10 rounded-lg bg-stone-100 text-lg ${ORDERING_TOUCH}`}
+            className={`${ORDERING_TOUCH} ${RESERVATION_STEPPER_BTN}`}
             aria-label="Weniger Personen"
           >
             −
           </button>
-          <span className="w-8 text-center text-lg font-semibold">{partySize}</span>
+          <span className="flex min-w-0 flex-1 items-center justify-center gap-2 text-base font-medium tabular-nums text-stone-900">
+            <IconPersonSmall />
+            {partySize === 1 ? "1 Person" : `${partySize} Personen`}
+          </span>
           <button
             type="button"
+            disabled={partySize >= 20}
             onClick={() => setPartySize(Math.min(20, partySize + 1))}
-            className={`h-10 w-10 rounded-lg bg-stone-100 text-lg ${ORDERING_TOUCH}`}
+            className={`${ORDERING_TOUCH} ${RESERVATION_STEPPER_BTN}`}
             aria-label="Mehr Personen"
           >
             +
@@ -75,7 +83,7 @@ export function ReservationStepDateTime({
         {fieldErrors.partySize ? (
           <p className="mt-1 text-xs font-medium text-red-800">{fieldErrors.partySize}</p>
         ) : null}
-      </div>
+      </label>
 
       <label className="block">
         Datum *
