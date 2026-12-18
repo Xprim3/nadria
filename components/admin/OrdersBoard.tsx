@@ -1,39 +1,35 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   playAdminChime,
   playAdminConfirmChime,
 } from "@/components/admin/admin-chime";
 import {
+  AdminOrderCard,
+  AdminPrintReceipt,
+} from "@/components/admin/AdminOrderCard";
+import {
   AdminButton,
   AdminEmptyState,
   AdminFilterTabs,
-  AdminModal,
-  AdminModalActions,
-  AdminNoteBlock,
-  AdminOrderStatusPill,
   AdminPageHeader,
-  AdminSection,
   AdminStatSplitValue,
   AdminStatStrip,
 } from "@/components/admin/AdminUi";
-import { formatAdminDeliveryAddress } from "@/lib/ordering/format-admin-delivery";
-import { inputClass } from "@/components/admin/ui/form-classes";
+import { IconExternal } from "@/components/admin/icons";
+import { adminButtonClass } from "@/components/admin/ui/AdminButton";
+import {
+  createPendingChimeState,
+  fetchAdminOrders,
+  patchAdminOrder,
+  processNewPendingForChime,
+} from "@/lib/admin/admin-orders-poll";
 import { formatPriceCents } from "@/lib/format";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 import { vatBreakdownFromLines } from "@/lib/ordering/pricing";
 import { adminStatusGroup } from "@/lib/ordering/status";
-import type { OrderStatus } from "@/lib/ordering/types";
-
-type ApiResponse = { orders: AdminOrderRow[]; pendingCount: number };
 
 type FilterId = "all" | "pending" | "active" | "completed";
 
@@ -42,26 +38,20 @@ export function OrdersBoard() {
   const [pendingCount, setPendingCount] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
   const [filter, setFilter] = useState<FilterId>("all");
-  const seenPending = useRef<Set<string>>(new Set());
-  const pendingBootstrapped = useRef(false);
+  const chimeState = useRef(createPendingChimeState());
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/admin/orders", { cache: "no-store" });
-    if (!res.ok) return;
-    const json = (await res.json()) as ApiResponse;
-    setOrders(json.orders);
-    setPendingCount(json.pendingCount);
-
-    for (const o of json.orders) {
-      if (o.status !== "pending") continue;
-      if (seenPending.current.has(o.id)) continue;
-      seenPending.current.add(o.id);
-      if (pendingBootstrapped.current && soundOn) {
-        void playAdminChime();
-      }
-    }
-    pendingBootstrapped.current = true;
+    const result = await fetchAdminOrders();
+    if (!result.ok) return;
+    setOrders(result.data.orders);
+    setPendingCount(result.data.pendingCount);
+    processNewPendingForChime(
+      result.data.orders,
+      chimeState.current,
+      soundOn,
+      playAdminChime,
+    );
   }, [soundOn]);
 
   useEffect(() => {
@@ -141,11 +131,11 @@ export function OrdersBoard() {
   }, [orders]);
 
   const patch = async (id: string, body: Record<string, unknown>) => {
-    await fetch(`/api/admin/orders/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const result = await patchAdminOrder(id, body);
+    if (!result.ok && result.conflict) {
+      await load();
+      return;
+    }
     await load();
   };
 
@@ -187,6 +177,15 @@ export function OrdersBoard() {
         title="Orders"
         description="Live board for incoming tickets. Refreshes every few seconds."
       >
+        <Link
+          href="/admin/pos"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={adminButtonClass("primary")}
+        >
+          <IconExternal className="h-4 w-4" />
+          Open Live POS
+        </Link>
         <AdminButton
           variant="secondary"
           onClick={() =>
@@ -267,319 +266,19 @@ export function OrdersBoard() {
       ) : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {filteredOrders.map((o) => (
-            <OrderCard key={o.id} order={o} onPatch={patch} onPrint={setPrintOrder} />
+            <AdminOrderCard
+              key={o.id}
+              order={o}
+              onPatch={patch}
+              onPrint={setPrintOrder}
+            />
           ))}
         </ul>
       )}
 
       {printOrder ? (
-        <PrintReceipt order={printOrder} onClose={() => setPrintOrder(null)} />
+        <AdminPrintReceipt order={printOrder} onClose={() => setPrintOrder(null)} />
       ) : null}
-    </div>
-  );
-}
-
-function OrderCardHeader({
-  orderNumber,
-  placed,
-  status,
-}: {
-  orderNumber: string;
-  placed: string;
-  status: OrderStatus;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-base font-semibold leading-tight tabular-nums text-[#1c1917] sm:text-lg">
-          {orderNumber}
-        </p>
-        <p className="mt-1 text-xs tabular-nums text-[#57534e]">{placed}</p>
-      </div>
-      <AdminOrderStatusPill status={status} />
-    </div>
-  );
-}
-
-function OrderCardActions({
-  pending,
-  children,
-}: {
-  pending: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={[
-        "grid gap-2 border-t border-[#e7e5e4] pt-3 lg:flex lg:flex-wrap lg:justify-end",
-        pending ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-1 min-[420px]:grid-cols-2",
-      ].join(" ")}
-    >
-      {children}
-    </div>
-  );
-}
-
-function OrderCard({
-  order: o,
-  onPatch,
-  onPrint,
-}: {
-  order: AdminOrderRow;
-  onPatch: (id: string, body: Record<string, unknown>) => Promise<void>;
-  onPrint: (o: AdminOrderRow) => void;
-}) {
-  const [rejectOpen, setRejectOpen] = useState(false);
-  const [rejectReason, setRejectReason] = useState("");
-
-  const placed = new Date(o.created_at).toLocaleString("en-GB", {
-    timeZone: "Europe/Berlin",
-    dateStyle: "short",
-    timeStyle: "short",
-  });
-  const fulfillmentLabel = o.fulfillment_type === "pickup" ? "Pickup" : "Delivery";
-  const timeLabel =
-    o.requested_time_type === "asap"
-      ? "ASAP"
-      : o.requested_for
-        ? new Date(o.requested_for).toLocaleString("en-GB", {
-            timeZone: "Europe/Berlin",
-            dateStyle: "short",
-            timeStyle: "short",
-          })
-        : "Scheduled";
-
-  const submitReject = () => {
-    const trimmed = rejectReason.trim();
-    if (!trimmed) return;
-    void onPatch(o.id, { action: "reject", rejectionReason: trimmed });
-    setRejectOpen(false);
-    setRejectReason("");
-  };
-
-  const deliveryLine =
-    o.fulfillment_type === "delivery"
-      ? formatAdminDeliveryAddress(o)
-      : null;
-  const paymentLabel = o.payment_method === "cash" ? "Cash" : "Card";
-  const isPending = o.status === "pending";
-
-  return (
-    <li className="min-w-0">
-      <AdminSection className="@container h-full min-w-0">
-        <div className="min-w-0 space-y-4">
-          <OrderCardHeader
-            orderNumber={o.order_number}
-            placed={placed}
-            status={o.status as OrderStatus}
-          />
-
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm @[26rem]:grid-cols-4">
-            <div className="min-w-0">
-              <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
-                Fulfillment
-              </dt>
-              <dd className="mt-0.5 font-semibold text-[#1c1917]">
-                {fulfillmentLabel}
-              </dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
-                Time
-              </dt>
-              <dd className="mt-0.5 font-medium tabular-nums text-[#1c1917]">
-                {timeLabel}
-              </dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
-                Payment
-              </dt>
-              <dd className="mt-0.5 font-medium text-[#1c1917]">{paymentLabel}</dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
-                Total
-              </dt>
-              <dd className="mt-0.5 text-base font-semibold tabular-nums text-[#1c1917]">
-                {formatPriceCents(o.total_cents)}
-              </dd>
-            </div>
-          </dl>
-
-          <div className="space-y-1 border-t border-[#e7e5e4] pt-3">
-            <p className="text-sm font-semibold text-[#1c1917]">{o.customer_name}</p>
-            <a
-              href={`tel:${o.customer_phone}`}
-              className="inline-flex min-h-[44px] max-w-full items-center py-1.5 font-medium tabular-nums text-[#6e1919] underline-offset-2 hover:underline"
-            >
-              {o.customer_phone}
-            </a>
-            {deliveryLine ? (
-              <p className="text-sm leading-snug text-[#57534e]">{deliveryLine}</p>
-            ) : null}
-          </div>
-
-          <ul className="space-y-2 border-t border-[#e7e5e4] pt-3 text-sm text-[#1c1917]">
-            {o.items.map((item) => (
-              <li key={item.id} className="flex gap-2.5">
-                <span className="w-9 shrink-0 font-medium tabular-nums">
-                  {item.quantity}×
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium leading-snug">{item.name_snapshot}</p>
-                  {item.modifiers.length > 0 ? (
-                    <p className="mt-0.5 text-[#57534e]">
-                      {item.modifiers
-                        .map((m) => `+ ${m.option_name_snapshot}`)
-                        .join(" · ")}
-                    </p>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          {o.customer_notes ? (
-            <AdminNoteBlock>
-              <span className="font-medium text-[#1c1917]">Note:</span>{" "}
-              {o.customer_notes}
-            </AdminNoteBlock>
-          ) : null}
-
-          <OrderCardActions pending={isPending}>
-            {isPending ? (
-              <>
-                {[20, 30, 45, 60].map((min) => (
-                  <AdminButton
-                    key={min}
-                    variant="primary"
-                    className="w-full lg:w-auto"
-                    onClick={() =>
-                      onPatch(o.id, { action: "accept", estimatedMinutes: min })
-                    }
-                  >
-                    Accept {min}m
-                  </AdminButton>
-                ))}
-                <AdminButton
-                  variant="danger"
-                  className="w-full lg:w-auto"
-                  onClick={() => setRejectOpen(true)}
-                >
-                  Reject
-                </AdminButton>
-              </>
-            ) : null}
-            {o.status === "confirmed" ? (
-              <AdminButton
-                variant="primary"
-                className="w-full min-[420px]:col-span-2 lg:w-auto"
-                onClick={() => onPatch(o.id, { action: "advance", target: "preparing" })}
-              >
-                Preparing
-              </AdminButton>
-            ) : null}
-            {o.status === "preparing" ? (
-              <AdminButton
-                variant="primary"
-                className="w-full min-[420px]:col-span-2 lg:w-auto"
-                onClick={() => onPatch(o.id, { action: "advance", target: "ready" })}
-              >
-                {o.fulfillment_type === "delivery" ? "Out for delivery" : "Ready"}
-              </AdminButton>
-            ) : null}
-            {o.status === "ready" || o.status === "out_for_delivery" ? (
-              <AdminButton
-                variant="primary"
-                className="w-full min-[420px]:col-span-2 lg:w-auto"
-                onClick={() => onPatch(o.id, { action: "advance", target: "complete" })}
-              >
-                Completed
-              </AdminButton>
-            ) : null}
-            <AdminButton
-              variant="secondary"
-              className="w-full lg:w-auto"
-              onClick={() => onPrint(o)}
-            >
-              Print 80mm
-            </AdminButton>
-          </OrderCardActions>
-        </div>
-      </AdminSection>
-
-      <AdminModal
-        open={rejectOpen}
-        title="Reject order"
-        description="Tell the customer why this order cannot be fulfilled."
-        onClose={() => {
-          setRejectOpen(false);
-          setRejectReason("");
-        }}
-        footer={
-          <AdminModalActions
-            onCancel={() => {
-              setRejectOpen(false);
-              setRejectReason("");
-            }}
-            onConfirm={submitReject}
-            confirmLabel="Reject order"
-            confirmVariant="danger"
-            confirmDisabled={!rejectReason.trim()}
-          />
-        }
-      >
-        <label className="block text-sm font-medium text-[#1c1917]">
-          Reason
-          <textarea
-            className={`${inputClass} mt-1.5 min-h-[100px]`}
-            value={rejectReason}
-            onChange={(e) => setRejectReason(e.target.value)}
-            placeholder="Example: We are closed for delivery tonight."
-          />
-        </label>
-      </AdminModal>
-    </li>
-  );
-}
-
-function PrintReceipt({ order, onClose }: { order: AdminOrderRow; onClose: () => void }) {
-  useEffect(() => {
-    window.print();
-  }, []);
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 print:relative print:bg-white print:p-0"
-      role="dialog"
-    >
-      <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-xl bg-white p-4 text-sm shadow-xl print:max-h-none print:shadow-none">
-        <style>{`@media print { body * { visibility: hidden; } #thermal-receipt, #thermal-receipt * { visibility: visible; } #thermal-receipt { position:absolute; left:0; top:0; width:80mm; } }`}</style>
-        <div id="thermal-receipt" className="font-mono text-xs">
-          <p className="text-center font-bold">Pizzeria Adria</p>
-          <p className="text-center">{order.order_number}</p>
-          <p>{new Date(order.created_at).toLocaleString("en-GB")}</p>
-          <hr className="my-2 border-dashed" />
-          {order.items.map((item) => (
-            <div key={item.id} className="mb-1">
-              <p>
-                {item.quantity} {item.name_snapshot}
-              </p>
-              {item.modifiers.map((m) => (
-                <p key={m.option_name_snapshot} className="pl-2">
-                  + {m.option_name_snapshot}
-                </p>
-              ))}
-            </div>
-          ))}
-          <hr className="my-2 border-dashed" />
-          <p>Total: {formatPriceCents(order.total_cents)}</p>
-          <p>{order.payment_method === "cash" ? "Cash" : "Card"}</p>
-        </div>
-        <AdminButton variant="secondary" onClick={onClose} className="mt-4 w-full print:hidden">
-          Close
-        </AdminButton>
-      </div>
     </div>
   );
 }
