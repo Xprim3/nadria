@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OpenStatusBadge } from "@/components/public/OpenStatusBadge";
 import { isBodyScrollLockActive } from "@/components/ordering/body-scroll-lock";
-import { OrderingCheckoutFlow } from "@/components/ordering/OrderingCheckoutFlow";
+import {
+  OrderingCheckoutFlow,
+  type CheckoutSheetEntry,
+} from "@/components/ordering/OrderingCheckoutFlow";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
   CART_STORAGE_KEY,
@@ -93,6 +96,12 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
   const [customQty, setCustomQty] = useState(1);
   const [customNote, setCustomNote] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
+  const [sheetEntry, setSheetEntry] = useState<CheckoutSheetEntry>("order");
+
+  const openCheckoutSheet = useCallback((entry: CheckoutSheetEntry) => {
+    setSheetEntry(entry);
+    setCartOpen(true);
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -489,11 +498,18 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
                 Online bestellen
               </h1>
             </div>
-            <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+            <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-2">
               <OpenStatusBadge status={data.openStatus} variant="plain" />
               <button
                 type="button"
-                onClick={() => setCartOpen(true)}
+                onClick={() => openCheckoutSheet("reservation")}
+                className={`inline-flex items-center rounded-full border border-red-900/30 bg-white px-4 py-2 text-sm font-semibold text-red-900 ${ORDERING_TOUCH}`}
+              >
+                Tisch reservieren
+              </button>
+              <button
+                type="button"
+                onClick={() => openCheckoutSheet("order")}
                 className={`hidden items-center gap-2 rounded-full bg-red-900 px-4 py-2 text-sm font-semibold text-amber-50 lg:inline-flex ${ORDERING_TOUCH}`}
               >
                 Warenkorb
@@ -631,7 +647,7 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
       <div className="safe-area-pb fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-[#faf7f2]/95 p-3 backdrop-blur lg:hidden">
         <button
           type="button"
-          onClick={() => setCartOpen(true)}
+          onClick={() => openCheckoutSheet("order")}
           className={`flex w-full items-center justify-between rounded-2xl bg-red-900 px-4 py-3 text-amber-50 ${ORDERING_TOUCH}`}
         >
           <span className="font-semibold">Warenkorb ({cartCount})</span>
@@ -646,6 +662,11 @@ export function OrderingStorefront({ data }: { data: OrderingStorefrontPayload }
       <OrderingCheckoutFlow
         open={cartOpen}
         onRequestClose={() => setCartOpen(false)}
+        entryFlow={sheetEntry}
+        hours={data.hours}
+        slotIntervalMinutes={data.settings.slot_interval_minutes}
+        restaurant={data.restaurant}
+        telHref={data.telHref}
         cart={cart}
         itemsById={itemsById}
         breakdown={breakdown}

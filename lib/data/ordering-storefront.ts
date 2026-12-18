@@ -34,6 +34,9 @@ export type OrderingStorefrontPayload = {
     id: string;
     name: string;
     phone: string | null;
+    address_line: string | null;
+    postal_code: string | null;
+    city: string | null;
     coverImageUrl: string;
   };
   settings: OrderingSettingsPublic;
@@ -67,8 +70,18 @@ export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayloa
     const sql = getSql();
     if (!sql) return null;
 
-    const restaurant = firstRow<{ id: string; name: string; phone: string | null }>(
-      await sql`select id, name, phone from restaurant limit 1`,
+    const restaurant = firstRow<{
+      id: string;
+      name: string;
+      phone: string | null;
+      address_line: string | null;
+      postal_code: string | null;
+      city: string | null;
+    }>(
+      await sql`
+        select id, name, phone, address_line, postal_code, city
+        from restaurant limit 1
+      `,
     );
     if (!restaurant) return null;
 

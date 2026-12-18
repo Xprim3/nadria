@@ -6,6 +6,7 @@ import {
   useId,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
   type RefObject,
   type TouchEvent as ReactTouchEvent,
@@ -13,9 +14,9 @@ import {
 import { acquireBodyScrollLock } from "@/components/ordering/body-scroll-lock";
 import { IconClose } from "@/components/ordering/ordering-icons";
 
-const SHEET_DURATION_MS = 300;
-const DRAG_SNAP_MS = 220;
-const DRAG_SNAP_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const SHEET_TRANSITION_MS = 240;
+const SHEET_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+const BACKDROP_FADE_MS = 240;
 const DISMISS_DRAG_PX = 90;
 const DISMISS_VELOCITY_PX_MS = 0.45;
 const DISMISS_MIN_VELOCITY_DRAG_PX = 30;
@@ -41,9 +42,7 @@ function isInteractiveTouchTarget(target: EventTarget | null) {
 }
 
 type DragSession = {
-  /** Touch sequence being observed (header or body at scroll top). */
   tracking: boolean;
-  /** Sheet is following the finger downward. */
   active: boolean;
   startY: number;
   startTime: number;
@@ -76,11 +75,17 @@ export function OrderingSlideSheet({
   const fallbackTitleId = useId();
   const titleId = labelledBy ?? fallbackTitleId;
   const [mounted, setMounted] = useState(open);
-  const [visible, setVisible] = useState(false);
+  /** Sheet is in the open (settled) position; false while entering, exiting, or closed. */
+  const [settledOpen, setSettledOpen] = useState(false);
   const [displayChildren, setDisplayChildren] = useState<ReactNode>(null);
   const [dragY, setDragY] = useState(0);
-  const [dragTransition, setDragTransition] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  /** Animate transform (not actively following finger). */
+  const [motionEnabled, setMotionEnabled] = useState(false);
+  /** Drag-dismiss or parent close is animating off-screen; never zero dragY mid-animation. */
+  const [closing, setClosing] = useState(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const internalBodyRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -93,7 +98,6 @@ export function OrderingSlideSheet({
     lastTime: 0,
     fromBody: false,
   });
-  const dismissTimerRef = useRef<number | null>(null);
 
   const mergeBodyRef = useCallback(
     (node: HTMLDivElement | null) => {
@@ -112,10 +116,6 @@ export function OrderingSlideSheet({
   }, [children]);
 
   const clearDragSession = useCallback(() => {
-    if (dismissTimerRef.current) {
-      clearTimeout(dismissTimerRef.current);
-      dismissTimerRef.current = null;
-    }
     dragSessionRef.current = {
       tracking: false,
       active: false,
@@ -127,10 +127,12 @@ export function OrderingSlideSheet({
     };
   }, []);
 
-  const resetDrag = useCallback(() => {
+  const resetAfterUnmount = useCallback(() => {
     clearDragSession();
     setDragY(0);
-    setDragTransition(false);
+    setIsDragging(false);
+    setMotionEnabled(false);
+    setClosing(false);
   }, [clearDragSession]);
 
   const finishUnmount = useCallback(() => {
@@ -138,33 +140,78 @@ export function OrderingSlideSheet({
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
-    resetDrag();
+    if (dismissTimerRef.current) {
+      clearTimeout(dismissTimerRef.current);
+      dismissTimerRef.current = null;
+    }
     setMounted(false);
+    setSettledOpen(false);
+    resetAfterUnmount();
     const previous = restoreFocusRef.current;
     restoreFocusRef.current = null;
     if (previous && document.contains(previous)) {
       previous.focus({ preventScroll: true });
     }
-  }, [resetDrag]);
+  }, [resetAfterUnmount]);
+
+  const scheduleFinishUnmount = useCallback(() => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+    }
+    const delay = prefersReducedMotion() ? 0 : SHEET_TRANSITION_MS + 32;
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
+      finishUnmount();
+    }, delay);
+  }, [finishUnmount]);
+
+  const animatePanelClosed = useCallback(() => {
+    const mobile = isBottomSheetViewport();
+    setIsDragging(false);
+    setMotionEnabled(true);
+    setSettledOpen(false);
+    setClosing(true);
+
+    if (mobile && dragY > 0) {
+      const panelHeight = panelRef.current?.offsetHeight ?? window.innerHeight;
+      requestAnimationFrame(() => {
+        setDragY(panelHeight);
+      });
+    }
+
+    scheduleFinishUnmount();
+  }, [scheduleFinishUnmount, dragY]);
 
   useEffect(() => {
     let cancelled = false;
 
     if (open) {
+      if (dismissTimerRef.current) {
+        clearTimeout(dismissTimerRef.current);
+        dismissTimerRef.current = null;
+      }
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
       clearDragSession();
       restoreFocusRef.current = document.activeElement as HTMLElement | null;
       queueMicrotask(() => {
         if (cancelled) return;
-        setDragY(0);
-        setDragTransition(false);
+        resetAfterUnmount();
         setMounted(true);
+        setSettledOpen(false);
+        setMotionEnabled(false);
         if (prefersReducedMotion()) {
-          setVisible(true);
+          setSettledOpen(true);
           return;
         }
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            if (!cancelled) setVisible(true);
+            if (!cancelled) {
+              setMotionEnabled(true);
+              setSettledOpen(true);
+            }
           });
         });
       });
@@ -179,32 +226,26 @@ export function OrderingSlideSheet({
 
     queueMicrotask(() => {
       if (cancelled) return;
-      setDragY(0);
-      setDragTransition(false);
-      setVisible(false);
+      setIsDragging(false);
+      if (closing) {
+        scheduleFinishUnmount();
+        return;
+      }
+      animatePanelClosed();
     });
-
-    if (prefersReducedMotion()) {
-      queueMicrotask(() => {
-        if (!cancelled) finishUnmount();
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    closeTimerRef.current = setTimeout(() => {
-      if (!cancelled) finishUnmount();
-    }, SHEET_DURATION_MS + 40);
 
     return () => {
       cancelled = true;
-      if (closeTimerRef.current) {
-        clearTimeout(closeTimerRef.current);
-        closeTimerRef.current = null;
-      }
     };
-  }, [open, mounted, finishUnmount, clearDragSession]);
+  }, [
+    open,
+    mounted,
+    closing,
+    clearDragSession,
+    resetAfterUnmount,
+    animatePanelClosed,
+    scheduleFinishUnmount,
+  ]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -212,7 +253,7 @@ export function OrderingSlideSheet({
   }, [mounted]);
 
   useEffect(() => {
-    if (!mounted || !visible) return;
+    if (!mounted || !settledOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -221,24 +262,34 @@ export function OrderingSlideSheet({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mounted, visible, onRequestClose]);
+  }, [mounted, settledOpen, onRequestClose]);
 
   const snapBack = useCallback(() => {
-    setDragTransition(true);
+    setIsDragging(false);
+    setMotionEnabled(true);
     setDragY(0);
-    window.setTimeout(() => setDragTransition(false), DRAG_SNAP_MS);
+    window.setTimeout(() => setMotionEnabled(false), SHEET_TRANSITION_MS);
   }, []);
 
   const dismissByDrag = useCallback(() => {
     const panelHeight = panelRef.current?.offsetHeight ?? window.innerHeight;
-    setDragTransition(true);
-    setDragY(panelHeight);
-    dismissTimerRef.current = window.setTimeout(() => {
+    setIsDragging(false);
+    setMotionEnabled(true);
+    setSettledOpen(false);
+    setClosing(true);
+    requestAnimationFrame(() => {
+      setDragY(panelHeight);
+    });
+
+    if (dismissTimerRef.current) {
+      clearTimeout(dismissTimerRef.current);
+    }
+    const delay = prefersReducedMotion() ? 0 : SHEET_TRANSITION_MS;
+    dismissTimerRef.current = setTimeout(() => {
       dismissTimerRef.current = null;
-      resetDrag();
       onRequestClose();
-    }, DRAG_SNAP_MS);
-  }, [onRequestClose, resetDrag]);
+    }, delay);
+  }, [onRequestClose]);
 
   const endDrag = useCallback(() => {
     const session = dragSessionRef.current;
@@ -249,6 +300,7 @@ export function OrderingSlideSheet({
       return;
     }
     session.active = false;
+    setIsDragging(false);
 
     const totalDelta = session.lastY - session.startY;
     const elapsed = Math.max(1, performance.now() - session.startTime);
@@ -267,7 +319,7 @@ export function OrderingSlideSheet({
   }, [dismissByDrag, snapBack]);
 
   const beginHeaderDrag = useCallback((event: ReactTouchEvent) => {
-    if (!isBottomSheetViewport()) return;
+    if (!isBottomSheetViewport() || closing) return;
     const y = event.touches[0]?.clientY;
     if (y === undefined) return;
     const now = performance.now();
@@ -280,8 +332,9 @@ export function OrderingSlideSheet({
       lastTime: now,
       fromBody: false,
     };
-    setDragTransition(false);
-  }, []);
+    setIsDragging(true);
+    setMotionEnabled(false);
+  }, [closing]);
 
   const moveDrag = useCallback((event: ReactTouchEvent) => {
     const session = dragSessionRef.current;
@@ -294,11 +347,14 @@ export function OrderingSlideSheet({
       if (deltaY <= BODY_PULL_START_PX) return;
       if (internalBodyRef.current && internalBodyRef.current.scrollTop > 0) {
         session.tracking = false;
+        setIsDragging(false);
         return;
       }
       session.active = true;
       session.startY = y;
       session.startTime = performance.now();
+      setIsDragging(true);
+      setMotionEnabled(false);
       setDragY(0);
       return;
     }
@@ -306,7 +362,7 @@ export function OrderingSlideSheet({
     if (!session.active) return;
 
     if (deltaY <= 0) {
-      setDragTransition(false);
+      setMotionEnabled(false);
       setDragY(0);
       session.lastY = y;
       session.lastTime = performance.now();
@@ -320,7 +376,7 @@ export function OrderingSlideSheet({
   }, []);
 
   const beginBodyDrag = useCallback((event: ReactTouchEvent) => {
-    if (!isBottomSheetViewport()) return;
+    if (!isBottomSheetViewport() || closing) return;
     if (isInteractiveTouchTarget(event.target)) return;
     const body = internalBodyRef.current;
     if (!body || body.scrollTop > 0) return;
@@ -336,8 +392,8 @@ export function OrderingSlideSheet({
       lastTime: now,
       fromBody: true,
     };
-    setDragTransition(false);
-  }, []);
+    setMotionEnabled(false);
+  }, [closing]);
 
   const cancelDrag = useCallback(() => {
     if (!dragSessionRef.current.tracking) return;
@@ -346,23 +402,38 @@ export function OrderingSlideSheet({
 
   if (!mounted) return null;
 
-  const backdropOpacity =
-    visible && dragY > 0
-      ? Math.max(0, 0.4 * (1 - Math.min(dragY / 320, 1)))
-      : visible
-        ? 0.4
-        : 0;
+  const mobile = isBottomSheetViewport();
+  const reduceMotion = prefersReducedMotion();
 
-  const panelDragStyle =
-    dragY > 0 || dragTransition
-      ? {
-          transform: `translateY(${dragY}px)`,
-          transition:
-            dragTransition && !prefersReducedMotion()
-              ? `transform ${DRAG_SNAP_MS}ms ${DRAG_SNAP_EASE}`
-              : "none",
-        }
-      : undefined;
+  const panelStyle: CSSProperties = {};
+  if (mobile) {
+    let translateY: string;
+    if (isDragging) {
+      translateY = `${Math.max(0, dragY)}px`;
+    } else if (settledOpen && !closing) {
+      translateY = "0px";
+    } else if (closing) {
+      translateY = dragY > 0 ? `${Math.max(0, dragY)}px` : "100%";
+    } else {
+      translateY = "100%";
+    }
+    panelStyle.transform = `translate3d(0, ${translateY}, 0)`;
+    panelStyle.transition =
+      isDragging || reduceMotion || !motionEnabled
+        ? "none"
+        : `transform ${SHEET_TRANSITION_MS}ms ${SHEET_EASE}`;
+  }
+
+  let backdropOpacity = 0;
+  if (settledOpen && !closing) {
+    if (isDragging && dragY > 0) {
+      backdropOpacity = Math.max(0, 0.4 * (1 - Math.min(dragY / 320, 1)));
+    } else {
+      backdropOpacity = 0.4;
+    }
+  } else if (closing || dragY > 0) {
+    backdropOpacity = 0;
+  }
 
   const defaultHeader = (
     <div className="relative z-10 flex shrink-0 touch-none overscroll-none border-b border-stone-200/70 bg-[#faf7f2] px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top,0px))] lg:px-4 lg:pb-3 lg:pt-4">
@@ -388,6 +459,11 @@ export function OrderingSlideSheet({
     </div>
   );
 
+  const desktopPanelClass =
+    settledOpen && !closing
+      ? "lg:translate-x-0"
+      : "lg:translate-x-full";
+
   return (
     <div
       className={`fixed inset-0 overscroll-none ${layer === "above" ? "z-[70]" : "z-[60]"}`}
@@ -396,8 +472,13 @@ export function OrderingSlideSheet({
       <button
         type="button"
         aria-label="Schließen"
-        className="absolute inset-0 touch-none overscroll-none bg-stone-950 motion-reduce:transition-none motion-reduce:duration-0 transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
-        style={{ opacity: backdropOpacity }}
+        className="absolute inset-0 touch-none overscroll-none bg-stone-950 motion-reduce:transition-none"
+        style={{
+          opacity: backdropOpacity,
+          transition: reduceMotion
+            ? "none"
+            : `opacity ${BACKDROP_FADE_MS}ms ease-out`,
+        }}
         onClick={onRequestClose}
       />
       <div
@@ -405,14 +486,8 @@ export function OrderingSlideSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`safe-area-pb absolute inset-x-0 bottom-0 flex max-h-[min(88vh,100dvh)] flex-col overflow-hidden overscroll-none rounded-t-3xl bg-[#faf7f2] shadow-2xl motion-reduce:transition-none motion-reduce:duration-0 lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:left-auto lg:h-full lg:max-h-none lg:w-full lg:max-w-md lg:rounded-none lg:rounded-l-3xl ${
-          panelDragStyle
-            ? ""
-            : visible
-              ? "translate-y-0 lg:translate-x-0 lg:translate-y-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
-              : "translate-y-full lg:translate-x-full lg:translate-y-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
-        }`}
-        style={panelDragStyle}
+        className={`safe-area-pb absolute inset-x-0 bottom-0 flex max-h-[min(88vh,100dvh)] flex-col overflow-hidden overscroll-none rounded-t-3xl bg-[#faf7f2] shadow-2xl motion-reduce:transition-none lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:left-auto lg:h-full lg:max-h-none lg:w-full lg:max-w-md lg:rounded-none lg:rounded-l-3xl lg:transition-transform lg:duration-300 lg:ease-[cubic-bezier(0.32,0.72,0,1)] ${desktopPanelClass}`}
+        style={mobile ? panelStyle : undefined}
         onClick={(e) => e.stopPropagation()}
       >
         <div

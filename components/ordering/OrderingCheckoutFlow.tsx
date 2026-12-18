@@ -12,6 +12,11 @@ import {
 import type { StoredCart } from "@/components/ordering/cart-types";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
+  ReservationStepConfirm,
+  ReservationStepContact,
+  ReservationStepDateTime,
+} from "@/components/ordering/reservation-flow-sections";
+import {
   IconBack,
   IconCardTerminal,
   IconCash,
@@ -19,25 +24,41 @@ import {
   IconClose,
   IconDelivery,
   IconPickup,
+  IconTable,
 } from "@/components/ordering/ordering-icons";
 import type { OrderingStorefrontPayload } from "@/lib/data/ordering-storefront";
 import { formatPriceCentsDe } from "@/lib/format";
 import type { OpenStatusResult } from "@/lib/open-status";
 import type { CatalogMenuItem } from "@/lib/ordering/catalog";
 import { findActiveDeliveryZoneForPostal } from "@/lib/ordering/delivery-zone-postal";
+import type { HoursRow } from "@/lib/ordering/hours";
 import type { CheckoutBreakdown } from "@/lib/ordering/pricing";
 import type { FulfillmentType, PaymentMethod } from "@/lib/ordering/types";
+import {
+  generateReservationTimeSlots,
+  listReservationDateOptions,
+} from "@/lib/reservations/reservation-slots";
+import type { PublicReservationSummary } from "@/lib/reservations/types";
 
 const ORDERING_TOUCH = "touch-manipulation";
-const TOTAL_STEPS = 5;
+const ORDER_TOTAL_STEPS = 5;
 
-const STEP_TITLES = [
+const ORDER_STEP_TITLES = [
   "Warenkorb",
   "Bestellart",
   "Deine Daten",
   "Termin",
   "Zahlungsart",
 ] as const;
+
+const RESERVATION_STEP_TITLES = [
+  "Datum, Uhrzeit & Personen",
+  "Deine Daten & Absenden",
+  "Bestätigung",
+] as const;
+
+export type CheckoutSheetEntry = "order" | "reservation";
+export type BestellartChoice = "reservation" | FulfillmentType;
 
 const ORDERING_FIELD_CLASS =
   "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-sm outline-none transition-[border-color,box-shadow] focus:border-red-900 focus:ring-2 focus:ring-red-900/20 sm:text-sm";
@@ -183,7 +204,12 @@ function StepPanel({
 export type OrderingCheckoutFlowProps = {
   open: boolean;
   onRequestClose: () => void;
+  entryFlow: CheckoutSheetEntry;
   cart: StoredCart;
+  hours: HoursRow[];
+  slotIntervalMinutes: number;
+  restaurant: OrderingStorefrontPayload["restaurant"];
+  telHref: string | null;
   itemsById: Map<string, CatalogMenuItem & { categoryName: string }>;
   breakdown: CheckoutBreakdown | null;
   deliveryZone: OrderingStorefrontPayload["deliveryZones"][0] | null;
@@ -233,10 +259,22 @@ export type OrderingCheckoutFlowProps = {
 
 export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [activeFlow, setActiveFlow] = useState<CheckoutSheetEntry>("order");
   const [step, setStep] = useState(1);
   const [slideDir, setSlideDir] = useState<1 | -1>(1);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [legalAccepted, setLegalAccepted] = useState(false);
+  const [bestellartChoice, setBestellartChoice] = useState<BestellartChoice>("pickup");
+  const [partySize, setPartySize] = useState(2);
+  const [reservationDate, setReservationDate] = useState("");
+  const [reservationTime, setReservationTime] = useState("");
+  const [reservationNotes, setReservationNotes] = useState("");
+  const [reservationLegalAccepted, setReservationLegalAccepted] = useState(false);
+  const [reservationSubmitting, setReservationSubmitting] = useState(false);
+  const [reservationError, setReservationError] = useState<string | null>(null);
+  const [reservationResult, setReservationResult] =
+    useState<PublicReservationSummary | null>(null);
+  const [reservationFromOrderStep2, setReservationFromOrderStep2] = useState(false);
 
   const canOrder = orderingAllowedNow(props.openStatus, props.allowPreorders);
   const etaMinutes =
@@ -260,15 +298,41 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
     return Math.min(...fees);
   }, [props.deliveryZones]);
 
+  const reservationDateOptions = useMemo(
+    () => listReservationDateOptions(props.hours, new Date()),
+    [props.hours],
+  );
+
+  const reservationTimeOptions = useMemo(() => {
+    if (!reservationDate) return [];
+    return generateReservationTimeSlots({
+      dateYmd: reservationDate,
+      now: new Date(),
+      hours: props.hours,
+      intervalMinutes: props.slotIntervalMinutes,
+    });
+  }, [reservationDate, props.hours, props.slotIntervalMinutes]);
+
   useEffect(() => {
     if (props.open) {
       queueMicrotask(() => {
+        setActiveFlow(props.entryFlow);
         setStep(1);
         setFieldErrors({});
         setLegalAccepted(false);
+        setReservationLegalAccepted(false);
+        setReservationError(null);
+        setReservationResult(null);
+        setReservationNotes("");
+        setReservationTime("");
+        setPartySize(2);
+        setReservationFromOrderStep2(false);
+        setBestellartChoice(props.cart.fulfillment);
+        const firstDate = listReservationDateOptions(props.hours, new Date())[0];
+        setReservationDate(firstDate?.value ?? "");
       });
     }
-  }, [props.open]);
+  }, [props.open, props.entryFlow, props.cart.fulfillment, props.hours]);
 
   const cartFulfillment = props.cart.fulfillment;
   const deliveryZones = props.deliveryZones;
@@ -339,13 +403,149 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
     return errors;
   }, [props]);
 
+  const validateReservationStep1 = useCallback((): Record<string, string> => {
+    const errors: Record<string, string> = {};
+    if (partySize < 1 || partySize > 20) {
+      errors.partySize = "Bitte wähle zwischen 1 und 20 Personen.";
+    }
+    if (!reservationDate) {
+      errors.date = "Bitte wähle ein Datum.";
+    }
+    if (!reservationTime) {
+      errors.time = "Bitte wähle eine Uhrzeit.";
+    }
+    return errors;
+  }, [partySize, reservationDate, reservationTime]);
+
+  const validateReservationStep2 = useCallback((): Record<string, string> => {
+    const errors: Record<string, string> = {};
+    const name = props.customerName.trim();
+    const phone = props.customerPhone.replace(/[\s()-]/g, "").trim();
+    if (name.length < 2) {
+      errors.name = "Bitte gib deinen Namen an (mindestens 2 Zeichen).";
+    }
+    if (phone.length < 6) {
+      errors.phone = "Bitte gib eine gültige Telefonnummer an.";
+    }
+    const email = props.customerEmail.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errors.email = "Bitte gib eine gültige E-Mail-Adresse an.";
+    }
+    if (!reservationLegalAccepted) {
+      errors.legal = "Bitte bestätige die AGB und Datenschutzerklärung.";
+    }
+    return errors;
+  }, [
+    props.customerName,
+    props.customerPhone,
+    props.customerEmail,
+    reservationLegalAccepted,
+  ]);
+
+  const submitReservation = useCallback(async () => {
+    setReservationSubmitting(true);
+    setReservationError(null);
+    try {
+      const res = await fetch("/api/reservations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reservationDate,
+          reservationTime,
+          partySize,
+          customerName: props.customerName.trim(),
+          customerPhone: props.customerPhone.trim(),
+          customerEmail: props.customerEmail.trim() || undefined,
+          notes: reservationNotes.trim() || undefined,
+        }),
+      });
+      const body = (await res.json().catch(() => null)) as
+        | (PublicReservationSummary & { error?: string })
+        | { error?: string; message?: string }
+        | null;
+      if (!res.ok) {
+        const errMsg =
+          body && "error" in body && typeof body.error === "string"
+            ? body.error
+            : body && "message" in body && typeof body.message === "string"
+              ? body.message
+              : "Reservierung konnte nicht gesendet werden.";
+        setReservationError(errMsg);
+        return;
+      }
+      if (!body || !("reservationNumber" in body)) {
+        setReservationError("Unerwartete Antwort vom Server.");
+        return;
+      }
+      setReservationResult(body);
+      goToStep(3, 1);
+    } catch {
+      setReservationError("Netzwerkfehler. Bitte versuche es erneut.");
+    } finally {
+      setReservationSubmitting(false);
+    }
+  }, [
+    reservationDate,
+    reservationTime,
+    partySize,
+    props.customerName,
+    props.customerPhone,
+    props.customerEmail,
+    reservationNotes,
+    goToStep,
+  ]);
+
+  const handleBack = () => {
+    if (activeFlow === "reservation") {
+      if (step === 1 && reservationFromOrderStep2) {
+        setActiveFlow("order");
+        setReservationFromOrderStep2(false);
+        setBestellartChoice("reservation");
+        goToStep(2, -1);
+        return;
+      }
+      if (step > 1) {
+        goToStep(step - 1, -1);
+      }
+      return;
+    }
+    goToStep(step - 1, -1);
+  };
+
   const handlePrimaryAction = () => {
+    if (activeFlow === "reservation") {
+      if (step === 1) {
+        const errors = validateReservationStep1();
+        if (Object.keys(errors).length > 0) {
+          setFieldErrors(errors);
+          return;
+        }
+        goToStep(2, 1);
+        return;
+      }
+      if (step === 2) {
+        const errors = validateReservationStep2();
+        if (Object.keys(errors).length > 0) {
+          setFieldErrors(errors);
+          return;
+        }
+        void submitReservation();
+      }
+      return;
+    }
+
     if (step === 1) {
       if (props.cart.lines.length === 0 || !canOrder) return;
       goToStep(2, 1);
       return;
     }
     if (step === 2) {
+      if (bestellartChoice === "reservation") {
+        setActiveFlow("reservation");
+        setReservationFromOrderStep2(true);
+        goToStep(1, 1);
+        return;
+      }
       goToStep(3, 1);
       return;
     }
@@ -374,25 +574,59 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
     props.onSubmit();
   };
 
+  const totalSteps =
+    activeFlow === "reservation" ? RESERVATION_STEP_TITLES.length : ORDER_TOTAL_STEPS;
+  const stepTitle =
+    activeFlow === "reservation"
+      ? RESERVATION_STEP_TITLES[step - 1]
+      : ORDER_STEP_TITLES[step - 1];
+
   const primaryDisabled =
-    (step === 1 &&
-      (props.cart.lines.length === 0 || !canOrder || props.cartHasFulfillmentConflict)) ||
-    (step === 5 &&
-      (props.submitting ||
-        !props.breakdown?.checkoutReady ||
-        props.cartHasFulfillmentConflict ||
-        !legalAccepted));
+    activeFlow === "reservation"
+      ? step === 2 && reservationSubmitting
+      : (step === 1 &&
+          (props.cart.lines.length === 0 || !canOrder || props.cartHasFulfillmentConflict)) ||
+        (step === 2 &&
+          bestellartChoice === "pickup" &&
+          !props.pickupEnabled) ||
+        (step === 2 &&
+          bestellartChoice === "delivery" &&
+          !props.deliveryEnabled) ||
+        (step === 5 &&
+          (props.submitting ||
+            !props.breakdown?.checkoutReady ||
+            props.cartHasFulfillmentConflict ||
+            !legalAccepted));
 
   const primaryLabel =
-    step < 5
-      ? "Weiter"
-      : props.submitting
-        ? "Wird gesendet…"
-        : props.breakdown
-          ? `Zahlungspflichtig bestellen · ${formatPriceCentsDe(props.breakdown.displayTotalCents)}`
-          : "Zahlungspflichtig bestellen";
+    activeFlow === "reservation"
+      ? step === 1
+        ? "Weiter"
+        : step === 2
+          ? reservationSubmitting
+            ? "Wird gesendet…"
+            : "Tisch reservieren"
+          : "Weiter"
+      : step < 5
+        ? "Weiter"
+        : props.submitting
+          ? "Wird gesendet…"
+          : props.breakdown
+            ? `Zahlungspflichtig bestellen · ${formatPriceCentsDe(props.breakdown.displayTotalCents)}`
+            : "Zahlungspflichtig bestellen";
 
-  const progressPct = (step / TOTAL_STEPS) * 100;
+  const progressPct = (step / totalSteps) * 100;
+
+  const restaurantAddressLine = useMemo(() => {
+    const parts = [
+      props.restaurant.address_line,
+      [props.restaurant.postal_code, props.restaurant.city].filter(Boolean).join(" "),
+    ].filter((p) => p && p.trim().length > 0);
+    return parts.join(", ");
+  }, [props.restaurant]);
+
+  const showFooter =
+    activeFlow !== "reservation" || step < RESERVATION_STEP_TITLES.length;
 
   const header = (
     <div className="relative z-10 shrink-0 touch-none overscroll-none border-b border-stone-200/70 bg-[#faf7f2] px-3 pb-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] lg:px-4 lg:pt-4">
@@ -405,13 +639,13 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
       <div className="flex items-start gap-3 pt-4 lg:pt-0">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-stone-500">
-            Schritt {step} von {TOTAL_STEPS}
+            Schritt {step} von {totalSteps}
           </p>
           <h2
             id="ordering-checkout-title"
             className="truncate font-serif text-lg font-medium text-stone-950"
           >
-            {STEP_TITLES[step - 1]}
+            {stepTitle}
           </h2>
           <div className="mt-2 h-1 overflow-hidden rounded-full bg-stone-200">
             <div
@@ -434,12 +668,15 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
 
   const primaryButtonClass = `min-h-12 flex-1 rounded-full bg-red-900 px-3 py-3 text-sm font-semibold leading-tight text-amber-50 disabled:opacity-50 ${ORDERING_TOUCH}`;
 
-  const footer =
-    step > 1 ? (
+  const reservationShowBackOnStep1 =
+    activeFlow === "reservation" && step === 1 && reservationFromOrderStep2;
+
+  const footer = showFooter ? (
+    step > 1 || reservationShowBackOnStep1 ? (
       <div className="flex items-center gap-2.5">
         <button
           type="button"
-          onClick={() => goToStep(step - 1, -1)}
+          onClick={handleBack}
           className={`${ORDERING_TOUCH} inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800`}
         >
           <IconBack className="h-4 w-4" />
@@ -463,7 +700,8 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
       >
         {primaryLabel}
       </button>
-    );
+    )
+  ) : null;
 
   const isCashSelected =
     props.paymentMethod === "cash_pickup" ||
@@ -499,7 +737,49 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
       bodyRef={scrollRef}
     >
       <StepPanel step={step} direction={slideDir}>
-        {step === 1 ? (
+        {activeFlow === "reservation" && step === 1 ? (
+          <ReservationStepDateTime
+            partySize={partySize}
+            setPartySize={setPartySize}
+            reservationDate={reservationDate}
+            setReservationDate={setReservationDate}
+            reservationTime={reservationTime}
+            setReservationTime={setReservationTime}
+            dateOptions={reservationDateOptions}
+            timeOptions={reservationTimeOptions}
+            fieldErrors={fieldErrors}
+          />
+        ) : null}
+
+        {activeFlow === "reservation" && step === 2 ? (
+          <ReservationStepContact
+            customerName={props.customerName}
+            setCustomerName={props.setCustomerName}
+            customerPhone={props.customerPhone}
+            setCustomerPhone={props.setCustomerPhone}
+            customerEmail={props.customerEmail}
+            setCustomerEmail={props.setCustomerEmail}
+            notes={reservationNotes}
+            setNotes={setReservationNotes}
+            legalAccepted={reservationLegalAccepted}
+            setLegalAccepted={setReservationLegalAccepted}
+            fieldErrors={fieldErrors}
+            submitError={reservationError}
+          />
+        ) : null}
+
+        {activeFlow === "reservation" && step === 3 && reservationResult ? (
+          <ReservationStepConfirm
+            reservation={reservationResult}
+            restaurantName={props.restaurant.name}
+            addressLine={restaurantAddressLine}
+            telHref={props.telHref}
+            phone={props.restaurant.phone}
+            onDone={props.onRequestClose}
+          />
+        ) : null}
+
+        {activeFlow === "order" && step === 1 ? (
           <div className="space-y-4 pb-2">
             {props.cart.lines.length === 0 ? (
               <p className="text-sm text-stone-600">Noch keine Gerichte im Warenkorb.</p>
@@ -583,12 +863,22 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
           </div>
         ) : null}
 
-        {step === 2 ? (
+        {activeFlow === "order" && step === 2 ? (
           <div className="space-y-3 pb-2">
+            <SelectableRow
+              selected={bestellartChoice === "reservation"}
+              onSelect={() => setBestellartChoice("reservation")}
+              icon={<IconTable className="h-5 w-5" />}
+              title="Reservierung"
+              subtitle="Tisch im Restaurant reservieren (ohne Essensbestellung)"
+            />
             {props.pickupEnabled ? (
               <SelectableRow
-                selected={props.cart.fulfillment === "pickup"}
-                onSelect={() => props.onFulfillment("pickup")}
+                selected={bestellartChoice === "pickup"}
+                onSelect={() => {
+                  setBestellartChoice("pickup");
+                  props.onFulfillment("pickup");
+                }}
                 icon={<IconPickup className="h-5 w-5" />}
                 title="Abholung"
                 subtitle={`Kostenlos · ca. ${props.pickupEtaMinutes} Min.`}
@@ -596,8 +886,11 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
             ) : null}
             {props.deliveryEnabled ? (
               <SelectableRow
-                selected={props.cart.fulfillment === "delivery"}
-                onSelect={() => props.onFulfillment("delivery")}
+                selected={bestellartChoice === "delivery"}
+                onSelect={() => {
+                  setBestellartChoice("delivery");
+                  props.onFulfillment("delivery");
+                }}
                 icon={<IconDelivery className="h-5 w-5" />}
                 title="Lieferung"
                 subtitle={
@@ -616,7 +909,7 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
           </div>
         ) : null}
 
-        {step === 3 ? (
+        {activeFlow === "order" && step === 3 ? (
           <div className="space-y-3 pb-2 text-sm">
             {fieldErrors.cart ? (
               <p className="font-medium text-red-800">{fieldErrors.cart}</p>
@@ -761,7 +1054,7 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
           </div>
         ) : null}
 
-        {step === 4 ? (
+        {activeFlow === "order" && step === 4 ? (
           <div className="space-y-3 pb-2">
             <SelectableRow
               selected={props.requestedTimeType === "asap"}
@@ -807,7 +1100,7 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
           </div>
         ) : null}
 
-        {step === 5 ? (
+        {activeFlow === "order" && step === 5 ? (
           <div className="space-y-4 pb-2">
             <div className="space-y-3">
               <SelectableRow

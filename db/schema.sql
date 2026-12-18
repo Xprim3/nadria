@@ -155,6 +155,31 @@ create table if not exists public.customer_order (
 create index if not exists customer_order_restaurant_created_idx
   on public.customer_order (restaurant_id, created_at desc);
 
+create table if not exists public.table_reservation (
+  id uuid primary key default gen_random_uuid(),
+  restaurant_id uuid not null references public.restaurant (id) on delete cascade,
+  reservation_number text not null,
+  public_token text not null unique,
+  status text not null default 'pending'
+    check (status in ('pending', 'confirmed', 'declined', 'cancelled', 'completed')),
+  reservation_date date not null,
+  reservation_time time not null,
+  party_size integer not null check (party_size between 1 and 20),
+  customer_name text not null,
+  customer_phone text not null,
+  customer_email text,
+  notes text,
+  admin_note text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_table_reservation_date_time
+  on public.table_reservation (restaurant_id, reservation_date, reservation_time);
+
+create index if not exists idx_table_reservation_status_created
+  on public.table_reservation (restaurant_id, status, created_at desc);
+
 create table if not exists public.order_item (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references public.customer_order (id) on delete cascade,
@@ -293,6 +318,11 @@ for each row execute function public.set_updated_at();
 drop trigger if exists customer_order_updated on public.customer_order;
 create trigger customer_order_updated
 before update on public.customer_order
+for each row execute function public.set_updated_at();
+
+drop trigger if exists table_reservation_updated on public.table_reservation;
+create trigger table_reservation_updated
+before update on public.table_reservation
 for each row execute function public.set_updated_at();
 
 insert into public.restaurant (name, tagline)

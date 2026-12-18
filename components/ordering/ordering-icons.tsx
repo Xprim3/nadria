@@ -10,6 +10,19 @@ function strokeIcon(props: SVGProps<SVGSVGElement>) {
   };
 }
 
+/** Table reservation. */
+export function IconTable(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...strokeIcon(props)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M3.75 5.25h16.5M5.25 5.25v12M18.75 5.25v12M8.25 10.125h7.5M8.25 14.25h4.5"
+      />
+    </svg>
+  );
+}
+
 /** Pickup / Abholung (shopping bag). */
 export function IconPickup(props: SVGProps<SVGSVGElement>) {
   return (
