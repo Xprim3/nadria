@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   playAdminChime,
   playAdminConfirmChime,
@@ -15,8 +22,10 @@ import {
   AdminOrderStatusPill,
   AdminPageHeader,
   AdminSection,
+  AdminStatSplitValue,
   AdminStatStrip,
 } from "@/components/admin/AdminUi";
+import { formatAdminDeliveryAddress } from "@/lib/ordering/format-admin-delivery";
 import { inputClass } from "@/components/admin/ui/form-classes";
 import { formatPriceCents } from "@/lib/format";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
@@ -173,7 +182,7 @@ export function OrdersBoard() {
   ] as const;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <AdminPageHeader
         title="Orders"
         description="Live board for incoming tickets. Refreshes every few seconds."
@@ -217,22 +226,26 @@ export function OrdersBoard() {
           },
           {
             label: "Cash / Card",
+            wideOnMobile: true,
             value: (
-              <span className="text-lg sm:text-2xl">
-                {formatPriceCents(summary.cash)}{" "}
-                <span className="text-[#57534e]">/</span>{" "}
-                {formatPriceCents(summary.card)}
-              </span>
+              <AdminStatSplitValue
+                left={formatPriceCents(summary.cash)}
+                right={formatPriceCents(summary.card)}
+                leftLabel="Cash"
+                rightLabel="Card"
+              />
             ),
           },
           {
             label: "VAT 7% / 19%",
+            wideOnMobile: true,
             value: (
-              <span className="text-lg sm:text-2xl">
-                {formatPriceCents(summary.vat7)}{" "}
-                <span className="text-[#57534e]">/</span>{" "}
-                {formatPriceCents(summary.vat19)}
-              </span>
+              <AdminStatSplitValue
+                left={formatPriceCents(summary.vat7)}
+                right={formatPriceCents(summary.vat19)}
+                leftLabel="VAT 7%"
+                rightLabel="VAT 19%"
+              />
             ),
           },
         ]}
@@ -260,6 +273,47 @@ export function OrdersBoard() {
       {printOrder ? (
         <PrintReceipt order={printOrder} onClose={() => setPrintOrder(null)} />
       ) : null}
+    </div>
+  );
+}
+
+function OrderCardHeader({
+  orderNumber,
+  placed,
+  status,
+}: {
+  orderNumber: string;
+  placed: string;
+  status: OrderStatus;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-base font-semibold leading-tight tabular-nums text-[#1c1917] sm:text-lg">
+          {orderNumber}
+        </p>
+        <p className="mt-1 text-xs tabular-nums text-[#57534e]">{placed}</p>
+      </div>
+      <AdminOrderStatusPill status={status} />
+    </div>
+  );
+}
+
+function OrderCardActions({
+  pending,
+  children,
+}: {
+  pending: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={[
+        "grid gap-2 border-t border-[#e7e5e4] pt-3 lg:flex lg:flex-wrap lg:justify-end",
+        pending ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-1 min-[420px]:grid-cols-2",
+      ].join(" ")}
+    >
+      {children}
     </div>
   );
 }
@@ -301,62 +355,85 @@ function OrderCard({
     setRejectReason("");
   };
 
-  return (
-  <li>
-      <AdminSection className="h-full">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="font-semibold tabular-nums text-[#1c1917]">
-                {o.order_number}
-              </p>
-              <p className="text-xs tabular-nums text-[#57534e]">{placed}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <span className="inline-flex rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-800">
-                {fulfillmentLabel}
-              </span>
-              <AdminOrderStatusPill status={o.status as OrderStatus} />
-            </div>
-          </div>
+  const deliveryLine =
+    o.fulfillment_type === "delivery"
+      ? formatAdminDeliveryAddress(o)
+      : null;
+  const paymentLabel = o.payment_method === "cash" ? "Cash" : "Card";
+  const isPending = o.status === "pending";
 
-          <p className="text-sm text-[#1c1917]">
-            <span className="font-medium">{o.customer_name}</span>
-            <br />
+  return (
+    <li className="min-w-0">
+      <AdminSection className="h-full min-w-0">
+        <div className="min-w-0 space-y-4">
+          <OrderCardHeader
+            orderNumber={o.order_number}
+            placed={placed}
+            status={o.status as OrderStatus}
+          />
+
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 text-sm sm:grid-cols-4">
+            <div className="min-w-0">
+              <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
+                Fulfillment
+              </dt>
+              <dd className="mt-0.5 font-semibold text-[#1c1917]">
+                {fulfillmentLabel}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
+                Time
+              </dt>
+              <dd className="mt-0.5 font-medium tabular-nums text-[#1c1917]">
+                {timeLabel}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
+                Payment
+              </dt>
+              <dd className="mt-0.5 font-medium text-[#1c1917]">{paymentLabel}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
+                Total
+              </dt>
+              <dd className="mt-0.5 text-base font-semibold tabular-nums text-[#1c1917]">
+                {formatPriceCents(o.total_cents)}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="space-y-1 border-t border-[#e7e5e4] pt-3">
+            <p className="text-sm font-semibold text-[#1c1917]">{o.customer_name}</p>
             <a
               href={`tel:${o.customer_phone}`}
-              className="font-medium tabular-nums text-[#6e1919] underline-offset-2 hover:underline"
+              className="inline-flex min-h-[44px] max-w-full items-center py-1.5 font-medium tabular-nums text-[#6e1919] underline-offset-2 hover:underline"
             >
               {o.customer_phone}
             </a>
-          </p>
+            {deliveryLine ? (
+              <p className="text-sm leading-snug text-[#57534e]">{deliveryLine}</p>
+            ) : null}
+          </div>
 
-          <p className="text-sm text-[#57534e]">
-            {timeLabel} · {o.payment_method === "cash" ? "Cash" : "Card"} ·{" "}
-            <span className="font-semibold tabular-nums text-[#1c1917]">
-              {formatPriceCents(o.total_cents)}
-            </span>
-          </p>
-
-          {o.fulfillment_type === "delivery" ? (
-            <p className="text-sm text-[#57534e]">
-              {o.delivery_street} {o.delivery_house_number},{" "}
-              {o.delivery_postal_code} {o.delivery_city}
-              {o.delivery_zone_name ? ` (${o.delivery_zone_name})` : ""}
-            </p>
-          ) : null}
-
-          <ul className="space-y-1 border-t border-[#e7e5e4] pt-3 text-sm text-[#1c1917]">
+          <ul className="space-y-2 border-t border-[#e7e5e4] pt-3 text-sm text-[#1c1917]">
             {o.items.map((item) => (
-              <li key={item.id}>
-                <span className="tabular-nums">{item.quantity}×</span>{" "}
-                {item.name_snapshot}
-                {item.modifiers.map((m) => (
-                  <span key={m.option_name_snapshot} className="text-[#57534e]">
-                    {" "}
-                    + {m.option_name_snapshot}
-                  </span>
-                ))}
+              <li key={item.id} className="flex gap-2.5">
+                <span className="w-9 shrink-0 font-medium tabular-nums">
+                  {item.quantity}×
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium leading-snug">{item.name_snapshot}</p>
+                  {item.modifiers.length > 0 ? (
+                    <p className="mt-0.5 text-[#57534e]">
+                      {item.modifiers
+                        .map((m) => `+ ${m.option_name_snapshot}`)
+                        .join(" · ")}
+                    </p>
+                  ) : null}
+                </div>
               </li>
             ))}
           </ul>
@@ -368,13 +445,14 @@ function OrderCard({
             </AdminNoteBlock>
           ) : null}
 
-          <div className="flex flex-wrap gap-2 border-t border-[#e7e5e4] pt-3">
-            {o.status === "pending" ? (
+          <OrderCardActions pending={isPending}>
+            {isPending ? (
               <>
                 {[20, 30, 45, 60].map((min) => (
                   <AdminButton
                     key={min}
                     variant="primary"
+                    className="w-full lg:w-auto"
                     onClick={() =>
                       onPatch(o.id, { action: "accept", estimatedMinutes: min })
                     }
@@ -382,7 +460,11 @@ function OrderCard({
                     Accept {min}m
                   </AdminButton>
                 ))}
-                <AdminButton variant="danger" onClick={() => setRejectOpen(true)}>
+                <AdminButton
+                  variant="danger"
+                  className="w-full lg:w-auto"
+                  onClick={() => setRejectOpen(true)}
+                >
                   Reject
                 </AdminButton>
               </>
@@ -390,6 +472,7 @@ function OrderCard({
             {o.status === "confirmed" ? (
               <AdminButton
                 variant="primary"
+                className="w-full min-[420px]:col-span-2 lg:w-auto"
                 onClick={() => onPatch(o.id, { action: "advance", target: "preparing" })}
               >
                 Preparing
@@ -398,6 +481,7 @@ function OrderCard({
             {o.status === "preparing" ? (
               <AdminButton
                 variant="primary"
+                className="w-full min-[420px]:col-span-2 lg:w-auto"
                 onClick={() => onPatch(o.id, { action: "advance", target: "ready" })}
               >
                 {o.fulfillment_type === "delivery" ? "Out for delivery" : "Ready"}
@@ -406,15 +490,20 @@ function OrderCard({
             {o.status === "ready" || o.status === "out_for_delivery" ? (
               <AdminButton
                 variant="primary"
+                className="w-full min-[420px]:col-span-2 lg:w-auto"
                 onClick={() => onPatch(o.id, { action: "advance", target: "complete" })}
               >
                 Completed
               </AdminButton>
             ) : null}
-            <AdminButton variant="secondary" onClick={() => onPrint(o)}>
+            <AdminButton
+              variant="secondary"
+              className="w-full lg:w-auto"
+              onClick={() => onPrint(o)}
+            >
               Print 80mm
             </AdminButton>
-          </div>
+          </OrderCardActions>
         </div>
       </AdminSection>
 

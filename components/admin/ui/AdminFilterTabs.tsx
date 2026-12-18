@@ -21,15 +21,21 @@ export function AdminFilterTabs({
 }) {
   return (
     <div
-      className={[
-        "-mx-1 flex gap-1 overflow-x-auto overscroll-x-contain px-1 pb-1 scrollbar-none",
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      role="tablist"
-      aria-label="Filter"
+      className={["relative -mx-4 sm:mx-0", className].filter(Boolean).join(" ")}
     >
+      <div
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-5 bg-gradient-to-r from-[#f8f7f5] to-transparent md:hidden"
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-[#f8f7f5] to-transparent md:hidden"
+        aria-hidden
+      />
+      <div
+        className="admin-filter-scroll flex gap-2 overflow-x-auto overscroll-x-contain scroll-pl-4 scroll-pr-4 px-4 pb-1 snap-x snap-mandatory md:flex-wrap md:overflow-visible md:scroll-p-0 md:px-0 md:snap-none"
+        role="tablist"
+        aria-label="Filter"
+      >
       {tabs.map((tab) => {
         const active = tab.id === activeId;
         return (
@@ -40,7 +46,7 @@ export function AdminFilterTabs({
             aria-selected={active}
             onClick={() => onChange(tab.id)}
             className={[
-              "inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold touch-manipulation sm:min-h-[38px]",
+              "inline-flex min-h-[44px] shrink-0 snap-start items-center gap-2 rounded-full px-4 text-sm font-semibold touch-manipulation sm:min-h-[38px]",
               active
                 ? "bg-[#6e1919] text-white"
                 : "bg-white text-[#57534e] ring-1 ring-[#e7e5e4] hover:bg-stone-50",
@@ -60,6 +66,7 @@ export function AdminFilterTabs({
           </button>
         );
       })}
+      </div>
     </div>
   );
 }
