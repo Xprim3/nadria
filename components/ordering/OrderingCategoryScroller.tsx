@@ -16,6 +16,7 @@ const ORDERING_TOUCH = "touch-manipulation";
 
 const CHEVRON_BTN = [
   "h-10 w-10 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-sm",
+  "lg:border-stone-200/80 lg:bg-[#faf7f2] lg:shadow-none lg:hover:border-stone-300 lg:hover:bg-[#f3efe6]",
   "transition-colors hover:border-stone-300 hover:bg-stone-50",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 motion-reduce:transition-none",
   "xl:h-11 xl:w-11",

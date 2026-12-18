@@ -115,6 +115,7 @@ export function OrderingStorefront({
   const [sheetEntry, setSheetEntry] = useState<CheckoutSheetEntry>("order");
 
   const isLgUp = useIsLgUp();
+  const [menuToolbarScrolled, setMenuToolbarScrolled] = useState(false);
 
   const openCheckoutSheet = useCallback(
     (entry: CheckoutSheetEntry) => {
@@ -454,6 +455,19 @@ export function OrderingStorefront({
     };
   }, [measureCategoryScrollOffset]);
 
+  useEffect(() => {
+    if (!isLgUp) {
+      queueMicrotask(() => setMenuToolbarScrolled(false));
+      return;
+    }
+    const onScroll = () => {
+      setMenuToolbarScrolled(window.scrollY > 12);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [isLgUp]);
+
   const centerCategoryPill = useCallback((categoryId: string) => {
     const container = categoryTabsRef.current;
     const btn = categoryButtonRefs.current[categoryId];
@@ -600,9 +614,13 @@ export function OrderingStorefront({
         <main className="relative z-0 min-w-0">
           <div
             ref={stickyCategoryBarRef}
-            className="sticky top-0 z-40 isolate border-b border-stone-200 bg-[#faf7f2] shadow-[0_1px_0_rgba(28,25,23,0.06)] [transform:translate3d(0,0,0)] lg:border-stone-200/80 lg:bg-[#faf7f2]/95 lg:shadow-[0_4px_20px_rgba(28,25,23,0.06)] lg:backdrop-blur-sm"
+            className={`ordering-menu-toolbar sticky top-0 z-40 isolate border-b border-stone-200 bg-[#faf7f2] [transform:translate3d(0,0,0)] max-lg:shadow-[0_1px_0_rgba(28,25,23,0.06)] lg:border-stone-200/70 lg:shadow-none motion-reduce:lg:backdrop-blur-none ${
+              menuToolbarScrolled
+                ? "ordering-menu-toolbar-scrolled lg:bg-[#faf7f2]/[0.94] lg:backdrop-blur-sm"
+                : "lg:bg-[#faf7f2]"
+            }`}
           >
-            <div className="hidden lg:block lg:pb-2 lg:pt-4">
+            <div className="hidden lg:block lg:pb-1.5 lg:pt-3">
               <OrderingMenuSearch
                 value={search}
                 onChange={setSearch}

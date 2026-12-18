@@ -63,6 +63,16 @@ body {
   height: 0;
 }
 
+/* Desktop menu sticky toolbar: flush editorial bar, no card chrome. */
+@media (min-width: 1024px) {
+  .ordering-menu-toolbar {
+    border-radius: 0;
+    box-shadow: none;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
 /* Desktop category rail: edge fade when horizontally scrollable. */
 @media (min-width: 1024px) {
   .ordering-category-nav-fades::before,
@@ -81,7 +91,7 @@ body {
     background: linear-gradient(
       to right,
       #faf7f2 0%,
-      rgba(250, 247, 242, 0.92) 45%,
+      rgba(250, 247, 242, 0.96) 50%,
       transparent 100%
     );
   }
@@ -91,7 +101,25 @@ body {
     background: linear-gradient(
       to left,
       #faf7f2 0%,
-      rgba(250, 247, 242, 0.92) 45%,
+      rgba(250, 247, 242, 0.96) 50%,
+      transparent 100%
+    );
+  }
+
+  .ordering-menu-toolbar-scrolled .ordering-category-nav-fade-left::before {
+    background: linear-gradient(
+      to right,
+      rgba(250, 247, 242, 0.98) 0%,
+      rgba(250, 247, 242, 0.88) 50%,
+      transparent 100%
+    );
+  }
+
+  .ordering-menu-toolbar-scrolled .ordering-category-nav-fade-right::after {
+    background: linear-gradient(
+      to left,
+      rgba(250, 247, 242, 0.98) 0%,
+      rgba(250, 247, 242, 0.88) 50%,
       transparent 100%
     );
   }
