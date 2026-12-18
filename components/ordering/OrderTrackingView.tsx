@@ -1,16 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { IconClock, IconDelivery, IconPickup } from "@/components/ordering/ordering-icons";
-import { playTrackingStatusChime } from "@/components/ordering/tracking-chime";
 import {
   IconOrderCompleted,
   IconOrderConfirmed,
@@ -18,9 +10,6 @@ import {
   IconOrderPreparing,
   IconOrderReady,
   IconTrackingCheck,
-  IconTrackingRefresh,
-  IconTrackingSoundOff,
-  IconTrackingSoundOn,
   TrackingStatusIcon,
 } from "@/components/ordering/tracking-icons";
 import { formatPriceCentsDe } from "@/lib/format";
@@ -32,7 +21,6 @@ import {
 import {
   formatDeliveryAddress,
   formatRequestedTimeDe,
-  isActiveOrderStatus,
   isCelebratoryStatus,
   isConnectorAfterMilestoneDone,
   isTerminalOrderStatus,
@@ -212,30 +200,19 @@ export function OrderTrackingView({ token }: { token: string }) {
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [pollError, setPollError] = useState(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [linkFeedback, setLinkFeedback] = useState<string | null>(null);
-  const [soundOn, setSoundOn] = useState(false);
   const [statusVersion, setStatusVersion] = useState(0);
 
   const prevStatusRef = useRef<OrderStatus | null>(null);
   const stopPollingRef = useRef(false);
-
-  const shareSupported = useSyncExternalStore(
-    () => () => {},
-    () => typeof navigator.share === "function",
-    () => false,
-  );
+  const pollPausedRef = useRef(false);
 
   const applyPayload = useCallback(
-    (json: TrackingPayload, isFirst: boolean, playSound: boolean) => {
+    (json: TrackingPayload, isFirst: boolean) => {
       const prev = prevStatusRef.current;
       if (!isFirst && prev && prev !== json.status) {
         setToast(statusUpdateAnnouncement(json.status, json.fulfillmentType));
         setStatusVersion((v) => v + 1);
-        if (playSound) {
-          void playTrackingStatusChime();
-        }
         window.setTimeout(() => setToast(null), 5000);
       }
       prevStatusRef.current = json.status;
@@ -259,36 +236,8 @@ export function OrderTrackingView({ token }: { token: string }) {
     [token],
   );
 
-  const handleShareOrCopyLink = useCallback(async () => {
-    const url = window.location.href;
-    const title = data?.orderNumber
-      ? `Bestellung ${data.orderNumber}`
-      : "Bestellstatus";
-
-    try {
-      if (navigator.share) {
-        await navigator.share({ title, url });
-        return;
-      }
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {
-        return;
-      }
-    }
-
-    try {
-      await navigator.clipboard.writeText(url);
-      setLinkFeedback("Link kopiert");
-      window.setTimeout(() => setLinkFeedback(null), 2500);
-    } catch {
-      setLinkFeedback("Link konnte nicht kopiert werden");
-      window.setTimeout(() => setLinkFeedback(null), 2500);
-    }
-  }, [data]);
-
   const fetchOrder = useCallback(
-    async (opts?: { manual?: boolean; isFirst?: boolean }) => {
-      if (opts?.manual) setRefreshing(true);
+    async (opts?: { isFirst?: boolean }) => {
       try {
         const res = await fetch(`/api/orders/${token}`, { cache: "no-store" });
         if (res.status === 410) {
@@ -320,7 +269,7 @@ export function OrderTrackingView({ token }: { token: string }) {
           return;
         }
         const json = (await res.json()) as TrackingPayload;
-        applyPayload(json, opts?.isFirst ?? false, soundOn);
+        applyPayload(json, opts?.isFirst ?? false);
         setPollError(false);
         setFatalError(null);
       } catch {
@@ -329,35 +278,45 @@ export function OrderTrackingView({ token }: { token: string }) {
         } else {
           setPollError(true);
         }
-      } finally {
-        if (opts?.manual) setRefreshing(false);
       }
     },
-    [applyPayload, soundOn, token],
+    [applyPayload, token],
   );
 
   useEffect(() => {
     let active = true;
     let intervalId: number | undefined;
 
+    const tick = () => {
+      if (!active || stopPollingRef.current || pollPausedRef.current) return;
+      const current = prevStatusRef.current;
+      if (current && isTerminalOrderStatus(current)) {
+        return;
+      }
+      void fetchOrder();
+    };
+
+    const onVisibility = () => {
+      pollPausedRef.current = document.visibilityState === "hidden";
+      if (!pollPausedRef.current && active && !stopPollingRef.current) {
+        void fetchOrder();
+      }
+    };
+
     async function start() {
       await fetchOrder({ isFirst: true });
       if (!active) return;
 
-      intervalId = window.setInterval(() => {
-        if (!active || stopPollingRef.current) return;
-        const current = prevStatusRef.current;
-        if (current && isTerminalOrderStatus(current)) {
-          return;
-        }
-        void fetchOrder();
-      }, POLL_MS);
+      pollPausedRef.current = document.visibilityState === "hidden";
+      document.addEventListener("visibilitychange", onVisibility);
+      intervalId = window.setInterval(tick, POLL_MS);
     }
 
     void start();
 
     return () => {
       active = false;
+      document.removeEventListener("visibilitychange", onVisibility);
       if (intervalId !== undefined) window.clearInterval(intervalId);
     };
   }, [fetchOrder]);
@@ -430,7 +389,6 @@ export function OrderTrackingView({ token }: { token: string }) {
   }
 
   const fulfillment = data.fulfillmentType;
-  const active = isActiveOrderStatus(data.status);
   const celebratory = isCelebratoryStatus(data.status);
   const requestedLabel = formatRequestedTimeDe(
     data.requestedTimeType,
@@ -463,69 +421,13 @@ export function OrderTrackingView({ token }: { token: string }) {
         </div>
       ) : null}
 
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header>
         <Link
           href="/"
           className="inline-flex min-h-11 items-center text-sm font-medium text-red-900 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
         >
           Zur Startseite
         </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          {active ? (
-            <span className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/80 px-3 text-xs font-semibold text-stone-700 ring-1 ring-stone-200">
-              <span className="relative flex size-2.5">
-                <span className="tracking-live-dot absolute inline-flex size-full rounded-full bg-red-700" />
-              </span>
-              Live-Status
-            </span>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => void fetchOrder({ manual: true })}
-            disabled={refreshing}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-medium text-red-900 ring-1 ring-stone-200 transition hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900 disabled:opacity-60"
-            aria-label="Status aktualisieren"
-          >
-            <IconTrackingRefresh
-              className={
-                "size-5 motion-reduce:animate-none " +
-                (refreshing ? "animate-spin" : "")
-              }
-            />
-            <span className="hidden sm:inline">Aktualisieren</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleShareOrCopyLink()}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-medium text-red-900 ring-1 ring-stone-200 transition hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-          >
-            {shareSupported ? "Link teilen" : "Link kopieren"}
-          </button>
-          <p
-            role="status"
-            aria-live="polite"
-            className={
-              linkFeedback
-                ? "w-full basis-full text-center text-xs font-medium text-stone-700"
-                : "sr-only"
-            }
-          >
-            {linkFeedback ?? ""}
-          </p>
-          <button
-            type="button"
-            onClick={() => setSoundOn((v) => !v)}
-            aria-pressed={soundOn}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-medium text-stone-800 ring-1 ring-stone-200 transition hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-          >
-            {soundOn ? (
-              <IconTrackingSoundOn className="size-5 text-red-900" />
-            ) : (
-              <IconTrackingSoundOff className="size-5" />
-            )}
-            <span className="hidden md:inline">Ton bei Änderung</span>
-          </button>
-        </div>
       </header>
 
       {pollError ? (
