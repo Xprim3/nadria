@@ -8,6 +8,10 @@ import {
   OrderingCheckoutFlow,
   type CheckoutSheetEntry,
 } from "@/components/ordering/OrderingCheckoutFlow";
+import {
+  ORDERING_QTY_MINUS_BTN,
+  ORDERING_QTY_PLUS_BTN,
+} from "@/components/ordering/ordering-quantity-buttons";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
   CART_STORAGE_KEY,
@@ -810,16 +814,20 @@ function CustomizeQuantity({
       <span className="text-sm font-medium">Menge</span>
       <button
         type="button"
+        disabled={customQty <= 1}
         onClick={() => setCustomQty(Math.max(1, customQty - 1))}
-        className={`h-9 w-9 rounded-full bg-stone-200 ${ORDERING_TOUCH}`}
+        className={ORDERING_QTY_MINUS_BTN}
+        aria-label="Menge verringern"
       >
         −
       </button>
-      <span className="w-8 text-center font-semibold">{customQty}</span>
+      <span className="w-8 text-center font-semibold tabular-nums">{customQty}</span>
       <button
         type="button"
+        disabled={customQty >= 99}
         onClick={() => setCustomQty(Math.min(99, customQty + 1))}
-        className={`h-9 w-9 rounded-full bg-stone-200 ${ORDERING_TOUCH}`}
+        className={ORDERING_QTY_PLUS_BTN}
+        aria-label="Menge erhöhen"
       >
         +
       </button>

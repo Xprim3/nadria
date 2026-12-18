@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 import type { PublicReservationSummary } from "@/lib/reservations/types";
+import {
+  ORDERING_QTY_MINUS_BTN,
+  ORDERING_QTY_PLUS_BTN,
+} from "@/components/ordering/ordering-quantity-buttons";
 import type {
   ReservationDateOption,
   ReservationTimeOption,
@@ -11,9 +15,6 @@ const ORDERING_TOUCH = "touch-manipulation";
 
 export const RESERVATION_FIELD_CLASS =
   "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-sm outline-none transition-[border-color,box-shadow] focus:border-red-900 focus:ring-2 focus:ring-red-900/20 sm:text-sm";
-
-const RESERVATION_STEPPER_BTN =
-  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-lg leading-none text-stone-800 transition-colors enabled:active:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40";
 
 function IconPersonSmall() {
   return (
@@ -61,7 +62,7 @@ export function ReservationStepDateTime({
             type="button"
             disabled={partySize <= 1}
             onClick={() => setPartySize(Math.max(1, partySize - 1))}
-            className={`${ORDERING_TOUCH} ${RESERVATION_STEPPER_BTN}`}
+            className={ORDERING_QTY_MINUS_BTN}
             aria-label="Weniger Personen"
           >
             −
@@ -74,7 +75,7 @@ export function ReservationStepDateTime({
             type="button"
             disabled={partySize >= 20}
             onClick={() => setPartySize(Math.min(20, partySize + 1))}
-            className={`${ORDERING_TOUCH} ${RESERVATION_STEPPER_BTN}`}
+            className={ORDERING_QTY_PLUS_BTN}
             aria-label="Mehr Personen"
           >
             +

@@ -10,6 +10,10 @@ import {
   type ReactNode,
 } from "react";
 import type { StoredCart } from "@/components/ordering/cart-types";
+import {
+  ORDERING_QTY_MINUS_BTN,
+  ORDERING_QTY_PLUS_BTN,
+} from "@/components/ordering/ordering-quantity-buttons";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
   ReservationStepConfirm,
@@ -802,12 +806,12 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
                             onClick={() =>
                               props.onUpdateLine(line.key, line.quantity - 1)
                             }
-                            className={`h-9 w-9 rounded-lg bg-stone-100 text-lg ${ORDERING_TOUCH}`}
+                            className={ORDERING_QTY_MINUS_BTN}
                             aria-label="Menge verringern"
                           >
                             −
                           </button>
-                          <span className="w-7 text-center font-semibold">
+                          <span className="w-7 text-center font-semibold tabular-nums">
                             {line.quantity}
                           </span>
                           <button
@@ -815,7 +819,7 @@ export function OrderingCheckoutFlow(props: OrderingCheckoutFlowProps) {
                             onClick={() =>
                               props.onUpdateLine(line.key, line.quantity + 1)
                             }
-                            className={`h-9 w-9 rounded-lg bg-stone-100 text-lg ${ORDERING_TOUCH}`}
+                            className={ORDERING_QTY_PLUS_BTN}
                             aria-label="Menge erhöhen"
                           >
                             +
