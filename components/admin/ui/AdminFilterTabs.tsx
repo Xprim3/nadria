@@ -21,12 +21,7 @@ export function AdminFilterTabs({
 }) {
   return (
     <div
-      className={[
-        "-mx-1 flex gap-1 overflow-x-auto overscroll-x-contain px-1 pb-1 scrollbar-none",
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      className={["flex flex-wrap gap-2", className].filter(Boolean).join(" ")}
       role="tablist"
       aria-label="Filter"
     >
@@ -40,7 +35,7 @@ export function AdminFilterTabs({
             aria-selected={active}
             onClick={() => onChange(tab.id)}
             className={[
-              "inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold touch-manipulation sm:min-h-[38px]",
+              "inline-flex min-h-[44px] min-w-[calc(50%-0.25rem)] flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold touch-manipulation sm:min-h-[38px] sm:min-w-0 sm:flex-none sm:justify-start sm:px-4",
               active
                 ? "bg-[#6e1919] text-white"
                 : "bg-white text-[#57534e] ring-1 ring-[#e7e5e4] hover:bg-stone-50",
@@ -50,7 +45,7 @@ export function AdminFilterTabs({
             {tab.count !== undefined ? (
               <span
                 className={[
-                  "rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+                  "rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums sm:px-2",
                   active ? "bg-white/20 text-white" : "bg-stone-100 text-stone-700",
                 ].join(" ")}
               >

@@ -19,6 +19,7 @@ export {
   AdminOrderStatusPill,
   AdminReservationStatusPill,
   AdminStatusPill,
+  AdminStatSplitValue,
   AdminStatStrip,
   Field,
   inputClass,
