@@ -12,6 +12,7 @@ function createMockHooks() {
   let printCount = 0;
   let timeoutId = 0;
   const timeouts = new Map<ReturnType<typeof setTimeout>, () => void>();
+  const callOrder: string[] = [];
 
   const hooks: AdminReceiptPrintSessionHooks = {
     requestAnimationFrame: (cb) => {
@@ -38,6 +39,7 @@ function createMockHooks() {
       listeners.get(type)?.delete(listener);
     },
     setTimeout: (cb, delay) => {
+      callOrder.push("setTimeout");
       assert.equal(delay, ADMIN_RECEIPT_PRINT_DISMISS_FALLBACK_MS);
       timeoutId += 1;
       const handle = timeoutId as unknown as ReturnType<typeof setTimeout>;
@@ -48,6 +50,7 @@ function createMockHooks() {
       timeouts.delete(id);
     },
     print: () => {
+      callOrder.push("print");
       printCount += 1;
     },
   };
@@ -73,7 +76,14 @@ function createMockHooks() {
     timeouts.clear();
   };
 
-  return { hooks, flushRaf, fireAfterPrint, fireFallback, getPrintCount: () => printCount };
+  return {
+    hooks,
+    flushRaf,
+    fireAfterPrint,
+    fireFallback,
+    getPrintCount: () => printCount,
+    getCallOrder: () => callOrder,
+  };
 }
 
 test("startAdminReceiptPrintSession prints once after rAF and dismisses on afterprint", () => {
@@ -91,6 +101,14 @@ test("startAdminReceiptPrintSession prints once after rAF and dismisses on after
   mock.fireAfterPrint();
   assert.equal(dismissCount, 1);
   cleanup();
+});
+
+test("startAdminReceiptPrintSession schedules fallback only after print returns", () => {
+  const mock = createMockHooks();
+  startAdminReceiptPrintSession(() => {}, mock.hooks);
+
+  mock.flushRaf();
+  assert.deepEqual(mock.getCallOrder(), ["print", "setTimeout"]);
 });
 
 test("startAdminReceiptPrintSession dismisses via timeout fallback when afterprint never fires", () => {

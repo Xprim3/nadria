@@ -1,4 +1,4 @@
-export const ADMIN_RECEIPT_PRINT_DISMISS_FALLBACK_MS = 2500;
+export const ADMIN_RECEIPT_PRINT_DISMISS_FALLBACK_MS = 60_000;
 
 export type AdminReceiptPrintSessionHooks = {
   requestAnimationFrame: (callback: FrameRequestCallback) => number;
@@ -55,8 +55,8 @@ export function startAdminReceiptPrintSession(
   const frame = hooks.requestAnimationFrame(() => {
     if (cancelled || dismissed) return;
     hooks.addEventListener("afterprint", onAfterPrint, { once: true });
-    fallbackId = hooks.setTimeout(dismiss, ADMIN_RECEIPT_PRINT_DISMISS_FALLBACK_MS);
     hooks.print();
+    fallbackId = hooks.setTimeout(dismiss, ADMIN_RECEIPT_PRINT_DISMISS_FALLBACK_MS);
   });
 
   return () => {
