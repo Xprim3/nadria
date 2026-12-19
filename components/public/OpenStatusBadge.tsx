@@ -51,10 +51,10 @@ export function OpenStatusBadge({
           : "text-stone-500";
     return (
       <p
-        className={`flex max-w-[10.5rem] shrink-0 items-start justify-end gap-1.5 text-right text-xs leading-snug font-medium sm:max-w-xs ${textTone} ${className}`}
+        className={`flex shrink-0 items-center justify-end gap-2 text-right text-sm leading-snug font-medium ${textTone} ${className}`}
       >
         <span
-          className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${plainDot[status.state]}`}
+          className={`h-2 w-2 shrink-0 rounded-full ${plainDot[status.state]}`}
           aria-hidden
         />
         <span className="text-pretty">{plainLabel(status)}</span>
