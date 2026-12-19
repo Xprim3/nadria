@@ -113,6 +113,7 @@ export type PublicSitePayload = {
   directionsUrl: string | null;
   telHref: string | null;
   mailtoHref: string | null;
+  slotIntervalMinutes: number;
 };
 
 function buildDirectionsUrl(
@@ -206,7 +207,7 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
 
     const rid = restaurantRaw.id as string;
 
-    const [noticesQ, hoursQ, galleryQ, catsQ, reviewsQ, postersQ] =
+    const [noticesQ, hoursQ, galleryQ, catsQ, reviewsQ, postersQ, orderingSettingsQ] =
       await Promise.all([
         sql`
           select id, title, body, starts_on, ends_on, is_active, kind, image_path
@@ -246,10 +247,23 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
           where restaurant_id = ${rid} and is_active = true
           order by created_at desc
         `,
+        sql`
+          select slot_interval_minutes
+          from ordering_settings
+          where restaurant_id = ${rid}
+          limit 1
+        `,
       ]);
 
     const hours = rowsAsArray<HoursRow>(hoursQ);
     const openStatus = getOpenStatus(new Date(), hours);
+
+    const orderingSettingsRaw = firstRow<{ slot_interval_minutes: number }>(
+      orderingSettingsQ,
+    );
+    const slotIntervalMinutes = Number(
+      orderingSettingsRaw?.slot_interval_minutes ?? 15,
+    );
 
     const noticeRows = rowsAsArray<Omit<NoticeRow, "imageUrl">>(noticesQ).map(
       (notice) => ({
@@ -375,6 +389,7 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
       directionsUrl: buildDirectionsUrl(restaurantRow),
       telHref: telHref(restaurantRow.phone),
       mailtoHref: mailtoHref(restaurantRow.email),
+      slotIntervalMinutes,
     };
   } catch {
     return null;

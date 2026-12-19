@@ -29,7 +29,17 @@ export type OrderingCategory = {
   items: CatalogMenuItem[];
 };
 
-export type OrderingStorefrontPayload = {
+export type OrderingReservationRestaurant = {
+  id: string;
+  name: string;
+  phone: string | null;
+  address_line: string | null;
+  postal_code: string | null;
+  city: string | null;
+  coverImageUrl: string;
+};
+
+export function mapOrderingReservationRestaurant(
   restaurant: {
     id: string;
     name: string;
@@ -37,8 +47,20 @@ export type OrderingStorefrontPayload = {
     address_line: string | null;
     postal_code: string | null;
     city: string | null;
-    coverImageUrl: string;
-  };
+  },
+  gallery: { storage_path: string }[],
+): OrderingReservationRestaurant {
+  const heroPath =
+    gallery.find((g) => g.storage_path.startsWith("hero/"))?.storage_path ??
+    gallery[0]?.storage_path ??
+    null;
+  const coverImageUrl =
+    getGalleryImageUrl(heroPath) ?? "/images/about1.jpeg";
+  return { ...restaurant, coverImageUrl };
+}
+
+export type OrderingStorefrontPayload = {
+  restaurant: OrderingReservationRestaurant;
   settings: OrderingSettingsPublic;
   hours: HoursRow[];
   openStatus: OpenStatusResult;
@@ -272,15 +294,9 @@ export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayloa
       : null;
 
     const galleryPaths = rowsAsArray<{ storage_path: string }>(galleryQ);
-    const heroPath =
-      galleryPaths.find((g) => g.storage_path.startsWith("hero/"))?.storage_path ??
-      galleryPaths[0]?.storage_path ??
-      null;
-    const coverImageUrl =
-      getGalleryImageUrl(heroPath) ?? "/images/about1.jpeg";
 
     return {
-      restaurant: { ...restaurant, coverImageUrl },
+      restaurant: mapOrderingReservationRestaurant(restaurant, galleryPaths),
       settings,
       hours,
       openStatus,
