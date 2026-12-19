@@ -4,7 +4,6 @@ import { ContactSection } from "@/components/public/ContactSection";
 import { FeaturedSection } from "@/components/public/FeaturedSection";
 import { GallerySection } from "@/components/public/GallerySection";
 import { HeroSection } from "@/components/public/HeroSection";
-import { MenuSection } from "@/components/public/MenuSection";
 import { MobileCtaBar } from "@/components/public/MobileCtaBar";
 import { NoticesStrip } from "@/components/public/NoticesStrip";
 import { PromoModal } from "@/components/public/PromoModal";
@@ -16,7 +15,6 @@ import { SiteHeader } from "@/components/public/SiteHeader";
 import { StorySection } from "@/components/public/StorySection";
 import { loadOrderingEnabledFlag } from "@/lib/data/ordering-storefront";
 import { loadPublicSiteData } from "@/lib/data/public-site";
-import { getMenuPdfUrl } from "@/lib/storage/public-urls";
 import { loadPublicSeo } from "@/lib/data/public-seo";
 import { getSiteUrl } from "@/lib/seo";
 import type { Metadata } from "next";
@@ -109,12 +107,6 @@ export default async function Home() {
         <StorySection restaurant={restaurant} />
         <GallerySection items={data.gallery} />
         <FeaturedSection items={data.featuredItems} />
-        <MenuSection
-          restaurant={restaurant}
-          dineInPdfUrl={getMenuPdfUrl("dineIn")}
-          deliveryPdfUrl={getMenuPdfUrl("delivery")}
-          orderingEnabled={orderingEnabled}
-        />
         <ReservationDeliverySection
           telHref={data.telHref}
           mailtoHref={data.mailtoHref}

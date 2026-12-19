@@ -9,7 +9,7 @@ const fallbackEmail = "info@pizzeriaadria.de";
 const footerNav = [
   { href: "#about", label: "Über uns" },
   { href: "#gallery", label: "Galerie" },
-  { href: "#menu", label: "Menü" },
+  { href: "/bestellen", label: "Menü" },
   { href: "#reservations", label: "Reservierung" },
   { href: "#contact", label: "Öffnungszeiten & Standort" },
 ] as const;
