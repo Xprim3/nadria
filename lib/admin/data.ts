@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { isAdminUserAllowed } from "@/lib/auth/admin-allowlist";
+import { resolveAdminSessionUser } from "@/lib/auth/admin-session";
 import { auth } from "@/lib/auth/server";
 import { firstRow, requireSql, rowsAsArray } from "@/lib/db";
 import { normalizeNoticeKind } from "@/lib/notice";
@@ -191,14 +192,11 @@ export async function getAdminClient() {
   if (!auth) {
     redirect("/admin/login");
   }
-  const { data: session } = await auth.getSession();
-  if (!session?.user) {
+  const user = await resolveAdminSessionUser();
+  if (!user || !isAdminUserAllowed(user)) {
     redirect("/admin/login");
   }
-  if (!isAdminUserAllowed(session.user)) {
-    redirect("/admin/login");
-  }
-  return { user: session.user };
+  return { user };
 }
 
 export async function getRestaurant() {
