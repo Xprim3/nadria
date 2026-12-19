@@ -17,6 +17,7 @@ import {
 } from "@/lib/admin/order-time";
 import { formatAdminDeliveryAddress } from "@/lib/ordering/format-admin-delivery";
 import {
+  ADMIN_PRINT_RECEIPT_HOST_ID,
   A4_ORDER_RECEIPT_PRINT_ROOT_ID,
   A4_RECEIPT_PRINT_CSS,
   RECEIPT_RESTAURANT,
@@ -320,12 +321,17 @@ export function AdminPrintReceipt({
   const printTriggeredRef = useRef(false);
 
   useEffect(() => {
-    if (printTriggeredRef.current) return;
-    printTriggeredRef.current = true;
+    let cancelled = false;
     const frame = requestAnimationFrame(() => {
+      if (cancelled || printTriggeredRef.current) return;
+      printTriggeredRef.current = true;
       window.print();
     });
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      printTriggeredRef.current = false;
+    };
   }, []);
 
   const fulfillmentHeadline = receiptFulfillmentHeadline(order.fulfillment_type);
@@ -337,24 +343,24 @@ export function AdminPrintReceipt({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 print:relative print:inset-auto print:z-auto print:block print:bg-white print:p-0"
+      id={ADMIN_PRINT_RECEIPT_HOST_ID}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-label="Order receipt"
     >
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto print:max-h-none print:overflow-visible">
-        <style>{A4_RECEIPT_PRINT_CSS}</style>
-        <div className="mb-4 flex gap-2 print:hidden">
-          <AdminButton variant="primary" className="flex-1" onClick={() => window.print()}>
-            Print Receipt
-          </AdminButton>
-          <AdminButton variant="secondary" className="flex-1" onClick={onClose}>
-            Close
-          </AdminButton>
-        </div>
-        <article
-          id={A4_ORDER_RECEIPT_PRINT_ROOT_ID}
-          className="max-h-[calc(90vh-4rem)] w-full max-w-3xl overflow-y-auto rounded-xl border border-[#e7e5e4] bg-white p-6 text-[#1c1917] shadow-xl print:max-h-none print:overflow-visible print:rounded-none print:border-0 print:p-0 print:shadow-none"
-        >
+      <style>{A4_RECEIPT_PRINT_CSS}</style>
+      <div className="admin-print-receipt-screen-only mb-4 flex w-full max-w-3xl gap-2">
+        <AdminButton variant="primary" className="flex-1" onClick={() => window.print()}>
+          Print Receipt
+        </AdminButton>
+        <AdminButton variant="secondary" className="flex-1" onClick={onClose}>
+          Close
+        </AdminButton>
+      </div>
+      <article
+        id={A4_ORDER_RECEIPT_PRINT_ROOT_ID}
+        className="max-h-[calc(90vh-4rem)] w-full max-w-3xl overflow-y-auto rounded-xl border border-[#e7e5e4] bg-white p-6 text-[#1c1917] shadow-xl"
+      >
           <header className="border-b-2 border-[#1c1917] pb-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
@@ -379,7 +385,7 @@ export function AdminPrintReceipt({
               </div>
             </div>
             <div
-              className="mt-4 rounded-lg border-2 border-[#1c1917] bg-[#fafaf9] px-4 py-3 text-center print:break-inside-avoid"
+              className="receipt-fulfillment-banner mt-4 rounded-lg border-2 border-[#1c1917] bg-[#fafaf9] px-4 py-3 text-center print:break-inside-avoid print:bg-white"
             >
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#57534e]">
                 Fulfillment
@@ -393,7 +399,7 @@ export function AdminPrintReceipt({
             </div>
           </header>
 
-          <section className="mt-5 border-b border-[#d6d3d1] pb-5 print:break-inside-avoid">
+          <section className="receipt-section mt-5 border-b border-[#d6d3d1] pb-5 print:mt-2 print:pb-2 print:break-inside-avoid">
             <h2 className="text-xs font-bold uppercase tracking-wide text-[#57534e]">
               Customer & delivery
             </h2>
@@ -412,8 +418,10 @@ export function AdminPrintReceipt({
               </p>
             ) : null}
             {order.customer_notes ? (
-              <div className="mt-3 rounded border border-[#ca8a04] bg-[#fef9c3] px-3 py-2 text-sm print:break-inside-avoid">
-                <p className="text-xs font-bold uppercase text-[#854d0e]">Order notes</p>
+              <div className="receipt-order-notes mt-3 rounded border border-[#ca8a04] bg-[#fef9c3] px-3 py-2 text-sm print:break-inside-avoid print:border-2 print:border-black print:bg-white print:text-black">
+                <p className="text-xs font-bold uppercase text-[#854d0e] print:text-black">
+                  Order notes
+                </p>
                 <p className="mt-1 font-medium leading-snug text-[#1c1917]">
                   {order.customer_notes}
                 </p>
@@ -421,9 +429,9 @@ export function AdminPrintReceipt({
             ) : null}
           </section>
 
-          <section className="mt-5">
+          <section className="receipt-section mt-5 print:mt-2">
             <h2 className="text-xs font-bold uppercase tracking-wide text-[#57534e]">Items</h2>
-            <table className="mt-3 w-full border-collapse text-sm">
+            <table className="receipt-items-table mt-3 w-full border-collapse text-sm print:mt-1 print:text-xs">
               <thead>
                 <tr className="border-b border-[#1c1917] text-left text-xs uppercase text-[#57534e]">
                   <th className="pb-2 pr-2 w-12">Qty</th>
@@ -438,8 +446,10 @@ export function AdminPrintReceipt({
                     key={item.id}
                     className="border-b border-[#e7e5e4] align-top print:break-inside-avoid"
                   >
-                    <td className="py-2 pr-2 font-semibold tabular-nums">{item.quantity}</td>
-                    <td className="py-2 pr-2">
+                    <td className="py-2 pr-2 font-semibold tabular-nums print:py-0.5">
+                      {item.quantity}
+                    </td>
+                    <td className="py-2 pr-2 print:py-0.5">
                       <p className="font-medium leading-snug">{item.name_snapshot}</p>
                       {item.modifiers.length > 0 ? (
                         <ul className="mt-1 space-y-0.5 text-xs text-[#44403c]">
@@ -454,10 +464,10 @@ export function AdminPrintReceipt({
                         <p className="mt-1 text-xs italic text-[#57534e]">Note: {item.item_notes}</p>
                       ) : null}
                     </td>
-                    <td className="py-2 pr-2 text-right tabular-nums">
+                    <td className="py-2 pr-2 text-right tabular-nums print:py-0.5">
                       {formatPriceCents(orderItemUnitTotalCents(item))}
                     </td>
-                    <td className="py-2 text-right font-medium tabular-nums">
+                    <td className="py-2 text-right font-medium tabular-nums print:py-0.5">
                       {formatPriceCents(orderItemLineTotalCents(item))}
                     </td>
                   </tr>
@@ -466,7 +476,7 @@ export function AdminPrintReceipt({
             </table>
           </section>
 
-          <section className="mt-5 max-w-sm ml-auto print:break-inside-avoid">
+          <section className="receipt-section receipt-totals mt-5 max-w-sm ml-auto print:mt-2 print:break-inside-avoid">
             <dl className="space-y-1.5 text-sm">
               <div className="flex justify-between gap-4">
                 <dt className="text-[#57534e]">Subtotal</dt>
@@ -499,8 +509,7 @@ export function AdminPrintReceipt({
               {order.rejection_reason}
             </p>
           ) : null}
-        </article>
-      </div>
+      </article>
     </div>
   );
 }

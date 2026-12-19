@@ -6,6 +6,7 @@ import { adminStatusLabel } from "@/lib/ordering/status";
 import type { FulfillmentType } from "@/lib/ordering/types";
 
 export const A4_ORDER_RECEIPT_PRINT_ROOT_ID = "a4-order-receipt";
+export const ADMIN_PRINT_RECEIPT_HOST_ID = "admin-print-receipt-host";
 
 export const RECEIPT_RESTAURANT = {
   name: "Pizzeria Adria",
@@ -17,19 +18,117 @@ export const RECEIPT_RESTAURANT = {
 export const A4_RECEIPT_PRINT_CSS = `
 @media print {
   @page { size: A4 portrait; margin: 12mm; }
-  body * { visibility: hidden; }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #${ADMIN_PRINT_RECEIPT_HOST_ID},
+  #${ADMIN_PRINT_RECEIPT_HOST_ID} * {
+    visibility: visible;
+  }
+
+  #${ADMIN_PRINT_RECEIPT_HOST_ID} {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
+    z-index: 2147483647 !important;
+    display: block !important;
+    overflow: visible !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+  }
+
+  #${ADMIN_PRINT_RECEIPT_HOST_ID} .admin-print-receipt-screen-only {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
   #${A4_ORDER_RECEIPT_PRINT_ROOT_ID},
-  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} * { visibility: visible; }
+  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} * {
+    visibility: visible;
+  }
+
   #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    max-width: 186mm;
-    margin: 0;
-    padding: 0;
-    background: #fff;
-    color: #000;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: 186mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} .receipt-fulfillment-banner {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} .receipt-order-notes,
+  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} .receipt-order-notes * {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
+  }
+
+  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} .receipt-order-notes {
+    border-width: 2px !important;
+    border-style: solid !important;
+  }
+
+  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} header {
+    padding-bottom: 0.35rem !important;
+  }
+
+  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} .receipt-section {
+    margin-top: 0.45rem !important;
+    padding-bottom: 0.35rem !important;
+  }
+
+  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} .receipt-fulfillment-banner {
+    margin-top: 0.35rem !important;
+    padding: 0.35rem 0.5rem !important;
+  }
+
+  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} .receipt-items-table th,
+  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} .receipt-items-table td {
+    padding-top: 0.15rem !important;
+    padding-bottom: 0.15rem !important;
+  }
+
+  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} .receipt-items-table {
+    margin-top: 0.25rem !important;
+    font-size: 0.72rem !important;
+    line-height: 1.25 !important;
+  }
+
+  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} .receipt-totals {
+    margin-top: 0.45rem !important;
   }
 }
 `;

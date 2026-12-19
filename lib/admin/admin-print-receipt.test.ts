@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  ADMIN_PRINT_RECEIPT_HOST_ID,
   A4_ORDER_RECEIPT_PRINT_ROOT_ID,
   A4_RECEIPT_PRINT_CSS,
   formatModifierLine,
@@ -64,7 +65,14 @@ function sampleOrder(overrides: Partial<AdminOrderRow> = {}): AdminOrderRow {
 test("A4 print CSS targets receipt root and A4 page size", () => {
   assert.match(A4_RECEIPT_PRINT_CSS, /@page \{ size: A4 portrait/);
   assert.match(A4_RECEIPT_PRINT_CSS, new RegExp(`#${A4_ORDER_RECEIPT_PRINT_ROOT_ID}`));
+  assert.match(A4_RECEIPT_PRINT_CSS, new RegExp(`#${ADMIN_PRINT_RECEIPT_HOST_ID}`));
   assert.match(A4_RECEIPT_PRINT_CSS, /max-width: 186mm/);
+  assert.match(A4_RECEIPT_PRINT_CSS, /html,\s*body[\s\S]*background: #ffffff !important/);
+  assert.match(
+    A4_RECEIPT_PRINT_CSS,
+    new RegExp(`#${A4_ORDER_RECEIPT_PRINT_ROOT_ID}[\\s\\S]*position: fixed`),
+  );
+  assert.match(A4_RECEIPT_PRINT_CSS, /\.receipt-order-notes/);
 });
 
 test("receipt formatters expose fulfillment, payment, and status", () => {
