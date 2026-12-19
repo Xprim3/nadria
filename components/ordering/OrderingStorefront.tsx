@@ -577,27 +577,22 @@ export function OrderingStorefront({
       ) : null}
       <header className="relative z-20 border-b border-stone-200/60 bg-[#faf7f2]">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:max-w-none lg:px-8 lg:py-4 xl:px-10 2xl:px-14">
-          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 lg:items-center lg:gap-4">
-            <div className="min-w-0">
-              <Link
-                href="/"
-                className="text-sm font-medium text-red-900 hover:underline lg:text-base"
-              >
-                Zur Startseite
-              </Link>
-              <h1 className="font-serif text-2xl font-medium text-stone-950 sm:text-3xl lg:text-4xl lg:leading-tight xl:text-[2.5rem]">
+          <div className="flex flex-col gap-1 sm:gap-1.5">
+            <Link
+              href="/"
+              className="text-sm font-medium text-red-900 hover:underline lg:text-base"
+            >
+              Zur Startseite
+            </Link>
+            <div className="flex items-center justify-between gap-3">
+              <h1 className="min-w-0 font-serif text-2xl font-medium text-stone-950 sm:text-3xl lg:text-4xl lg:leading-tight xl:text-[2.5rem]">
                 Online bestellen
               </h1>
-            </div>
-            <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-2 lg:gap-3">
-              <OpenStatusBadge status={data.openStatus} variant="plain" />
-              <button
-                type="button"
-                onClick={() => openCheckoutSheet("reservation")}
-                className={`inline-flex items-center rounded-full border border-red-900/30 bg-white px-4 py-2 text-sm font-semibold text-red-900 lg:hidden ${ORDERING_TOUCH}`}
-              >
-                Tisch reservieren
-              </button>
+              <OpenStatusBadge
+                status={data.openStatus}
+                variant="plain"
+                className="max-w-none shrink-0 whitespace-nowrap"
+              />
             </div>
           </div>
 
