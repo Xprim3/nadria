@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AdminButton,
   AdminModal,
@@ -16,6 +16,21 @@ import {
   formatOrderPlacedBerlin,
 } from "@/lib/admin/order-time";
 import { formatAdminDeliveryAddress } from "@/lib/ordering/format-admin-delivery";
+import {
+  A4_ORDER_RECEIPT_PRINT_ROOT_ID,
+  A4_RECEIPT_PRINT_CSS,
+  RECEIPT_RESTAURANT,
+  formatModifierLine,
+  formatReceiptDateTimeBerlin,
+  orderItemLineTotalCents,
+  orderItemUnitTotalCents,
+  receiptDeliveryAddressBlock,
+  receiptFulfillmentHeadline,
+  receiptFulfillmentLabel,
+  receiptPaymentLabel,
+  receiptRequestedTimeLabel,
+  receiptStatusLabel,
+} from "@/lib/admin/admin-print-receipt";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 import type { OrderStatus } from "@/lib/ordering/types";
 
@@ -216,7 +231,7 @@ export function AdminOrderCard({
                   className="w-full lg:w-auto"
                   onClick={() => onPrint(o)}
                 >
-                  Print 80mm
+                  Print Receipt
                 </AdminButton>
               </>
             ) : null}
@@ -253,7 +268,7 @@ export function AdminOrderCard({
                 className="w-full lg:w-auto"
                 onClick={() => onPrint(o)}
               >
-                Print 80mm
+                Print Receipt
               </AdminButton>
             ) : null}
           </OrderCardActions>
@@ -302,40 +317,189 @@ export function AdminPrintReceipt({
   order: AdminOrderRow;
   onClose: () => void;
 }) {
+  const printTriggeredRef = useRef(false);
+
   useEffect(() => {
-    window.print();
+    if (printTriggeredRef.current) return;
+    printTriggeredRef.current = true;
+    const frame = requestAnimationFrame(() => {
+      window.print();
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
+
+  const fulfillmentHeadline = receiptFulfillmentHeadline(order.fulfillment_type);
+  const deliveryAddress = receiptDeliveryAddressBlock(order);
+  const etaLabel =
+    order.estimated_minutes != null && order.estimated_minutes > 0
+      ? `Estimated: ~${order.estimated_minutes} min`
+      : null;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 print:relative print:bg-white print:p-0"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 print:relative print:inset-auto print:z-auto print:block print:bg-white print:p-0"
       role="dialog"
+      aria-label="Order receipt"
     >
-      <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-xl bg-white p-4 text-sm shadow-xl print:max-h-none print:shadow-none">
-        <style>{`@media print { body * { visibility: hidden; } #thermal-receipt, #thermal-receipt * { visibility: visible; } #thermal-receipt { position:absolute; left:0; top:0; width:80mm; } }`}</style>
-        <div id="thermal-receipt" className="font-mono text-xs">
-          <p className="text-center font-bold">Pizzeria Adria</p>
-          <p className="text-center">{order.order_number}</p>
-          <p>{new Date(order.created_at).toLocaleString("en-GB")}</p>
-          <hr className="my-2 border-dashed" />
-          {order.items.map((item) => (
-            <div key={item.id} className="mb-1">
-              <p>
-                {item.quantity} {item.name_snapshot}
-              </p>
-              {item.modifiers.map((m) => (
-                <p key={m.option_name_snapshot} className="pl-2">
-                  + {m.option_name_snapshot}
-                </p>
-              ))}
-            </div>
-          ))}
-          <hr className="my-2 border-dashed" />
-          <p>Total: {formatPriceCents(order.total_cents)}</p>
-          <p>{order.payment_method === "cash" ? "Cash" : "Card"}</p>
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto print:max-h-none print:overflow-visible">
+        <style>{A4_RECEIPT_PRINT_CSS}</style>
+        <div className="mb-4 flex gap-2 print:hidden">
+          <AdminButton variant="primary" className="flex-1" onClick={() => window.print()}>
+            Print Receipt
+          </AdminButton>
+          <AdminButton variant="secondary" className="flex-1" onClick={onClose}>
+            Close
+          </AdminButton>
         </div>
-        <AdminButton variant="secondary" onClick={onClose} className="mt-4 w-full print:hidden">
-          Close
-        </AdminButton>
+        <article
+          id={A4_ORDER_RECEIPT_PRINT_ROOT_ID}
+          className="max-h-[calc(90vh-4rem)] w-full max-w-3xl overflow-y-auto rounded-xl border border-[#e7e5e4] bg-white p-6 text-[#1c1917] shadow-xl print:max-h-none print:overflow-visible print:rounded-none print:border-0 print:p-0 print:shadow-none"
+        >
+          <header className="border-b-2 border-[#1c1917] pb-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="text-lg font-bold tracking-tight">{RECEIPT_RESTAURANT.name}</p>
+                <p className="mt-1 text-sm text-[#44403c]">{RECEIPT_RESTAURANT.addressLine}</p>
+                <p className="text-sm text-[#44403c]">{RECEIPT_RESTAURANT.cityLine}</p>
+                <p className="mt-1 text-sm tabular-nums text-[#44403c]">
+                  {RECEIPT_RESTAURANT.phone}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#57534e]">
+                  Order
+                </p>
+                <p className="text-2xl font-bold tabular-nums">{order.order_number}</p>
+                <p className="mt-2 text-sm tabular-nums text-[#44403c]">
+                  {formatReceiptDateTimeBerlin(order.created_at)}
+                </p>
+                <p className="mt-2 inline-block rounded border border-[#1c1917] px-2 py-0.5 text-xs font-semibold uppercase">
+                  {receiptStatusLabel(order.status)}
+                </p>
+              </div>
+            </div>
+            <div
+              className="mt-4 rounded-lg border-2 border-[#1c1917] bg-[#fafaf9] px-4 py-3 text-center print:break-inside-avoid"
+            >
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#57534e]">
+                Fulfillment
+              </p>
+              <p className="text-2xl font-black tracking-tight">{fulfillmentHeadline}</p>
+              <p className="mt-1 text-sm text-[#44403c]">
+                {receiptFulfillmentLabel(order.fulfillment_type)} ·{" "}
+                {receiptRequestedTimeLabel(order)}
+                {etaLabel ? ` · ${etaLabel}` : ""}
+              </p>
+            </div>
+          </header>
+
+          <section className="mt-5 border-b border-[#d6d3d1] pb-5 print:break-inside-avoid">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-[#57534e]">
+              Customer & delivery
+            </h2>
+            <p className="mt-2 text-base font-semibold">{order.customer_name}</p>
+            <p className="text-sm tabular-nums">{order.customer_phone}</p>
+            {order.customer_email ? (
+              <p className="text-sm text-[#44403c]">{order.customer_email}</p>
+            ) : null}
+            {deliveryAddress ? (
+              <p className="mt-2 text-sm leading-snug">{deliveryAddress}</p>
+            ) : null}
+            {order.delivery_floor_notes ? (
+              <p className="mt-2 text-sm">
+                <span className="font-semibold">Floor / access: </span>
+                {order.delivery_floor_notes}
+              </p>
+            ) : null}
+            {order.customer_notes ? (
+              <div className="mt-3 rounded border border-[#ca8a04] bg-[#fef9c3] px-3 py-2 text-sm print:break-inside-avoid">
+                <p className="text-xs font-bold uppercase text-[#854d0e]">Order notes</p>
+                <p className="mt-1 font-medium leading-snug text-[#1c1917]">
+                  {order.customer_notes}
+                </p>
+              </div>
+            ) : null}
+          </section>
+
+          <section className="mt-5">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-[#57534e]">Items</h2>
+            <table className="mt-3 w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-[#1c1917] text-left text-xs uppercase text-[#57534e]">
+                  <th className="pb-2 pr-2 w-12">Qty</th>
+                  <th className="pb-2 pr-2">Item</th>
+                  <th className="pb-2 pr-2 text-right w-24">Unit</th>
+                  <th className="pb-2 text-right w-24">Line</th>
+                </tr>
+              </thead>
+              <tbody>
+                {order.items.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="border-b border-[#e7e5e4] align-top print:break-inside-avoid"
+                  >
+                    <td className="py-2 pr-2 font-semibold tabular-nums">{item.quantity}</td>
+                    <td className="py-2 pr-2">
+                      <p className="font-medium leading-snug">{item.name_snapshot}</p>
+                      {item.modifiers.length > 0 ? (
+                        <ul className="mt-1 space-y-0.5 text-xs text-[#44403c]">
+                          {item.modifiers.map((m) => (
+                            <li key={`${m.group_name_snapshot}:${m.option_name_snapshot}`}>
+                              {formatModifierLine(m)}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      {item.item_notes ? (
+                        <p className="mt-1 text-xs italic text-[#57534e]">Note: {item.item_notes}</p>
+                      ) : null}
+                    </td>
+                    <td className="py-2 pr-2 text-right tabular-nums">
+                      {formatPriceCents(orderItemUnitTotalCents(item))}
+                    </td>
+                    <td className="py-2 text-right font-medium tabular-nums">
+                      {formatPriceCents(orderItemLineTotalCents(item))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
+          <section className="mt-5 max-w-sm ml-auto print:break-inside-avoid">
+            <dl className="space-y-1.5 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-[#57534e]">Subtotal</dt>
+                <dd className="tabular-nums font-medium">
+                  {formatPriceCents(order.subtotal_cents)}
+                </dd>
+              </div>
+              {order.fulfillment_type === "delivery" ? (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#57534e]">Delivery fee</dt>
+                  <dd className="tabular-nums font-medium">
+                    {formatPriceCents(order.delivery_fee_cents)}
+                  </dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-4 border-t border-[#1c1917] pt-2 text-base">
+                <dt className="font-bold">Total</dt>
+                <dd className="font-bold tabular-nums">{formatPriceCents(order.total_cents)}</dd>
+              </div>
+              <div className="flex justify-between gap-4 pt-1">
+                <dt className="text-[#57534e]">Payment</dt>
+                <dd className="font-medium">{receiptPaymentLabel(order.payment_method)}</dd>
+              </div>
+            </dl>
+          </section>
+
+          {order.rejection_reason ? (
+            <p className="mt-4 text-sm text-[#57534e] print:break-inside-avoid">
+              <span className="font-semibold">Rejection reason: </span>
+              {order.rejection_reason}
+            </p>
+          ) : null}
+        </article>
       </div>
     </div>
   );

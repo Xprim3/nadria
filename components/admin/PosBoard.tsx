@@ -36,6 +36,10 @@ import {
   patchAdminOrder,
   processNewPendingForChime,
 } from "@/lib/admin/admin-orders-poll";
+import {
+  orderForPrintAfterAccept,
+  shouldPromptPrintAfterSuccessfulPatch,
+} from "@/lib/admin/admin-order-patch-print";
 import { formatRelativeSyncLabel } from "@/lib/admin/order-time";
 import {
   filterPosOrdersForMobile,
@@ -113,7 +117,7 @@ export function PosBoard() {
     const result = await fetchAdminOrders();
     if (!result.ok) {
       setPollError(true);
-      return;
+      return null;
     }
     setPollError(false);
     setOrders(result.data.orders);
@@ -125,6 +129,7 @@ export function PosBoard() {
       soundOn,
       playAdminChime,
     );
+    return result.data.orders;
   }, [soundOn]);
 
   useEffect(() => {
@@ -164,7 +169,18 @@ export function PosBoard() {
       window.setTimeout(() => setConflictNotice(null), 8000);
       return;
     }
-    await load();
+    if (!result.ok) {
+      await load();
+      return;
+    }
+    const refreshed = await load();
+    if (
+      refreshed &&
+      shouldPromptPrintAfterSuccessfulPatch(body, result)
+    ) {
+      const accepted = orderForPrintAfterAccept(refreshed, id);
+      if (accepted) setPrintOrder(accepted);
+    }
   };
 
   const toggleSound = () => {

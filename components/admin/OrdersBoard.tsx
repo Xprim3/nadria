@@ -26,6 +26,10 @@ import {
   patchAdminOrder,
   processNewPendingForChime,
 } from "@/lib/admin/admin-orders-poll";
+import {
+  orderForPrintAfterAccept,
+  shouldPromptPrintAfterSuccessfulPatch,
+} from "@/lib/admin/admin-order-patch-print";
 import { formatPriceCents } from "@/lib/format";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 import { vatBreakdownFromLines } from "@/lib/ordering/pricing";
@@ -43,7 +47,7 @@ export function OrdersBoard() {
 
   const load = useCallback(async () => {
     const result = await fetchAdminOrders();
-    if (!result.ok) return;
+    if (!result.ok) return null;
     setOrders(result.data.orders);
     setPendingCount(result.data.pendingCount);
     processNewPendingForChime(
@@ -52,6 +56,7 @@ export function OrdersBoard() {
       soundOn,
       playAdminChime,
     );
+    return result.data.orders;
   }, [soundOn]);
 
   useEffect(() => {
@@ -136,7 +141,18 @@ export function OrdersBoard() {
       await load();
       return;
     }
-    await load();
+    if (!result.ok) {
+      await load();
+      return;
+    }
+    const refreshed = await load();
+    if (
+      refreshed &&
+      shouldPromptPrintAfterSuccessfulPatch(body, result)
+    ) {
+      const accepted = orderForPrintAfterAccept(refreshed, id);
+      if (accepted) setPrintOrder(accepted);
+    }
   };
 
   const exportCsv = () => {
