@@ -44,6 +44,18 @@ export function OrdersBoard() {
   const [filter, setFilter] = useState<FilterId>("all");
   const chimeState = useRef(createPendingChimeState());
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
+  const [printSessionKey, setPrintSessionKey] = useState(0);
+  const printSessionKeyRef = useRef(0);
+
+  const openOrderPrint = useCallback((order: AdminOrderRow) => {
+    printSessionKeyRef.current += 1;
+    setPrintSessionKey(printSessionKeyRef.current);
+    setPrintOrder(order);
+  }, []);
+
+  const dismissOrderPrint = useCallback(() => {
+    setPrintOrder(null);
+  }, []);
 
   const load = useCallback(async () => {
     const result = await fetchAdminOrders();
@@ -151,7 +163,7 @@ export function OrdersBoard() {
       shouldPromptPrintAfterSuccessfulPatch(body, result)
     ) {
       const accepted = orderForPrintAfterAccept(refreshed, id);
-      if (accepted) setPrintOrder(accepted);
+      if (accepted) openOrderPrint(accepted);
     }
   };
 
@@ -286,14 +298,18 @@ export function OrdersBoard() {
               key={o.id}
               order={o}
               onPatch={patch}
-              onPrint={setPrintOrder}
+              onPrint={openOrderPrint}
             />
           ))}
         </ul>
       )}
 
       {printOrder ? (
-        <AdminPrintReceipt order={printOrder} onClose={() => setPrintOrder(null)} />
+        <AdminPrintReceipt
+          key={printSessionKey}
+          order={printOrder}
+          onClose={dismissOrderPrint}
+        />
       ) : null}
     </div>
   );

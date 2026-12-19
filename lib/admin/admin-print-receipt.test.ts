@@ -77,7 +77,12 @@ test("A4 print CSS targets receipt root and A4 page size", () => {
     ),
   );
   assert.match(A4_RECEIPT_PRINT_CSS, /position: static !important/);
+  assert.match(
+    A4_RECEIPT_PRINT_CSS,
+    new RegExp(`#${ADMIN_PRINT_RECEIPT_PORTAL_ID}[\\s\\S]*display: block !important`),
+  );
   assert.match(A4_RECEIPT_PRINT_CSS, /\.receipt-order-notes/);
+  assert.doesNotMatch(A4_RECEIPT_PRINT_CSS, /admin-print-receipt-screen-only/);
 });
 
 test("receipt formatters expose fulfillment, payment, and status", () => {

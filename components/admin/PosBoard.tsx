@@ -97,6 +97,18 @@ export function PosBoard() {
   const [mobileFilter, setMobileFilter] = useState<PosMobileFilter>("all_active");
   const [completedOpen, setCompletedOpen] = useState(false);
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
+  const [printSessionKey, setPrintSessionKey] = useState(0);
+  const printSessionKeyRef = useRef(0);
+
+  const openOrderPrint = useCallback((order: AdminOrderRow) => {
+    printSessionKeyRef.current += 1;
+    setPrintSessionKey(printSessionKeyRef.current);
+    setPrintOrder(order);
+  }, []);
+
+  const dismissOrderPrint = useCallback(() => {
+    setPrintOrder(null);
+  }, []);
   const [fullscreen, setFullscreen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const chimeState = useRef(createPendingChimeState());
@@ -179,7 +191,7 @@ export function PosBoard() {
       shouldPromptPrintAfterSuccessfulPatch(body, result)
     ) {
       const accepted = orderForPrintAfterAccept(refreshed, id);
-      if (accepted) setPrintOrder(accepted);
+      if (accepted) openOrderPrint(accepted);
     }
   };
 
@@ -371,7 +383,7 @@ export function PosBoard() {
                     key={o.id}
                     order={o}
                     onPatch={patch}
-                    onPrint={setPrintOrder}
+                    onPrint={openOrderPrint}
                     placedDisplay="elapsed"
                     nowMs={nowMs}
                   />
@@ -389,7 +401,7 @@ export function PosBoard() {
               emptyTitle="No pending orders"
               orders={buckets.pending}
               onPatch={patch}
-              onPrint={setPrintOrder}
+              onPrint={openOrderPrint}
               nowMs={nowMs}
             />
             <PosColumn
@@ -399,7 +411,7 @@ export function PosBoard() {
               emptyTitle="Kitchen clear"
               orders={buckets.inKitchen}
               onPatch={patch}
-              onPrint={setPrintOrder}
+              onPrint={openOrderPrint}
               nowMs={nowMs}
             />
             <PosColumn
@@ -409,7 +421,7 @@ export function PosBoard() {
               emptyTitle="Nothing waiting handoff"
               orders={buckets.readyDelivery}
               onPatch={patch}
-              onPrint={setPrintOrder}
+              onPrint={openOrderPrint}
               nowMs={nowMs}
             />
           </div>
@@ -432,7 +444,7 @@ export function PosBoard() {
                       key={o.id}
                       order={o}
                       onPatch={patch}
-                      onPrint={setPrintOrder}
+                      onPrint={openOrderPrint}
                       placedDisplay="elapsed"
                       nowMs={nowMs}
                     />
@@ -445,7 +457,11 @@ export function PosBoard() {
       </main>
 
       {printOrder ? (
-        <AdminPrintReceipt order={printOrder} onClose={() => setPrintOrder(null)} />
+        <AdminPrintReceipt
+          key={printSessionKey}
+          order={printOrder}
+          onClose={dismissOrderPrint}
+        />
       ) : null}
     </div>
   );

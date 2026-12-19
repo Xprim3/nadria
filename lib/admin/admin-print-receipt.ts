@@ -33,6 +33,10 @@ export const A4_RECEIPT_PRINT_CSS = `
     display: none !important;
   }
 
+  #${ADMIN_PRINT_RECEIPT_PORTAL_ID} {
+    display: block !important;
+  }
+
   #${ADMIN_PRINT_RECEIPT_PORTAL_ID},
   #${ADMIN_PRINT_RECEIPT_HOST_ID},
   #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} {
@@ -47,10 +51,6 @@ export const A4_RECEIPT_PRINT_CSS = `
     color: #000000 !important;
     border: none !important;
     box-shadow: none !important;
-  }
-
-  #${ADMIN_PRINT_RECEIPT_HOST_ID} .admin-print-receipt-screen-only {
-    display: none !important;
   }
 
   #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} .receipt-fulfillment-banner {
