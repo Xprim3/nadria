@@ -115,11 +115,7 @@ export default async function Home() {
           deliveryPdfUrl={getMenuPdfUrl("delivery")}
           orderingEnabled={orderingEnabled}
         />
-        <ReservationDeliverySection
-          telHref={data.telHref}
-          mailtoHref={data.mailtoHref}
-          orderingEnabled={orderingEnabled}
-        />
+        <ReservationDeliverySection telHref={data.telHref} />
         <ReviewsSection restaurant={restaurant} reviews={data.reviews} />
         <ContactSection
           restaurant={restaurant}
