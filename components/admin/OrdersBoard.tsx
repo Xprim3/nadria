@@ -26,6 +26,10 @@ import {
   patchAdminOrder,
   processNewPendingForChime,
 } from "@/lib/admin/admin-orders-poll";
+import {
+  orderForPrintAfterAccept,
+  shouldPromptPrintAfterSuccessfulPatch,
+} from "@/lib/admin/admin-order-patch-print";
 import { formatPriceCents } from "@/lib/format";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 import { vatBreakdownFromLines } from "@/lib/ordering/pricing";
@@ -40,10 +44,22 @@ export function OrdersBoard() {
   const [filter, setFilter] = useState<FilterId>("all");
   const chimeState = useRef(createPendingChimeState());
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
+  const [printSessionKey, setPrintSessionKey] = useState(0);
+  const printSessionKeyRef = useRef(0);
+
+  const openOrderPrint = useCallback((order: AdminOrderRow) => {
+    printSessionKeyRef.current += 1;
+    setPrintSessionKey(printSessionKeyRef.current);
+    setPrintOrder(order);
+  }, []);
+
+  const dismissOrderPrint = useCallback(() => {
+    setPrintOrder(null);
+  }, []);
 
   const load = useCallback(async () => {
     const result = await fetchAdminOrders();
-    if (!result.ok) return;
+    if (!result.ok) return null;
     setOrders(result.data.orders);
     setPendingCount(result.data.pendingCount);
     processNewPendingForChime(
@@ -52,6 +68,7 @@ export function OrdersBoard() {
       soundOn,
       playAdminChime,
     );
+    return result.data.orders;
   }, [soundOn]);
 
   useEffect(() => {
@@ -136,7 +153,18 @@ export function OrdersBoard() {
       await load();
       return;
     }
-    await load();
+    if (!result.ok) {
+      await load();
+      return;
+    }
+    const refreshed = await load();
+    if (
+      refreshed &&
+      shouldPromptPrintAfterSuccessfulPatch(body, result)
+    ) {
+      const accepted = orderForPrintAfterAccept(refreshed, id);
+      if (accepted) openOrderPrint(accepted);
+    }
   };
 
   const exportCsv = () => {
@@ -270,14 +298,18 @@ export function OrdersBoard() {
               key={o.id}
               order={o}
               onPatch={patch}
-              onPrint={setPrintOrder}
+              onPrint={openOrderPrint}
             />
           ))}
         </ul>
       )}
 
       {printOrder ? (
-        <AdminPrintReceipt order={printOrder} onClose={() => setPrintOrder(null)} />
+        <AdminPrintReceipt
+          key={printSessionKey}
+          order={printOrder}
+          onClose={dismissOrderPrint}
+        />
       ) : null}
     </div>
   );
