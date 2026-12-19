@@ -15,7 +15,7 @@ const nav = [
   { href: "#top", label: "Start" },
   { href: "#about", label: "Über uns" },
   { href: "#gallery", label: "Galerie" },
-  { href: "#menu", label: "Menü" },
+  { href: "/bestellen", label: "Menü" },
   { href: "#reservations", label: "Reservierung" },
   { href: "#reviews", label: "Bewertungen" },
   { href: "#contact", label: "Öffnungszeiten & Standort" },
