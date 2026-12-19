@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  useState,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
 import {
   AdminButton,
   AdminModal,
@@ -18,6 +25,7 @@ import {
 import { formatAdminDeliveryAddress } from "@/lib/ordering/format-admin-delivery";
 import {
   ADMIN_PRINT_RECEIPT_HOST_ID,
+  ADMIN_PRINT_RECEIPT_PORTAL_ID,
   A4_ORDER_RECEIPT_PRINT_ROOT_ID,
   A4_RECEIPT_PRINT_CSS,
   RECEIPT_RESTAURANT,
@@ -319,6 +327,11 @@ export function AdminPrintReceipt({
   onClose: () => void;
 }) {
   const printTriggeredRef = useRef(false);
+  const isClient = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -341,26 +354,27 @@ export function AdminPrintReceipt({
       ? `Estimated: ~${order.estimated_minutes} min`
       : null;
 
-  return (
-    <div
-      id={ADMIN_PRINT_RECEIPT_HOST_ID}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/40 p-4"
-      role="dialog"
-      aria-label="Order receipt"
-    >
-      <style>{A4_RECEIPT_PRINT_CSS}</style>
-      <div className="admin-print-receipt-screen-only mb-4 flex w-full max-w-3xl gap-2">
-        <AdminButton variant="primary" className="flex-1" onClick={() => window.print()}>
-          Print Receipt
-        </AdminButton>
-        <AdminButton variant="secondary" className="flex-1" onClick={onClose}>
-          Close
-        </AdminButton>
-      </div>
-      <article
-        id={A4_ORDER_RECEIPT_PRINT_ROOT_ID}
-        className="max-h-[calc(90vh-4rem)] w-full max-w-3xl overflow-y-auto rounded-xl border border-[#e7e5e4] bg-white p-6 text-[#1c1917] shadow-xl"
+  const receiptDialog = (
+    <div id={ADMIN_PRINT_RECEIPT_PORTAL_ID}>
+      <div
+        id={ADMIN_PRINT_RECEIPT_HOST_ID}
+        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/40 p-4"
+        role="dialog"
+        aria-label="Order receipt"
       >
+        <style>{A4_RECEIPT_PRINT_CSS}</style>
+        <div className="admin-print-receipt-screen-only mb-4 flex w-full max-w-3xl gap-2">
+          <AdminButton variant="primary" className="flex-1" onClick={() => window.print()}>
+            Print Receipt
+          </AdminButton>
+          <AdminButton variant="secondary" className="flex-1" onClick={onClose}>
+            Close
+          </AdminButton>
+        </div>
+        <article
+          id={A4_ORDER_RECEIPT_PRINT_ROOT_ID}
+          className="max-h-[calc(90vh-4rem)] w-full max-w-3xl overflow-y-auto rounded-xl border border-[#e7e5e4] bg-white p-6 text-[#1c1917] shadow-xl"
+        >
           <header className="border-b-2 border-[#1c1917] pb-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
@@ -509,7 +523,14 @@ export function AdminPrintReceipt({
               {order.rejection_reason}
             </p>
           ) : null}
-      </article>
+        </article>
+      </div>
     </div>
   );
+
+  if (!isClient) {
+    return null;
+  }
+
+  return createPortal(receiptDialog, document.body);
 }

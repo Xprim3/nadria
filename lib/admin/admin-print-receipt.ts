@@ -6,6 +6,7 @@ import { adminStatusLabel } from "@/lib/ordering/status";
 import type { FulfillmentType } from "@/lib/ordering/types";
 
 export const A4_ORDER_RECEIPT_PRINT_ROOT_ID = "a4-order-receipt";
+export const ADMIN_PRINT_RECEIPT_PORTAL_ID = "admin-print-receipt-portal";
 export const ADMIN_PRINT_RECEIPT_HOST_ID = "admin-print-receipt-host";
 
 export const RECEIPT_RESTAURANT = {
@@ -28,60 +29,28 @@ export const A4_RECEIPT_PRINT_CSS = `
     height: auto !important;
   }
 
-  body * {
-    visibility: hidden;
+  body > *:not(#${ADMIN_PRINT_RECEIPT_PORTAL_ID}) {
+    display: none !important;
   }
 
+  #${ADMIN_PRINT_RECEIPT_PORTAL_ID},
   #${ADMIN_PRINT_RECEIPT_HOST_ID},
-  #${ADMIN_PRINT_RECEIPT_HOST_ID} * {
-    visibility: visible;
-  }
-
-  #${ADMIN_PRINT_RECEIPT_HOST_ID} {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: auto !important;
+  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} {
+    position: static !important;
+    overflow: visible !important;
+    max-height: none !important;
     width: 100% !important;
-    height: auto !important;
-    margin: 0 !important;
+    max-width: 186mm !important;
+    margin: 0 auto !important;
     padding: 0 !important;
     background: #ffffff !important;
     color: #000000 !important;
     border: none !important;
     box-shadow: none !important;
-    z-index: 2147483647 !important;
-    display: block !important;
-    overflow: visible !important;
-    align-items: stretch !important;
-    justify-content: flex-start !important;
   }
 
   #${ADMIN_PRINT_RECEIPT_HOST_ID} .admin-print-receipt-screen-only {
     display: none !important;
-    visibility: hidden !important;
-  }
-
-  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID},
-  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} * {
-    visibility: visible;
-  }
-
-  #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100% !important;
-    max-width: 186mm !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-    box-shadow: none !important;
-    border: none !important;
-    max-height: none !important;
-    overflow: visible !important;
   }
 
   #${A4_ORDER_RECEIPT_PRINT_ROOT_ID} .receipt-fulfillment-banner {
