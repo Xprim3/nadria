@@ -326,6 +326,7 @@ export function OrderingReservationCheckout(
       header={header}
       footer={footer}
       bodyRef={scrollRef}
+      desktopVariant="modal"
     >
       <StepPanel step={step} direction={slideDir}>
         {step === 1 ? (

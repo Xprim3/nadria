@@ -50,6 +50,7 @@ export function OrderingSlideSheet({
   header,
   footer,
   bodyRef,
+  desktopVariant = "drawer",
 }: {
   open: boolean;
   onRequestClose: () => void;
@@ -60,6 +61,7 @@ export function OrderingSlideSheet({
   header?: ReactNode;
   footer?: ReactNode;
   bodyRef?: RefObject<HTMLDivElement | null>;
+  desktopVariant?: "drawer" | "modal";
 }) {
   const fallbackTitleId = useId();
   const titleId = labelledBy ?? fallbackTitleId;
@@ -256,13 +258,34 @@ export function OrderingSlideSheet({
 
   if (!mounted) return null;
 
-  const sheetOpenClass = visible
-    ? "translate-y-0 opacity-100 lg:translate-x-0"
-    : "translate-y-full opacity-100 sm:translate-y-4 sm:opacity-0 lg:translate-x-full lg:translate-y-0 lg:opacity-100";
+  const isDesktopModal = desktopVariant === "modal";
+
+  const sheetOpenClass = (() => {
+    if (isDesktopModal) {
+      return visible
+        ? "translate-y-0 opacity-100 sm:translate-y-0 sm:opacity-100 lg:translate-y-0 lg:scale-100 lg:opacity-100"
+        : "translate-y-full opacity-100 sm:translate-y-4 sm:opacity-0 lg:translate-y-2 lg:scale-95 lg:opacity-0";
+    }
+    return visible
+      ? "translate-y-0 opacity-100 lg:translate-x-0"
+      : "translate-y-full opacity-100 sm:translate-y-4 sm:opacity-0 lg:translate-x-full lg:translate-y-0 lg:opacity-100";
+  })();
 
   const backdropClass = visible
     ? "opacity-100"
     : "pointer-events-none opacity-0";
+
+  const shellClass = isDesktopModal
+    ? "lg:flex lg:items-center lg:justify-center lg:p-6"
+    : "";
+
+  const dialogTransitionClass = isDesktopModal
+    ? "motion-reduce:transition-none transition-[transform,opacity] duration-200 ease-out"
+    : "motion-reduce:transition-none transition-transform duration-200 ease-out";
+
+  const dialogLayoutClass = isDesktopModal
+    ? "lg:relative lg:inset-x-auto lg:bottom-auto lg:left-auto lg:top-auto lg:h-auto lg:w-full lg:max-w-lg lg:max-h-[min(86vh,720px)] lg:origin-center lg:rounded-[28px] lg:border lg:border-stone-200/80 lg:shadow-[0_28px_90px_rgba(68,64,60,0.2)] lg:ring-1 lg:ring-stone-900/5"
+    : "lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:left-auto lg:h-full lg:max-h-none lg:w-full lg:max-w-md lg:rounded-none lg:rounded-l-3xl";
 
   const defaultHeader = (
     <div className="relative z-10 flex shrink-0 touch-none overscroll-none border-b border-stone-200/70 bg-[#faf7f2] px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top,0px))] lg:px-4 lg:pb-3 lg:pt-4">
@@ -290,7 +313,7 @@ export function OrderingSlideSheet({
 
   return (
     <div
-      className={`fixed inset-0 overscroll-none ${layer === "above" ? "z-[70]" : "z-[60]"}`}
+      className={`fixed inset-0 overscroll-none ${layer === "above" ? "z-[70]" : "z-[60]"} ${shellClass}`}
       role="presentation"
     >
       <button
@@ -303,7 +326,7 @@ export function OrderingSlideSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`safe-area-pb absolute inset-x-0 bottom-0 flex max-h-[min(88vh,100dvh)] flex-col overflow-hidden overscroll-none rounded-t-3xl bg-[#faf7f2] shadow-2xl motion-reduce:transition-none transition-transform duration-200 ease-out lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:left-auto lg:h-full lg:max-h-none lg:w-full lg:max-w-md lg:rounded-none lg:rounded-l-3xl ${sheetOpenClass}`}
+        className={`safe-area-pb absolute inset-x-0 bottom-0 flex max-h-[min(88vh,100dvh)] flex-col overflow-hidden overscroll-none rounded-t-3xl bg-[#faf7f2] shadow-2xl ${dialogTransitionClass} ${dialogLayoutClass} ${sheetOpenClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div
