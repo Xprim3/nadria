@@ -4,7 +4,7 @@ import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
 
 const fallbackAddress = ["Koblenzer Str. 1F", "54293 Trier", "Deutschland"];
 const fallbackPhone = "+49 651 966 45 88";
-const fallbackEmail = "info@pizzeriaadria.de";
+const fallbackEmail = "pizzeria@adriatrier.de";
 
 const footerNav = [
   { href: "#about", label: "Über uns" },
@@ -106,7 +106,7 @@ export function SiteFooter({
               </p>
               <p>
                 <a
-                  href={mailtoHref ?? "mailto:info@pizzeriaadria.de"}
+                  href={mailtoHref ?? "mailto:pizzeria@adriatrier.de"}
                   className="wrap-break-word underline-offset-4 transition hover:text-white hover:underline"
                 >
                   {email}

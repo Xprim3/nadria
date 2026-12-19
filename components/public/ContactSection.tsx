@@ -4,8 +4,8 @@ import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
 const fallbackAddress = ["Koblenzer Str. 1F", "54293 Trier", "Deutschland"];
 const fallbackPhone = "+49 651 966 45 88";
 const fallbackTelHref = "tel:+496519664588";
-const fallbackEmail = "info@pizzeriaadria.de";
-const fallbackMailtoHref = "mailto:info@pizzeriaadria.de";
+const fallbackEmail = "pizzeria@adriatrier.de";
+const fallbackMailtoHref = "mailto:pizzeria@adriatrier.de";
 
 export function ContactSection({
   restaurant,
