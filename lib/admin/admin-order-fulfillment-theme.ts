@@ -41,3 +41,21 @@ export function adminOrderDrawerHeaderClass(
   }
   return adminOrderFulfillmentTheme(fulfillment).drawerHeaderClass;
 }
+
+/** List and ticket accent bar + fulfillment headline (amber when pending). */
+export function adminOrderFulfillmentDisplayTheme(
+  fulfillment: FulfillmentType,
+  status: OrderStatus,
+): Pick<AdminOrderFulfillmentTheme, "accentBarClass" | "headlineClass"> {
+  if (status === "pending") {
+    return {
+      accentBarClass: "bg-status-warning-border",
+      headlineClass: "text-status-warning-text",
+    };
+  }
+  const theme = adminOrderFulfillmentTheme(fulfillment);
+  return {
+    accentBarClass: theme.accentBarClass,
+    headlineClass: theme.headlineClass,
+  };
+}
