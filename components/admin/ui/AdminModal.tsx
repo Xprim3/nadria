@@ -14,7 +14,13 @@ import { acquireBodyScrollLock } from "@/components/ordering/body-scroll-lock";
 import { AdminButton } from "@/components/admin/ui/AdminButton";
 import {
   adminDialogUnmountDelayMs,
+  adminModalPanelMotionClass,
+  adminModalPanelSurfaceClass,
+  adminModalShellLayoutClass,
+  type AdminModalVariant,
 } from "@/lib/admin/admin-dialog-motion";
+
+export type { AdminModalVariant };
 
 function prefersReducedMotion() {
   if (typeof window === "undefined") return false;
@@ -47,6 +53,7 @@ export function AdminModal({
   headerExtra,
   layer = "base",
   disableEscapeClose = false,
+  variant = "dialog",
 }: {
   open: boolean;
   title: string;
@@ -59,6 +66,7 @@ export function AdminModal({
   headerExtra?: ReactNode;
   layer?: AdminModalLayer;
   disableEscapeClose?: boolean;
+  variant?: AdminModalVariant;
 }) {
   const titleId = useId();
   const descId = useId();
@@ -172,16 +180,12 @@ export function AdminModal({
     ? "opacity-100"
     : "pointer-events-none opacity-0";
 
-  const panelMotionClass = visible
-    ? "translate-y-0 opacity-100 sm:translate-y-0 sm:scale-100 sm:opacity-100"
-    : "translate-y-full opacity-100 sm:translate-y-2 sm:scale-[0.98] sm:opacity-0";
+  const panelMotionClass = adminModalPanelMotionClass(variant, visible);
+  const panelSurfaceClass = adminModalPanelSurfaceClass(variant, PANEL_MAX_WIDTH[size]);
 
   const portal = (
     <div
-      className={[
-        "fixed inset-0 flex items-end justify-center p-0 sm:items-center sm:p-4",
-        LAYER_Z_CLASS[layer],
-      ].join(" ")}
+      className={[adminModalShellLayoutClass(variant), LAYER_Z_CLASS[layer]].join(" ")}
       role="presentation"
     >
       <button
@@ -201,13 +205,14 @@ export function AdminModal({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className={[
-          "relative z-10 flex max-h-[min(90dvh,720px)] w-full flex-col overflow-hidden rounded-t-card border border-border bg-surface shadow-xl motion-reduce:transition-none transition-[transform,opacity] duration-200 ease-out sm:max-h-[min(86vh,720px)] sm:rounded-card sm:origin-center admin-focus-ring",
-          PANEL_MAX_WIDTH[size],
-          panelMotionClass,
-        ].join(" ")}
+        className={[panelSurfaceClass, panelMotionClass].join(" ")}
       >
-        <div className="sticky top-0 z-10 shrink-0 border-b border-border bg-surface px-4 py-4 sm:px-5">
+        <div
+          className={[
+            "sticky top-0 z-10 shrink-0 border-b border-border bg-surface px-4 py-4 sm:px-5",
+            variant === "drawer" ? "md:py-3.5" : "",
+          ].join(" ")}
+        >
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <h2 id={titleId} className="text-lg font-semibold text-ink">
@@ -240,7 +245,14 @@ export function AdminModal({
           </div>
         ) : null}
         {footer ? (
-          <div className="sticky bottom-0 z-10 flex shrink-0 flex-wrap gap-2 border-t border-border bg-surface px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:justify-end sm:px-5">
+          <div
+            className={[
+              "sticky bottom-0 z-10 shrink-0 border-t border-border bg-surface px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:px-5",
+              variant === "drawer"
+                ? "flex flex-col gap-3 shadow-[0_-8px_24px_-12px] shadow-ink/10"
+                : "flex flex-wrap gap-2 sm:justify-end",
+            ].join(" ")}
+          >
             {footer}
           </div>
         ) : null}

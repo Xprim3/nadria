@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  AdminButton,
   AdminModal,
   AdminModalActions,
   AdminNoteBlock,
@@ -101,6 +100,10 @@ export function AdminOrderDetailModal({
       ? formatAdminDeliveryAddress(displayOrder)
       : null;
   const paymentState = adminOrderPaymentStateLabel(displayOrder);
+  const paymentMethodLabel = receiptPaymentLabel(
+    displayOrder.payment_method,
+    displayOrder.payment_status,
+  );
 
   const submitReject = () => {
     const trimmed = rejectReason.trim();
@@ -115,9 +118,10 @@ export function AdminOrderDetailModal({
     <>
       <AdminModal
         open={open}
+        variant="drawer"
         size="lg"
         title={displayOrder.order_number}
-        description={`Placed ${placed} (Berlin time)`}
+        description={`Placed ${placed} (Berlin time) · Requested ${timeLabel}`}
         onClose={handleClose}
         onExitComplete={handleDetailExitComplete}
         disableEscapeClose={rejectOpen}
@@ -128,26 +132,66 @@ export function AdminOrderDetailModal({
               <FulfillmentIcon className="h-3.5 w-3.5 text-ink-muted" />
               {fulfillmentLabel}
             </span>
-            <AdminBadge variant="neutral">{timeLabel}</AdminBadge>
+            {placedDisplay === "elapsed" ? (
+              <AdminBadge variant="neutral">{timeLabel}</AdminBadge>
+            ) : null}
           </div>
         }
         footer={
-          <div className="flex w-full flex-wrap gap-2 sm:justify-end">
-            <AdminButton variant="secondary" onClick={handleClose} className="flex-1 sm:flex-none">
-              Close
-            </AdminButton>
+          <div className="w-full space-y-3">
+            <dl className="space-y-1.5 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-ink-muted">Subtotal</dt>
+                <dd className="font-medium tabular-nums text-ink">
+                  {formatPriceCents(displayOrder.subtotal_cents)}
+                </dd>
+              </div>
+              {displayOrder.fulfillment_type === "delivery" ? (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-ink-muted">Delivery fee</dt>
+                  <dd className="font-medium tabular-nums text-ink">
+                    {formatPriceCents(displayOrder.delivery_fee_cents)}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+            <div className="flex items-end justify-between gap-4 border-t border-border pt-3">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  {paymentState === "Unpaid" ? (
+                    <span className="rounded-pill bg-status-warning-bg px-2.5 py-1 text-xs font-semibold text-status-warning-text">
+                      Unpaid
+                    </span>
+                  ) : (
+                    <span className="rounded-pill bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink">
+                      {paymentState}
+                    </span>
+                  )}
+                  <span className="text-sm font-medium text-ink">{paymentMethodLabel}</span>
+                </div>
+                {displayOrder.estimated_minutes != null &&
+                displayOrder.estimated_minutes > 0 ? (
+                  <p className="text-xs text-ink-muted">
+                    Estimated prep: ~{displayOrder.estimated_minutes} min
+                  </p>
+                ) : null}
+              </div>
+              <p className="text-xl font-bold tabular-nums text-ink">
+                {formatPriceCents(displayOrder.total_cents)}
+              </p>
+            </div>
             <AdminOrderWorkflowActions
               order={displayOrder}
               onPatch={onPatch}
               onPrint={onPrint}
               onReject={() => setRejectOpen(true)}
-              className="flex flex-1 flex-wrap gap-2 sm:flex-none sm:justify-end"
+              className="flex w-full flex-wrap gap-2 [&_button]:flex-1 [&_button]:sm:flex-none"
             />
           </div>
         }
       >
-        <div className="space-y-5">
-          <section className="space-y-2">
+        <div className="space-y-6">
+          <section className="space-y-2 border-b border-border pb-5">
             <h3 className="text-xs font-medium uppercase tracking-wide text-ink-muted">
               Customer
             </h3>
@@ -160,7 +204,13 @@ export function AdminOrderDetailModal({
               {displayOrder.customer_phone}
             </a>
             {displayOrder.customer_email ? (
-              <p className="text-sm text-ink-muted">{displayOrder.customer_email}</p>
+              <a
+                href={`mailto:${displayOrder.customer_email}`}
+                className="block text-sm text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {displayOrder.customer_email}
+              </a>
             ) : null}
             {deliveryLine ? (
               <p className="text-sm leading-snug text-ink">{deliveryLine}</p>
@@ -229,57 +279,12 @@ export function AdminOrderDetailModal({
             </ul>
           </section>
 
-          <section className="space-y-2 border-t border-border pt-4">
-            <div className="flex justify-between gap-4 text-sm">
-              <span className="text-ink-muted">Subtotal</span>
-              <span className="font-medium tabular-nums text-ink">
-                {formatPriceCents(displayOrder.subtotal_cents)}
-              </span>
-            </div>
-            {displayOrder.fulfillment_type === "delivery" ? (
-              <div className="flex justify-between gap-4 text-sm">
-                <span className="text-ink-muted">Delivery fee</span>
-                <span className="font-medium tabular-nums text-ink">
-                  {formatPriceCents(displayOrder.delivery_fee_cents)}
-                </span>
-              </div>
-            ) : null}
-            <div className="flex justify-between gap-4 border-t border-border pt-2 text-base">
-              <span className="font-semibold text-ink">Total</span>
-              <span className="font-semibold tabular-nums text-ink">
-                {formatPriceCents(displayOrder.total_cents)}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-sm">
-              <span className="text-ink-muted">Payment</span>
-              <span className="font-medium text-ink">
-                {receiptPaymentLabel(
-                  displayOrder.payment_method,
-                  displayOrder.payment_status,
-                )}
-              </span>
-              {paymentState === "Unpaid" ? (
-                <span className="rounded-pill bg-status-warning-bg px-2 py-0.5 text-xs font-semibold text-status-warning-text">
-                  Unpaid
-                </span>
-              ) : (
-                <span className="rounded-pill bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink">
-                  {paymentState}
-                </span>
-              )}
-            </div>
-            {displayOrder.estimated_minutes != null && displayOrder.estimated_minutes > 0 ? (
-              <p className="text-sm text-ink-muted">
-                Estimated prep: ~{displayOrder.estimated_minutes} min
-              </p>
-            ) : null}
-            {displayOrder.rejection_reason ? (
-              <p className="text-sm text-status-danger-text">
-                <span className="font-semibold">Rejection reason:</span>{" "}
-                {displayOrder.rejection_reason}
-              </p>
-            ) : null}
-          </section>
+          {displayOrder.rejection_reason ? (
+            <p className="border-t border-border pt-4 text-sm text-status-danger-text">
+              <span className="font-semibold">Rejection reason:</span>{" "}
+              {displayOrder.rejection_reason}
+            </p>
+          ) : null}
         </div>
       </AdminModal>
 
