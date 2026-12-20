@@ -1,4 +1,4 @@
-import type { FulfillmentType } from "@/lib/ordering/types";
+import type { FulfillmentType, OrderStatus } from "@/lib/ordering/types";
 
 export type AdminOrderFulfillmentTheme = {
   accentBarClass: string;
@@ -29,4 +29,33 @@ export function adminOrderFulfillmentTheme(
       return _exhaustive;
     }
   }
+}
+
+/** Drawer top bar: amber when pending, otherwise pickup/delivery brand header. */
+export function adminOrderDrawerHeaderClass(
+  fulfillment: FulfillmentType,
+  status: OrderStatus,
+): string {
+  if (status === "pending") {
+    return "bg-status-warning-border text-status-warning-text";
+  }
+  return adminOrderFulfillmentTheme(fulfillment).drawerHeaderClass;
+}
+
+/** List and ticket accent bar + fulfillment headline (amber when pending). */
+export function adminOrderFulfillmentDisplayTheme(
+  fulfillment: FulfillmentType,
+  status: OrderStatus,
+): Pick<AdminOrderFulfillmentTheme, "accentBarClass" | "headlineClass"> {
+  if (status === "pending") {
+    return {
+      accentBarClass: "bg-status-warning-border",
+      headlineClass: "text-status-warning-text",
+    };
+  }
+  const theme = adminOrderFulfillmentTheme(fulfillment);
+  return {
+    accentBarClass: theme.accentBarClass,
+    headlineClass: theme.headlineClass,
+  };
 }
