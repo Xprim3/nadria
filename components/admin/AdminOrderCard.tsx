@@ -70,7 +70,6 @@ function AdminOrderCompactTicket({
   boardDateTimeLabel,
   prepLabel,
   totalCents,
-  paymentState,
   paymentMethod,
   priceClassName,
 }: {
@@ -82,7 +81,6 @@ function AdminOrderCompactTicket({
   boardDateTimeLabel: string;
   prepLabel: string | null;
   totalCents: number;
-  paymentState: string;
   paymentMethod: string;
   priceClassName: string;
 }) {
@@ -117,10 +115,7 @@ function AdminOrderCompactTicket({
         ) : null}
       </div>
       <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <p className={priceClassName}>{formatPriceCents(totalCents)}</p>
-          <AdminPaymentStatePill label={paymentState} />
-        </div>
+        <p className={priceClassName}>{formatPriceCents(totalCents)}</p>
         <AdminPaymentMethodPill method={paymentMethod} />
       </div>
     </div>
@@ -274,7 +269,6 @@ export function AdminOrderCard({
       boardDateTimeLabel={boardDateTimeLabel}
       prepLabel={prepLabel}
       totalCents={o.total_cents}
-      paymentState={paymentState}
       paymentMethod={o.payment_method}
       priceClassName="text-base font-bold tabular-nums text-ink"
     />
