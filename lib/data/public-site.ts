@@ -3,6 +3,8 @@ import { getOpenStatus, type OpenStatusResult } from "@/lib/open-status";
 import type { PublicPromoPoster } from "@/lib/promo";
 import { firstRow, getSql, rowsAsArray } from "@/lib/db";
 import { isStripNoticeKind, normalizeNoticeKind } from "@/lib/notice";
+import { loadGoogleReviewSummary } from "@/lib/data/google-review-settings";
+import type { ResolvedGoogleReviewSummary } from "@/lib/public/google-reviews";
 import { getGalleryImageUrl, getMenuImageUrl } from "@/lib/storage/public-urls";
 
 export type RestaurantRow = {
@@ -109,6 +111,7 @@ export type PublicSitePayload = {
   })[];
   gallery: (GalleryImageRow & { imageUrl: string | null })[];
   reviews: ReviewRow[];
+  googleReviewSummary: ResolvedGoogleReviewSummary;
   promoPosters: PublicPromoPoster[];
   directionsUrl: string | null;
   telHref: string | null;
@@ -354,6 +357,12 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
       promo_modal_enabled: Boolean(restaurantRaw.promo_modal_enabled ?? false),
     };
 
+    const googleReviewSummary = await loadGoogleReviewSummary(
+      sql,
+      rid,
+      restaurantRow.maps_url,
+    );
+
     return {
       restaurant: {
         ...restaurantRow,
@@ -374,6 +383,7 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
       featuredItems,
       gallery,
       reviews,
+      googleReviewSummary,
       promoPosters: mapActivePromoPosters(
         rowsAsArray<{
           id: string;

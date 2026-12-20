@@ -122,7 +122,11 @@ export default async function Home() {
           )}
           restaurantMenuHref={restaurantMenuHref}
         />
-        <ReviewsSection restaurant={restaurant} reviews={data.reviews} />
+        <ReviewsSection
+          restaurant={restaurant}
+          reviews={data.reviews}
+          googleReviewSummary={data.googleReviewSummary}
+        />
         <ContactSection
           restaurant={restaurant}
           hoursByDay={data.hoursByDay}

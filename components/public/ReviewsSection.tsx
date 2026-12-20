@@ -1,39 +1,110 @@
 import {
-  PublicEyebrow,
+  PublicCta,
   PublicSection,
   PublicSectionContainer,
   PublicSectionHeader,
-  PublicSectionTitle,
 } from "@/components/public/ui";
 import type { PublicSitePayload } from "@/lib/data/public-site";
+import type { ResolvedGoogleReviewSummary } from "@/lib/public/google-reviews";
+import { reviewsGridClassName } from "@/lib/public/google-reviews";
 
-const googleReviewUrl = "https://maps.app.goo.gl/UwQNgqgPpVPTQFv68";
-
-function Stars({ className = "" }: { className?: string }) {
+function RatingStars({
+  rating,
+  className = "",
+}: {
+  rating: number;
+  className?: string;
+}) {
+  const rounded = Math.min(5, Math.max(0, Math.round(rating * 2) / 2));
   return (
-    <div className={`flex gap-0.5 text-amber-500 ${className}`} aria-label="5-Sterne-Bewertung">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <span key={i} aria-hidden>
-          ★
-        </span>
-      ))}
+    <div
+      className={`flex gap-0.5 text-amber-500 ${className}`}
+      aria-hidden
+    >
+      {Array.from({ length: 5 }).map((_, index) => {
+        const filled = rounded >= index + 1;
+        const half =
+          !filled && rounded >= index + 0.5 && rounded < index + 1;
+        return (
+          <span
+            key={index}
+            className={
+              filled
+                ? "text-amber-500"
+                : half
+                  ? "text-amber-400/90"
+                  : "text-stone-300"
+            }
+          >
+            {filled || half ? "★" : "☆"}
+          </span>
+        );
+      })}
     </div>
+  );
+}
+
+function GoogleRatingBadge({
+  summary,
+}: {
+  summary: ResolvedGoogleReviewSummary;
+}) {
+  return (
+    <div
+      className="rounded-4xl border border-amber-200/80 bg-white/90 p-5 shadow-[0_18px_60px_rgba(68,64,60,0.12)] ring-1 ring-stone-900/3 backdrop-blur-md sm:p-6"
+      aria-label={`Google-Bewertung ${summary.ratingLabelDe} von 5, ${summary.reviewCountLabelDe}`}
+    >
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">
+        Google-Bewertung
+      </p>
+      <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2">
+        <p className="font-serif text-4xl leading-none text-stone-950 sm:text-5xl">
+          {summary.ratingLabelDe}
+        </p>
+        <RatingStars rating={summary.rating} className="text-lg sm:pb-1" />
+      </div>
+      <p className="mt-3 text-sm font-medium text-stone-600">
+        {summary.reviewCountLabelDe}
+      </p>
+    </div>
+  );
+}
+
+function ReviewCard({
+  quote,
+  name,
+  detail,
+}: {
+  quote: string;
+  name: string;
+  detail: string | null;
+}) {
+  return (
+    <article className="rounded-4xl border border-amber-200/80 bg-white/80 p-6 shadow-[0_18px_60px_rgba(68,64,60,0.12)] ring-1 ring-stone-900/3 backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:bg-white sm:p-7">
+      <RatingStars rating={5} />
+      <blockquote className="mt-5 font-serif text-xl leading-relaxed text-stone-800">
+        &ldquo;{quote}&rdquo;
+      </blockquote>
+      <footer className="mt-7 border-t border-amber-200/80 pt-5">
+        <p className="font-semibold text-stone-950">{name}</p>
+        {detail ? (
+          <p className="mt-1 text-sm text-stone-500">{detail}</p>
+        ) : null}
+      </footer>
+    </article>
   );
 }
 
 export function ReviewsSection({
   restaurant,
   reviews,
+  googleReviewSummary,
 }: {
   restaurant: PublicSitePayload["restaurant"];
   reviews: PublicSitePayload["reviews"];
+  googleReviewSummary: ResolvedGoogleReviewSummary;
 }) {
-  const reviewLinks = [
-    {
-      label: "Google",
-      href: googleReviewUrl,
-    },
-  ] as const;
+  const gridClass = reviewsGridClassName(reviews.length);
 
   return (
     <PublicSection id="reviews" surface="creamReviews">
@@ -42,7 +113,7 @@ export function ReviewsSection({
         aria-hidden
       />
       <PublicSectionContainer>
-        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+        <div className="grid gap-8 lg:grid-cols-[1fr_minmax(16rem,20rem)] lg:items-start">
           <PublicSectionHeader
             align="left"
             eyebrow="Gästebewertungen"
@@ -52,92 +123,49 @@ export function ReviewsSection({
             titleSize="reviews"
             titleTopClass="mt-4"
             titleClassName="max-w-xl"
-            description="Ehrliches italienisches Essen, herzliche Gastfreundschaft und entspannte Abende am Tisch."
+            description={`Ehrliches italienisches Essen, herzliche Gastfreundschaft und entspannte Abende am Tisch bei ${restaurant.name}.`}
             className="max-w-xl"
           />
-          <div className="rounded-4xl border border-amber-200/80 bg-white/80 p-5 shadow-[0_18px_60px_rgba(68,64,60,0.12)] ring-1 ring-stone-900/3 backdrop-blur-md sm:p-7">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <Stars className="text-xl" />
-              <span className="rounded-full bg-red-800 px-4 py-2 text-sm font-semibold text-white">
-                Von Gästen geschätzt
-              </span>
-            </div>
-            <blockquote className="mt-6 font-serif text-2xl leading-relaxed text-stone-950 sm:text-3xl">
-              &ldquo;Einfache, ehrliche italienische Küche mit einem Service, der jeden Besuch persönlich macht.&rdquo;
-            </blockquote>
-            <p className="mt-5 text-sm font-medium text-stone-600">Gast der Pizzeria Adria</p>
-          </div>
-        </div>
-
-        <div className="mt-12 grid gap-4 md:grid-cols-3">
-          {reviews.map((r) => (
-            <article
-              key={`${r.name}-${r.quote}`}
-              className="rounded-4xl border border-amber-200/80 bg-white/80 p-6 shadow-[0_18px_60px_rgba(68,64,60,0.12)] ring-1 ring-stone-900/3 backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:bg-white sm:p-7"
-            >
-              <Stars />
-              <blockquote className="mt-5 font-serif text-xl leading-relaxed text-stone-800">
-                &ldquo;{r.quote}&rdquo;
-              </blockquote>
-              <footer className="mt-7 border-t border-amber-200/80 pt-5">
-                <p className="font-semibold text-stone-950">{r.name}</p>
-                <p className="mt-1 text-sm text-stone-500">{r.detail}</p>
-              </footer>
-            </article>
-          ))}
+          <GoogleRatingBadge summary={googleReviewSummary} />
         </div>
 
         {reviews.length === 0 ? (
           <div className="mt-12 rounded-4xl border border-dashed border-amber-300/80 bg-white/70 p-8 text-center text-stone-600">
-            Noch keine Bewertungen veröffentlicht. Füge im Adminbereich Bewertungen hinzu, um sie hier anzuzeigen.
+            Noch keine kuratierten Gästestimmen. Bewertungen aus dem Adminbereich
+            erscheinen hier, sobald sie aktiv sind.
           </div>
-        ) : null}
-
-        <div className="mt-12 overflow-hidden rounded-4xl border border-amber-300/35 bg-[linear-gradient(135deg,#fff7ed_0%,#fef3c7_48%,#fff_100%)] text-stone-950 shadow-[0_22px_70px_rgba(68,64,60,0.14)]">
-          <div className="grid gap-0 lg:grid-cols-[1fr_23rem]">
-            <div className="relative overflow-hidden p-6 sm:p-8 lg:p-10">
-              <div
-                className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-amber-300/30 blur-3xl"
-                aria-hidden
+        ) : (
+          <div className={`mt-12 ${gridClass}`}>
+            {reviews.map((review) => (
+              <ReviewCard
+                key={review.id}
+                quote={review.quote}
+                name={review.name}
+                detail={review.detail}
               />
-              <div className="relative">
-                <div className="inline-flex items-center gap-3 rounded-full border border-amber-300/60 bg-white/75 px-4 py-2 text-sm font-semibold text-amber-900 shadow-sm">
-                  <Stars />
-                  <span>Google-Bewertung hinterlassen</span>
-                </div>
-                <PublicSectionTitle as="h3" size="promo" className="mt-5 max-w-2xl">
-                  Hat es dir geschmeckt? Sag es dem nächsten Gast.
-                </PublicSectionTitle>
-                <p className="mt-4 max-w-2xl text-base leading-relaxed text-stone-700 sm:text-lg">
-                  Deine Google-Bewertung hilft mehr Menschen, {restaurant.name} zu finden, und unterstützt unser Familienrestaurant in Trier-Quint.
-                </p>
-                <p className="mt-5 text-sm font-medium text-stone-500">
-                  Es dauert nur eine Minute und macht einen echten Unterschied.
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col justify-center gap-4 border-t border-amber-200/80 bg-red-800 p-6 text-white sm:p-8 lg:border-l lg:border-t-0">
-              <div>
-                <PublicEyebrow tone="onDarkSubtle" tracking="quote" className="text-sm">
-                  Danke
-                </PublicEyebrow>
-                <p className="mt-2 text-sm leading-relaxed text-red-50/90">
-                  Teile deine Erfahrung direkt auf Google Maps.
-                </p>
-              </div>
-              {reviewLinks.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex w-full items-center justify-center rounded-full bg-amber-100 px-6 py-4 text-base font-bold text-red-900 shadow-lg shadow-red-950/20 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100"
-                >
-                  Auf {link.label} bewerten
-                </a>
-              ))}
-            </div>
+            ))}
           </div>
+        )}
+
+        <div className="mt-12 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
+          <PublicCta
+            variant="wine"
+            href={googleReviewSummary.listingUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full justify-center sm:w-auto sm:min-w-[14rem]"
+          >
+            Alle Bewertungen auf Google lesen
+          </PublicCta>
+          <PublicCta
+            variant="cream"
+            href={googleReviewSummary.writeReviewUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full justify-center sm:w-auto sm:min-w-[14rem]"
+          >
+            Auf Google bewerten
+          </PublicCta>
         </div>
       </PublicSectionContainer>
     </PublicSection>
