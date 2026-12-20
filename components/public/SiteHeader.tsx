@@ -15,6 +15,7 @@ import {
   headerBrandSubClass,
   headerNavLinkClass,
 } from "@/components/public/ui";
+import { ActiveOrderHeaderButton } from "@/components/ordering/ActiveOrderHeaderButton";
 import { getHeaderBrand } from "@/lib/brand-name";
 
 const siteNav = [
@@ -267,6 +268,7 @@ export function SiteHeader({
   const onLight = solidBar;
 
   const linkClass = headerNavLinkClass(onLight);
+  const orderTone = onLight ? "site-light" : "site-hero";
 
   const menuButtonClass = onLight
     ? "inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 touch-manipulation items-center justify-center rounded-full border border-stone-200/90 bg-white text-stone-900 shadow-sm transition active:scale-[0.98] active:bg-stone-100 hover:bg-stone-50"
@@ -296,8 +298,11 @@ export function SiteHeader({
             </a>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <div className="hidden items-center gap-1 lg:flex xl:gap-1.5">
-                <nav aria-label="Hauptnavigation">
+              <div className="hidden items-center gap-2 lg:flex xl:gap-2.5">
+                <nav
+                  className="flex max-w-none items-center gap-2 xl:gap-2.5"
+                  aria-label="Hauptnavigation"
+                >
                   <ul className="flex max-w-172 flex-nowrap items-center justify-end gap-0 overflow-x-auto py-0.5 [scrollbar-width:none] xl:max-w-none [&::-webkit-scrollbar]:hidden">
                     {nav.map((item) => (
                       <li key={item.href} className="shrink-0">
@@ -307,10 +312,12 @@ export function SiteHeader({
                       </li>
                     ))}
                   </ul>
+                  <ActiveOrderHeaderButton tone={orderTone} className="shrink-0" />
                 </nav>
               </div>
 
-              <div className="flex items-center gap-1 lg:hidden">
+              <div className="flex min-w-0 items-center gap-1.5 lg:hidden">
+                <ActiveOrderHeaderButton tone={orderTone} compact className="min-w-0" />
                 <button
                   type="button"
                   className={menuButtonClass}

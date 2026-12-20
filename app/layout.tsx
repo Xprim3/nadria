@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Geist, Geist_Mono, Great_Vibes } from "next/font/google";
-import { ActiveOrderPillHost } from "@/components/ordering/ActiveOrderPillHost";
 import { getSiteUrl } from "@/lib/seo";
 import { connection } from "next/server";
 import "./globals.css";
@@ -118,7 +117,6 @@ export default async function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-background text-stone-900 font-sans">
         {children}
-        <ActiveOrderPillHost />
       </body>
     </html>
   );

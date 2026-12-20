@@ -10,7 +10,7 @@ export function isActiveOrderTrackingPath(pathname: string): boolean {
   return /^\/bestellung\/[^/]+$/.test(pathname);
 }
 
-/** Paths where the pill should not render (tracking page, admin). */
+/** Paths where the header indicator should not render (tracking page, admin). */
 export function shouldHideActiveOrderPill(pathname: string): boolean {
   if (pathname.startsWith("/admin")) return true;
   return isActiveOrderTrackingPath(pathname);
@@ -42,17 +42,6 @@ export function shouldShowActiveOrderPill(input: {
     return false;
   }
   return true;
-}
-
-/** Which bottom-offset preset `ActiveOrderPill` applies (classes live in that component). */
-export type ActiveOrderPillPositionVariant = "home" | "bestellen" | "default";
-
-export function activeOrderPillPositionVariant(
-  pathname: string,
-): ActiveOrderPillPositionVariant {
-  if (pathname === "/") return "home";
-  if (pathname === "/bestellen") return "bestellen";
-  return "default";
 }
 
 export type ActiveOrderStatusCheckResult =

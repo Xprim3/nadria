@@ -15,6 +15,7 @@ import {
 import { OrderingCategoryScroller } from "@/components/ordering/OrderingCategoryScroller";
 import { OrderingMenuItem } from "@/components/ordering/OrderingMenuItem";
 import { OrderingMenuSearch } from "@/components/ordering/OrderingMenuSearch";
+import { ActiveOrderHeaderButton } from "@/components/ordering/ActiveOrderHeaderButton";
 import { IconBack } from "@/components/ordering/ordering-icons";
 import { OrderingPauseNotice } from "@/components/ordering/ordering-pause-notice";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
@@ -758,7 +759,10 @@ export function OrderingStorefront({
               </span>
             </Link>
 
-            <OrderingHeaderStatus status={data.openStatus} />
+            <div className="flex min-w-0 shrink-0 items-center gap-2">
+              <ActiveOrderHeaderButton tone="ordering" responsiveLayout />
+              <OrderingHeaderStatus status={data.openStatus} />
+            </div>
           </div>
 
           <OrderingMenuSearch
