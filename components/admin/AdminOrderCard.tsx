@@ -115,21 +115,24 @@ export function AdminOrderCard({
     setRejectReason("");
   };
 
+  const openableFocusClass = onOpenDetail
+    ? "cursor-pointer hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent"
+    : "";
+
   const ticketSurfaceClass =
     variant === "row"
       ? [
-          "rounded-xl border border-border bg-surface p-3 touch-manipulation transition-colors",
-          isPending ? "ring-1 ring-status-warning-border/80" : "",
-          onOpenDetail
-            ? "cursor-pointer hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent"
-            : "",
+          "touch-manipulation transition-colors",
+          "rounded-xl border border-border bg-surface p-3",
+          "md:rounded-none md:border-0 md:bg-transparent md:p-0",
+          isPending ? "ring-1 ring-status-warning-border/80 md:ring-0" : "",
+          isPending ? "md:bg-status-warning-bg/30" : "",
+          openableFocusClass,
         ].join(" ")
       : [
           "@container rounded-xl border border-border bg-surface p-3.5 sm:p-4 touch-manipulation transition-colors",
           isPending ? "border-status-warning-border bg-status-warning-bg/40" : "",
-          onOpenDetail
-            ? "cursor-pointer hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent"
-            : "",
+          openableFocusClass,
         ].join(" ");
 
   const ticketSummary = (
@@ -212,17 +215,79 @@ export function AdminOrderCard({
     </div>
   );
 
-  const ticketQuickActions = (
+  const workflowActions = (
+    <AdminOrderWorkflowActions
+      order={o}
+      onPatch={onPatch}
+      onPrint={onPrint}
+      onReject={() => setRejectOpen(true)}
+      size="sm"
+      className="flex flex-wrap justify-end gap-2"
+    />
+  );
+
+  const ticketQuickActionsCard = (
     <TicketQuickActions className="mt-3 flex flex-wrap justify-end gap-2 border-t border-border pt-3">
-      <AdminOrderWorkflowActions
-        order={o}
-        onPatch={onPatch}
-        onPrint={onPrint}
-        onReject={() => setRejectOpen(true)}
-        size="sm"
-        className="flex flex-wrap justify-end gap-2"
-      />
+      {workflowActions}
     </TicketQuickActions>
+  );
+
+  const ticketQuickActionsRowMobile = (
+    <TicketQuickActions className="mt-3 flex flex-wrap justify-end gap-2 border-t border-border pt-3 md:hidden">
+      {workflowActions}
+    </TicketQuickActions>
+  );
+
+  const ticketQuickActionsDesktop = (
+    <TicketQuickActions className="hidden shrink-0 md:block md:max-w-[min(100%,22rem)] md:border-l md:border-border md:pl-4">
+      {workflowActions}
+    </TicketQuickActions>
+  );
+
+  const ticketRowDesktop = (
+    <div className="hidden min-h-[4.25rem] min-w-0 items-stretch gap-4 md:flex md:px-4 md:py-3">
+      <div className="flex w-[7.5rem] shrink-0 flex-col justify-center">
+        <p className="truncate text-sm font-semibold tabular-nums text-ink">{o.order_number}</p>
+        <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+          <FulfillmentIcon className="h-3.5 w-3.5 shrink-0" />
+          {fulfillmentLabel}
+        </p>
+        <p className="mt-1 text-xs tabular-nums text-ink-muted">{stampLabel}</p>
+      </div>
+      <div className="flex w-[8.5rem] shrink-0 flex-col justify-center gap-1.5">
+        <AdminOrderStatusPill status={o.status as OrderStatus} />
+        <p className="text-xs font-medium text-ink-muted">{paymentLabel}</p>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
+        <p className="truncate text-sm font-semibold text-ink">{o.customer_name}</p>
+        <a
+          href={`tel:${o.customer_phone}`}
+          className="inline-flex max-w-full truncate text-xs font-medium tabular-nums text-admin-accent"
+          onClick={stopClickPropagation}
+        >
+          {o.customer_phone}
+        </a>
+        {deliveryLine ? (
+          <p className="line-clamp-1 text-xs leading-snug text-ink-muted">{deliveryLine}</p>
+        ) : null}
+        {o.customer_notes ? (
+          <p className="line-clamp-1 text-xs text-ink-muted">
+            <span className="font-medium text-ink">Note:</span> {o.customer_notes}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex w-[6.5rem] shrink-0 flex-col items-end justify-center">
+        <p className="text-base font-semibold tabular-nums text-ink">
+          {formatPriceCents(o.total_cents)}
+        </p>
+        {paymentState === "Unpaid" ? (
+          <span className="mt-1 rounded-pill bg-status-warning-bg px-2 py-0.5 text-[10px] font-semibold text-status-warning-text">
+            Unpaid
+          </span>
+        ) : null}
+      </div>
+      {ticketQuickActionsDesktop}
+    </div>
   );
 
   const rejectModal = (
@@ -279,12 +344,15 @@ export function AdminOrderCard({
       <li
         className={[
           "min-w-0 md:border-b md:border-border md:last:border-b-0",
-          isPending ? "md:bg-status-warning-bg/40" : "md:bg-surface",
+          isPending ? "md:bg-status-warning-bg/30" : "md:bg-surface",
         ].join(" ")}
       >
         <article className={ticketSurfaceClass} {...articleProps}>
-          {ticketSummary}
-          {ticketQuickActions}
+          <div className="md:hidden">
+            {ticketSummary}
+            {ticketQuickActionsRowMobile}
+          </div>
+          {ticketRowDesktop}
         </article>
         {rejectModal}
       </li>
@@ -295,7 +363,7 @@ export function AdminOrderCard({
     <li className="min-w-0">
       <article className={ticketSurfaceClass} {...articleProps}>
         {ticketSummary}
-        {ticketQuickActions}
+        {ticketQuickActionsCard}
       </article>
       {rejectModal}
     </li>
