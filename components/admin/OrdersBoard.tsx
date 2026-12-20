@@ -294,7 +294,7 @@ export function OrdersBoard() {
 
       <div className="md:hidden">
         <div
-          className="admin-filter-scroll -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-0.5"
+          className="flex flex-wrap items-center gap-1.5 sm:gap-2"
           role="tablist"
           aria-label="Order status"
         >
@@ -308,7 +308,7 @@ export function OrdersBoard() {
                 aria-selected={active}
                 onClick={() => setFilter(tab.id)}
                 className={[
-                  "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-pill px-3 text-sm font-semibold touch-manipulation",
+                  "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-pill px-2.5 text-xs font-semibold touch-manipulation sm:min-h-9 sm:gap-1.5 sm:px-3 sm:text-sm",
                   active
                     ? "bg-admin-accent-soft text-admin-accent ring-1 ring-admin-accent"
                     : "bg-surface text-ink-muted ring-1 ring-border",
@@ -325,13 +325,16 @@ export function OrdersBoard() {
               </button>
             );
           })}
-          <span className="h-6 w-px shrink-0 bg-ink-subtle/50" aria-hidden />
+          <span
+            className="hidden h-6 w-px shrink-0 bg-ink-subtle/50 sm:block"
+            aria-hidden
+          />
           <button
             type="button"
             aria-pressed={scheduledOnly}
             onClick={() => setScheduledOnly((value) => !value)}
             className={[
-              "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-pill px-3 text-sm font-semibold touch-manipulation",
+              "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-pill px-2.5 text-xs font-semibold touch-manipulation sm:min-h-9 sm:gap-1.5 sm:px-3 sm:text-sm",
               scheduledOnly
                 ? "bg-admin-accent-soft text-admin-accent ring-1 ring-admin-accent"
                 : "bg-surface text-ink-muted ring-1 ring-border",
