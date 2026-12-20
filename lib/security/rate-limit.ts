@@ -27,14 +27,43 @@ async function checkDurableLoginRateLimit(
   const now = new Date();
   const row = firstRow<{
     attempts: number;
-    window_start: string;
     locked_until: string | null;
   }>(
     await sql`
-      select attempts, window_start, locked_until
-      from auth_rate_limit
-      where key = ${key}
-      limit 1
+      insert into auth_rate_limit as r (key, attempts, window_start, locked_until)
+      values (${key}, 1, ${now}, null)
+      on conflict (key) do update set
+        attempts = case
+          when r.locked_until is not null and r.locked_until > ${now}
+            then r.attempts
+          when r.window_start is null
+            or ${now} - r.window_start >= (${WINDOW_MS}::bigint * interval '1 millisecond')
+            or (r.locked_until is not null and r.locked_until <= ${now})
+          then 1
+          when r.attempts >= ${MAX_ATTEMPTS}
+            then r.attempts
+          else r.attempts + 1
+        end,
+        window_start = case
+          when r.locked_until is not null and r.locked_until > ${now}
+            then r.window_start
+          when r.window_start is null
+            or ${now} - r.window_start >= (${WINDOW_MS}::bigint * interval '1 millisecond')
+            or (r.locked_until is not null and r.locked_until <= ${now})
+          then ${now}
+          else r.window_start
+        end,
+        locked_until = case
+          when r.locked_until is not null and r.locked_until > ${now}
+            then r.locked_until
+          when r.window_start is not null
+            and ${now} - r.window_start < (${WINDOW_MS}::bigint * interval '1 millisecond')
+            and (r.locked_until is null or r.locked_until <= ${now})
+            and r.attempts >= ${MAX_ATTEMPTS}
+          then ${now} + (${WINDOW_MS}::bigint * interval '1 millisecond')
+          else null
+        end
+      returning attempts, locked_until
     `,
   );
 
@@ -45,42 +74,6 @@ async function checkDurableLoginRateLimit(
     return { ok: false, retryAfterSec: Math.max(retryAfterSec, 1) };
   }
 
-  const windowStart = row?.window_start ? new Date(row.window_start) : null;
-  const windowExpired =
-    !windowStart || now.getTime() - windowStart.getTime() >= WINDOW_MS;
-
-  if (!row || windowExpired || (row.locked_until && new Date(row.locked_until) <= now)) {
-    await sql`
-      insert into auth_rate_limit (key, attempts, window_start, locked_until)
-      values (${key}, 1, ${now}, null)
-      on conflict (key) do update
-      set
-        attempts = 1,
-        window_start = ${now},
-        locked_until = null
-    `;
-    return { ok: true };
-  }
-
-  const nextAttempts = row.attempts + 1;
-  if (nextAttempts > MAX_ATTEMPTS) {
-    const lockedUntil = new Date(now.getTime() + WINDOW_MS);
-    await sql`
-      update auth_rate_limit
-      set locked_until = ${lockedUntil}
-      where key = ${key}
-    `;
-    return {
-      ok: false,
-      retryAfterSec: Math.ceil(WINDOW_MS / 1000),
-    };
-  }
-
-  await sql`
-    update auth_rate_limit
-    set attempts = ${nextAttempts}
-    where key = ${key}
-  `;
   return { ok: true };
 }
 
