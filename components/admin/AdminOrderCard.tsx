@@ -34,7 +34,7 @@ import {
   formatAdminOrderBoardDateTime,
 } from "@/lib/admin/admin-order-display";
 import { adminOrderFulfillmentDisplayTheme } from "@/lib/admin/admin-order-fulfillment-theme";
-import { formatAdminOrderSequentialLabel } from "@/lib/admin/admin-order-sequential";
+import { formatAdminOrderQueueDisplayLabel } from "@/lib/admin/admin-order-sequential";
 import { formatAdminDeliveryAddress } from "@/lib/ordering/format-admin-delivery";
 import { startAdminReceiptPrintSession } from "@/lib/admin/admin-receipt-print-session";
 import {
@@ -71,7 +71,7 @@ function AdminOrderCompactTicket({
   refundPillLabel,
   priceClassName,
 }: {
-  sequentialLabel: string;
+  sequentialLabel: string | null;
   fulfillmentLabel: string;
   FulfillmentIcon: ComponentType<{ className?: string }>;
   headlineClass: string;
@@ -92,7 +92,9 @@ function AdminOrderCompactTicket({
             headlineClass,
           ].join(" ")}
         >
-          <span className="shrink-0 tabular-nums">{sequentialLabel}</span>
+          {sequentialLabel ? (
+            <span className="shrink-0 tabular-nums">{sequentialLabel}</span>
+          ) : null}
           <FulfillmentIcon className="h-4 w-4 shrink-0" aria-hidden />
           <span className="truncate">{fulfillmentLabel}</span>
         </p>
@@ -197,7 +199,7 @@ export function AdminOrderCard({
   placedDisplay = "datetime",
   nowMs,
   variant = "card",
-  sequentialFallback,
+  displayNumber,
 }: {
   order: AdminOrderRow;
   onPatch: (id: string, body: Record<string, unknown>) => Promise<void>;
@@ -206,7 +208,7 @@ export function AdminOrderCard({
   placedDisplay?: OrderPlacedDisplay;
   nowMs?: number;
   variant?: "card" | "row";
-  sequentialFallback?: number;
+  displayNumber?: number | null;
 }) {
   const fulfillmentLabel = o.fulfillment_type === "pickup" ? "Pickup" : "Delivery";
   const FulfillmentIcon = o.fulfillment_type === "delivery" ? IconDelivery : IconPickup;
@@ -214,10 +216,7 @@ export function AdminOrderCard({
     o.fulfillment_type,
     o.status as OrderStatus,
   );
-  const sequentialLabel = formatAdminOrderSequentialLabel(
-    o.order_number,
-    sequentialFallback,
-  );
+  const queueLabel = formatAdminOrderQueueDisplayLabel(displayNumber);
   const stampSource =
     o.requested_time_type !== "asap" && o.requested_for ? o.requested_for : o.created_at;
   const boardDateTimeLabel = formatAdminOrderBoardDateTime(stampSource);
@@ -251,7 +250,7 @@ export function AdminOrderCard({
 
   const compactTicket = (
     <AdminOrderCompactTicket
-      sequentialLabel={sequentialLabel}
+      sequentialLabel={queueLabel}
       fulfillmentLabel={fulfillmentLabel}
       FulfillmentIcon={FulfillmentIcon}
       headlineClass={displayTheme.headlineClass}
@@ -361,7 +360,9 @@ export function AdminOrderCard({
                     displayTheme.headlineClass,
                   ].join(" ")}
                 >
-                  <span className="shrink-0 tabular-nums">{sequentialLabel}</span>
+                  {queueLabel ? (
+                    <span className="shrink-0 tabular-nums">{queueLabel}</span>
+                  ) : null}
                   <FulfillmentIcon className="h-4 w-4 shrink-0" aria-hidden />
                   <span className="truncate">{fulfillmentLabel}</span>
                 </p>

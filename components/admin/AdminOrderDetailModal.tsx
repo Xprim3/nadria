@@ -21,7 +21,7 @@ import {
   formatAdminOrderBoardDateTime,
 } from "@/lib/admin/admin-order-display";
 import { adminOrderDrawerHeaderClass } from "@/lib/admin/admin-order-fulfillment-theme";
-import { formatAdminOrderSequentialLabel } from "@/lib/admin/admin-order-sequential";
+import { formatAdminOrderQueueDisplayLabel } from "@/lib/admin/admin-order-sequential";
 import {
   RECEIPT_RESTAURANT,
   formatModifierLine,
@@ -53,7 +53,7 @@ export function AdminOrderDetailModal({
   onPrint,
   placedDisplay = "datetime",
   nowMs,
-  sequentialFallback,
+  displayNumber,
 }: {
   order: AdminOrderRow | null;
   open: boolean;
@@ -62,7 +62,7 @@ export function AdminOrderDetailModal({
   onPrint: (order: AdminOrderRow) => void;
   placedDisplay?: OrderPlacedDisplay;
   nowMs?: number;
-  sequentialFallback?: number;
+  displayNumber?: number | null;
 }) {
   void placedDisplay;
   const titleId = useId();
@@ -108,10 +108,7 @@ export function AdminOrderDetailModal({
     orderStatus,
   );
   const headerCloseUsesLightFg = orderStatus !== "pending";
-  const sequentialLabel = formatAdminOrderSequentialLabel(
-    displayOrder.order_number,
-    sequentialFallback,
-  );
+  const queueLabel = formatAdminOrderQueueDisplayLabel(displayNumber);
   const boardDateSource =
     displayOrder.requested_time_type !== "asap" && displayOrder.requested_for
       ? displayOrder.requested_for
@@ -158,7 +155,9 @@ export function AdminOrderDetailModal({
           id={titleId}
           className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-bold leading-tight sm:text-base"
         >
-          <span className="shrink-0 tabular-nums">{sequentialLabel}</span>
+          {queueLabel ? (
+            <span className="shrink-0 tabular-nums">{queueLabel}</span>
+          ) : null}
           <span className="inline-flex min-w-0 max-w-[5.5rem] items-center gap-1 sm:max-w-none">
             <FulfillmentIcon className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden />
             <span className="truncate">{fulfillmentLabel}</span>
