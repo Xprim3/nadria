@@ -10,7 +10,7 @@ export function AdminPageHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
+    <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between sm:pb-5">
       <div className="min-w-0">
         <h1 className="font-serif text-admin-display font-semibold tracking-tight text-ink">
           {title}

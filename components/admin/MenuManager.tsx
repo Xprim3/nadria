@@ -30,6 +30,50 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 const DISH_IMAGE_ACCEPT =
   "image/jpeg,image/png,image/webp,image/avif";
 
+function IconChevron({
+  direction,
+  className,
+}: {
+  direction: "up" | "down";
+  className?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      className={className}
+      aria-hidden
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d={direction === "up" ? "m6 14 6-6 6 6" : "m6 10 6 6 6-6"}
+      />
+    </svg>
+  );
+}
+
+function IconPencil({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      className={className}
+      aria-hidden
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M16.862 4.487a2.1 2.1 0 1 1 2.97 2.97L8.25 19.04 4 20l.96-4.25 11.902-11.263Z"
+      />
+    </svg>
+  );
+}
+
 export type MenuManagerData = {
   categories: Category[];
   items: MenuItemWithCategory[];
@@ -582,9 +626,16 @@ function ItemsTab({
                     {group.title}
                   </h3>
                 ) : null}
+                <div className="mb-1 hidden px-5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#78716c] sm:grid sm:grid-cols-[4.75rem_minmax(0,1fr)_11.5rem_3.5rem_4.75rem] sm:items-center sm:gap-x-3">
+                  <span>Order</span>
+                  <span>Dish</span>
+                  <span className="text-right">Price</span>
+                  <span className="text-center">Menu</span>
+                  <span className="sr-only">Edit</span>
+                </div>
                 <AdminDividedList>
                   {group.list.map((item, index) => (
-                    <AdminDividedListItem key={item.id}>
+                    <AdminDividedListItem key={item.id} className="py-3 sm:py-3">
                       <DishRow
                         item={item}
                         modifierCount={
@@ -749,16 +800,16 @@ function DishRow({
   };
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
-        <ReorderControls
-          className="hidden shrink-0 flex-col gap-1 sm:flex"
-          isFirst={isFirst}
-          isLast={isLast}
-          onMove={onMove}
-        />
+    <div className="flex flex-col gap-2 sm:grid sm:grid-cols-[4.75rem_minmax(0,1fr)_11.5rem_3.5rem_4.75rem] sm:items-center sm:gap-x-3">
+      <ReorderControls
+        className="hidden shrink-0 gap-1 sm:flex"
+        isFirst={isFirst}
+        isLast={isLast}
+        onMove={onMove}
+      />
+      <div className="flex min-w-0 items-start gap-2 sm:items-center">
         {item.imageUrl ? (
-          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
+          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-muted sm:h-10 sm:w-10">
             <Image
               src={item.imageUrl}
               alt=""
@@ -769,7 +820,7 @@ function DishRow({
           </div>
         ) : null}
         <div className="min-w-0 flex-1">
-          <p className="break-words font-semibold text-ink">
+          <p className="break-words text-sm font-semibold text-ink sm:text-base">
             {item.item_number ? (
               <span className="tabular-nums text-ink-muted">
                 {item.item_number}{" "}
@@ -783,7 +834,7 @@ function DishRow({
             ) : null}
           </p>
           {item.description ? (
-            <p className="line-clamp-2 text-sm text-ink-muted sm:truncate sm:line-clamp-none">
+            <p className="line-clamp-2 text-xs leading-snug text-ink-muted sm:truncate sm:text-sm sm:leading-normal sm:line-clamp-none">
               {item.description}
             </p>
           ) : null}
@@ -798,51 +849,63 @@ function DishRow({
           onMove={onMove}
         />
       </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
-        {editingPrice ? (
-          <div className="flex items-center gap-1">
-            <AdminInput
-              className="w-24 max-w-full tabular-nums sm:text-admin-body"
-              inputMode="decimal"
-              value={priceInput}
-              onChange={(e) => setPriceInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void savePrice();
-                if (e.key === "Escape") cancelPrice();
-              }}
-              autoFocus
-            />
-            <IconAction
-              label="Save price"
-              onClick={() => void savePrice()}
-              disabled={priceBusy}
+      <div className="flex min-w-0 items-center gap-2 sm:contents">
+        <div className="flex items-center gap-2 sm:justify-end">
+          {editingPrice ? (
+            <div className="flex items-center gap-1">
+              <AdminInput
+                className="w-24 max-w-full tabular-nums sm:text-admin-body"
+                inputMode="decimal"
+                value={priceInput}
+                onChange={(e) => setPriceInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void savePrice();
+                  if (e.key === "Escape") cancelPrice();
+                }}
+                autoFocus
+              />
+              <IconAction
+                label="Save price"
+                onClick={() => void savePrice()}
+                disabled={priceBusy}
+              >
+                ✓
+              </IconAction>
+              <IconAction label="Cancel" onClick={cancelPrice} disabled={priceBusy}>
+                ×
+              </IconAction>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={startPriceEdit}
+              className="min-h-[44px] rounded-control border border-border bg-surface px-2.5 text-sm font-semibold tabular-nums text-ink hover:bg-surface-muted sm:min-h-9 sm:w-full sm:rounded-none sm:border-transparent sm:bg-transparent sm:px-0 sm:text-right sm:text-base sm:hover:bg-surface-muted"
             >
-              ✓
-            </IconAction>
-            <IconAction label="Cancel" onClick={cancelPrice} disabled={priceBusy}>
-              ×
-            </IconAction>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={startPriceEdit}
-            className="min-h-[44px] rounded-control border border-border bg-surface px-3 text-base font-semibold tabular-nums text-ink hover:bg-surface-muted"
-          >
-            {formatPriceCentsDe(item.price_cents)}
-          </button>
-        )}
-        {savedFlash ? (
-          <span className="text-xs font-medium text-status-success-text">Saved</span>
-        ) : null}
+              {formatPriceCentsDe(item.price_cents)}
+            </button>
+          )}
+          {savedFlash ? (
+            <span className="text-xs font-medium text-status-success-text">Saved</span>
+          ) : null}
+        </div>
         <AdminToggle
           checked={item.is_available}
           label={item.is_available ? "Visible on menu" : "Hidden on menu"}
           onChange={(next) => void onToggleAvailable(next)}
         />
-        <AdminButton variant="secondary" type="button" onClick={onEdit}>
-          Edit
-        </AdminButton>
+        <button
+          type="button"
+          aria-label={`Edit ${item.name}`}
+          onClick={onEdit}
+          className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-border-strong bg-surface text-ink-secondary hover:bg-surface-muted sm:hidden touch-manipulation"
+        >
+          <IconPencil className="h-4 w-4" />
+        </button>
+        <span className="hidden sm:inline-flex">
+          <AdminButton variant="secondary" type="button" onClick={onEdit}>
+            Edit
+          </AdminButton>
+        </span>
       </div>
     </div>
   );
@@ -890,9 +953,9 @@ function ReorderButton({
       disabled={disabled}
       onClick={onClick}
       aria-label={direction === "up" ? "Move up" : "Move down"}
-      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-border text-sm font-semibold text-ink-muted hover:bg-surface-muted disabled:opacity-30"
+      className="flex h-11 w-11 items-center justify-center rounded-control border border-border text-ink-muted hover:bg-surface-muted disabled:opacity-30 sm:h-9 sm:w-9 touch-manipulation"
     >
-      {direction === "up" ? "↑" : "↓"}
+      <IconChevron direction={direction} className="h-4 w-4" />
     </button>
   );
 }
@@ -914,7 +977,7 @@ function IconAction({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-border text-lg font-semibold hover:bg-surface-muted disabled:opacity-50"
+      className="flex h-11 w-11 items-center justify-center rounded-control border border-border text-base font-semibold hover:bg-surface-muted disabled:opacity-50 sm:h-9 sm:w-9 touch-manipulation"
     >
       {children}
     </button>
