@@ -111,6 +111,7 @@ test("receipt formatters expose fulfillment, payment, and status", () => {
   assert.equal(receiptPaymentLabel("card"), "Card");
   assert.equal(receiptPaymentLabel("paypal", "paid"), "Paid · PayPal/Card");
   assert.equal(receiptStatusLabel("preparing"), "Preparing");
+  assert.equal(receiptStatusLabel("confirmed"), "Preparing");
   assert.equal(receiptRequestedTimeLabel(order), "ASAP");
   assert.ok(receiptDeliveryAddressBlock(order)?.includes("Hauptstr. 12"));
 });

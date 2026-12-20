@@ -20,7 +20,7 @@ export function formatAdminOrderBoardDateTime(iso: string) {
 
 export function adminOrderPrepTimeLabel(order: AdminOrderRow, nowMs?: number) {
   if (order.estimated_minutes != null && order.estimated_minutes > 0) {
-    return `~${order.estimated_minutes} min`;
+    return `${order.estimated_minutes} min`;
   }
   if (nowMs != null) {
     const elapsed = formatElapsedSince(order.created_at, nowMs);

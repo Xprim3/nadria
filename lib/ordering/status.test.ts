@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  adminStatusLabel,
   canTransition,
   customerStatusLabel,
   nextStatusForFulfillment,
@@ -31,5 +32,10 @@ describe("order status transitions", () => {
   it("picks delivery ready state", () => {
     assert.equal(nextStatusForFulfillment("delivery", "ready"), "out_for_delivery");
     assert.equal(nextStatusForFulfillment("pickup", "ready"), "ready");
+  });
+
+  it("maps legacy confirmed to Preparing for admin UI", () => {
+    assert.equal(adminStatusLabel("confirmed"), "Preparing");
+    assert.equal(adminStatusLabel("pending"), "Pending");
   });
 });

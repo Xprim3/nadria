@@ -52,9 +52,9 @@ export function adminStatusGroup(status: OrderStatus): AdminStatusGroup {
 export function adminStatusLabel(status: OrderStatus): string {
   switch (status) {
     case "pending":
-      return "New";
+      return "Pending";
     case "confirmed":
-      return "Confirmed";
+      return "Preparing";
     case "preparing":
       return "Preparing";
     case "ready":
