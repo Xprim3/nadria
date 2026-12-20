@@ -36,7 +36,7 @@ import {
   filterAdminOrdersBoardByStatus,
   partitionAdminOrdersBoardByStatus,
 } from "@/lib/admin/admin-orders-board-filter";
-import { parseAdminOrderSequentialNumber } from "@/lib/admin/admin-order-sequential";
+import { buildAdminOrderActiveDisplayNumberById } from "@/lib/admin/admin-order-sequential";
 
 type FilterId = "all" | "pending" | "active" | "completed";
 type FulfillmentFilter = "all" | "pickup" | "delivery";
@@ -117,6 +117,11 @@ export function OrdersBoard() {
     if (!scheduledOnly) return statusFilteredOrders;
     return statusFilteredOrders.filter((order) => order.requested_time_type !== "asap");
   }, [scheduledOnly, statusFilteredOrders]);
+
+  const activeDisplayNumberById = useMemo(
+    () => buildAdminOrderActiveDisplayNumberById(orders),
+    [orders],
+  );
 
   const scheduledCount = statusFilteredOrders.filter(
     (order) => order.requested_time_type !== "asap",
@@ -437,14 +442,12 @@ export function OrdersBoard() {
             <span aria-hidden />
           </div>
           <ul className="space-y-2 xl:min-w-[940px] xl:space-y-0">
-            {filteredOrders.map((o, index) => (
+            {filteredOrders.map((o) => (
               <AdminOrderCard
                 key={o.id}
                 order={o}
                 variant="row"
-                sequentialFallback={
-                  parseAdminOrderSequentialNumber(o.order_number) ?? index + 1
-                }
+                displayNumber={activeDisplayNumberById.get(o.id) ?? null}
                 onPatch={patch}
                 onPrint={openOrderPrint}
                 onOpenDetail={() => setDetailOrderId(o.id)}
@@ -464,10 +467,9 @@ export function OrdersBoard() {
         onClose={() => setDetailOrderId(null)}
         onPatch={patch}
         onPrint={openOrderPrint}
-        sequentialFallback={
+        displayNumber={
           detailOrder
-            ? (parseAdminOrderSequentialNumber(detailOrder.order_number) ??
-              filteredOrders.findIndex((row) => row.id === detailOrder.id) + 1)
+            ? (activeDisplayNumberById.get(detailOrder.id) ?? null)
             : undefined
         }
       />

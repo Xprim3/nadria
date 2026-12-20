@@ -40,7 +40,7 @@ import {
   formatMobileOrderStamp,
 } from "@/lib/admin/admin-order-display";
 import { adminOrderFulfillmentTheme } from "@/lib/admin/admin-order-fulfillment-theme";
-import { formatAdminOrderSequentialLabel } from "@/lib/admin/admin-order-sequential";
+import { formatAdminOrderQueueDisplayLabel } from "@/lib/admin/admin-order-sequential";
 import { formatAdminDeliveryAddress } from "@/lib/ordering/format-admin-delivery";
 import { startAdminReceiptPrintSession } from "@/lib/admin/admin-receipt-print-session";
 import {
@@ -152,7 +152,7 @@ export function AdminOrderCard({
   placedDisplay = "datetime",
   nowMs,
   variant = "card",
-  sequentialFallback,
+  displayNumber,
 }: {
   order: AdminOrderRow;
   onPatch: (id: string, body: Record<string, unknown>) => Promise<void>;
@@ -161,7 +161,7 @@ export function AdminOrderCard({
   placedDisplay?: OrderPlacedDisplay;
   nowMs?: number;
   variant?: "card" | "row";
-  sequentialFallback?: number;
+  displayNumber?: number | null;
 }) {
   const placed =
     placedDisplay === "elapsed"
@@ -170,10 +170,7 @@ export function AdminOrderCard({
   const fulfillmentLabel = o.fulfillment_type === "pickup" ? "Pickup" : "Delivery";
   const FulfillmentIcon = o.fulfillment_type === "delivery" ? IconDelivery : IconPickup;
   const theme = adminOrderFulfillmentTheme(o.fulfillment_type);
-  const sequentialLabel = formatAdminOrderSequentialLabel(
-    o.order_number,
-    sequentialFallback,
-  );
+  const queueLabel = formatAdminOrderQueueDisplayLabel(displayNumber);
   const stampSource =
     o.requested_time_type !== "asap" && o.requested_for ? o.requested_for : o.created_at;
   const stampLabel =
@@ -249,8 +246,16 @@ export function AdminOrderCard({
             >
               {o.order_number}
             </p>
-            <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-ink">
-              <FulfillmentIcon className="h-4 w-4 shrink-0 text-ink-muted" />
+            <p
+              className={[
+                "mt-1 flex items-center gap-1.5 text-sm font-medium",
+                queueLabel ? theme.headlineClass : "text-ink",
+              ].join(" ")}
+            >
+              {queueLabel ? (
+                <span className="shrink-0 font-bold tabular-nums">{queueLabel}</span>
+              ) : null}
+              <FulfillmentIcon className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden />
               {fulfillmentLabel}
             </p>
           </div>
@@ -409,7 +414,9 @@ export function AdminOrderCard({
                     theme.headlineClass,
                   ].join(" ")}
                 >
-                  <span className="shrink-0 tabular-nums">{sequentialLabel}</span>
+                  {queueLabel ? (
+                    <span className="shrink-0 tabular-nums">{queueLabel}</span>
+                  ) : null}
                   <FulfillmentIcon className="h-4 w-4 shrink-0" aria-hidden />
                   <span className="truncate">{fulfillmentLabel}</span>
                 </p>
@@ -463,7 +470,9 @@ export function AdminOrderCard({
                     theme.headlineClass,
                   ].join(" ")}
                 >
-                  <span className="shrink-0 tabular-nums">{sequentialLabel}</span>
+                  {queueLabel ? (
+                    <span className="shrink-0 tabular-nums">{queueLabel}</span>
+                  ) : null}
                   <FulfillmentIcon className="h-4 w-4 shrink-0" aria-hidden />
                   <span className="truncate">{fulfillmentLabel}</span>
                 </p>

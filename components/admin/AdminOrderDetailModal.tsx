@@ -23,7 +23,7 @@ import {
   adminOrderRequestedTimeLabel,
 } from "@/lib/admin/admin-order-display";
 import { adminOrderFulfillmentTheme } from "@/lib/admin/admin-order-fulfillment-theme";
-import { formatAdminOrderSequentialLabel } from "@/lib/admin/admin-order-sequential";
+import { formatAdminOrderQueueDisplayLabel } from "@/lib/admin/admin-order-sequential";
 import { formatOrderPlacedBerlin } from "@/lib/admin/order-time";
 import {
   formatModifierLine,
@@ -57,7 +57,7 @@ export function AdminOrderDetailModal({
   onPrint,
   placedDisplay = "datetime",
   nowMs,
-  sequentialFallback,
+  displayNumber,
 }: {
   order: AdminOrderRow | null;
   open: boolean;
@@ -66,7 +66,7 @@ export function AdminOrderDetailModal({
   onPrint: (order: AdminOrderRow) => void;
   placedDisplay?: OrderPlacedDisplay;
   nowMs?: number;
-  sequentialFallback?: number;
+  displayNumber?: number | null;
 }) {
   const titleId = useId();
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -107,10 +107,7 @@ export function AdminOrderDetailModal({
   const FulfillmentIcon =
     displayOrder.fulfillment_type === "delivery" ? IconDelivery : IconPickup;
   const theme = adminOrderFulfillmentTheme(displayOrder.fulfillment_type);
-  const sequentialLabel = formatAdminOrderSequentialLabel(
-    displayOrder.order_number,
-    sequentialFallback,
-  );
+  const queueLabel = formatAdminOrderQueueDisplayLabel(displayNumber);
   const timeLabel = adminOrderRequestedTimeLabel(displayOrder);
   const prepLabel =
     placedDisplay === "elapsed"
@@ -145,7 +142,9 @@ export function AdminOrderDetailModal({
         ].join(" ")}
       >
         <h2 id={titleId} className="flex min-w-0 flex-1 items-center gap-2 text-base font-bold">
-          <span className="tabular-nums">{sequentialLabel}</span>
+          {queueLabel ? (
+            <span className="shrink-0 tabular-nums">{queueLabel}</span>
+          ) : null}
           <FulfillmentIcon className="h-5 w-5 shrink-0" aria-hidden />
           <span className="truncate">{fulfillmentLabel}</span>
         </h2>

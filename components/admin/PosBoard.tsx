@@ -68,6 +68,7 @@ import {
   readPosSoundEnabled,
   writePosSoundEnabled,
 } from "@/lib/admin/pos-sound";
+import { buildAdminOrderActiveDisplayNumberById } from "@/lib/admin/admin-order-sequential";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 
 const POLL_MS = 6000;
@@ -216,6 +217,11 @@ export function PosBoard() {
   }, [pendingCount]);
 
   const buckets = useMemo(() => groupOrdersForPos(orders), [orders]);
+
+  const activeDisplayNumberById = useMemo(
+    () => buildAdminOrderActiveDisplayNumberById(orders),
+    [orders],
+  );
 
   const detailOrder = useMemo(
     () => orders.find((order) => order.id === detailOrderId) ?? null,
@@ -484,6 +490,7 @@ export function PosBoard() {
                   <AdminOrderCard
                     key={o.id}
                     order={o}
+                    displayNumber={activeDisplayNumberById.get(o.id) ?? null}
                     onPatch={patch}
                     onPrint={openOrderPrint}
                     onOpenDetail={() => setDetailOrderId(o.id)}
@@ -503,6 +510,7 @@ export function PosBoard() {
               highlight={buckets.pending.length > 0}
               emptyTitle="No pending orders"
               orders={buckets.pending}
+              activeDisplayNumberById={activeDisplayNumberById}
               onPatch={patch}
               onPrint={openOrderPrint}
               onOpenDetail={setDetailOrderId}
@@ -514,6 +522,7 @@ export function PosBoard() {
               count={buckets.inKitchen.length}
               emptyTitle="Kitchen clear"
               orders={buckets.inKitchen}
+              activeDisplayNumberById={activeDisplayNumberById}
               onPatch={patch}
               onPrint={openOrderPrint}
               onOpenDetail={setDetailOrderId}
@@ -525,6 +534,7 @@ export function PosBoard() {
               count={buckets.readyDelivery.length}
               emptyTitle="Nothing waiting handoff"
               orders={buckets.readyDelivery}
+              activeDisplayNumberById={activeDisplayNumberById}
               onPatch={patch}
               onPrint={openOrderPrint}
               onOpenDetail={setDetailOrderId}
@@ -549,6 +559,7 @@ export function PosBoard() {
                     <AdminOrderCard
                       key={o.id}
                       order={o}
+                      displayNumber={activeDisplayNumberById.get(o.id) ?? null}
                       onPatch={patch}
                       onPrint={openOrderPrint}
                       onOpenDetail={() => setDetailOrderId(o.id)}
@@ -575,6 +586,9 @@ export function PosBoard() {
         onPrint={openOrderPrint}
         placedDisplay="elapsed"
         nowMs={nowMs}
+        displayNumber={
+          detailOrder ? (activeDisplayNumberById.get(detailOrder.id) ?? null) : undefined
+        }
       />
     </div>
   );
@@ -638,6 +652,7 @@ function PosColumn({
   highlight,
   emptyTitle,
   orders,
+  activeDisplayNumberById,
   onPatch,
   onPrint,
   onOpenDetail,
@@ -649,6 +664,7 @@ function PosColumn({
   highlight?: boolean;
   emptyTitle: string;
   orders: AdminOrderRow[];
+  activeDisplayNumberById: Map<string, number>;
   onPatch: (id: string, body: Record<string, unknown>) => Promise<void>;
   onPrint: (o: AdminOrderRow) => void;
   onOpenDetail: (id: string) => void;
@@ -672,6 +688,7 @@ function PosColumn({
             <AdminOrderCard
               key={o.id}
               order={o}
+              displayNumber={activeDisplayNumberById.get(o.id) ?? null}
               onPatch={onPatch}
               onPrint={onPrint}
               onOpenDetail={() => onOpenDetail(o.id)}
