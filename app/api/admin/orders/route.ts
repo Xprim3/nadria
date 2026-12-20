@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/auth/admin-api";
 import { firstRow, requireSql, rowsAsArray } from "@/lib/db";
 import type { AdminOrderItem } from "@/lib/ordering/admin-orders";
+import { fetchAdminOrderRows } from "@/lib/ordering/fetch-admin-order-rows";
+import {
+  adminPendingCountsTowardAlert,
+  isOrderVisibleInAdminQueues,
+} from "@/lib/ordering/payment-status";
 import type { OrderStatus } from "@/lib/ordering/types";
 
 export async function GET() {
@@ -16,58 +21,12 @@ export async function GET() {
     return NextResponse.json({ orders: [], pendingCount: 0 });
   }
 
-  const orderRows = rowsAsArray<{
-    id: string;
-    order_number: string;
-    status: string;
-    fulfillment_type: string;
-    requested_time_type: string;
-    requested_for: string | null;
-    customer_name: string;
-    customer_phone: string;
-    customer_email: string | null;
-    delivery_street: string | null;
-    delivery_house_number: string | null;
-    delivery_postal_code: string | null;
-    delivery_city: string | null;
-    delivery_floor_notes: string | null;
-    delivery_zone_name: string | null;
-    payment_method: string;
-    subtotal_cents: number;
-    delivery_fee_cents: number;
-    total_cents: number;
-    customer_notes: string | null;
-    estimated_minutes: number | null;
-    rejection_reason: string | null;
-    created_at: string;
-    updated_at: string;
-  }>(
-    await sql`
-      select
-        o.id, o.order_number, o.status, o.fulfillment_type,
-        o.requested_time_type, o.requested_for,
-        o.customer_name, o.customer_phone, o.customer_email,
-        o.delivery_street, o.delivery_house_number, o.delivery_postal_code,
-        o.delivery_city, o.delivery_floor_notes,
-        dz.name as delivery_zone_name,
-        o.payment_method, o.subtotal_cents, o.delivery_fee_cents, o.total_cents,
-        o.customer_notes, o.estimated_minutes, o.rejection_reason,
-        o.created_at, o.updated_at
-      from customer_order o
-      left join delivery_zone dz on dz.id = o.delivery_zone_id
-      where o.restaurant_id = ${restaurant.id}
-        and (
-          o.status in (
-            'pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery'
-          )
-          or (
-            o.status in ('completed', 'cancelled')
-            and o.created_at >= (now() at time zone 'Europe/Berlin')::date
-              at time zone 'Europe/Berlin'
-          )
-        )
-      order by o.created_at desc
-    `,
+  const orderRowsRaw = await fetchAdminOrderRows(sql, restaurant.id);
+  const orderRows = orderRowsRaw.filter((o) =>
+    isOrderVisibleInAdminQueues({
+      payment_method: o.payment_method,
+      payment_status: o.payment_status,
+    }),
   );
 
   const orderIds = orderRows.map((o) => o.id);
@@ -146,7 +105,13 @@ export async function GET() {
     items: itemsByOrder.get(o.id) ?? [],
   }));
 
-  const pendingCount = orders.filter((o) => o.status === "pending").length;
+  const pendingCount = orders.filter((o) =>
+    adminPendingCountsTowardAlert({
+      status: o.status,
+      payment_method: o.payment_method,
+      payment_status: o.payment_status ?? null,
+    }),
+  ).length;
 
   return NextResponse.json({ orders, pendingCount });
 }

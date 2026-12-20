@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/auth/admin-api";
 import { firstRow, requireSql } from "@/lib/db";
+import { countPendingOrdersForAdminAlert } from "@/lib/ordering/admin-pending-count";
 
 export const dynamic = "force-dynamic";
 
@@ -19,15 +20,8 @@ export async function GET() {
     );
   }
 
-  const [ordersCount, reservationsCount] = await Promise.all([
-    firstRow<{ c: number }>(
-      await sql`
-        select count(*)::int as c
-        from customer_order
-        where restaurant_id = ${restaurant.id}
-          and status = 'pending'
-      `,
-    ),
+  const [pendingOrders, reservationsCount] = await Promise.all([
+    countPendingOrdersForAdminAlert(sql, restaurant.id),
     firstRow<{ c: number }>(
       await sql`
         select count(*)::int as c
@@ -40,7 +34,7 @@ export async function GET() {
 
   return NextResponse.json(
     {
-      pendingOrders: ordersCount?.c ?? 0,
+      pendingOrders,
       pendingReservations: reservationsCount?.c ?? 0,
     },
     { headers: { "Cache-Control": "no-store" } },

@@ -14,19 +14,37 @@ export function buildContentSecurityPolicy(
     }
   }
 
-  const imgSources = ["'self'", "data:", "blob:", "https://images.unsplash.com"];
+  const payPalHosts = [
+    "https://www.paypal.com",
+    "https://*.paypal.com",
+    "https://*.paypalobjects.com",
+  ];
+
+  const imgSources = [
+    "'self'",
+    "data:",
+    "blob:",
+    "https://images.unsplash.com",
+    ...payPalHosts,
+  ];
   if (storageHost) {
     imgSources.push(`https://${storageHost}`);
   }
 
-  const connectSources = ["'self'"];
+  const connectSources = ["'self'", ...payPalHosts];
   if (authOrigin) connectSources.push(authOrigin);
 
   // React uses eval() in development for debug stacks. Production builds do not.
-  const scriptSources = ["'self'", "'unsafe-inline'"];
+  const scriptSources = ["'self'", "'unsafe-inline'", ...payPalHosts];
   if (env.NODE_ENV === "development") {
     scriptSources.push("'unsafe-eval'");
   }
+
+  const frameSources = [
+    "https://www.google.com",
+    "https://maps.google.com",
+    ...payPalHosts,
+  ];
 
   const directives = [
     "default-src 'self'",
@@ -39,7 +57,7 @@ export function buildContentSecurityPolicy(
     `script-src ${scriptSources.join(" ")}`,
     `connect-src ${connectSources.join(" ")}`,
     "object-src 'none'",
-    "frame-src https://www.google.com https://maps.google.com",
+    `frame-src ${frameSources.join(" ")}`,
   ];
 
   return directives.join("; ");
