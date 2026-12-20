@@ -228,8 +228,8 @@ export function OrdersBoard() {
       </AdminPageHeader>
 
       {pendingCount > 0 ? (
-        <p className="text-sm text-[#57534e]">
-          <span className="font-semibold tabular-nums text-[#78350f]">
+        <p className="text-sm text-ink-muted">
+          <span className="font-semibold text-status-warning-text admin-tabular">
             {pendingCount}
           </span>{" "}
           new {pendingCount === 1 ? "order needs" : "orders need"} confirmation.

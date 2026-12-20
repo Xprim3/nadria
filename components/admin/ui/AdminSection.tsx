@@ -16,20 +16,20 @@ export function AdminSection({
   return (
     <section
       className={[
-        "overflow-hidden rounded-2xl border border-[#e7e5e4] bg-white",
+        "overflow-hidden rounded-card border border-border bg-surface",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
     >
       {title || description || actions ? (
-        <div className="flex flex-col gap-3 border-b border-[#e7e5e4] px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5">
+        <div className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5">
           <div className="min-w-0">
             {title ? (
-              <h2 className="text-base font-semibold text-[#1c1917]">{title}</h2>
+              <h2 className="text-admin-body font-semibold text-ink">{title}</h2>
             ) : null}
             {description ? (
-              <p className="mt-1 text-sm text-[#57534e]">{description}</p>
+              <p className="mt-1 text-admin-body text-ink-muted">{description}</p>
             ) : null}
           </div>
           {actions ? <div className="shrink-0">{actions}</div> : null}
@@ -49,7 +49,7 @@ export function AdminDividedList({
 }) {
   return (
     <ul
-      className={["divide-y divide-[#e7e5e4] -mx-4 sm:-mx-5", className]
+      className={["divide-y divide-border -mx-4 sm:-mx-5", className]
         .filter(Boolean)
         .join(" ")}
     >
@@ -74,7 +74,7 @@ export function AdminDividedListItem({
 
 export function AdminNoteBlock({ children }: { children: ReactNode }) {
   return (
-    <div className="border-l-4 border-[#6e1919]/30 bg-[#fdf2f2] px-3 py-2 text-sm text-[#57534e]">
+    <div className="border-s-4 border-admin-accent/30 bg-admin-accent-soft px-3 py-2 text-admin-body text-ink-muted">
       {children}
     </div>
   );

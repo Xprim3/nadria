@@ -569,6 +569,42 @@ export async function getDashboardData() {
   const missingHours = Math.max(0, 7 - hours.hours.length);
   const activeDeliveryZones = zones.filter((z) => z.is_active).length;
 
+  const [recentOrders, recentReservations] = await Promise.all([
+    rowsAsArray<{
+      id: string;
+      order_number: string;
+      status: string;
+      customer_name: string;
+      total_cents: number;
+      created_at: string;
+    }>(
+      await sql`
+        select id, order_number, status, customer_name, total_cents, created_at
+        from customer_order
+        where restaurant_id = ${restaurant.id}
+        order by created_at desc
+        limit 8
+      `,
+    ),
+    rowsAsArray<{
+      id: string;
+      reservation_number: string;
+      status: string;
+      customer_name: string;
+      reservation_date: string;
+      reservation_time: string;
+      party_size: number;
+    }>(
+      await sql`
+        select id, reservation_number, status, customer_name, reservation_date, reservation_time, party_size
+        from table_reservation
+        where restaurant_id = ${restaurant.id}
+        order by created_at desc
+        limit 8
+      `,
+    ),
+  ]);
+
   return {
     restaurant,
     user,
@@ -582,6 +618,16 @@ export async function getDashboardData() {
       activeDeliveryZones,
       ...opsCounts,
     },
+    recentOrders,
+    recentReservations,
     databaseReady: Boolean(process.env.DATABASE_URL),
   };
 }
+
+export type DashboardRecentOrder = Awaited<
+  ReturnType<typeof getDashboardData>
+>["recentOrders"][number];
+
+export type DashboardRecentReservation = Awaited<
+  ReturnType<typeof getDashboardData>
+>["recentReservations"][number];

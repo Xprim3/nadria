@@ -43,7 +43,7 @@ export function AdminModal({
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
       <button
         type="button"
-        className="absolute inset-0 bg-stone-900/40"
+        className="absolute inset-0 bg-ink/40"
         aria-label="Close dialog"
         onClick={onClose}
       />
@@ -54,14 +54,14 @@ export function AdminModal({
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
-        className="relative z-10 flex max-h-[min(90dvh,640px)] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[#e7e5e4] bg-white shadow-xl sm:rounded-2xl"
+        className="relative z-10 flex max-h-[min(90dvh,640px)] w-full max-w-lg flex-col overflow-hidden rounded-t-card border border-border bg-surface shadow-xl sm:rounded-card admin-focus-ring"
       >
-        <div className="border-b border-[#e7e5e4] px-4 py-4 sm:px-5">
-          <h2 id={titleId} className="text-lg font-semibold text-[#1c1917]">
+        <div className="border-b border-border px-4 py-4 sm:px-5">
+          <h2 id={titleId} className="text-lg font-semibold text-ink">
             {title}
           </h2>
           {description ? (
-            <p id={descId} className="mt-1 text-sm text-[#57534e]">
+            <p id={descId} className="mt-1 text-admin-body text-ink-muted">
               {description}
             </p>
           ) : null}
@@ -72,7 +72,7 @@ export function AdminModal({
           </div>
         ) : null}
         {footer ? (
-          <div className="flex flex-wrap gap-2 border-t border-[#e7e5e4] px-4 py-4 sm:justify-end sm:px-5">
+          <div className="flex flex-wrap gap-2 border-t border-border px-4 py-4 sm:justify-end sm:px-5">
             {footer}
           </div>
         ) : null}

@@ -5,15 +5,18 @@ import {
   updateNotice,
 } from "@/app/admin/actions";
 import {
+  AdminBadge,
+  AdminCheckbox,
   AdminExpandableRow,
+  AdminField,
+  AdminInput,
   AdminInsetDividers,
   AdminPageHeader,
-  AdminPanel,
+  AdminSection,
+  AdminSelect,
   EmptyState,
-  Field,
   adminFormActions,
   adminFormGrid,
-  inputClass,
 } from "@/components/admin/AdminUi";
 import { NoticeRichTextEditor } from "@/components/admin/NoticeRichTextEditor";
 import { SubmitButton } from "@/components/admin/SubmitButton";
@@ -33,48 +36,50 @@ export default async function AdminNoticesPage() {
         description="Show important messages on the public site, such as holiday closures or changed opening hours."
       />
 
-      <AdminPanel title="Add notice">
+      <AdminSection title="Add notice">
         <form action={createNotice} className="space-y-4">
           <div className={adminFormGrid}>
-            <Field label="Title">
-              <input
-                className={inputClass}
+            <AdminField label="Title" id="new-notice-title">
+              <AdminInput
+                id="new-notice-title"
                 name="title"
                 required
                 placeholder="Holiday opening hours"
               />
-            </Field>
-            <Field label="Start date">
-              <input className={inputClass} name="starts_on" type="date" />
-            </Field>
-            <Field label="End date">
-              <input className={inputClass} name="ends_on" type="date" />
-            </Field>
-            <Field label="Image">
-              <input className={inputClass} name="image" type="file" accept="image/*" />
-            </Field>
-            <Field label="Placement">
-              <select className={inputClass} name="kind" defaultValue="strip">
+            </AdminField>
+            <AdminField label="Start date" id="new-notice-start">
+              <AdminInput id="new-notice-start" name="starts_on" type="date" />
+            </AdminField>
+            <AdminField label="End date" id="new-notice-end">
+              <AdminInput id="new-notice-end" name="ends_on" type="date" />
+            </AdminField>
+            <AdminField label="Image" id="new-notice-image">
+              <AdminInput
+                id="new-notice-image"
+                name="image"
+                type="file"
+                accept="image/*"
+              />
+            </AdminField>
+            <AdminField label="Placement" id="new-notice-kind">
+              <AdminSelect name="kind" id="new-notice-kind" defaultValue="strip">
                 {NOTICE_KIND_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
-              </select>
-            </Field>
-            <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
-              <input name="is_active" type="checkbox" defaultChecked />
-              Active
-            </label>
+              </AdminSelect>
+            </AdminField>
+            <AdminCheckbox name="is_active" label="Active" defaultChecked />
           </div>
-          <Field label="Message">
+          <AdminField label="Message">
             <NoticeRichTextEditor name="body" />
-          </Field>
+          </AdminField>
           <SubmitButton>Add</SubmitButton>
         </form>
-      </AdminPanel>
+      </AdminSection>
 
-      <AdminPanel title="Current notices">
+      <AdminSection title="Current notices">
         {notices.length === 0 ? (
           <EmptyState
             title="No notices yet"
@@ -86,12 +91,18 @@ export default async function AdminNoticesPage() {
               <AdminExpandableRow
                 key={notice.id}
                 summary={
-                  <div>
-                    <p className="font-semibold text-[#1c1917]">{notice.title}</p>
-                    <p className="text-sm text-[#57534e]">
-                      {notice.kind}
-                      {!notice.is_active ? " · Hidden" : ""}
-                    </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-ink">{notice.title}</p>
+                      <p className="text-admin-body text-ink-muted">
+                        {notice.kind}
+                      </p>
+                    </div>
+                    {notice.is_active ? (
+                      <AdminBadge variant="success">Active</AdminBadge>
+                    ) : (
+                      <AdminBadge variant="neutral">Hidden</AdminBadge>
+                    )}
                   </div>
                 }
               >
@@ -104,7 +115,7 @@ export default async function AdminNoticesPage() {
                   />
                   <input type="hidden" name="image_path" value={notice.image_path ?? ""} />
                   {notice.imageUrl ? (
-                    <div className="relative aspect-video max-w-md overflow-hidden rounded-xl bg-stone-200">
+                    <div className="relative aspect-video max-w-md overflow-hidden rounded-control bg-surface-muted">
                       <Image
                         src={notice.imageUrl}
                         alt={notice.title}
@@ -115,36 +126,41 @@ export default async function AdminNoticesPage() {
                     </div>
                   ) : null}
                   <div className={adminFormGrid}>
-                    <Field label="Title">
-                      <input
-                        className={inputClass}
+                    <AdminField label="Title" id={`title-${notice.id}`}>
+                      <AdminInput
+                        id={`title-${notice.id}`}
                         name="title"
                         required
                         defaultValue={notice.title}
                       />
-                    </Field>
-                    <Field label="Start date">
-                      <input
-                        className={inputClass}
+                    </AdminField>
+                    <AdminField label="Start date" id={`start-${notice.id}`}>
+                      <AdminInput
+                        id={`start-${notice.id}`}
                         name="starts_on"
                         type="date"
                         defaultValue={notice.starts_on ?? ""}
                       />
-                    </Field>
-                    <Field label="End date">
-                      <input
-                        className={inputClass}
+                    </AdminField>
+                    <AdminField label="End date" id={`end-${notice.id}`}>
+                      <AdminInput
+                        id={`end-${notice.id}`}
                         name="ends_on"
                         type="date"
                         defaultValue={notice.ends_on ?? ""}
                       />
-                    </Field>
-                    <Field label="Replace image">
-                      <input className={inputClass} name="image" type="file" accept="image/*" />
-                    </Field>
-                    <Field label="Placement">
-                      <select
-                        className={inputClass}
+                    </AdminField>
+                    <AdminField label="Replace image" id={`image-${notice.id}`}>
+                      <AdminInput
+                        id={`image-${notice.id}`}
+                        name="image"
+                        type="file"
+                        accept="image/*"
+                      />
+                    </AdminField>
+                    <AdminField label="Placement" id={`kind-${notice.id}`}>
+                      <AdminSelect
+                        id={`kind-${notice.id}`}
                         name="kind"
                         defaultValue={notice.kind}
                       >
@@ -153,20 +169,17 @@ export default async function AdminNoticesPage() {
                             {option.label}
                           </option>
                         ))}
-                      </select>
-                    </Field>
-                    <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
-                      <input
-                        name="is_active"
-                        type="checkbox"
-                        defaultChecked={notice.is_active}
-                      />
-                      Active
-                    </label>
+                      </AdminSelect>
+                    </AdminField>
+                    <AdminCheckbox
+                      name="is_active"
+                      label="Active"
+                      defaultChecked={notice.is_active}
+                    />
                   </div>
-                  <Field label="Message">
+                  <AdminField label="Message">
                     <NoticeRichTextEditor name="body" defaultValue={notice.body} />
-                  </Field>
+                  </AdminField>
                   <div className={adminFormActions}>
                     <SubmitButton variant="secondary">Save</SubmitButton>
                     <SubmitButton variant="danger" formAction={deleteNotice}>
@@ -178,7 +191,7 @@ export default async function AdminNoticesPage() {
             ))}
           </AdminInsetDividers>
         )}
-      </AdminPanel>
+      </AdminSection>
     </div>
   );
 }

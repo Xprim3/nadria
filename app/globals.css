@@ -8,6 +8,58 @@
   --brand-wine-hover: #7a0d11;
   --brand-wine-deep: #5c1014;
   --brand-wine-brown: #241910;
+
+  /* Admin ink (WCAG AA on --surface / --surface-subtle) */
+  --ink: var(--foreground);
+  --ink-secondary: #44403c;
+  --ink-muted: #57534e;
+  --ink-subtle: #78716c;
+
+  /* Admin surfaces & borders */
+  --surface: #ffffff;
+  --surface-subtle: var(--surface-cream);
+  --surface-muted: #f5f5f4;
+  --border: #e7e5e4;
+  --border-strong: #d6d3d1;
+
+  /* Admin accent & focus */
+  --admin-accent: var(--brand-wine);
+  --admin-accent-hover: var(--brand-wine-hover);
+  --admin-accent-deep: var(--brand-wine-deep);
+  --admin-accent-soft: #fdf2f2;
+  --admin-accent-soft-strong: #f5e6e6;
+  --focus-ring: var(--brand-wine);
+
+  /* Semantic status (bg / text / border) */
+  --status-success-bg: #d1fae5;
+  --status-success-text: #065f46;
+  --status-success-border: #6ee7b7;
+  --status-warning-bg: #fef3c7;
+  --status-warning-text: #78350f;
+  --status-warning-border: #fcd34d;
+  --status-danger-bg: #ffe4e6;
+  --status-danger-text: #9f1239;
+  --status-danger-border: #fda4af;
+  --status-danger-solid: #9f1239;
+  --status-danger-solid-hover: #881337;
+  --status-info-bg: #e0f2fe;
+  --status-info-text: #075985;
+  --status-info-border: #7dd3fc;
+  --status-neutral-bg: #f5f5f4;
+  --status-neutral-text: #44403c;
+  --status-neutral-border: #e7e5e4;
+
+  /* Admin radius */
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-pill: 9999px;
+
+  /* Admin typography scale */
+  --text-admin-caption: 0.75rem;
+  --text-admin-body: 0.875rem;
+  --text-admin-title: 1.25rem;
+  --text-admin-display: clamp(1.5rem, 2vw + 1rem, 2rem);
+
   /* Fallback until the header measures itself (used for hero offset & scroll) */
   --site-header-h: 5.25rem;
 }
@@ -50,6 +102,43 @@
 
   --shadow-brand-cta: 0 14px 32px rgba(143, 15, 20, 0.28);
   --shadow-cta-dark: 0 14px 32px rgba(0, 0, 0, 0.18);
+
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-admin-accent: var(--admin-accent);
+  --color-admin-accent-hover: var(--admin-accent-hover);
+  --color-admin-accent-deep: var(--admin-accent-deep);
+  --color-admin-accent-soft: var(--admin-accent-soft);
+  --color-admin-accent-soft-strong: var(--admin-accent-soft-strong);
+  --color-focus-ring: var(--focus-ring);
+  --color-status-success-bg: var(--status-success-bg);
+  --color-status-success-text: var(--status-success-text);
+  --color-status-success-border: var(--status-success-border);
+  --color-status-warning-bg: var(--status-warning-bg);
+  --color-status-warning-text: var(--status-warning-text);
+  --color-status-warning-border: var(--status-warning-border);
+  --color-status-danger-bg: var(--status-danger-bg);
+  --color-status-danger-text: var(--status-danger-text);
+  --color-status-danger-border: var(--status-danger-border);
+  --color-status-danger-solid: var(--status-danger-solid);
+  --color-status-danger-solid-hover: var(--status-danger-solid-hover);
+  --color-status-info-bg: var(--status-info-bg);
+  --color-status-info-text: var(--status-info-text);
+  --color-status-info-border: var(--status-info-border);
+  --color-status-neutral-bg: var(--status-neutral-bg);
+  --color-status-neutral-text: var(--status-neutral-text);
+  --color-status-neutral-border: var(--status-neutral-border);
+
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
+  --radius-pill: var(--radius-pill);
 }
 
 @utility scroll-mt-header {
@@ -176,6 +265,38 @@ body {
 .admin-filter-scroll::-webkit-scrollbar {
   display: none;
   height: 0;
+}
+
+.admin-type-display {
+  font-family: var(--font-serif);
+  font-size: var(--text-admin-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.admin-type-body {
+  font-size: var(--text-admin-body);
+  line-height: 1.5;
+}
+
+.admin-type-caption {
+  font-size: var(--text-admin-caption);
+  line-height: 1.4;
+}
+
+.admin-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-focus-ring {
+  outline: none;
+}
+
+.admin-focus-ring:focus-visible {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus-ring);
 }
 
 /* Promo carousel arrows: desktop with a fine pointer only. */

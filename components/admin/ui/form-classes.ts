@@ -1,8 +1,14 @@
-const fieldBase =
-  "w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-base text-[#1c1917] outline-none transition placeholder:text-stone-400 focus:border-[#6e1919] focus:ring-2 focus:ring-[#6e1919]/20 sm:py-2 sm:text-sm touch-manipulation";
+const controlBase =
+  "w-full rounded-control border border-border bg-surface px-3 py-2.5 text-base text-ink outline-none transition placeholder:text-ink-subtle admin-focus-ring focus:border-admin-accent focus:ring-2 focus:ring-admin-accent/20 sm:py-2 sm:text-admin-body touch-manipulation";
 
-export const inputClass = fieldBase;
-export const textareaClass = `${fieldBase} min-h-[120px] resize-y`;
-export const selectClass = fieldBase;
+export const inputClass = `${controlBase} min-h-[44px]`;
+export const textareaClass = `${controlBase} min-h-[120px] resize-y`;
+export const selectClass = `${controlBase} min-h-[44px] appearance-none bg-[length:1.25rem] bg-[position:right_0.75rem_center] bg-no-repeat pr-10`;
 
-export const labelClass = "block text-sm font-medium text-[#1c1917]";
+export const labelClass = "block text-admin-body font-medium text-ink";
+
+export const selectChevronStyle = {
+  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2378716c'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E")`,
+};
+
+export const fieldErrorClass = "border-status-danger-border focus:border-status-danger-text focus:ring-status-danger-border/30";
