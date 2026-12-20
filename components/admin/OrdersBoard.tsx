@@ -422,10 +422,10 @@ export function OrdersBoard() {
           description="Try another filter or wait for the next customer checkout."
         />
       ) : (
-        <div className="md:overflow-hidden md:rounded-xl md:border md:border-border md:bg-surface">
+        <div className="xl:overflow-x-auto xl:rounded-xl xl:border xl:border-border xl:bg-surface">
           <div
             className={[
-              "hidden border-b border-border bg-surface-muted px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted",
+              "hidden min-w-[940px] border-b border-border bg-surface-muted px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted",
               ADMIN_ORDER_DESKTOP_ROW_GRID,
             ].join(" ")}
             aria-hidden
@@ -436,7 +436,7 @@ export function OrdersBoard() {
             <span className="text-left">Client</span>
             <span aria-hidden />
           </div>
-          <ul className="space-y-2 md:space-y-0">
+          <ul className="space-y-2 xl:min-w-[940px] xl:space-y-0">
             {filteredOrders.map((o, index) => (
               <AdminOrderCard
                 key={o.id}

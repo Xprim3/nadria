@@ -66,7 +66,7 @@ import type { OrderStatus } from "@/lib/ordering/types";
 export type OrderPlacedDisplay = "datetime" | "elapsed";
 
 export const ADMIN_ORDER_DESKTOP_ROW_GRID =
-  "md:grid md:grid-cols-[170px_175px_135px_minmax(220px,1fr)_250px] md:items-center md:gap-4";
+  "xl:grid xl:grid-cols-[155px_165px_125px_minmax(190px,1fr)_230px] xl:items-center xl:gap-3";
 
 const TICKET_ITEM_PREVIEW_LIMIT = 4;
 
@@ -401,7 +401,7 @@ export function AdminOrderCard({
             )}
             {...articleProps}
           >
-            <div className="min-w-0 p-3 md:hidden">
+            <div className="min-w-0 p-3 xl:hidden">
               <div className="flex items-start justify-between gap-2">
                 <p
                   className={[
@@ -451,7 +451,7 @@ export function AdminOrderCard({
 
             <div
               className={[
-                "hidden min-w-0",
+                "hidden min-w-[940px]",
                 ADMIN_ORDER_DESKTOP_ROW_GRID,
                 "px-4 py-3",
               ].join(" ")}
