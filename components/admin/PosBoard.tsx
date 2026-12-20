@@ -40,7 +40,6 @@ import {
 import {
   getPosNotificationPermissionSnapshot,
   notifyPosNewPendingOrders,
-  posNotificationsSupported,
   requestPosNotificationPermission,
   showPosNotificationTest,
   subscribePosNotificationPermission,
@@ -130,12 +129,12 @@ export function PosBoard() {
   const chimeState = useRef(createPendingChimeState());
   const inFlight = useRef(false);
   const lastChimePlayedAtRef = useRef<number | null>(null);
-  const notificationsSupported = posNotificationsSupported();
   const notificationPermission = useSyncExternalStore(
     subscribePosNotificationPermission,
     getPosNotificationPermissionSnapshot,
     (): PosNotificationPermission => "unsupported",
   );
+  const notificationsSupported = notificationPermission !== "unsupported";
 
   useEffect(() => {
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement));

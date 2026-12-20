@@ -1,38 +1,73 @@
 const CONFIRM_TAIL_MS = 600;
 const KITCHEN_CHIME_TAIL_MS = 3200;
+const AUDIO_RESUME_TIMEOUT_MS = 500;
 
 const KITCHEN_NOTES_HZ = [880, 1175, 1568] as const;
 
-async function withAudioContext(
+let sharedAudioContext: AudioContext | null = null;
+let sharedCompressor: DynamicsCompressorNode | null = null;
+
+function wireCompressor(ctx: AudioContext): DynamicsCompressorNode {
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.value = -12;
+  compressor.knee.value = 18;
+  compressor.ratio.value = 8;
+  compressor.attack.value = 0.003;
+  compressor.release.value = 0.12;
+  compressor.connect(ctx.destination);
+  return compressor;
+}
+
+async function resumeAudioContextWithTimeout(ctx: AudioContext): Promise<void> {
+  if (ctx.state !== "suspended") {
+    return;
+  }
+  try {
+    await Promise.race([
+      ctx.resume(),
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, AUDIO_RESUME_TIMEOUT_MS);
+      }),
+    ]);
+  } catch {
+    // Audio resume denied or unavailable
+  }
+}
+
+async function ensureSharedAudioContext(): Promise<{
+  ctx: AudioContext;
+  destination: DynamicsCompressorNode;
+} | null> {
+  try {
+    if (
+      !sharedAudioContext ||
+      sharedAudioContext.state === "closed" ||
+      !sharedCompressor
+    ) {
+      sharedAudioContext = new AudioContext();
+      sharedCompressor = wireCompressor(sharedAudioContext);
+    }
+    await resumeAudioContextWithTimeout(sharedAudioContext);
+    return { ctx: sharedAudioContext, destination: sharedCompressor };
+  } catch {
+    return null;
+  }
+}
+
+async function withSharedAudioContext(
   run: (ctx: AudioContext, destination: AudioNode) => Promise<void>,
 ): Promise<void> {
-  let ctx: AudioContext | null = null;
+  const audio = await ensureSharedAudioContext();
+  if (!audio) {
+    return;
+  }
   try {
-    ctx = new AudioContext();
-    if (ctx.state === "suspended") {
-      await ctx.resume();
-    }
-    const compressor = ctx.createDynamicsCompressor();
-    compressor.threshold.value = -12;
-    compressor.knee.value = 18;
-    compressor.ratio.value = 8;
-    compressor.attack.value = 0.003;
-    compressor.release.value = 0.12;
-    compressor.connect(ctx.destination);
-    await run(ctx, compressor);
+    await run(audio.ctx, audio.destination);
     await new Promise<void>((resolve) => {
       window.setTimeout(resolve, 80);
     });
   } catch {
     // Audio unavailable
-  } finally {
-    if (ctx) {
-      try {
-        await ctx.close();
-      } catch {
-        // ignore
-      }
-    }
   }
 }
 
@@ -84,7 +119,7 @@ function playKitchenBellSequence(
 
 /** Loud kitchen service bell for new pending orders. */
 export async function playAdminChime(): Promise<void> {
-  await withAudioContext(async (ctx, destination) => {
+  await withSharedAudioContext(async (ctx, destination) => {
     const now = ctx.currentTime + 0.02;
     const peakGain = 0.82;
     playKitchenBellSequence(ctx, destination, now, peakGain);
@@ -97,7 +132,7 @@ export async function playAdminChime(): Promise<void> {
 
 /** Clear two-tone confirmation when enabling sound in the admin UI. */
 export async function playAdminConfirmChime(): Promise<void> {
-  await withAudioContext(async (ctx, destination) => {
+  await withSharedAudioContext(async (ctx, destination) => {
     const peakGain = 0.55;
     const playConfirmStrike = (frequency: number, startAt: number, durationSec: number) => {
       scheduleKitchenBellStrike(ctx, destination, startAt, frequency, peakGain, durationSec);
