@@ -25,6 +25,11 @@ import {
   validateImageUpload,
   validatePdfUpload,
 } from "@/lib/storage/validate-upload";
+import {
+  isPostgresUndefinedColumn,
+  parseAdminGoogleRating,
+  parseAdminGoogleReviewCount,
+} from "@/lib/public/google-reviews";
 import { normalizeHttpsUrlOrNull } from "@/lib/validate-https-url";
 import {
   parseNonNegativeCents,
@@ -539,6 +544,51 @@ export async function deleteNotice(formData: FormData) {
   await sql`delete from notice where id = ${id}::uuid`;
   if (imagePathValue) {
     await deleteObject(imagePathValue);
+  }
+  revalidateAdmin();
+}
+
+export async function updateGoogleReviewSettings(formData: FormData) {
+  await getAdminClient();
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+
+  const googleRating = parseAdminGoogleRating(text(formData, "google_rating"));
+  const googleReviewCount = parseAdminGoogleReviewCount(
+    text(formData, "google_review_count"),
+  );
+  const listingRaw = nullableText(formData, "google_listing_url");
+  const writeRaw = nullableText(formData, "google_write_review_url");
+  const googleListingUrl = listingRaw
+    ? normalizeHttpsUrlOrNull(listingRaw)
+    : null;
+  const googleWriteReviewUrl = writeRaw
+    ? normalizeHttpsUrlOrNull(writeRaw)
+    : null;
+  if (listingRaw && !googleListingUrl) {
+    throw new Error("Google listing URL must be a valid https URL.");
+  }
+  if (writeRaw && !googleWriteReviewUrl) {
+    throw new Error("Google write review URL must be a valid https URL.");
+  }
+
+  try {
+    await sql`
+      update restaurant
+      set
+        google_rating = ${googleRating},
+        google_review_count = ${googleReviewCount},
+        google_listing_url = ${googleListingUrl},
+        google_write_review_url = ${googleWriteReviewUrl}
+      where id = ${restaurant.id}::uuid
+    `;
+  } catch (err) {
+    if (isPostgresUndefinedColumn(err)) {
+      throw new Error(
+        "Google rating fields are not in the database yet. Run the google_review_settings migration on production before saving.",
+      );
+    }
+    throw err;
   }
   revalidateAdmin();
 }

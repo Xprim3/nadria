@@ -4,6 +4,11 @@ import { resolveAdminSessionUser } from "@/lib/auth/admin-session";
 import { auth } from "@/lib/auth/server";
 import { firstRow, requireSql, rowsAsArray } from "@/lib/db";
 import { normalizeNoticeKind } from "@/lib/notice";
+import { loadGoogleReviewSettingsInput } from "@/lib/data/google-review-settings";
+import {
+  resolveGoogleReviewSummary,
+  type ResolvedGoogleReviewSummary,
+} from "@/lib/public/google-reviews";
 import { getGalleryImageUrl, getMenuImageUrl } from "@/lib/storage/public-urls";
 
 export type Restaurant = {
@@ -453,6 +458,41 @@ export async function getReviews() {
     order by sort_order asc, created_at desc
   `;
   return rowsAsArray<Review>(rows);
+}
+
+export type GoogleReviewAdminSettings = {
+  summary: ResolvedGoogleReviewSummary;
+  google_rating: string;
+  google_review_count: string;
+  google_listing_url: string;
+  google_write_review_url: string;
+};
+
+export async function getGoogleReviewAdminSettings(): Promise<GoogleReviewAdminSettings> {
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const input = await loadGoogleReviewSettingsInput(sql, restaurant.id);
+  const summary = resolveGoogleReviewSummary({
+    ...input,
+    maps_url: restaurant.maps_url,
+  });
+
+  const ratingDb = input.google_rating;
+  const countDb = input.google_review_count;
+
+  return {
+    summary,
+    google_rating:
+      ratingDb === null || ratingDb === undefined || ratingDb === ""
+        ? String(summary.rating)
+        : String(ratingDb).replace(",", "."),
+    google_review_count:
+      countDb === null || countDb === undefined
+        ? String(summary.reviewCount)
+        : String(countDb),
+    google_listing_url: input.google_listing_url?.trim() ?? "",
+    google_write_review_url: input.google_write_review_url?.trim() ?? "",
+  };
 }
 
 export async function getDashboardData() {

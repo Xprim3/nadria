@@ -29,6 +29,10 @@ create table if not exists public.restaurant (
   promo_modal_enabled boolean not null default false,
   promo_modal_image_path text,
   promo_modal_link_url text,
+  google_rating numeric(2, 1) not null default 4.8,
+  google_review_count integer not null default 376,
+  google_listing_url text,
+  google_write_review_url text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
