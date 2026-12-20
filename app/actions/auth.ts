@@ -6,12 +6,7 @@ import { redirect } from "next/navigation";
 import { sanitizeAdminRedirect } from "@/lib/auth/admin-redirect";
 import { checkLoginRateLimit } from "@/lib/auth/login-rate-limit";
 import { auth, requireAuth } from "@/lib/auth/server";
-
-function clientIp(headerStore: Awaited<ReturnType<typeof headers>>) {
-  const fwd = headerStore.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0]?.trim() ?? "unknown";
-  return "unknown";
-}
+import { getClientIp } from "@/lib/security/client-ip";
 
 const INVALID_LOGIN = "Invalid email or password.";
 
@@ -20,8 +15,8 @@ export async function signInWithEmail(
   formData: FormData,
 ) {
   const headerStore = await headers();
-  const ip = clientIp(headerStore);
-  const rate = checkLoginRateLimit(ip);
+  const ip = getClientIp(headerStore);
+  const rate = await checkLoginRateLimit(`login:ip:${ip}`);
   if (!rate.ok) {
     return { error: "Too many attempts. Please try again later." };
   }

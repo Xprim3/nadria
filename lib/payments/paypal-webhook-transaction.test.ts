@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Sql } from "@/lib/db";
-import { processPayPalWebhookInTransaction } from "@/lib/payments/paypal-webhook-transaction";
+import {
+  canApplyCaptureDeniedToStatus,
+  captureCompletedMayUpdatePaymentStatus,
+  processPayPalWebhookInTransaction,
+  resolveWebhookOrderLookup,
+} from "@/lib/payments/paypal-webhook-transaction";
 import type { PayPalWebhookEvent } from "@/lib/payments/paypal";
 
 const sampleEvent: PayPalWebhookEvent = {
@@ -26,6 +31,57 @@ function mockSql(input: {
   );
   return query as unknown as Sql;
 }
+
+describe("resolveWebhookOrderLookup", () => {
+  it("uses custom_id when it is a valid UUID", () => {
+    const lookup = resolveWebhookOrderLookup({
+      id: "evt",
+      event_type: "PAYMENT.CAPTURE.COMPLETED",
+      resource: {
+        custom_id: "11111111-1111-4111-8111-111111111111",
+      },
+    });
+    assert.deepEqual(lookup, {
+      kind: "order_uuid",
+      orderId: "11111111-1111-4111-8111-111111111111",
+    });
+  });
+
+  it("falls back to PayPal order id when custom_id is not a UUID", () => {
+    const lookup = resolveWebhookOrderLookup({
+      id: "evt",
+      event_type: "PAYMENT.CAPTURE.COMPLETED",
+      resource: {
+        custom_id: "INVOICE-999",
+        supplementary_data: { related_ids: { order_id: "PAYPAL-ORDER-42" } },
+      },
+    });
+    assert.deepEqual(lookup, {
+      kind: "paypal_order_id",
+      paypalOrderId: "PAYPAL-ORDER-42",
+    });
+  });
+});
+
+describe("captureCompletedMayUpdatePaymentStatus", () => {
+  it("blocks updates once an order is paid or refunded", () => {
+    assert.equal(captureCompletedMayUpdatePaymentStatus("paid"), false);
+    assert.equal(captureCompletedMayUpdatePaymentStatus("refunded"), false);
+    assert.equal(captureCompletedMayUpdatePaymentStatus("partially_refunded"), false);
+    assert.equal(captureCompletedMayUpdatePaymentStatus("pending"), true);
+    assert.equal(captureCompletedMayUpdatePaymentStatus("failed"), true);
+  });
+});
+
+describe("canApplyCaptureDeniedToStatus", () => {
+  it("rejects downgrading paid or refunded orders", () => {
+    assert.equal(canApplyCaptureDeniedToStatus("paid"), false);
+    assert.equal(canApplyCaptureDeniedToStatus("refunded"), false);
+    assert.equal(canApplyCaptureDeniedToStatus("partially_refunded"), false);
+    assert.equal(canApplyCaptureDeniedToStatus("pending"), true);
+    assert.equal(canApplyCaptureDeniedToStatus("failed"), true);
+  });
+});
 
 describe("processPayPalWebhookInTransaction", () => {
   it("returns 500 when the transaction throws so PayPal can retry after rollback", async () => {

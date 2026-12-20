@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildContentSecurityPolicy } from "@/lib/security/csp";
 import {
   NEON_STORAGE_REMOTE_HOST_PATTERN,
   storageRemoteHostname,
@@ -21,6 +20,7 @@ const storageHost = storageRemoteHostname();
 const bucket = process.env.NEON_STORAGE_BUCKET?.trim() ?? "adria-images";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   experimental: {
     serverActions: {
       bodySizeLimit: "50mb",
@@ -39,7 +39,6 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    const csp = buildContentSecurityPolicy();
     const securityHeaders = [
       { key: "X-Frame-Options", value: "DENY" },
       { key: "X-Content-Type-Options", value: "nosniff" },
@@ -52,7 +51,6 @@ const nextConfig: NextConfig = {
         key: "Strict-Transport-Security",
         value: "max-age=63072000; includeSubDomains; preload",
       },
-      { key: "Content-Security-Policy", value: csp },
     ];
     return [
       {
