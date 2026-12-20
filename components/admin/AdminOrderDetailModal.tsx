@@ -258,7 +258,7 @@ export function AdminOrderDetailModal({
           </div>
         }
       >
-        <div className="min-w-0 overflow-x-hidden px-3 py-3 sm:px-4 md:px-5">
+        <div className="min-w-0 px-3 py-3 sm:px-4 md:px-5">
           <section className="border-b border-border pb-3">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Client Information
