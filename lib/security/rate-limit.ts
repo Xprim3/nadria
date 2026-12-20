@@ -31,36 +31,36 @@ async function checkDurableLoginRateLimit(
   }>(
     await sql`
       insert into auth_rate_limit as r (key, attempts, window_start, locked_until)
-      values (${key}, 1, ${now}, null)
+      values (${key}, 1, ${now}::timestamptz, null)
       on conflict (key) do update set
         attempts = case
-          when r.locked_until is not null and r.locked_until > ${now}
+          when r.locked_until is not null and r.locked_until > ${now}::timestamptz
             then r.attempts
           when r.window_start is null
-            or ${now} - r.window_start >= (${WINDOW_MS}::bigint * interval '1 millisecond')
-            or (r.locked_until is not null and r.locked_until <= ${now})
+            or ${now}::timestamptz - r.window_start >= (${WINDOW_MS}::bigint * interval '1 millisecond')
+            or (r.locked_until is not null and r.locked_until <= ${now}::timestamptz)
           then 1
           when r.attempts >= ${MAX_ATTEMPTS}
             then r.attempts
           else r.attempts + 1
         end,
         window_start = case
-          when r.locked_until is not null and r.locked_until > ${now}
+          when r.locked_until is not null and r.locked_until > ${now}::timestamptz
             then r.window_start
           when r.window_start is null
-            or ${now} - r.window_start >= (${WINDOW_MS}::bigint * interval '1 millisecond')
-            or (r.locked_until is not null and r.locked_until <= ${now})
-          then ${now}
+            or ${now}::timestamptz - r.window_start >= (${WINDOW_MS}::bigint * interval '1 millisecond')
+            or (r.locked_until is not null and r.locked_until <= ${now}::timestamptz)
+          then ${now}::timestamptz
           else r.window_start
         end,
         locked_until = case
-          when r.locked_until is not null and r.locked_until > ${now}
+          when r.locked_until is not null and r.locked_until > ${now}::timestamptz
             then r.locked_until
           when r.window_start is not null
-            and ${now} - r.window_start < (${WINDOW_MS}::bigint * interval '1 millisecond')
-            and (r.locked_until is null or r.locked_until <= ${now})
+            and ${now}::timestamptz - r.window_start < (${WINDOW_MS}::bigint * interval '1 millisecond')
+            and (r.locked_until is null or r.locked_until <= ${now}::timestamptz)
             and r.attempts >= ${MAX_ATTEMPTS}
-          then ${now} + (${WINDOW_MS}::bigint * interval '1 millisecond')
+          then ${now}::timestamptz + (${WINDOW_MS}::bigint * interval '1 millisecond')
           else null
         end
       returning attempts, locked_until
