@@ -1,4 +1,5 @@
 import Image from "@/components/AppImage";
+import { featuredSectionTitleClass } from "@/components/public/ui";
 import { formatPriceCents } from "@/lib/format";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 
@@ -14,7 +15,7 @@ export function FeaturedSection({
       className="scroll-mt-[max(0.75rem,calc(var(--site-header-h,5.25rem)+0.5rem))] border-b border-stone-200/80 py-16 sm:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <h2 className="font-serif text-3xl text-stone-900 sm:text-4xl">Unsere Favoriten</h2>
+        <h2 className={featuredSectionTitleClass}>Unsere Favoriten</h2>
         <p className="mt-2 text-stone-600">Ausgewählte Gerichte aus unserer Küche.</p>
         <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (

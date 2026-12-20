@@ -748,19 +748,13 @@ function DishRow({
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 flex-1 gap-2">
-        <div className="flex shrink-0 flex-col gap-1">
-          <ReorderButton
-            direction="up"
-            disabled={isFirst}
-            onClick={() => onMove("up")}
-          />
-          <ReorderButton
-            direction="down"
-            disabled={isLast}
-            onClick={() => onMove("down")}
-          />
-        </div>
+      <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
+        <ReorderControls
+          className="hidden shrink-0 flex-col gap-1 sm:flex"
+          isFirst={isFirst}
+          isLast={isLast}
+          onMove={onMove}
+        />
         {item.imageUrl ? (
           <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-stone-100">
             <Image
@@ -772,8 +766,8 @@ function DishRow({
             />
           </div>
         ) : null}
-        <div className="min-w-0">
-          <p className="font-semibold text-[#1c1917]">
+        <div className="min-w-0 flex-1">
+          <p className="break-words font-semibold text-[#1c1917]">
             {item.item_number ? (
               <span className="tabular-nums text-[#57534e]">
                 {item.item_number}{" "}
@@ -787,7 +781,7 @@ function DishRow({
             ) : null}
           </p>
           {item.description ? (
-            <p className="truncate text-sm text-[#57534e]">
+            <p className="line-clamp-2 text-sm text-[#57534e] sm:truncate sm:line-clamp-none">
               {item.description}
             </p>
           ) : null}
@@ -795,12 +789,18 @@ function DishRow({
             <p className="text-xs font-medium text-[#9f1239]">Hidden on menu</p>
           ) : null}
         </div>
+        <ReorderControls
+          className="flex shrink-0 gap-1 sm:hidden"
+          isFirst={isFirst}
+          isLast={isLast}
+          onMove={onMove}
+        />
       </div>
-      <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
         {editingPrice ? (
           <div className="flex items-center gap-1">
             <input
-              className={`${inputClass} w-24 text-base tabular-nums`}
+              className="w-24 max-w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-base tabular-nums text-[#1c1917] outline-none transition focus:border-[#6e1919] focus:ring-2 focus:ring-[#6e1919]/20 sm:py-2 sm:text-sm touch-manipulation"
               inputMode="decimal"
               value={priceInput}
               onChange={(e) => setPriceInput(e.target.value)}
@@ -842,6 +842,33 @@ function DishRow({
           Edit
         </AdminButton>
       </div>
+    </div>
+  );
+}
+
+function ReorderControls({
+  className,
+  isFirst,
+  isLast,
+  onMove,
+}: {
+  className?: string;
+  isFirst: boolean;
+  isLast: boolean;
+  onMove: (direction: "up" | "down") => void;
+}) {
+  return (
+    <div className={className}>
+      <ReorderButton
+        direction="up"
+        disabled={isFirst}
+        onClick={() => onMove("up")}
+      />
+      <ReorderButton
+        direction="down"
+        disabled={isLast}
+        onClick={() => onMove("down")}
+      />
     </div>
   );
 }
@@ -1340,21 +1367,15 @@ function CategoriesTab({
             {categories.map((category, index) => (
               <AdminDividedListItem key={category.id}>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex min-w-0 flex-1 gap-2">
-                    <div className="flex shrink-0 flex-col gap-1">
-                      <ReorderButton
-                        direction="up"
-                        disabled={index === 0}
-                        onClick={() => reorderCategory(category.id, "up")}
-                      />
-                      <ReorderButton
-                        direction="down"
-                        disabled={index === categories.length - 1}
-                        onClick={() => reorderCategory(category.id, "down")}
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-[#1c1917]">
+                  <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
+                    <ReorderControls
+                      className="hidden shrink-0 flex-col gap-1 sm:flex"
+                      isFirst={index === 0}
+                      isLast={index === categories.length - 1}
+                      onMove={(dir) => reorderCategory(category.id, dir)}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-semibold text-[#1c1917]">
                         {category.name}
                       </p>
                       <p className="text-sm text-[#57534e]">
@@ -1365,6 +1386,12 @@ function CategoriesTab({
                           : ""}
                       </p>
                     </div>
+                    <ReorderControls
+                      className="flex shrink-0 gap-1 sm:hidden"
+                      isFirst={index === 0}
+                      isLast={index === categories.length - 1}
+                      onMove={(dir) => reorderCategory(category.id, dir)}
+                    />
                   </div>
                   <AdminButton
                     variant="secondary"

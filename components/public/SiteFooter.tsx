@@ -1,18 +1,11 @@
 import Link from "next/link";
+import { PublicEyebrow } from "@/components/public/ui";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
 
 const fallbackAddress = ["Koblenzer Str. 1F", "54293 Trier", "Deutschland"];
 const fallbackPhone = "+49 651 966 45 88";
 const fallbackEmail = "pizzeria@adriatrier.de";
-
-const footerNav = [
-  { href: "#about", label: "Über uns" },
-  { href: "#gallery", label: "Galerie" },
-  { href: "#menu", label: "Menü" },
-  { href: "#reservations", label: "Reservierung" },
-  { href: "#contact", label: "Öffnungszeiten & Standort" },
-] as const;
 
 export function SiteFooter({
   restaurant,
@@ -23,6 +16,12 @@ export function SiteFooter({
   telHref: string | null;
   mailtoHref: string | null;
 }) {
+  const footerNav = [
+    { href: "#about", label: "Über uns" },
+    { href: "#gallery", label: "Galerie" },
+    { href: "#reservations", label: "Service" },
+    { href: "#contact", label: "Öffnungszeiten & Standort" },
+  ] as const;
   const addressParts = [
     restaurant.address_line,
     [restaurant.postal_code, restaurant.city].filter(Boolean).join(" "),
@@ -64,18 +63,18 @@ export function SiteFooter({
             >
               {brandName}
             </Link>
-            <p className="mt-3 text-xs font-semibold uppercase tracking-[0.26em] text-amber-200">
+            <PublicEyebrow tone="onFooter" tracking="md" className="mt-3">
               {brandTagline}
-            </p>
+            </PublicEyebrow>
             <p className="mt-6 max-w-md text-sm leading-relaxed text-stone-300">
               {footerDescription}
             </p>
           </div>
 
           <nav aria-label="Footer navigation">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-amber-200">
+            <PublicEyebrow tone="onFooter" tracking="tight">
               Entdecken
-            </p>
+            </PublicEyebrow>
             <ul className="mt-5 grid gap-3 text-sm text-stone-300">
               {footerNav.map((item) => (
                 <li key={item.href}>
@@ -91,9 +90,9 @@ export function SiteFooter({
           </nav>
 
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-amber-200">
+            <PublicEyebrow tone="onFooter" tracking="tight">
               Kontakt
-            </p>
+            </PublicEyebrow>
             <div className="mt-5 space-y-3 text-sm leading-relaxed text-stone-300">
               <p>{address}</p>
               <p>
@@ -116,9 +115,9 @@ export function SiteFooter({
 
             {socialLinks.length > 0 ? (
               <div className="mt-7">
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-amber-200">
+                <PublicEyebrow tone="onFooter" tracking="tight">
                   Folgen
-                </p>
+                </PublicEyebrow>
                 <div className="mt-4 flex flex-wrap gap-3">
                   {socialLinks.map((link) => (
                     <a

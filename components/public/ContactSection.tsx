@@ -1,3 +1,9 @@
+import {
+  PublicEyebrow,
+  PublicSection,
+  PublicSectionContainer,
+  PublicSectionHeader,
+} from "@/components/public/ui";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
 
@@ -48,33 +54,27 @@ export function ContactSection({
       ];
 
   return (
-    <section
-      id="contact"
-      className="relative isolate scroll-mt-[max(0.75rem,calc(var(--site-header-h,5.25rem)+0.5rem))] overflow-hidden border-b border-stone-200/80 bg-[#fff8f3] py-18 text-stone-950 sm:py-24"
-    >
+    <PublicSection id="contact" surface="cream">
       <div
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_14%_16%,rgba(217,119,6,0.1),transparent_32%),radial-gradient(circle_at_88%_80%,rgba(127,29,29,0.08),transparent_36%)]"
         aria-hidden
       />
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto mb-12 max-w-3xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-800">
-            Besuche uns
-          </p>
-          <h2 className="mt-3 font-serif text-[clamp(2.15rem,4vw+0.75rem,3.8rem)] font-medium leading-[1.04] tracking-tight">
-            Öffnungszeiten & Standort
-          </h2>
-          <p className="mt-5 text-base leading-relaxed text-stone-600 sm:text-lg">
-            Besuche unser Restaurant in Trier. Wir sind mit dem Auto oder öffentlichen Verkehrsmitteln gut erreichbar.
-          </p>
-        </div>
+      <PublicSectionContainer>
+        <PublicSectionHeader
+          className="mb-12"
+          eyebrow="Besuche uns"
+          eyebrowTone="onCream"
+          title="Öffnungszeiten & Standort"
+          titleTopClass="mt-3"
+          description="Besuche unser Restaurant in Trier. Wir sind mit dem Auto oder öffentlichen Verkehrsmitteln gut erreichbar."
+        />
 
         <div className="grid gap-6 lg:grid-cols-[0.86fr_1.14fr] lg:gap-8">
           <div className="grid gap-6">
             <article className="rounded-4xl border border-white/80 bg-white/90 p-6 shadow-[0_24px_80px_rgba(68,64,60,0.11)] ring-1 ring-stone-900/3 sm:p-8">
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-amber-800">
+              <PublicEyebrow tone="onCream" tracking="tight">
                 Öffnungszeiten
-              </p>
+              </PublicEyebrow>
               <ul className="mt-6 divide-y divide-stone-200/80">
                 {displayHours.map((row) => (
                   <li
@@ -89,9 +89,9 @@ export function ContactSection({
             </article>
 
             <article className="rounded-4xl border border-white/80 bg-white/90 p-6 shadow-[0_24px_80px_rgba(68,64,60,0.09)] ring-1 ring-stone-900/3 sm:p-8">
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-amber-800">
+              <PublicEyebrow tone="onCream" tracking="tight">
                 Kontakt
-              </p>
+              </PublicEyebrow>
               <div className="mt-6 space-y-5">
                 {line ? (
                   <div>
@@ -142,8 +142,8 @@ export function ContactSection({
             )}
           </div>
         </div>
-      </div>
-    </section>
+      </PublicSectionContainer>
+    </PublicSection>
   );
 }
 

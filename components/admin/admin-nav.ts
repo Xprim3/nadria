@@ -38,7 +38,6 @@ export const adminNavGroups: AdminNavGroup[] = [
         Icon: IconOrders,
         pendingBadge: "orders",
       },
-      { href: "/admin/pos", label: "Live POS", Icon: IconOrders },
       {
         href: "/admin/reservations",
         label: "Reservations",
@@ -95,6 +94,9 @@ export function adminPathTitle(pathname: string): string {
   );
   if (exact) return exact.label;
   if (pathname === "/admin" || pathname === "/admin/") return "Dashboard";
+  if (pathname === "/admin/pos" || pathname.startsWith("/admin/pos/")) {
+    return "Live POS";
+  }
   return "Admin";
 }
 

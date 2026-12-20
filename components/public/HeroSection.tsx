@@ -1,4 +1,5 @@
 import { BrandMark } from "@/components/public/BrandMark";
+import { heroLeadClass, heroScriptClass } from "@/components/public/ui";
 import {
   HeroImageCarousel,
   type HeroSlide,
@@ -68,14 +69,11 @@ export function HeroSection({
           </div>
 
           <div className="flex w-full max-w-[min(42rem,92vw)] flex-col items-center gap-2.5 min-[400px]:gap-3 sm:max-w-3xl sm:gap-4">
-            <h1
-              id="hero-welcome"
-              className="text-balance font-hero-script text-[clamp(2.35rem,7vw+0.75rem,4.65rem)] leading-[1.06] text-white/95 drop-shadow-[0_3px_18px_rgba(0,0,0,0.35)] min-[400px]:leading-[1.08] sm:leading-[1.1]"
-            >
+            <h1 id="hero-welcome" className={heroScriptClass}>
               <span className="sr-only">{restaurant.name}. </span>
               <span>Willkommen</span>
             </h1>
-            <p className="text-balance max-w-2xl px-0.5 font-serif text-[clamp(1.05rem,1.6vw+0.72rem,1.75rem)] leading-[1.48] text-stone-100/95 drop-shadow-[0_2px_14px_rgba(0,0,0,0.34)] min-[400px]:px-0 min-[400px]:tracking-wide sm:leading-normal sm:tracking-wide md:leading-[1.55] md:tracking-wider">
+            <p className={heroLeadClass}>
               {heroSubtitle}
             </p>
           </div>
