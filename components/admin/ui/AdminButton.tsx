@@ -23,9 +23,9 @@ const variantClass: Record<AdminButtonVariant, string> = {
 };
 
 const sizeClass: Record<AdminButtonSize, string> = {
-  sm: "min-h-[44px] px-3 text-admin-caption sm:min-h-[36px]",
-  md: "min-h-[44px] px-4 text-admin-body sm:min-h-[38px]",
-  lg: "min-h-[44px] px-5 text-admin-body sm:min-h-[44px]",
+  sm: "min-h-9 px-3 text-admin-caption sm:min-h-[36px]",
+  md: "min-h-9 px-3 text-admin-body sm:min-h-[38px] sm:px-4",
+  lg: "min-h-10 px-4 text-admin-body sm:min-h-[44px] sm:px-5",
 };
 
 export function adminButtonClass(

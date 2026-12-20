@@ -43,11 +43,10 @@ export function AdminTabs({
             aria-selected={active}
             onClick={() => onChange(tab.id)}
             className={[
-              "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-pill px-4 text-admin-body font-semibold touch-manipulation admin-focus-ring sm:min-h-[38px]",
+              "inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-pill px-3 text-admin-body font-semibold touch-manipulation admin-focus-ring sm:min-h-[38px] sm:px-4",
               active
                 ? "bg-admin-accent text-surface"
                 : "bg-surface text-ink-muted ring-1 ring-border hover:bg-surface-muted",
-              scrollable ? "" : "min-w-[calc(50%-0.25rem)] flex-1 sm:min-w-0 sm:flex-none",
             ]
               .filter(Boolean)
               .join(" ")}

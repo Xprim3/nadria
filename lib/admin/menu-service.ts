@@ -156,10 +156,10 @@ async function applyItemSortOrders(orderedIds: string[], categoryId: string) {
       order by mi.sort_order asc, mi.name asc
     `,
   );
-  const expected = rows.map((r) => r.id);
+  const expected = new Set(rows.map((r) => r.id));
   if (
-    expected.length !== orderedIds.length ||
-    !expected.every((id, i) => id === orderedIds[i])
+    expected.size !== orderedIds.length ||
+    orderedIds.some((id) => !expected.has(id))
   ) {
     throw new Error("Reorder list does not match category items.");
   }
