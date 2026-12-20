@@ -70,9 +70,15 @@ describe("active order pill helpers", () => {
     );
   });
 
-  it("lifts pill above mobile bottom bars on home and bestellen", () => {
-    assert.match(activeOrderPillBottomClass("/"), /max-lg:bottom-/);
-    assert.match(activeOrderPillBottomClass("/bestellen"), /max-lg:bottom-/);
+  it("lifts pill above homepage scroll-to-top and mobile CTA, and ordering cart", () => {
+    const home = activeOrderPillBottomClass("/");
+    assert.match(home, /max-sm:bottom-\[calc\(env\(safe-area-inset-bottom,0px\)\+9\.5rem\)\]/);
+    assert.match(home, /sm:bottom-\[calc\(env\(safe-area-inset-bottom,0px\)\+5rem\)\]/);
+
+    const bestellen = activeOrderPillBottomClass("/bestellen");
+    assert.match(bestellen, /max-lg:bottom-\[calc\(env\(safe-area-inset-bottom,0px\)\+6\.5rem\)\]/);
+    assert.match(bestellen, /lg:bottom-6/);
+
     assert.match(activeOrderPillBottomClass("/kontakt"), /bottom-\[max/);
   });
 
