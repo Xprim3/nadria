@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
 import { firstRow, requireSql } from "@/lib/db";
-import { markOrderPaidFromCapture, setOrderPaymentStatus } from "@/lib/ordering/update-order-payment";
-import {
-  capturePayPalOrder,
-  verifyCaptureMatchesOrderTotal,
-} from "@/lib/payments/paypal";
+import { setOrderPaymentStatus } from "@/lib/ordering/update-order-payment";
+import { applyCompletedPayPalCapture } from "@/lib/payments/paypal-capture-apply";
+import { capturePayPalOrder } from "@/lib/payments/paypal";
 import { verifySameOriginRequest } from "@/lib/security/same-origin";
 
 type Body = {
@@ -33,11 +31,13 @@ export async function POST(request: Request) {
   const sql = requireSql();
   const order = firstRow<{
     id: string;
+    order_number: string;
     total_cents: number;
     payment_status: string;
+    paypal_order_id: string | null;
   }>(
     await sql`
-      select id, total_cents, payment_status
+      select id, order_number, total_cents, payment_status, paypal_order_id
       from customer_order
       where paypal_order_id = ${paypalOrderId}
         and public_token = ${publicToken}
@@ -55,38 +55,34 @@ export async function POST(request: Request) {
 
   try {
     const capture = await capturePayPalOrder(paypalOrderId);
-    if (capture.status !== "COMPLETED") {
-      await setOrderPaymentStatus(sql, order.id, "failed");
-      return NextResponse.json(
-        { error: "Zahlung konnte nicht abgeschlossen werden." },
-        { status: 402 },
-      );
-    }
+    const outcome = await applyCompletedPayPalCapture(sql, order, capture, paypalOrderId);
 
-    const matches = verifyCaptureMatchesOrderTotal({
-      currencyCode: capture.currencyCode,
-      amountValue: capture.amountValue,
-      totalCents: Number(order.total_cents),
-    });
-    if (!matches) {
-      await setOrderPaymentStatus(sql, order.id, "failed");
-      return NextResponse.json(
-        { error: "Zahlungsbetrag konnte nicht bestätigt werden." },
-        { status: 402 },
-      );
+    switch (outcome.kind) {
+      case "already_paid":
+        return NextResponse.json({ ok: true, publicToken });
+      case "paid":
+        return NextResponse.json({ ok: true, publicToken });
+      case "amount_mismatch":
+        return NextResponse.json(
+          { error: "Zahlungsbetrag konnte nicht bestätigt werden." },
+          { status: 402 },
+        );
+      case "not_completed":
+        await setOrderPaymentStatus(sql, order.id, "failed");
+        return NextResponse.json(
+          { error: "Zahlung konnte nicht abgeschlossen werden." },
+          { status: 402 },
+        );
+      case "schema_unavailable":
+        return NextResponse.json(
+          { error: "Zahlungsspeicher ist nicht verfügbar." },
+          { status: 503 },
+        );
+      default: {
+        const exhaustive: never = outcome;
+        return exhaustive;
+      }
     }
-
-    const updated = await markOrderPaidFromCapture(sql, order.id, {
-      paypalCaptureId: capture.captureId,
-    });
-    if (!updated) {
-      return NextResponse.json(
-        { error: "Zahlungsspeicher ist nicht verfügbar." },
-        { status: 503 },
-      );
-    }
-
-    return NextResponse.json({ ok: true, publicToken });
   } catch (err) {
     console.error(err);
     await setOrderPaymentStatus(sql, order.id, "failed");

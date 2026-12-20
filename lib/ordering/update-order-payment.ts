@@ -2,6 +2,27 @@ import type { Sql } from "@/lib/db";
 import { isPostgresUndefinedColumn } from "@/lib/public/google-reviews";
 import type { PaymentStatus } from "@/lib/ordering/payment-status";
 
+export async function markOrderFailedPreservingCaptureId(
+  sql: Sql,
+  orderId: string,
+  paypalCaptureId: string,
+): Promise<boolean> {
+  try {
+    await sql`
+      update customer_order
+      set
+        payment_status = 'failed',
+        paypal_capture_id = ${paypalCaptureId},
+        updated_at = now()
+      where id = ${orderId}
+    `;
+    return true;
+  } catch (err) {
+    if (isPostgresUndefinedColumn(err)) return false;
+    throw err;
+  }
+}
+
 export async function setOrderPaymentStatus(
   sql: Sql,
   orderId: string,

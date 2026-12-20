@@ -1,6 +1,10 @@
 import type { Sql } from "@/lib/db";
 import { firstRow } from "@/lib/db";
-import { applyRefundToOrder, markOrderPaidFromCapture, setOrderPaymentStatus } from "@/lib/ordering/update-order-payment";
+import {
+  applyRefundToOrder,
+  setOrderPaymentStatus,
+} from "@/lib/ordering/update-order-payment";
+import { applyCompletedPayPalCapture } from "@/lib/payments/paypal-capture-apply";
 import {
   parsePayPalAmountToCents,
   paymentStatusFromRefund,
@@ -28,15 +32,23 @@ export async function handlePayPalWebhookEvent(
   }
 }
 
+type CaptureOrderRow = {
+  id: string;
+  order_number: string;
+  total_cents: number;
+  payment_status: string;
+  paypal_order_id: string | null;
+};
+
 async function findOrderForCaptureEvent(sql: Sql, event: PayPalWebhookEvent) {
   const resource = event.resource;
   const captureId = resource?.id;
   const customId = resource?.custom_id;
 
   if (customId) {
-    const row = firstRow<{ id: string; total_cents: number; payment_status: string }>(
+    const row = firstRow<CaptureOrderRow>(
       await sql`
-        select id, total_cents, payment_status
+        select id, order_number, total_cents, payment_status, paypal_order_id
         from customer_order
         where id = ${customId}::uuid
         limit 1
@@ -46,9 +58,9 @@ async function findOrderForCaptureEvent(sql: Sql, event: PayPalWebhookEvent) {
   }
 
   if (captureId) {
-    return firstRow<{ id: string; total_cents: number; payment_status: string }>(
+    return firstRow<CaptureOrderRow>(
       await sql`
-        select id, total_cents, payment_status
+        select id, order_number, total_cents, payment_status, paypal_order_id
         from customer_order
         where paypal_order_id = ${resource?.supplementary_data?.related_ids?.order_id ?? null}
            or paypal_capture_id = ${captureId}
@@ -73,17 +85,32 @@ async function handleCaptureCompleted(
   const order = await findOrderForCaptureEvent(sql, event);
   if (!order) return { kind: "processed", orderId: null };
 
-  const amountCents = parsePayPalAmountToCents(value, currency);
-  if (amountCents === null || amountCents !== Number(order.total_cents)) {
-    return { kind: "ignored" };
-  }
+  const outcome = await applyCompletedPayPalCapture(
+    sql,
+    order,
+    {
+      captureId,
+      currencyCode: currency,
+      amountValue: value,
+      status: "COMPLETED",
+    },
+    order.paypal_order_id,
+  );
 
-  if (order.payment_status === "paid") {
-    return { kind: "processed", orderId: order.id };
+  switch (outcome.kind) {
+    case "already_paid":
+    case "paid":
+    case "amount_mismatch":
+      return { kind: "processed", orderId: order.id };
+    case "not_completed":
+      return { kind: "ignored" };
+    case "schema_unavailable":
+      throw new Error("payment columns unavailable during webhook capture.");
+    default: {
+      const exhaustive: never = outcome;
+      return exhaustive;
+    }
   }
-
-  await markOrderPaidFromCapture(sql, order.id, { paypalCaptureId: captureId });
-  return { kind: "processed", orderId: order.id };
 }
 
 async function handleCaptureDenied(

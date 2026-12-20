@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
-import { firstRow, requireSql } from "@/lib/db";
-import { isPostgresUniqueViolation } from "@/lib/ordering/postgres-errors";
-import {
-  handlePayPalWebhookEvent,
-  type WebhookHandleResult,
-} from "@/lib/payments/paypal-webhook";
+import { requireSql } from "@/lib/db";
+import { processPayPalWebhookInTransaction } from "@/lib/payments/paypal-webhook-transaction";
 import {
   readPayPalWebhookHeaders,
   verifyPayPalWebhookSignature,
@@ -42,41 +38,17 @@ export async function POST(request: Request) {
   }
 
   const sql = requireSql();
+  const outcome = await processPayPalWebhookInTransaction(sql, event);
 
-  try {
-    await sql`
-      insert into payment_event (
-        provider, event_id, event_type, payload
-      ) values (
-        'paypal', ${event.id}, ${event.event_type}, ${JSON.stringify(event)}::jsonb
-      )
-    `;
-  } catch (err) {
-    if (isPostgresUniqueViolation(err)) {
-      return NextResponse.json({ ok: true, duplicate: true });
-    }
-    throw err;
+  if (!outcome.ok) {
+    return NextResponse.json(
+      { error: "Webhook processing failed." },
+      { status: outcome.status },
+    );
   }
 
-  const inserted = firstRow<{ id: string }>(
-    await sql`
-      select id from payment_event where event_id = ${event.id} limit 1
-    `,
-  );
-
-  let result: WebhookHandleResult = { kind: "ignored" };
-  try {
-    result = await handlePayPalWebhookEvent(sql, event);
-  } catch (err) {
-    console.error(err);
-  }
-
-  if (inserted && result.kind === "processed" && result.orderId) {
-    await sql`
-      update payment_event
-      set order_id = ${result.orderId}
-      where event_id = ${event.id}
-    `;
+  if (outcome.duplicate) {
+    return NextResponse.json({ ok: true, duplicate: true });
   }
 
   return NextResponse.json({ ok: true });
