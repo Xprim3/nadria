@@ -4,7 +4,6 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { AdminModal, AdminModalActions, AdminOrderStatusPill } from "@/components/admin/AdminUi";
 import { AdminField } from "@/components/admin/ui/AdminField";
 import { AdminTextarea } from "@/components/admin/ui/AdminTextarea";
-import { AdminPaymentMethodPill } from "@/components/admin/AdminOrderCard";
 import {
   IconCalendar,
   IconClock,
@@ -17,7 +16,6 @@ import { AdminOrderWorkflowActions } from "@/components/admin/AdminOrderWorkflow
 import type { OrderPlacedDisplay } from "@/components/admin/AdminOrderCard";
 import {
   adminOrderPrepTimeLabel,
-  adminOrderRefundPillLabel,
   formatAdminOrderBoardDateTime,
 } from "@/lib/admin/admin-order-display";
 import { adminOrderDrawerHeaderClass } from "@/lib/admin/admin-order-fulfillment-theme";
@@ -30,6 +28,7 @@ import {
 import { formatPriceCents } from "@/lib/format";
 import { formatAdminDeliveryAddress } from "@/lib/ordering/format-admin-delivery";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
+import { adminPaymentBadgeLabel } from "@/lib/ordering/payment-labels";
 import type { OrderStatus } from "@/lib/ordering/types";
 import {
   adminModalOrderSnapshotAfterExitComplete,
@@ -120,7 +119,10 @@ export function AdminOrderDetailModal({
     displayOrder.fulfillment_type === "delivery"
       ? formatAdminDeliveryAddress(displayOrder)
       : null;
-  const refundPillLabel = adminOrderRefundPillLabel(displayOrder);
+  const paymentMethodLabel = adminPaymentBadgeLabel({
+    payment_method: displayOrder.payment_method,
+    payment_status: displayOrder.payment_status,
+  });
   const pickupLocationLine =
     displayOrder.fulfillment_type === "pickup"
       ? `In-store pickup, ${RECEIPT_RESTAURANT.addressLine}, ${RECEIPT_RESTAURANT.cityLine}`
@@ -182,20 +184,20 @@ export function AdminOrderDetailModal({
         </button>
       </div>
       <div className="border-b border-border bg-surface px-3 py-2 sm:px-4 md:px-5">
-        <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-          <p className="flex min-w-0 items-center gap-1.5 text-xs text-ink-muted">
+        <div className="flex min-w-0 flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
+          <p className="flex min-w-0 shrink items-center gap-1.5 overflow-hidden text-xs text-ink-muted">
             <AdminWebSourcePill />
             <span className="truncate font-medium tabular-nums text-ink">
               {displayOrder.order_number}
             </span>
           </p>
-          <div className="flex shrink-0 items-center gap-2 self-end text-xs tabular-nums text-ink-muted sm:self-auto">
+          <div className="flex shrink-0 flex-nowrap items-center gap-1.5 whitespace-nowrap text-xs tabular-nums text-ink-muted">
             <span className="inline-flex items-center gap-1">
               <IconCalendar className="h-3.5 w-3.5 shrink-0" aria-hidden />
               {boardDateTime}
             </span>
             {prepLabel ? (
-              <span className="inline-flex items-center gap-1 border-l border-border pl-2 text-ink">
+              <span className="inline-flex items-center gap-1 border-l border-border pl-1.5 text-ink">
                 <IconClock className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 {prepLabel}
               </span>
@@ -218,8 +220,12 @@ export function AdminOrderDetailModal({
         disableEscapeClose={rejectOpen}
         headerSlot={headerSlot}
         footer={
-          <div className="w-full min-w-0 space-y-3">
-            <dl className="space-y-1 text-sm">
+          <div className="w-full min-w-0">
+            <dl className="space-y-1.5 rounded-lg bg-surface-muted px-3 py-2.5 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-ink-muted">Payment</dt>
+                <dd className="font-medium tabular-nums text-ink">{paymentMethodLabel}</dd>
+              </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-muted">Subtotal</dt>
                 <dd className="font-medium tabular-nums text-ink">
@@ -232,35 +238,23 @@ export function AdminOrderDetailModal({
                   <dd className="font-medium tabular-nums text-ink">{deliveryTotalLabel}</dd>
                 </div>
               ) : null}
-            </dl>
-            <div className="border-t border-border pt-3">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <AdminPaymentMethodPill method={displayOrder.payment_method} />
-                  {refundPillLabel ? (
-                    <span className="inline-flex rounded-pill bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink-muted">
-                      {refundPillLabel}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="text-right">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                    Total
-                  </p>
-                  <p className="text-2xl font-bold tabular-nums leading-none text-ink sm:text-3xl">
-                    {formatPriceCents(displayOrder.total_cents)}
-                  </p>
-                </div>
+              <div className="flex items-center justify-between gap-4 pt-0.5">
+                <dt className="text-base font-bold text-ink">Total</dt>
+                <dd className="text-base font-bold tabular-nums text-ink">
+                  {formatPriceCents(displayOrder.total_cents)}
+                </dd>
               </div>
+            </dl>
+            <div className="mt-3 border-t border-border pt-3">
+              <AdminOrderWorkflowActions
+                order={displayOrder}
+                onPatch={onPatch}
+                onPrint={onPrint}
+                onReject={() => setRejectOpen(true)}
+                layout="actionBar"
+                className="w-full"
+              />
             </div>
-            <AdminOrderWorkflowActions
-              order={displayOrder}
-              onPatch={onPatch}
-              onPrint={onPrint}
-              onReject={() => setRejectOpen(true)}
-              layout="actionBar"
-              className="w-full"
-            />
           </div>
         }
       >
@@ -279,6 +273,23 @@ export function AdminOrderDetailModal({
                 {displayOrder.customer_email ? (
                   <p className="text-sm text-ink-muted">{displayOrder.customer_email}</p>
                 ) : null}
+                {locationLine ? (
+                  <div className="flex items-start gap-2 pt-1">
+                    <IconMapPin
+                      className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted"
+                      aria-hidden
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm leading-snug text-ink">{locationLine}</p>
+                      {displayOrder.delivery_floor_notes ? (
+                        <p className="mt-1 text-sm text-ink-muted">
+                          <span className="font-medium text-ink">Floor / access:</span>{" "}
+                          {displayOrder.delivery_floor_notes}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </div>
             {displayOrder.customer_notes ? (
@@ -288,26 +299,6 @@ export function AdminOrderDetailModal({
               </div>
             ) : null}
           </section>
-
-          {locationLine ? (
-            <section className="border-b border-border py-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                Location
-              </h3>
-              <div className="mt-2 flex items-start gap-2.5">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-status-info-bg text-status-info-text ring-1 ring-status-info-border/60">
-                  <IconMapPin className="h-4 w-4" aria-hidden />
-                </span>
-                <p className="min-w-0 flex-1 text-sm leading-snug text-ink">{locationLine}</p>
-              </div>
-              {displayOrder.delivery_floor_notes ? (
-                <p className="mt-2 pl-11 text-sm text-ink-muted">
-                  <span className="font-medium text-ink">Floor / access:</span>{" "}
-                  {displayOrder.delivery_floor_notes}
-                </p>
-              ) : null}
-            </section>
-          ) : null}
 
           <section className="mt-3">
             <div className="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0 border-b border-border bg-surface-muted px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted sm:px-3 sm:text-xs">
