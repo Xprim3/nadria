@@ -10,6 +10,7 @@ import {
   AdminOrderCard,
   AdminPrintReceipt,
 } from "@/components/admin/AdminOrderCard";
+import { AdminOrderDetailModal } from "@/components/admin/AdminOrderDetailModal";
 import {
   AdminButton,
   AdminEmptyState,
@@ -45,6 +46,7 @@ export function OrdersBoard() {
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
   const [printSessionKey, setPrintSessionKey] = useState(0);
   const printSessionKeyRef = useRef(0);
+  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
 
   const openOrderPrint = useCallback((order: AdminOrderRow) => {
     printSessionKeyRef.current += 1;
@@ -194,6 +196,11 @@ export function OrdersBoard() {
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  const detailOrder = useMemo(
+    () => orders.find((order) => order.id === detailOrderId) ?? null,
+    [detailOrderId, orders],
+  );
 
   const tabs = [
     { id: "all", label: "All", count: fulfillmentScoped.length },
@@ -440,6 +447,7 @@ export function OrdersBoard() {
               variant="row"
               onPatch={patch}
               onPrint={openOrderPrint}
+              onOpenDetail={() => setDetailOrderId(o.id)}
             />
           ))}
         </ul>
@@ -448,6 +456,14 @@ export function OrdersBoard() {
       {printOrder ? (
         <AdminPrintReceipt order={printOrder} printSessionKey={printSessionKey} />
       ) : null}
+
+      <AdminOrderDetailModal
+        order={detailOrder}
+        open={detailOrderId != null}
+        onClose={() => setDetailOrderId(null)}
+        onPatch={patch}
+        onPrint={openOrderPrint}
+      />
     </div>
   );
 }
