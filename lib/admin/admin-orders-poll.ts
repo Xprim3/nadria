@@ -28,12 +28,11 @@ export function createPendingChimeState(): PendingChimeState {
   return { seenPendingIds: new Set(), bootstrapped: false };
 }
 
-export function processNewPendingForChime(
+export function detectNewPendingOrders(
   orders: AdminOrderRow[],
   state: PendingChimeState,
-  soundOn: boolean,
-  playChime: () => void | Promise<void>,
-): void {
+): AdminOrderRow[] {
+  const newlyArrived: AdminOrderRow[] = [];
   for (const order of orders) {
     if (
       !adminPendingCountsTowardAlert({
@@ -46,11 +45,25 @@ export function processNewPendingForChime(
     }
     if (state.seenPendingIds.has(order.id)) continue;
     state.seenPendingIds.add(order.id);
-    if (state.bootstrapped && soundOn) {
-      void playChime();
+    if (state.bootstrapped) {
+      newlyArrived.push(order);
     }
   }
   state.bootstrapped = true;
+  return newlyArrived;
+}
+
+export function processNewPendingForChime(
+  orders: AdminOrderRow[],
+  state: PendingChimeState,
+  soundOn: boolean,
+  playChime: () => void | Promise<void>,
+): AdminOrderRow[] {
+  const newlyArrived = detectNewPendingOrders(orders, state);
+  if (soundOn && newlyArrived.length > 0) {
+    void playChime();
+  }
+  return newlyArrived;
 }
 
 export async function patchAdminOrder(
