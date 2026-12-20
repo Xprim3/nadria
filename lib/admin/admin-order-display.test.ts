@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   adminOrderPaymentStateLabel,
+  adminOrderPrepTimeLabel,
   adminOrderRequestedTimeLabel,
   formatMobileOrderStamp,
 } from "@/lib/admin/admin-order-display";
@@ -62,5 +63,14 @@ describe("adminOrderPaymentStateLabel", () => {
 describe("adminOrderRequestedTimeLabel", () => {
   it("returns ASAP for asap orders", () => {
     assert.equal(adminOrderRequestedTimeLabel(minimalOrder()), "ASAP");
+  });
+});
+
+describe("adminOrderPrepTimeLabel", () => {
+  it("omits tilde before estimated minutes", () => {
+    assert.equal(
+      adminOrderPrepTimeLabel(minimalOrder({ estimated_minutes: 45 })),
+      "45 min",
+    );
   });
 });

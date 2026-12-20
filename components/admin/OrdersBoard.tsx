@@ -225,16 +225,30 @@ export function OrdersBoard() {
       ) : null}
       </div>
 
-      <div className="md:hidden">
+      <div className="flex gap-2 md:hidden">
         <Link
           href="/admin/pos"
           target="_blank"
           rel="noopener noreferrer"
-          className={adminButtonClass("primary", "w-full")}
+          className={adminButtonClass("primary", "min-w-0 flex-1")}
         >
           <IconExternal className="h-4 w-4" />
           Open Live POS
         </Link>
+        <AdminButton
+          variant="secondary"
+          size="sm"
+          className="shrink-0"
+          onClick={() =>
+            setSoundOn((v) => {
+              const next = !v;
+              if (next) void playAdminConfirmChime();
+              return next;
+            })
+          }
+        >
+          {soundOn ? "Sound on" : "Sound"}
+        </AdminButton>
       </div>
 
       <div className="grid grid-cols-2 gap-2 md:hidden">
@@ -273,8 +287,12 @@ export function OrdersBoard() {
         })}
       </div>
 
-      <div className="flex items-center gap-2 md:hidden">
-        <div className="admin-filter-scroll -mx-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-1 pb-0.5" role="tablist" aria-label="Order status">
+      <div className="md:hidden">
+        <div
+          className="admin-filter-scroll -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-0.5"
+          role="tablist"
+          aria-label="Order status"
+        >
           {tabs.map((tab) => {
             const active = filter === tab.id;
             return (
@@ -318,19 +336,6 @@ export function OrdersBoard() {
             <span className="tabular-nums">{scheduledCount}</span>
           </button>
         </div>
-        <AdminButton
-          variant="secondary"
-          size="sm"
-          onClick={() =>
-            setSoundOn((v) => {
-              const next = !v;
-              if (next) void playAdminConfirmChime();
-              return next;
-            })
-          }
-        >
-          {soundOn ? "Sound on" : "Sound"}
-        </AdminButton>
       </div>
 
       <div className="hidden flex-wrap gap-3 md:flex" role="tablist" aria-label="Fulfillment">
@@ -425,11 +430,11 @@ export function OrdersBoard() {
             ].join(" ")}
             aria-hidden
           >
-            <span>Date</span>
-            <span>Status</span>
-            <span>Total</span>
-            <span>Client</span>
-            <span className="text-right">Actions</span>
+            <span className="text-left">Date</span>
+            <span className="text-left">Status</span>
+            <span className="text-left">Total</span>
+            <span className="text-left">Client</span>
+            <span aria-hidden />
           </div>
           <ul className="space-y-2 md:space-y-0">
             {filteredOrders.map((o, index) => (

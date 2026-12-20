@@ -1,30 +1,40 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  adminOrderPrimaryActionLabel,
-  adminOrderPrimaryAdvanceTarget,
-  adminOrderShowAcceptAction,
+  adminOrderPrimaryTileActionLabel,
+  adminOrderWorkflowTileKinds,
 } from "@/lib/ordering/admin-workflow";
 
-describe("admin workflow helpers", () => {
-  it("accept is only for pending orders", () => {
-    assert.equal(adminOrderShowAcceptAction("pending"), true);
-    assert.equal(adminOrderShowAcceptAction("preparing"), false);
+describe("adminOrderWorkflowTileKinds", () => {
+  it("orders POS tiles as print, reject, then primary for pending", () => {
+    assert.deepEqual(adminOrderWorkflowTileKinds("pending"), [
+      "print",
+      "reject",
+      "primary",
+    ]);
   });
 
-  it("advance from preparing uses ready target (fulfillment-specific status)", () => {
-    assert.equal(adminOrderPrimaryAdvanceTarget("preparing"), "ready");
-    assert.equal(adminOrderPrimaryActionLabel("preparing", "delivery"), "Out for delivery");
-    assert.equal(adminOrderPrimaryActionLabel("preparing", "pickup"), "Ready for pickup");
+  it("omits reject for preparing workflow", () => {
+    assert.deepEqual(adminOrderWorkflowTileKinds("preparing"), [
+      "print",
+      "primary",
+    ]);
   });
+});
 
-  it("legacy confirmed orders can skip to fulfillment step", () => {
-    assert.equal(adminOrderPrimaryAdvanceTarget("confirmed"), "ready");
-    assert.equal(adminOrderPrimaryActionLabel("confirmed", "pickup"), "Ready for pickup");
-  });
-
-  it("finish from ready or out_for_delivery", () => {
-    assert.equal(adminOrderPrimaryAdvanceTarget("ready"), "complete");
-    assert.equal(adminOrderPrimaryActionLabel("out_for_delivery", "delivery"), "Finish");
+describe("adminOrderPrimaryTileActionLabel", () => {
+  it("uses short delivery and ready labels", () => {
+    assert.equal(
+      adminOrderPrimaryTileActionLabel("confirmed", "delivery"),
+      "Delivery",
+    );
+    assert.equal(
+      adminOrderPrimaryTileActionLabel("preparing", "pickup"),
+      "Ready",
+    );
+    assert.equal(
+      adminOrderPrimaryTileActionLabel("out_for_delivery", "delivery"),
+      "Finish",
+    );
   });
 });

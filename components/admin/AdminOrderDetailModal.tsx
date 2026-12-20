@@ -43,7 +43,7 @@ import {
 
 function AdminWebSourcePill() {
   return (
-    <span className="inline-flex shrink-0 rounded-pill bg-surface-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
+    <span className="inline-flex shrink-0 rounded-pill bg-surface px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted ring-1 ring-border">
       WEB
     </span>
   );
@@ -156,7 +156,7 @@ export function AdminOrderDetailModal({
           type="button"
           variant="ghost"
           size="sm"
-          className="min-w-9 shrink-0 px-2 text-inherit hover:bg-surface/15"
+          className="min-w-9 shrink-0 px-2 text-white/90 hover:bg-white/15 hover:text-white"
           aria-label="Close"
           onClick={handleClose}
         >
@@ -174,8 +174,8 @@ export function AdminOrderDetailModal({
           <p className="flex items-center gap-1.5">
             {prepLabel ? (
               <>
-                <IconClock className="h-3.5 w-3.5 shrink-0" />
-                <span className="tabular-nums">{prepLabel}</span>
+                <IconClock className="h-3.5 w-3.5 shrink-0 text-status-warning-text" />
+                <span className="tabular-nums text-status-warning-text">{prepLabel}</span>
                 <span className="text-ink-subtle">·</span>
               </>
             ) : null}

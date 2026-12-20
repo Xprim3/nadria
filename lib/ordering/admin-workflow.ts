@@ -27,6 +27,37 @@ export function adminOrderPrimaryActionLabel(
   return null;
 }
 
+/** Short labels for OlaClick-style POS action tiles. */
+export function adminOrderPrimaryTileActionLabel(
+  status: OrderStatus,
+  fulfillment: FulfillmentType,
+): string | null {
+  if (status === "confirmed" || status === "preparing") {
+    return fulfillment === "delivery" ? "Delivery" : "Ready";
+  }
+  if (status === "ready" || status === "out_for_delivery") {
+    return "Finish";
+  }
+  return null;
+}
+
+/** POS tile order: print, optional reject, then primary workflow action. */
+export function adminOrderWorkflowTileKinds(
+  status: OrderStatus,
+): readonly ("print" | "reject" | "primary")[] {
+  const kinds: ("print" | "reject" | "primary")[] = ["print"];
+  if (adminOrderShowRejectAction(status)) {
+    kinds.push("reject");
+  }
+  if (
+    adminOrderShowAcceptAction(status) ||
+    adminOrderPrimaryAdvanceTarget(status) != null
+  ) {
+    kinds.push("primary");
+  }
+  return kinds;
+}
+
 export function adminOrderShowAcceptAction(status: OrderStatus): boolean {
   return status === "pending";
 }

@@ -18,9 +18,13 @@ import { AdminTextarea } from "@/components/admin/ui/AdminTextarea";
 import { AdminOrderWorkflowActions } from "@/components/admin/AdminOrderWorkflowActions";
 import {
   IconCalendar,
+  IconCard,
+  IconCash,
   IconClock,
   IconDelivery,
   IconMapPin,
+  IconPayPal,
+  IconPhone,
   IconPickup,
 } from "@/components/admin/icons";
 import { formatPriceCents } from "@/lib/format";
@@ -62,15 +66,55 @@ import type { OrderStatus } from "@/lib/ordering/types";
 export type OrderPlacedDisplay = "datetime" | "elapsed";
 
 export const ADMIN_ORDER_DESKTOP_ROW_GRID =
-  "md:grid md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.85fr)_minmax(0,0.72fr)_minmax(0,1.35fr)_auto] md:items-center md:gap-3 lg:gap-4";
+  "md:grid md:grid-cols-[170px_175px_135px_minmax(220px,1fr)_250px] md:items-center md:gap-4";
 
 const TICKET_ITEM_PREVIEW_LIMIT = 4;
 
+function stopClickPropagation(event: { stopPropagation: () => void }) {
+  event.stopPropagation();
+}
+
 function AdminWebSourcePill() {
   return (
-    <span className="inline-flex shrink-0 rounded-pill bg-surface-muted px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
+    <span className="inline-flex shrink-0 rounded-pill bg-surface px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted ring-1 ring-border">
       WEB
     </span>
+  );
+}
+
+function paymentMethodShortLabel(method: string): string {
+  if (method === "cash") return "Cash";
+  if (method === "card") return "Card";
+  if (method === "paypal") return "PayPal";
+  return method;
+}
+
+function AdminPaymentMethodPill({ method }: { method: string }) {
+  const label = paymentMethodShortLabel(method);
+  const Icon =
+    method === "card"
+      ? IconCard
+      : method === "paypal"
+        ? IconPayPal
+        : IconCash;
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 rounded-pill bg-surface px-2 py-0.5 text-[11px] font-medium text-ink ring-1 ring-border">
+      <Icon className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+      <span className="truncate">{label}</span>
+    </span>
+  );
+}
+
+function AdminCustomerPhonePill({ phone }: { phone: string }) {
+  return (
+    <a
+      href={`tel:${phone}`}
+      className="inline-flex max-w-full shrink-0 items-center gap-1 rounded-pill bg-surface px-2 py-0.5 text-[11px] font-semibold tabular-nums text-admin-accent ring-1 ring-border hover:bg-surface-muted"
+      onClick={stopClickPropagation}
+    >
+      <IconPhone className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      <span className="truncate">{phone}</span>
+    </a>
   );
 }
 
@@ -98,10 +142,6 @@ function AdminPaymentStatePill({ label }: { label: string }) {
 
 function isTicketActivationKey(event: KeyboardEvent) {
   return event.key === "Enter" || event.key === " ";
-}
-
-function stopClickPropagation(event: { stopPropagation: () => void }) {
-  event.stopPropagation();
 }
 
 export function AdminOrderCard({
@@ -284,8 +324,8 @@ export function AdminOrderCard({
         onPatch={onPatch}
         onPrint={onPrint}
         onReject={() => setRejectOpen(true)}
-        size="sm"
-        className="flex flex-wrap justify-end gap-2"
+        layout="actionBar"
+        className="w-full"
       />
     </TicketQuickActions>
   );
@@ -348,7 +388,10 @@ export function AdminOrderCard({
         ].join(" ")}
       >
         <span
-          className={["w-1 shrink-0", theme.accentBarClass].join(" ")}
+          className={[
+            "w-[3px] shrink-0",
+            isPending ? "bg-status-warning-border" : theme.accentBarClass,
+          ].join(" ")}
           aria-hidden
         />
         <div className="min-w-0 flex-1">
@@ -366,16 +409,15 @@ export function AdminOrderCard({
                     theme.headlineClass,
                   ].join(" ")}
                 >
+                  <span className="shrink-0 tabular-nums">{sequentialLabel}</span>
                   <FulfillmentIcon className="h-4 w-4 shrink-0" aria-hidden />
-                  <span className="truncate">
-                    {sequentialLabel} {fulfillmentLabel}
-                  </span>
+                  <span className="truncate">{fulfillmentLabel}</span>
                 </p>
                 <AdminOrderStatusPill status={o.status as OrderStatus} />
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
                 {prepLabel ? (
-                  <span className="inline-flex items-center gap-1 tabular-nums">
+                  <span className="inline-flex items-center gap-1 tabular-nums text-status-warning-text">
                     <IconClock className="h-3.5 w-3.5 shrink-0" />
                     {prepLabel}
                   </span>
@@ -421,11 +463,12 @@ export function AdminOrderCard({
                     theme.headlineClass,
                   ].join(" ")}
                 >
-                  <FulfillmentIcon className="h-4 w-4 shrink-0" />
-                  {sequentialLabel} {fulfillmentLabel}
+                  <span className="shrink-0 tabular-nums">{sequentialLabel}</span>
+                  <FulfillmentIcon className="h-4 w-4 shrink-0" aria-hidden />
+                  <span className="truncate">{fulfillmentLabel}</span>
                 </p>
                 {prepLabel ? (
-                  <p className="flex items-center gap-1.5 text-xs text-ink-muted">
+                  <p className="flex items-center gap-1.5 text-xs text-status-warning-text">
                     <IconClock className="h-3.5 w-3.5 shrink-0" />
                     <span className="tabular-nums">{prepLabel}</span>
                   </p>
@@ -451,22 +494,18 @@ export function AdminOrderCard({
                   {formatPriceCents(o.total_cents)}
                 </p>
                 <AdminPaymentStatePill label={paymentState} />
-                <p className="text-xs font-medium text-ink-muted">{paymentLabel}</p>
+                <AdminPaymentMethodPill method={o.payment_method} />
               </div>
 
               <div className="min-w-0 space-y-0.5 text-sm">
-                <p className="font-semibold text-ink">{o.customer_name}</p>
-                <a
-                  href={`tel:${o.customer_phone}`}
-                  className="inline-flex min-h-8 items-center text-sm font-medium tabular-nums text-admin-accent"
-                  onClick={stopClickPropagation}
-                >
-                  {o.customer_phone}
-                </a>
+                <p className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="font-semibold text-ink">{o.customer_name}</span>
+                  <AdminCustomerPhonePill phone={o.customer_phone} />
+                </p>
                 {deliveryLine ? (
-                  <p className="flex items-start gap-1.5 text-xs leading-snug text-ink-muted">
-                    <IconMapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    <span className="line-clamp-2">{deliveryLine}</span>
+                  <p className="flex items-center gap-1.5 text-xs leading-snug text-ink-muted">
+                    <IconMapPin className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{deliveryLine}</span>
                   </p>
                 ) : null}
                 {o.customer_notes ? (
