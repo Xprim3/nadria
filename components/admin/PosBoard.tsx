@@ -27,7 +27,6 @@ import {
   IconBellAlert,
   IconDashboard,
   IconRefresh,
-  IconSpeakerWave,
 } from "@/components/admin/icons";
 import { AdminFilterTabs } from "@/components/admin/ui/AdminFilterTabs";
 import { adminButtonClass } from "@/components/admin/ui/AdminButton";
@@ -41,7 +40,6 @@ import {
   getPosNotificationPermissionSnapshot,
   notifyPosNewPendingOrders,
   requestPosNotificationPermission,
-  showPosNotificationTest,
   subscribePosNotificationPermission,
   type PosNotificationPermission,
 } from "@/lib/admin/pos-notifications";
@@ -107,7 +105,7 @@ function useFullscreenEnabled() {
 export function PosBoard() {
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
-  const soundOn = usePosSoundEnabled();
+  const alertsOn = usePosSoundEnabled();
   const fullscreenEnabled = useFullscreenEnabled();
   const [lastSynced, setLastSynced] = useState<Date | null>(null);
   const [pollError, setPollError] = useState(false);
@@ -169,20 +167,20 @@ export function PosBoard() {
       const newlyArrived = processNewPendingForChime(
         result.data.orders,
         chimeState.current,
-        soundOn,
+        alertsOn,
         () => {
           noteChimePlayed();
           void playAdminChime();
         },
       );
       if (newlyArrived.length > 0) {
-        notifyPosNewPendingOrders(newlyArrived);
+        notifyPosNewPendingOrders(newlyArrived, { alertsEnabled: alertsOn });
       }
       return result.data.orders;
     } finally {
       inFlight.current = false;
     }
-  }, [noteChimePlayed, soundOn]);
+  }, [alertsOn, noteChimePlayed]);
 
   useEffect(() => {
     const tick = () => {
@@ -218,7 +216,7 @@ export function PosBoard() {
   const buckets = useMemo(() => groupOrdersForPos(orders), [orders]);
 
   useEffect(() => {
-    if (!soundOn || buckets.pending.length === 0) {
+    if (!alertsOn || buckets.pending.length === 0) {
       return;
     }
     const tickReminder = () => {
@@ -233,7 +231,7 @@ export function PosBoard() {
       }
       if (
         !shouldPlayPendingReminderChime({
-          soundOn,
+          soundOn: alertsOn,
           pendingCount: buckets.pending.length,
           nowMs,
           lastChimePlayedAtMs: lastChimePlayedAtRef.current,
@@ -246,7 +244,7 @@ export function PosBoard() {
     };
     const id = window.setInterval(tickReminder, POS_PENDING_REMINDER_MS);
     return () => window.clearInterval(id);
-  }, [buckets.pending.length, noteChimePlayed, soundOn]);
+  }, [alertsOn, buckets.pending.length, noteChimePlayed]);
 
   const mobileOrders = useMemo(
     () => filterPosOrdersForMobile(buckets, mobileFilter),
@@ -277,45 +275,25 @@ export function PosBoard() {
     }
   };
 
-  const toggleSound = () => {
-    const next = !soundOn;
+  const toggleAlerts = () => {
+    const next = !alertsOn;
     writePosSoundEnabled(window.localStorage, next);
     notifyPosSoundChange();
-    if (next) void playAdminConfirmChime();
+    if (!next) {
+      return;
+    }
+    void playAdminConfirmChime();
+    if (notificationsSupported && notificationPermission === "default") {
+      void requestPosNotificationPermission();
+    }
   };
 
   const alertsTooltip =
-    notificationPermission === "denied"
-      ? "Browser blocked desktop alerts. Enable notifications for this site in your browser settings."
+    alertsOn && notificationPermission === "denied"
+      ? "Browser blocked desktop popups. Sound alerts stay on. Enable notifications for this site in browser settings."
       : undefined;
 
-  const alertsDesktopLabel =
-    notificationPermission === "granted"
-      ? "Alerts on"
-      : notificationPermission === "denied"
-        ? "Alerts blocked"
-        : "Enable alerts";
-
-  const alertsCompactCaption =
-    notificationPermission === "granted"
-      ? "Alerts"
-      : notificationPermission === "denied"
-        ? "Blocked"
-        : "Alerts";
-
-  const onAlertsClick = async () => {
-    if (!notificationsSupported || notificationPermission === "denied") {
-      return;
-    }
-    if (notificationPermission === "granted") {
-      showPosNotificationTest();
-      return;
-    }
-    const next = await requestPosNotificationPermission();
-    if (next === "granted") {
-      showPosNotificationTest();
-    }
-  };
+  const alertsDesktopLabel = alertsOn ? "Alerts On" : "Alerts Off";
 
   const toggleFullscreen = async () => {
     if (!document.fullscreenEnabled) return;
@@ -358,16 +336,7 @@ export function PosBoard() {
         })
       : null;
 
-  const mobileToolbarCols =
-    3 +
-    (notificationsSupported ? 1 : 0) +
-    (fullscreenEnabled ? 1 : 0);
-  const mobileGridClass =
-    mobileToolbarCols === 5
-      ? "grid-cols-5"
-      : mobileToolbarCols === 4
-        ? "grid-cols-4"
-        : "grid-cols-3";
+  const mobileGridClass = fullscreenEnabled ? "grid-cols-4" : "grid-cols-3";
 
   return (
     <div className="flex min-h-svh min-w-0 flex-col bg-[#f8f7f5] text-[#1c1917]">
@@ -389,22 +358,13 @@ export function PosBoard() {
             </div>
             <div className={["grid gap-1", mobileGridClass].join(" ")}>
               <PosCompactTool
-                label={soundOn ? "Sound on" : "Sound off"}
-                caption={soundOn ? "On" : "Off"}
-                onClick={toggleSound}
+                active={alertsOn}
+                label={alertsTooltip ?? `${alertsDesktopLabel}. Turn order sound and desktop alerts on or off.`}
+                caption="Alerts"
+                onClick={toggleAlerts}
               >
-                <IconSpeakerWave className="h-4 w-4" />
+                <IconBellAlert className="h-4 w-4" />
               </PosCompactTool>
-              {notificationsSupported ? (
-                <PosCompactTool
-                  label={alertsTooltip ?? alertsDesktopLabel}
-                  caption={alertsCompactCaption}
-                  onClick={() => void onAlertsClick()}
-                  disabled={notificationPermission === "denied"}
-                >
-                  <IconBellAlert className="h-4 w-4" />
-                </PosCompactTool>
-              ) : null}
               <PosCompactTool
                 label="Refresh orders"
                 caption="Refresh"
@@ -454,19 +414,13 @@ export function PosBoard() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <AdminButton variant="secondary" onClick={toggleSound}>
-                Sound {soundOn ? "On" : "Off"}
+              <AdminButton
+                variant={alertsOn ? "primary" : "secondary"}
+                title={alertsTooltip}
+                onClick={toggleAlerts}
+              >
+                {alertsDesktopLabel}
               </AdminButton>
-              {notificationsSupported ? (
-                <AdminButton
-                  variant="secondary"
-                  title={alertsTooltip}
-                  disabled={notificationPermission === "denied"}
-                  onClick={() => void onAlertsClick()}
-                >
-                  {alertsDesktopLabel}
-                </AdminButton>
-              ) : null}
               <AdminButton variant="secondary" onClick={() => void load()}>
                 Refresh
               </AdminButton>
@@ -627,22 +581,25 @@ function PosCompactTool({
   onClick,
   children,
   disabled,
+  active,
 }: {
   label: string;
   caption: string;
   onClick: () => void;
   children: ReactNode;
   disabled?: boolean;
+  active?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
+      aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
       className={adminButtonClass(
-        "secondary",
+        active ? "primary" : "secondary",
         "min-h-[44px] flex-col gap-0.5 px-1 py-1.5 text-[10px] font-semibold leading-tight",
       )}
     >

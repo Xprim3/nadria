@@ -1,5 +1,5 @@
-const CONFIRM_TAIL_MS = 600;
-const KITCHEN_CHIME_TAIL_MS = 3200;
+const CONFIRM_TAIL_MS = 420;
+const KITCHEN_CHIME_TAIL_MS = 1100;
 const AUDIO_RESUME_TIMEOUT_MS = 500;
 
 const KITCHEN_NOTES_HZ = [880, 1175, 1568] as const;
@@ -117,32 +117,29 @@ function playKitchenBellSequence(
   }
 }
 
-/** Loud kitchen service bell for new pending orders. */
+/** One crisp three-note kitchen bell for new pending orders. */
 export async function playAdminChime(): Promise<void> {
   await withSharedAudioContext(async (ctx, destination) => {
     const now = ctx.currentTime + 0.02;
     const peakGain = 0.82;
     playKitchenBellSequence(ctx, destination, now, peakGain);
-    playKitchenBellSequence(ctx, destination, now + 1.05, peakGain * 0.92);
     await new Promise<void>((resolve) => {
       window.setTimeout(resolve, KITCHEN_CHIME_TAIL_MS);
     });
   });
 }
 
-/** Clear two-tone confirmation when enabling sound in the admin UI. */
+/** Single confirmation strike when enabling POS alerts. */
 export async function playAdminConfirmChime(): Promise<void> {
   await withSharedAudioContext(async (ctx, destination) => {
-    const peakGain = 0.55;
-    const playConfirmStrike = (frequency: number, startAt: number, durationSec: number) => {
-      scheduleKitchenBellStrike(ctx, destination, startAt, frequency, peakGain, durationSec);
-    };
+    const peakGain = 0.62;
     const t0 = ctx.currentTime + 0.02;
-    playConfirmStrike(740, t0, 0.16);
-    playConfirmStrike(988, t0 + 0.2, 0.22);
-    playConfirmStrike(1175, t0 + 0.48, 0.28);
+    scheduleKitchenBellStrike(ctx, destination, t0, 988, peakGain, 0.32);
     await new Promise<void>((resolve) => {
       window.setTimeout(resolve, CONFIRM_TAIL_MS);
     });
   });
 }
+
+/** @internal For tests: order alert uses one bell sequence (not a repeated chorus). */
+export const ADMIN_ORDER_CHIME_SEQUENCE_COUNT = 1;

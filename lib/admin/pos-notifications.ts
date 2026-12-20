@@ -78,15 +78,24 @@ export async function requestPosNotificationPermission(): Promise<PosNotificatio
   }
 }
 
+export function posDesktopNotificationOptions(
+  options: NotificationOptions,
+): NotificationOptions {
+  return { ...options, silent: true };
+}
+
 export function showPosNotificationTest(): void {
   if (!posNotificationsSupported() || Notification.permission !== "granted") {
     return;
   }
   try {
-    const notification = new Notification("POS alerts are on", {
-      body: "You will get a desktop alert when new orders arrive.",
-      tag: "pos-alert-test",
-    });
+    const notification = new Notification(
+      "POS alerts are on",
+      posDesktopNotificationOptions({
+        body: "You will get a desktop alert when new orders arrive.",
+        tag: "pos-alert-test",
+      }),
+    );
     notification.onclick = () => {
       window.focus();
       notification.close();
@@ -103,7 +112,13 @@ function attachNotificationFocus(notification: Notification): void {
   };
 }
 
-export function notifyPosNewPendingOrders(orders: AdminOrderRow[]): void {
+export function notifyPosNewPendingOrders(
+  orders: AdminOrderRow[],
+  options: { alertsEnabled: boolean },
+): void {
+  if (!options.alertsEnabled) {
+    return;
+  }
   if (!posNotificationsSupported() || Notification.permission !== "granted") {
     return;
   }
@@ -113,21 +128,24 @@ export function notifyPosNewPendingOrders(orders: AdminOrderRow[]): void {
   try {
     if (orders.length === 1) {
       const order = orders[0]!;
-      const notification = new Notification(formatPosOrderNotificationTitle(order), {
-        body: formatPosOrderNotificationBody(order),
-        tag: `pos-order-${order.id}`,
-        requireInteraction: true,
-      });
+      const notification = new Notification(
+        formatPosOrderNotificationTitle(order),
+        posDesktopNotificationOptions({
+          body: formatPosOrderNotificationBody(order),
+          tag: `pos-order-${order.id}`,
+          requireInteraction: true,
+        }),
+      );
       attachNotificationFocus(notification);
       return;
     }
     const notification = new Notification(
       formatPosOrdersSummaryNotificationTitle(orders.length),
-      {
+      posDesktopNotificationOptions({
         body: formatPosOrdersNotificationBody(orders),
         tag: `pos-orders-batch-${orders[0]!.id}`,
         requireInteraction: true,
-      },
+      }),
     );
     attachNotificationFocus(notification);
   } catch {
