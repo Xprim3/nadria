@@ -28,24 +28,37 @@ const PANEL_MAX_WIDTH: Record<AdminModalSize, string> = {
   lg: "sm:max-w-2xl",
 };
 
+export type AdminModalLayer = "base" | "stacked";
+
+const LAYER_Z_CLASS: Record<AdminModalLayer, string> = {
+  base: "z-50",
+  stacked: "z-[60]",
+};
+
 export function AdminModal({
   open,
   title,
   description,
   children,
   onClose,
+  onExitComplete,
   footer,
   size = "md",
   headerExtra,
+  layer = "base",
+  disableEscapeClose = false,
 }: {
   open: boolean;
   title: string;
   description?: string;
   children?: ReactNode;
   onClose: () => void;
+  onExitComplete?: () => void;
   footer?: ReactNode;
   size?: AdminModalSize;
   headerExtra?: ReactNode;
+  layer?: AdminModalLayer;
+  disableEscapeClose?: boolean;
 }) {
   const titleId = useId();
   const descId = useId();
@@ -67,12 +80,13 @@ export function AdminModal({
     }
     setMounted(false);
     setVisible(false);
+    onExitComplete?.();
     const previous = restoreFocusRef.current;
     restoreFocusRef.current = null;
     if (previous && document.contains(previous)) {
       previous.focus({ preventScroll: true });
     }
-  }, []);
+  }, [onExitComplete]);
 
   useEffect(() => {
     let cancelled = false;
@@ -141,7 +155,7 @@ export function AdminModal({
   }, [mounted]);
 
   useEffect(() => {
-    if (!mounted || !visible) return;
+    if (!mounted || !visible || disableEscapeClose) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -150,7 +164,7 @@ export function AdminModal({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mounted, visible, onClose]);
+  }, [mounted, visible, onClose, disableEscapeClose]);
 
   if (!mounted || !isClient) return null;
 
@@ -164,7 +178,10 @@ export function AdminModal({
 
   const portal = (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+      className={[
+        "fixed inset-0 flex items-end justify-center p-0 sm:items-center sm:p-4",
+        LAYER_Z_CLASS[layer],
+      ].join(" ")}
       role="presentation"
     >
       <button
