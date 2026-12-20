@@ -4,6 +4,7 @@ import {
   useEffect,
   useState,
   useSyncExternalStore,
+  type ComponentType,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -24,22 +25,15 @@ import {
   IconDelivery,
   IconMapPin,
   IconPayPal,
-  IconPhone,
   IconPickup,
 } from "@/components/admin/icons";
 import { formatPriceCents } from "@/lib/format";
 import {
-  formatElapsedSince,
-  formatOrderPlacedBerlin,
-} from "@/lib/admin/order-time";
-import {
-  adminOrderItemCountLabel,
-  adminOrderPaymentStateLabel,
   adminOrderPrepTimeLabel,
+  adminOrderRefundPillLabel,
   formatAdminOrderBoardDateTime,
-  formatMobileOrderStamp,
 } from "@/lib/admin/admin-order-display";
-import { adminOrderFulfillmentTheme } from "@/lib/admin/admin-order-fulfillment-theme";
+import { adminOrderFulfillmentDisplayTheme } from "@/lib/admin/admin-order-fulfillment-theme";
 import { formatAdminOrderQueueDisplayLabel } from "@/lib/admin/admin-order-sequential";
 import { formatAdminDeliveryAddress } from "@/lib/ordering/format-admin-delivery";
 import { startAdminReceiptPrintSession } from "@/lib/admin/admin-receipt-print-session";
@@ -53,13 +47,9 @@ import {
   orderItemLineTotalCents,
   orderItemUnitTotalCents,
   receiptDeliveryAddressBlock,
-  receiptFulfillmentHeadline,
-  receiptFulfillmentLabel,
-  receiptPaymentLabel,
-  receiptRequestedTimeLabel,
-  receiptStatusLabel,
+  receiptFulfillmentTimeLine,
+  receiptPaymentBannerHeadline,
 } from "@/lib/admin/admin-print-receipt";
-import { adminPaymentBadgeLabel } from "@/lib/ordering/payment-labels";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 import type { OrderStatus } from "@/lib/ordering/types";
 
@@ -68,10 +58,72 @@ export type OrderPlacedDisplay = "datetime" | "elapsed";
 export const ADMIN_ORDER_DESKTOP_ROW_GRID =
   "xl:grid xl:grid-cols-[155px_165px_125px_minmax(190px,1fr)_230px] xl:items-center xl:gap-3";
 
-const TICKET_ITEM_PREVIEW_LIMIT = 4;
-
-function stopClickPropagation(event: { stopPropagation: () => void }) {
-  event.stopPropagation();
+function AdminOrderCompactTicket({
+  sequentialLabel,
+  fulfillmentLabel,
+  FulfillmentIcon,
+  headlineClass,
+  status,
+  boardDateTimeLabel,
+  prepLabel,
+  totalCents,
+  paymentMethod,
+  refundPillLabel,
+  priceClassName,
+}: {
+  sequentialLabel: string | null;
+  fulfillmentLabel: string;
+  FulfillmentIcon: ComponentType<{ className?: string }>;
+  headlineClass: string;
+  status: OrderStatus;
+  boardDateTimeLabel: string;
+  prepLabel: string | null;
+  totalCents: number;
+  paymentMethod: string;
+  refundPillLabel: string | null;
+  priceClassName: string;
+}) {
+  return (
+    <div className="min-w-0 space-y-2">
+      <div className="flex items-start justify-between gap-2">
+        <p
+          className={[
+            "flex min-w-0 items-center gap-1.5 text-sm font-bold",
+            headlineClass,
+          ].join(" ")}
+        >
+          {sequentialLabel ? (
+            <span className="shrink-0 tabular-nums">{sequentialLabel}</span>
+          ) : null}
+          <FulfillmentIcon className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="truncate">{fulfillmentLabel}</span>
+        </p>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <AdminOrderStatusPill status={status} />
+          <AdminWebSourcePill />
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+        <span className="inline-flex min-w-0 items-center gap-1 tabular-nums">
+          <IconCalendar className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span className="truncate">{boardDateTimeLabel}</span>
+        </span>
+        {prepLabel ? (
+          <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
+            <IconClock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            {prepLabel}
+          </span>
+        ) : null}
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <p className={priceClassName}>{formatPriceCents(totalCents)}</p>
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          <AdminPaymentMethodPill method={paymentMethod} />
+          {refundPillLabel ? <AdminRefundPill label={refundPillLabel} /> : null}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function AdminWebSourcePill() {
@@ -89,7 +141,7 @@ function paymentMethodShortLabel(method: string): string {
   return method;
 }
 
-function AdminPaymentMethodPill({ method }: { method: string }) {
+export function AdminPaymentMethodPill({ method }: { method: string }) {
   const label = paymentMethodShortLabel(method);
   const Icon =
     method === "card"
@@ -105,38 +157,33 @@ function AdminPaymentMethodPill({ method }: { method: string }) {
   );
 }
 
-function AdminCustomerPhonePill({ phone }: { phone: string }) {
-  return (
-    <a
-      href={`tel:${phone}`}
-      className="inline-flex max-w-full shrink-0 items-center gap-1 rounded-pill bg-surface px-2 py-0.5 text-[11px] font-semibold tabular-nums text-admin-accent ring-1 ring-border hover:bg-surface-muted"
-      onClick={stopClickPropagation}
-    >
-      <IconPhone className="h-3.5 w-3.5 shrink-0" aria-hidden />
-      <span className="truncate">{phone}</span>
-    </a>
-  );
-}
-
-function AdminPaymentStatePill({ label }: { label: string }) {
-  if (label === "Unpaid") {
-    return (
-      <span className="inline-flex rounded-pill bg-status-warning-bg px-2 py-0.5 text-[11px] font-semibold text-status-warning-text">
-        Unpaid
-      </span>
-    );
-  }
-  if (label === "Paid") {
-    return (
-      <span className="inline-flex rounded-pill bg-status-success-bg px-2 py-0.5 text-[11px] font-semibold text-status-success-text">
-        Paid
-      </span>
-    );
-  }
+function AdminRefundPill({ label }: { label: string }) {
   return (
     <span className="inline-flex rounded-pill bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
       {label}
     </span>
+  );
+}
+
+function AdminOrderTotalPaymentStack({
+  totalCents,
+  refundPillLabel,
+  paymentMethod,
+  priceClassName,
+}: {
+  totalCents: number;
+  refundPillLabel: string | null;
+  paymentMethod: string;
+  priceClassName: string;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-1">
+      <p className={priceClassName}>{formatPriceCents(totalCents)}</p>
+      <div className="flex flex-wrap items-center gap-1">
+        <AdminPaymentMethodPill method={paymentMethod} />
+        {refundPillLabel ? <AdminRefundPill label={refundPillLabel} /> : null}
+      </div>
+    </div>
   );
 }
 
@@ -163,42 +210,27 @@ export function AdminOrderCard({
   variant?: "card" | "row";
   displayNumber?: number | null;
 }) {
-  const placed =
-    placedDisplay === "elapsed"
-      ? formatElapsedSince(o.created_at, nowMs)
-      : formatOrderPlacedBerlin(o.created_at);
   const fulfillmentLabel = o.fulfillment_type === "pickup" ? "Pickup" : "Delivery";
   const FulfillmentIcon = o.fulfillment_type === "delivery" ? IconDelivery : IconPickup;
-  const theme = adminOrderFulfillmentTheme(o.fulfillment_type);
+  const displayTheme = adminOrderFulfillmentDisplayTheme(
+    o.fulfillment_type,
+    o.status as OrderStatus,
+  );
   const queueLabel = formatAdminOrderQueueDisplayLabel(displayNumber);
   const stampSource =
     o.requested_time_type !== "asap" && o.requested_for ? o.requested_for : o.created_at;
-  const stampLabel =
-    placedDisplay === "elapsed" ? placed : formatMobileOrderStamp(stampSource);
-  const dateTimeLabel =
-    placedDisplay === "elapsed"
-      ? stampLabel
-      : formatAdminOrderBoardDateTime(stampSource);
-  const prepLabel =
-    placedDisplay === "elapsed"
-      ? formatElapsedSince(o.created_at, nowMs)
-      : adminOrderPrepTimeLabel(o, nowMs);
-  const itemCountLabel = adminOrderItemCountLabel(o);
+  const boardDateTimeLabel = formatAdminOrderBoardDateTime(stampSource);
+  const prepLabel = adminOrderPrepTimeLabel(o, nowMs);
 
   const deliveryLine =
     o.fulfillment_type === "delivery" ? formatAdminDeliveryAddress(o) : null;
-  const paymentLabel = adminPaymentBadgeLabel({
-    payment_method: o.payment_method,
-    payment_status: o.payment_status,
-  });
-  const paymentState = adminOrderPaymentStateLabel(o);
+  const refundPillLabel = adminOrderRefundPillLabel(o);
   const isPending = o.status === "pending";
 
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
 
-  const previewItems = o.items.slice(0, TICKET_ITEM_PREVIEW_LIMIT);
-  const hiddenItemCount = o.items.length - previewItems.length;
+  void placedDisplay;
 
   const openDetail = () => {
     onOpenDetail?.();
@@ -216,11 +248,21 @@ export function AdminOrderCard({
     ? "cursor-pointer hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent"
     : "";
 
-  const ticketSurfaceClass = [
-    "@container rounded-xl border border-border bg-surface p-3.5 sm:p-4 touch-manipulation transition-colors",
-    isPending ? "border-status-warning-border bg-status-warning-bg/40" : "",
-    openableFocusClass,
-  ].join(" ");
+  const compactTicket = (
+    <AdminOrderCompactTicket
+      sequentialLabel={queueLabel}
+      fulfillmentLabel={fulfillmentLabel}
+      FulfillmentIcon={FulfillmentIcon}
+      headlineClass={displayTheme.headlineClass}
+      status={o.status as OrderStatus}
+      boardDateTimeLabel={boardDateTimeLabel}
+      prepLabel={prepLabel}
+      totalCents={o.total_cents}
+      paymentMethod={o.payment_method}
+      refundPillLabel={refundPillLabel}
+      priceClassName="text-base font-bold tabular-nums text-ink"
+    />
+  );
 
   const workflowBar = (
     <AdminOrderWorkflowActions
@@ -232,107 +274,6 @@ export function AdminOrderCard({
       layout="actionBar"
       className="min-w-0"
     />
-  );
-
-  const ticketSummary = (
-    <div className="min-w-0">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p
-              className={[
-                "truncate font-semibold tabular-nums text-ink",
-                variant === "card" ? "text-base sm:text-lg" : "text-sm",
-              ].join(" ")}
-            >
-              {o.order_number}
-            </p>
-            <p
-              className={[
-                "mt-1 flex items-center gap-1.5 text-sm font-medium",
-                queueLabel ? theme.headlineClass : "text-ink",
-              ].join(" ")}
-            >
-              {queueLabel ? (
-                <span className="shrink-0 font-bold tabular-nums">{queueLabel}</span>
-              ) : null}
-              <FulfillmentIcon className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden />
-              {fulfillmentLabel}
-            </p>
-          </div>
-          <div className="shrink-0 text-right">
-            <p className="text-xs tabular-nums text-ink-muted">{stampLabel}</p>
-            <div className="mt-1 flex justify-end">
-              <AdminOrderStatusPill status={o.status as OrderStatus} />
-            </div>
-          </div>
-        </div>
-
-        <p className="mt-2 text-sm font-semibold text-ink">{o.customer_name}</p>
-        <a
-          href={`tel:${o.customer_phone}`}
-          className="inline-flex min-h-9 items-center text-sm font-medium tabular-nums text-admin-accent"
-          onClick={stopClickPropagation}
-        >
-          {o.customer_phone}
-        </a>
-        {deliveryLine ? (
-          <p className="line-clamp-2 text-sm leading-snug text-ink-muted">
-            {deliveryLine}
-          </p>
-        ) : null}
-        <ul className="mt-1 space-y-0.5 text-sm text-ink">
-          {previewItems.map((item) => (
-            <li key={item.id} className="truncate">
-              <span className="font-medium tabular-nums">{item.quantity}×</span>{" "}
-              {item.name_snapshot}
-            </li>
-          ))}
-          {hiddenItemCount > 0 ? (
-            <li className="text-xs font-medium text-ink-muted">
-              +{hiddenItemCount} more {hiddenItemCount === 1 ? "item" : "items"}
-            </li>
-          ) : null}
-        </ul>
-        {o.customer_notes ? (
-          <p className="mt-1 line-clamp-2 text-sm text-ink-muted">
-            <span className="font-medium text-ink">Note:</span> {o.customer_notes}
-          </p>
-        ) : null}
-
-        <div className="mt-3 flex items-end justify-between gap-3">
-          <div>
-            <p
-              className={[
-                "font-semibold tabular-nums text-ink",
-                variant === "card" ? "text-xl" : "text-lg",
-              ].join(" ")}
-            >
-              {formatPriceCents(o.total_cents)}
-            </p>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              <p className="text-xs font-medium text-ink-muted">{paymentLabel}</p>
-              {paymentState === "Unpaid" ? (
-                <span className="rounded-pill bg-status-warning-bg px-2 py-0.5 text-xs font-semibold text-status-warning-text">
-                  Unpaid
-                </span>
-              ) : null}
-            </div>
-          </div>
-        </div>
-    </div>
-  );
-
-  const ticketQuickActionsCard = (
-    <TicketQuickActions className="mt-3 flex flex-wrap justify-end gap-2 border-t border-border pt-3">
-      <AdminOrderWorkflowActions
-        order={o}
-        onPatch={onPatch}
-        onPrint={onPrint}
-        onReject={() => setRejectOpen(true)}
-        layout="actionBar"
-        className="w-full"
-      />
-    </TicketQuickActions>
   );
 
   const rejectModal = (
@@ -393,10 +334,7 @@ export function AdminOrderCard({
         ].join(" ")}
       >
         <span
-          className={[
-            "w-[3px] shrink-0",
-            isPending ? "bg-status-warning-border" : theme.accentBarClass,
-          ].join(" ")}
+          className={["w-[3px] shrink-0", displayTheme.accentBarClass].join(" ")}
           aria-hidden
         />
         <div className="min-w-0 flex-1">
@@ -406,59 +344,11 @@ export function AdminOrderCard({
             )}
             {...articleProps}
           >
-            <div className="min-w-0 p-3 xl:hidden">
-              <div className="flex items-start justify-between gap-2">
-                <p
-                  className={[
-                    "flex min-w-0 items-center gap-1.5 text-sm font-bold",
-                    theme.headlineClass,
-                  ].join(" ")}
-                >
-                  {queueLabel ? (
-                    <span className="shrink-0 tabular-nums">{queueLabel}</span>
-                  ) : null}
-                  <FulfillmentIcon className="h-4 w-4 shrink-0" aria-hidden />
-                  <span className="truncate">{fulfillmentLabel}</span>
-                </p>
-                <AdminOrderStatusPill status={o.status as OrderStatus} />
-              </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
-                {prepLabel ? (
-                  <span className="inline-flex items-center gap-1 tabular-nums text-status-warning-text">
-                    <IconClock className="h-3.5 w-3.5 shrink-0" />
-                    {prepLabel}
-                  </span>
-                ) : null}
-                <span className="inline-flex items-center gap-1 tabular-nums">
-                  <IconCalendar className="h-3.5 w-3.5 shrink-0" />
-                  {dateTimeLabel}
-                </span>
-                <span className="text-ink-subtle">·</span>
-                <span>{itemCountLabel}</span>
-                <span className="text-ink-subtle">·</span>
-                <span className="truncate font-medium text-ink">{o.customer_name}</span>
-              </div>
-              <div className="mt-3 flex min-w-0 items-end justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-base font-bold tabular-nums text-ink">
-                    {formatPriceCents(o.total_cents)}
-                  </p>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <AdminPaymentStatePill label={paymentState} />
-                    <span className="text-xs font-medium text-ink-muted">{paymentLabel}</span>
-                  </div>
-                </div>
-                <div className="max-w-[58%] shrink-0">
-                  <TicketQuickActions onClick={stopClickPropagation}>
-                    {workflowBar}
-                  </TicketQuickActions>
-                </div>
-              </div>
-            </div>
+            <div className="min-w-0 p-3 xl:hidden">{compactTicket}</div>
 
             <div
               className={[
-                "hidden min-w-[940px]",
+                "hidden min-w-[940px] xl:grid",
                 ADMIN_ORDER_DESKTOP_ROW_GRID,
                 "px-4 py-3",
               ].join(" ")}
@@ -467,7 +357,7 @@ export function AdminOrderCard({
                 <p
                   className={[
                     "flex items-center gap-1.5 text-sm font-bold",
-                    theme.headlineClass,
+                    displayTheme.headlineClass,
                   ].join(" ")}
                 >
                   {queueLabel ? (
@@ -477,14 +367,14 @@ export function AdminOrderCard({
                   <span className="truncate">{fulfillmentLabel}</span>
                 </p>
                 {prepLabel ? (
-                  <p className="flex items-center gap-1.5 text-xs text-status-warning-text">
-                    <IconClock className="h-3.5 w-3.5 shrink-0" />
+                  <p className="flex items-center gap-1.5 text-xs text-ink-muted">
+                    <IconClock className="h-3.5 w-3.5 shrink-0" aria-hidden />
                     <span className="tabular-nums">{prepLabel}</span>
                   </p>
                 ) : null}
                 <p className="flex items-center gap-1.5 text-xs tabular-nums text-ink-muted">
-                  <IconCalendar className="h-3.5 w-3.5 shrink-0" />
-                  {dateTimeLabel}
+                  <IconCalendar className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  {boardDateTimeLabel}
                 </p>
               </div>
 
@@ -498,18 +388,19 @@ export function AdminOrderCard({
                 </p>
               </div>
 
-              <div className="min-w-0 space-y-1">
-                <p className="text-sm font-bold tabular-nums text-ink">
-                  {formatPriceCents(o.total_cents)}
-                </p>
-                <AdminPaymentStatePill label={paymentState} />
-                <AdminPaymentMethodPill method={o.payment_method} />
-              </div>
+              <AdminOrderTotalPaymentStack
+                totalCents={o.total_cents}
+                refundPillLabel={refundPillLabel}
+                paymentMethod={o.payment_method}
+                priceClassName="text-sm font-bold tabular-nums text-ink"
+              />
 
               <div className="min-w-0 space-y-0.5 text-sm">
-                <p className="flex min-w-0 flex-wrap items-center gap-2">
+                <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="font-semibold text-ink">{o.customer_name}</span>
-                  <AdminCustomerPhonePill phone={o.customer_phone} />
+                  <span className="text-xs font-medium tabular-nums text-admin-accent">
+                    {o.customer_phone}
+                  </span>
                 </p>
                 {deliveryLine ? (
                   <p className="flex items-center gap-1.5 text-xs leading-snug text-ink-muted">
@@ -536,10 +427,24 @@ export function AdminOrderCard({
   }
 
   return (
-    <li className="min-w-0">
-      <article className={ticketSurfaceClass} {...articleProps}>
-        {ticketSummary}
-        {ticketQuickActionsCard}
+    <li
+      className={[
+        "flex min-w-0 overflow-hidden rounded-xl border border-border bg-surface shadow-sm",
+        isPending ? "border-status-warning-border bg-status-warning-bg/40" : "",
+      ].join(" ")}
+    >
+      <span
+        className={["w-[3px] shrink-0", displayTheme.accentBarClass].join(" ")}
+        aria-hidden
+      />
+      <article
+        className={[
+          "min-w-0 flex-1 p-3.5 sm:p-4 touch-manipulation transition-colors",
+          openableFocusClass,
+        ].join(" ")}
+        {...articleProps}
+      >
+        {compactTicket}
       </article>
       {rejectModal}
     </li>
@@ -592,12 +497,12 @@ export function AdminPrintReceipt({
     return startAdminReceiptPrintSession();
   }, [printSessionKey]);
 
-  const fulfillmentHeadline = receiptFulfillmentHeadline(order.fulfillment_type);
+  const paymentBannerHeadline = receiptPaymentBannerHeadline(
+    order.payment_method,
+    order.payment_status,
+  );
+  const fulfillmentTimeLine = receiptFulfillmentTimeLine(order);
   const deliveryAddress = receiptDeliveryAddressBlock(order);
-  const etaLabel =
-    order.estimated_minutes != null && order.estimated_minutes > 0
-      ? `Estimated: ~${order.estimated_minutes} min`
-      : null;
 
   const receiptPortal = (
     <div id={ADMIN_PRINT_RECEIPT_PORTAL_ID} className="hidden print:block">
@@ -624,22 +529,16 @@ export function AdminPrintReceipt({
                 <p className="mt-2 text-sm tabular-nums text-ink-secondary">
                   {formatReceiptDateTimeBerlin(order.created_at)}
                 </p>
-                <p className="mt-2 inline-block rounded border border-ink px-2 py-0.5 text-xs font-semibold uppercase">
-                  {receiptStatusLabel(order.status)}
-                </p>
               </div>
             </div>
             <div
-              className="receipt-fulfillment-banner mt-4 rounded-lg border-2 border-ink bg-surface-muted px-4 py-3 text-center print:break-inside-avoid print:bg-surface"
+              className="receipt-payment-banner mt-4 rounded-lg border-2 border-ink bg-surface-muted px-4 py-3 text-center print:break-inside-avoid print:bg-surface"
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-muted">
-                Fulfillment
+              <p className="text-2xl font-black uppercase tracking-tight">
+                {paymentBannerHeadline}
               </p>
-              <p className="text-2xl font-black tracking-tight">{fulfillmentHeadline}</p>
-              <p className="mt-1 text-sm text-ink-secondary">
-                {receiptFulfillmentLabel(order.fulfillment_type)} ·{" "}
-                {receiptRequestedTimeLabel(order)}
-                {etaLabel ? ` · ${etaLabel}` : ""}
+              <p className="mt-1 text-base font-semibold text-ink-secondary">
+                {fulfillmentTimeLine}
               </p>
             </div>
           </header>
@@ -654,7 +553,9 @@ export function AdminPrintReceipt({
               <p className="text-sm text-ink-secondary">{order.customer_email}</p>
             ) : null}
             {deliveryAddress ? (
-              <p className="mt-2 text-sm leading-snug">{deliveryAddress}</p>
+              <p className="receipt-delivery-address mt-2 text-base font-medium leading-snug">
+                {deliveryAddress}
+              </p>
             ) : null}
             {order.delivery_floor_notes ? (
               <p className="mt-2 text-sm">
@@ -740,12 +641,6 @@ export function AdminPrintReceipt({
               <div className="flex justify-between gap-4 border-t border-ink pt-2 text-base">
                 <dt className="font-bold">Total</dt>
                 <dd className="font-bold tabular-nums">{formatPriceCents(order.total_cents)}</dd>
-              </div>
-              <div className="flex justify-between gap-4 pt-1">
-                <dt className="text-ink-muted">Payment</dt>
-                <dd className="font-medium">
-                  {receiptPaymentLabel(order.payment_method, order.payment_status)}
-                </dd>
               </div>
             </dl>
           </section>

@@ -19,6 +19,11 @@ describe("order status transitions", () => {
     assert.equal(canTransition("confirmed", "preparing"), true);
   });
 
+  it("allows one-step finish from preparing to completed", () => {
+    assert.equal(canTransition("preparing", "completed"), true);
+    assert.equal(canTransition("confirmed", "completed"), true);
+  });
+
   it("maps customer labels in German", () => {
     assert.equal(customerStatusLabel("pending", "pickup"), "Wartet auf Bestätigung");
     assert.equal(customerStatusLabel("out_for_delivery", "delivery"), "Unterwegs");

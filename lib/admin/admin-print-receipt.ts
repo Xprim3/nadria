@@ -49,6 +49,41 @@ export function receiptPaymentLabel(
   return paymentMethod;
 }
 
+/** Large centered headline on the printed receipt (payment type / status). */
+export function receiptPaymentBannerHeadline(
+  paymentMethod: string,
+  paymentStatus?: string | null,
+): string {
+  if (paymentStatus === "refunded") return "Refunded";
+  if (paymentStatus === "partially_refunded") return "Partially Refunded";
+  if (paymentMethod === "cash") return "Cash Payment";
+  if (paymentMethod === "card") return "Card Payment";
+  if (paymentMethod === "paypal") {
+    if (paymentStatus === "paid") return "Paid Online";
+    if (paymentStatus === "pending") return "Payment Pending";
+    if (paymentStatus === "failed") return "Payment Failed";
+    return "Paid Online";
+  }
+  return paymentMethod;
+}
+
+/** Fulfillment type and time under the payment banner (no ASAP / estimated filler). */
+export function receiptFulfillmentTimeLine(order: AdminOrderRow): string {
+  const typeLabel = receiptFulfillmentLabel(order.fulfillment_type);
+  if (order.estimated_minutes != null && order.estimated_minutes > 0) {
+    return `${typeLabel} · ${order.estimated_minutes} min`;
+  }
+  if (order.requested_time_type !== "asap" && order.requested_for) {
+    const when = new Date(order.requested_for).toLocaleString("de-DE", {
+      timeZone: "Europe/Berlin",
+      dateStyle: "short",
+      timeStyle: "short",
+    });
+    return `${typeLabel} · ${when}`;
+  }
+  return typeLabel;
+}
+
 export function receiptRequestedTimeLabel(order: AdminOrderRow): string {
   if (order.requested_time_type === "asap") return "ASAP";
   if (order.requested_for) {

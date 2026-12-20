@@ -38,6 +38,7 @@ import type {
   PlaceOrderInput,
 } from "@/lib/ordering/types";
 import { getHeaderBrand } from "@/lib/brand-name";
+import { ORDERING_MOBILE_FLOATING_ABOVE_CART_CLASS } from "@/lib/ordering/ordering-mobile-layout";
 import type { OpenStatusResult } from "@/lib/open-status";
 
 const ORDERING_TOUCH = "touch-manipulation";
@@ -105,17 +106,17 @@ function orderingStatusTone(status: OpenStatusResult) {
   switch (status.state) {
     case "open":
       return {
-        chip: "border-emerald-200/90 bg-white text-emerald-950",
+        text: "text-emerald-800",
         dot: "bg-emerald-600",
       };
     case "closed":
       return {
-        chip: "border-stone-200 bg-white text-stone-700",
+        text: "text-rose-700",
         dot: "bg-rose-500",
       };
     case "unknown":
       return {
-        chip: "border-amber-200 bg-white text-amber-950",
+        text: "text-amber-900",
         dot: "bg-amber-500",
       };
     default: {
@@ -125,20 +126,27 @@ function orderingStatusTone(status: OpenStatusResult) {
   }
 }
 
-function OrderingHeaderStatus({ status }: { status: OpenStatusResult }) {
+function OrderingHeaderStatus({
+  status,
+  className = "",
+}: {
+  status: OpenStatusResult;
+  className?: string;
+}) {
   const tone = orderingStatusTone(status);
   const label = orderingStatusLabel(status);
 
   return (
     <p
-      className={`inline-flex h-11 max-w-[11.5rem] shrink-0 items-center gap-2 rounded-full border px-3 text-sm font-medium shadow-sm sm:max-w-none sm:px-3.5 ${tone.chip}`}
+      className={`inline-flex min-w-0 items-center gap-1.5 text-xs font-medium sm:gap-2 sm:text-sm ${tone.text} ${className}`}
+      role="status"
     >
-      <span className={`h-2 w-2 shrink-0 rounded-full ${tone.dot}`} aria-hidden />
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full sm:h-2 sm:w-2 ${tone.dot}`} aria-hidden />
       <span className="min-w-0 truncate">
         {status.state === "open" ? (
           <>
-            <span className="tabular-nums sm:hidden">{label}</span>
-            <span className="hidden tabular-nums sm:inline">Geöffnet · {label}</span>
+            <span className="tabular-nums lg:hidden">{label}</span>
+            <span className="hidden tabular-nums lg:inline">Geöffnet · {label}</span>
           </>
         ) : (
           label
@@ -741,27 +749,40 @@ export function OrderingStorefront({
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:max-w-none lg:px-8 xl:px-10 2xl:px-14">
           <h1 className="sr-only">Online bestellen</h1>
           <div className="flex items-center justify-between gap-3">
-            <Link
-              href="/"
-              aria-label="Zur Startseite"
-              className={`${ORDERING_TOUCH} group flex min-w-0 items-center gap-2.5 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/40 sm:gap-3`}
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-sm transition group-hover:border-stone-300 group-active:bg-stone-50">
-                <IconBack className="h-5 w-5" />
-              </span>
-              <span className="min-w-0">
-                <span className="block font-serif text-[1.35rem] font-semibold leading-none tracking-tight text-amber-900 sm:text-[1.55rem]">
-                  {brand.lead}
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3 lg:gap-4">
+              <Link
+                href="/"
+                aria-label="Zur Startseite"
+                className={`${ORDERING_TOUCH} group flex min-w-0 shrink items-center gap-2.5 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/40 sm:gap-3`}
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-sm transition group-hover:border-stone-300 group-active:bg-stone-50">
+                  <IconBack className="h-5 w-5" />
                 </span>
-                <span className="mt-1 block truncate font-serif text-[0.78rem] italic leading-none text-stone-500 sm:text-[0.86rem]">
-                  {brand.sub}
+                <span className="min-w-0">
+                  <span className="block font-serif text-[1.35rem] font-semibold leading-none tracking-tight text-amber-900 sm:text-[1.55rem]">
+                    {brand.lead}
+                  </span>
+                  <span className="mt-1 block truncate font-serif text-[0.78rem] italic leading-none text-stone-500 sm:text-[0.86rem]">
+                    {brand.sub}
+                  </span>
                 </span>
-              </span>
-            </Link>
+              </Link>
+              <OrderingHeaderStatus
+                status={data.openStatus}
+                className="hidden min-w-0 max-w-[min(100%,14rem)] shrink lg:inline-flex xl:max-w-none"
+              />
+            </div>
 
-            <div className="flex min-w-0 shrink-0 items-center gap-2">
-              <ActiveOrderHeaderButton tone="ordering" responsiveLayout />
-              <OrderingHeaderStatus status={data.openStatus} />
+            <div className="flex min-w-0 max-w-[45%] shrink-0 items-center justify-end gap-2 sm:max-w-none">
+              <OrderingHeaderStatus
+                status={data.openStatus}
+                className="max-w-[10.5rem] shrink lg:hidden sm:max-w-[12rem]"
+              />
+              <ActiveOrderHeaderButton
+                tone="ordering"
+                responsiveLayout
+                className="hidden lg:inline-flex"
+              />
             </div>
           </div>
 
@@ -901,6 +922,18 @@ export function OrderingStorefront({
           onUpdateLine={updateLine}
         />
       </div>
+
+      {!cartOpen && customizeItem === null ? (
+        <div
+          className={`pointer-events-none fixed right-3 z-40 lg:hidden ${ORDERING_MOBILE_FLOATING_ABOVE_CART_CLASS}`}
+        >
+          <ActiveOrderHeaderButton
+            tone="ordering"
+            compact
+            className="pointer-events-auto shadow-md"
+          />
+        </div>
+      ) : null}
 
       <div className="safe-area-pb fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-[#faf7f2]/95 p-3 backdrop-blur lg:hidden">
         <button

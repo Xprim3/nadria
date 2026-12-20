@@ -420,7 +420,7 @@ body {
 /* Admin POS / Orders A4 receipt print (body[data-admin-receipt-print] set while receipt portal is mounted) */
 @page {
   size: A4 portrait;
-  margin: 12mm;
+  margin: 16mm 14mm 14mm;
 }
 
 @media print {
@@ -448,7 +448,7 @@ body {
     overflow: visible !important;
     max-height: none !important;
     width: 100% !important;
-    max-width: 186mm !important;
+    max-width: 180mm !important;
     margin: 0 auto !important;
     padding: 0 !important;
     background: #ffffff !important;
@@ -457,9 +457,19 @@ body {
     box-shadow: none !important;
   }
 
-  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-fulfillment-banner {
+  body[data-admin-receipt-print="true"] #a4-order-receipt {
+    padding: 3mm 2mm !important;
+    box-sizing: border-box !important;
+  }
+
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-payment-banner {
     background: #ffffff !important;
     color: #000000 !important;
+  }
+
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-delivery-address {
+    font-size: 0.95rem !important;
+    line-height: 1.35 !important;
   }
 
   body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-order-notes,
@@ -483,9 +493,9 @@ body {
     padding-bottom: 0.35rem !important;
   }
 
-  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-fulfillment-banner {
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-payment-banner {
     margin-top: 0.35rem !important;
-    padding: 0.35rem 0.5rem !important;
+    padding: 0.5rem 0.65rem !important;
   }
 
   body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-items-table th,
