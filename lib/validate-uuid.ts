@@ -4,3 +4,8 @@ const UUID_RE =
 export function isUuid(value: string) {
   return UUID_RE.test(value);
 }
+
+/** @alias isUuid — strict RFC-style UUID v1–v5 validation for SQL ::uuid casts. */
+export function isValidUuid(value: string) {
+  return isUuid(value);
+}
