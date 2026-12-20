@@ -237,3 +237,91 @@ body {
     animation: none;
   }
 }
+
+/* Admin POS / Orders A4 receipt print (body[data-admin-receipt-print] set while receipt portal is mounted) */
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  body[data-admin-receipt-print="true"] > *:not(#admin-print-receipt-portal) {
+    display: none !important;
+  }
+
+  body[data-admin-receipt-print="true"] #admin-print-receipt-portal {
+    display: block !important;
+  }
+
+  html:has(body[data-admin-receipt-print="true"]),
+  body[data-admin-receipt-print="true"] {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+  }
+
+  body[data-admin-receipt-print="true"] #admin-print-receipt-portal,
+  body[data-admin-receipt-print="true"] #admin-print-receipt-host,
+  body[data-admin-receipt-print="true"] #a4-order-receipt {
+    position: static !important;
+    overflow: visible !important;
+    max-height: none !important;
+    width: 100% !important;
+    max-width: 186mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-fulfillment-banner {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-order-notes,
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-order-notes * {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
+  }
+
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-order-notes {
+    border-width: 2px !important;
+    border-style: solid !important;
+  }
+
+  body[data-admin-receipt-print="true"] #a4-order-receipt header {
+    padding-bottom: 0.35rem !important;
+  }
+
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-section {
+    margin-top: 0.45rem !important;
+    padding-bottom: 0.35rem !important;
+  }
+
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-fulfillment-banner {
+    margin-top: 0.35rem !important;
+    padding: 0.35rem 0.5rem !important;
+  }
+
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-items-table th,
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-items-table td {
+    padding-top: 0.15rem !important;
+    padding-bottom: 0.15rem !important;
+  }
+
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-items-table {
+    margin-top: 0.25rem !important;
+    font-size: 0.72rem !important;
+    line-height: 1.25 !important;
+  }
+
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-totals {
+    margin-top: 0.45rem !important;
+  }
+}
