@@ -1,41 +1,53 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import {
+  AdminButton,
   AdminModal,
   AdminModalActions,
-  AdminNoteBlock,
-  AdminOrderStatusPill,
 } from "@/components/admin/AdminUi";
-import { AdminBadge } from "@/components/admin/ui/AdminBadge";
 import { AdminField } from "@/components/admin/ui/AdminField";
 import { AdminTextarea } from "@/components/admin/ui/AdminTextarea";
-import { IconDelivery, IconPickup } from "@/components/admin/icons";
+import {
+  IconClock,
+  IconDelivery,
+  IconMapPin,
+  IconPickup,
+  IconUser,
+} from "@/components/admin/icons";
 import { AdminOrderWorkflowActions } from "@/components/admin/AdminOrderWorkflowActions";
 import type { OrderPlacedDisplay } from "@/components/admin/AdminOrderCard";
 import {
   adminOrderPaymentStateLabel,
+  adminOrderPrepTimeLabel,
   adminOrderRequestedTimeLabel,
 } from "@/lib/admin/admin-order-display";
-import {
-  formatElapsedSince,
-  formatOrderPlacedBerlin,
-} from "@/lib/admin/order-time";
+import { adminOrderFulfillmentTheme } from "@/lib/admin/admin-order-fulfillment-theme";
+import { formatAdminOrderSequentialLabel } from "@/lib/admin/admin-order-sequential";
+import { formatOrderPlacedBerlin } from "@/lib/admin/order-time";
 import {
   formatModifierLine,
   orderItemLineTotalCents,
-  orderItemUnitTotalCents,
   receiptPaymentLabel,
 } from "@/lib/admin/admin-print-receipt";
 import { formatPriceCents } from "@/lib/format";
 import { formatAdminDeliveryAddress } from "@/lib/ordering/format-admin-delivery";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
+import { adminStatusLabel } from "@/lib/ordering/status";
 import type { OrderStatus } from "@/lib/ordering/types";
 import {
   adminModalOrderSnapshotAfterExitComplete,
   mergeAdminModalOrderSnapshot,
   shouldMountAdminModalWithOrderSnapshot,
 } from "@/lib/admin/admin-modal-order-snapshot";
+
+function AdminWebSourcePill() {
+  return (
+    <span className="inline-flex shrink-0 rounded-pill bg-surface-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
+      WEB
+    </span>
+  );
+}
 
 export function AdminOrderDetailModal({
   order,
@@ -45,6 +57,7 @@ export function AdminOrderDetailModal({
   onPrint,
   placedDisplay = "datetime",
   nowMs,
+  sequentialFallback,
 }: {
   order: AdminOrderRow | null;
   open: boolean;
@@ -53,7 +66,9 @@ export function AdminOrderDetailModal({
   onPrint: (order: AdminOrderRow) => void;
   placedDisplay?: OrderPlacedDisplay;
   nowMs?: number;
+  sequentialFallback?: number;
 }) {
+  const titleId = useId();
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [orderSnapshot, setOrderSnapshot] = useState<AdminOrderRow | null>(null);
@@ -86,15 +101,22 @@ export function AdminOrderDetailModal({
     return null;
   }
 
-  const placed =
-    placedDisplay === "elapsed"
-      ? formatElapsedSince(displayOrder.created_at, nowMs)
-      : formatOrderPlacedBerlin(displayOrder.created_at);
+  const placed = formatOrderPlacedBerlin(displayOrder.created_at);
   const fulfillmentLabel =
     displayOrder.fulfillment_type === "pickup" ? "Pickup" : "Delivery";
   const FulfillmentIcon =
     displayOrder.fulfillment_type === "delivery" ? IconDelivery : IconPickup;
+  const theme = adminOrderFulfillmentTheme(displayOrder.fulfillment_type);
+  const sequentialLabel = formatAdminOrderSequentialLabel(
+    displayOrder.order_number,
+    sequentialFallback,
+  );
   const timeLabel = adminOrderRequestedTimeLabel(displayOrder);
+  const prepLabel =
+    placedDisplay === "elapsed"
+      ? null
+      : adminOrderPrepTimeLabel(displayOrder, nowMs);
+  const itemCount = displayOrder.items.reduce((sum, item) => sum + item.quantity, 0);
   const deliveryLine =
     displayOrder.fulfillment_type === "delivery"
       ? formatAdminDeliveryAddress(displayOrder)
@@ -114,6 +136,59 @@ export function AdminOrderDetailModal({
     handleClose();
   };
 
+  const headerSlot = (
+    <div>
+      <div
+        className={[
+          "flex items-center gap-2 px-4 py-3 md:px-5",
+          theme.drawerHeaderClass,
+        ].join(" ")}
+      >
+        <h2 id={titleId} className="flex min-w-0 flex-1 items-center gap-2 text-base font-bold">
+          <span className="tabular-nums">{sequentialLabel}</span>
+          <FulfillmentIcon className="h-5 w-5 shrink-0" aria-hidden />
+          <span className="truncate">{fulfillmentLabel}</span>
+        </h2>
+        <span className="shrink-0 rounded-pill bg-surface/20 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-surface/25">
+          {adminStatusLabel(displayOrder.status as OrderStatus)}
+        </span>
+        <AdminButton
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-w-9 shrink-0 px-2 text-inherit hover:bg-surface/15"
+          aria-label="Close"
+          onClick={handleClose}
+        >
+          <span aria-hidden className="text-lg leading-none">
+            ×
+          </span>
+        </AdminButton>
+      </div>
+      <div className="border-b border-border bg-surface px-4 py-3 text-xs text-ink-muted md:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex min-w-0 flex-wrap items-center gap-2">
+            <AdminWebSourcePill />
+            <span>Placed {placed} (Berlin time)</span>
+          </p>
+          <p className="flex items-center gap-1.5">
+            {prepLabel ? (
+              <>
+                <IconClock className="h-3.5 w-3.5 shrink-0" />
+                <span className="tabular-nums">{prepLabel}</span>
+                <span className="text-ink-subtle">·</span>
+              </>
+            ) : null}
+            <span>{timeLabel}</span>
+          </p>
+        </div>
+        <p className="mt-1.5 font-medium tabular-nums text-ink">
+          {displayOrder.order_number}
+        </p>
+      </div>
+    </div>
+  );
+
   return (
     <>
       <AdminModal
@@ -121,137 +196,114 @@ export function AdminOrderDetailModal({
         variant="drawer"
         size="lg"
         title={displayOrder.order_number}
-        description={`Placed ${placed} (Berlin time) · Requested ${timeLabel}`}
         onClose={handleClose}
         onExitComplete={handleDetailExitComplete}
         disableEscapeClose={rejectOpen}
-        headerExtra={
-          <div className="flex flex-wrap items-center gap-2">
-            <AdminOrderStatusPill status={displayOrder.status as OrderStatus} />
-            <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink">
-              <FulfillmentIcon className="h-3.5 w-3.5 text-ink-muted" />
-              {fulfillmentLabel}
-            </span>
-            {placedDisplay === "elapsed" ? (
-              <AdminBadge variant="neutral">{timeLabel}</AdminBadge>
-            ) : null}
-          </div>
-        }
+        headerSlot={headerSlot}
         footer={
           <div className="w-full space-y-3">
-            <dl className="space-y-1.5 text-sm">
-              <div className="flex justify-between gap-4">
-                <dt className="text-ink-muted">Subtotal</dt>
-                <dd className="font-medium tabular-nums text-ink">
-                  {formatPriceCents(displayOrder.subtotal_cents)}
-                </dd>
-              </div>
-              {displayOrder.fulfillment_type === "delivery" ? (
+            {displayOrder.fulfillment_type === "delivery" ? (
+              <dl className="space-y-1.5 text-sm">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-ink-muted">Subtotal</dt>
+                  <dd className="font-medium tabular-nums text-ink">
+                    {formatPriceCents(displayOrder.subtotal_cents)}
+                  </dd>
+                </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-ink-muted">Delivery fee</dt>
                   <dd className="font-medium tabular-nums text-ink">
                     {formatPriceCents(displayOrder.delivery_fee_cents)}
                   </dd>
                 </div>
-              ) : null}
-            </dl>
-            <div className="flex items-end justify-between gap-4 border-t border-border pt-3">
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  {paymentState === "Unpaid" ? (
-                    <span className="rounded-pill bg-status-warning-bg px-2.5 py-1 text-xs font-semibold text-status-warning-text">
-                      Unpaid
-                    </span>
-                  ) : (
-                    <span className="rounded-pill bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink">
-                      {paymentState}
-                    </span>
-                  )}
-                  <span className="text-sm font-medium text-ink">{paymentMethodLabel}</span>
-                </div>
-                {displayOrder.estimated_minutes != null &&
-                displayOrder.estimated_minutes > 0 ? (
-                  <p className="text-xs text-ink-muted">
-                    Estimated prep: ~{displayOrder.estimated_minutes} min
-                  </p>
-                ) : null}
+              </dl>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                {paymentState === "Unpaid" ? (
+                  <span className="rounded-pill bg-status-warning-bg px-2.5 py-1 text-xs font-semibold text-status-warning-text">
+                    Unpaid
+                  </span>
+                ) : (
+                  <span className="rounded-pill bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink">
+                    {paymentState}
+                  </span>
+                )}
+                <span className="font-semibold text-ink">
+                  Total {formatPriceCents(displayOrder.total_cents)}
+                </span>
               </div>
-              <p className="text-xl font-bold tabular-nums text-ink">
-                {formatPriceCents(displayOrder.total_cents)}
-              </p>
+              <span className="font-medium text-ink">{paymentMethodLabel}</span>
             </div>
             <AdminOrderWorkflowActions
               order={displayOrder}
               onPatch={onPatch}
               onPrint={onPrint}
               onReject={() => setRejectOpen(true)}
-              className="flex w-full flex-wrap gap-2 [&_button]:flex-1 [&_button]:sm:flex-none"
+              layout="actionBar"
+              className="w-full"
             />
           </div>
         }
       >
-        <div className="space-y-6">
-          <section className="space-y-2 border-b border-border pb-5">
-            <h3 className="text-xs font-medium uppercase tracking-wide text-ink-muted">
-              Customer
-            </h3>
-            <p className="text-base font-semibold text-ink">{displayOrder.customer_name}</p>
-            <a
-              href={`tel:${displayOrder.customer_phone}`}
-              className="inline-flex min-h-9 items-center text-sm font-medium tabular-nums text-admin-accent underline-offset-2 hover:underline"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {displayOrder.customer_phone}
-            </a>
-            {displayOrder.customer_email ? (
-              <a
-                href={`mailto:${displayOrder.customer_email}`}
-                className="block text-sm text-ink-muted underline-offset-2 hover:text-ink hover:underline"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {displayOrder.customer_email}
-              </a>
-            ) : null}
+        <div className="px-4 py-4 md:px-5">
+          <section className="space-y-0 border-b border-border pb-4">
+            <div className="flex items-start gap-2.5 py-2">
+              <IconUser className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" />
+              <div className="min-w-0">
+                <p className="font-semibold text-ink">{displayOrder.customer_name}</p>
+                <a
+                  href={`tel:${displayOrder.customer_phone}`}
+                  className="inline-flex min-h-9 items-center text-sm font-medium tabular-nums text-admin-accent"
+                >
+                  {displayOrder.customer_phone}
+                </a>
+                {displayOrder.customer_email ? (
+                  <a
+                    href={`mailto:${displayOrder.customer_email}`}
+                    className="block text-sm text-ink-muted hover:text-admin-accent"
+                  >
+                    {displayOrder.customer_email}
+                  </a>
+                ) : null}
+              </div>
+            </div>
             {deliveryLine ? (
-              <p className="text-sm leading-snug text-ink">{deliveryLine}</p>
+              <div className="flex items-start gap-2.5 border-t border-border py-2">
+                <IconMapPin className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" />
+                <p className="text-sm leading-snug text-ink">{deliveryLine}</p>
+              </div>
             ) : null}
-            {displayOrder.delivery_floor_notes ? (
-              <p className="text-sm text-ink-muted">
-                <span className="font-medium text-ink">Floor / access:</span>{" "}
-                {displayOrder.delivery_floor_notes}
-              </p>
-            ) : null}
-            {displayOrder.delivery_zone_name ? (
-              <p className="text-sm text-ink-muted">
-                <span className="font-medium text-ink">Zone:</span>{" "}
-                {displayOrder.delivery_zone_name}
-              </p>
+            {displayOrder.customer_notes ? (
+              <div className="border-t border-border py-2 text-sm text-ink-muted">
+                <span className="font-medium text-ink">Note:</span>{" "}
+                {displayOrder.customer_notes}
+              </div>
             ) : null}
           </section>
 
-          {displayOrder.customer_notes ? (
-            <AdminNoteBlock>
-              <span className="font-medium text-ink">Order note:</span>{" "}
-              {displayOrder.customer_notes}
-            </AdminNoteBlock>
-          ) : null}
-
-          <section>
-            <h3 className="text-xs font-medium uppercase tracking-wide text-ink-muted">
-              Items
-            </h3>
-            <ul className="mt-2 divide-y divide-border">
+          <section className="mt-4">
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-muted px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              <span>Items</span>
+              <span className="tabular-nums">{itemCount}</span>
+            </div>
+            <ul className="divide-y divide-border">
               {displayOrder.items.map((item) => (
-                <li key={item.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-                  <span className="w-8 shrink-0 pt-0.5 text-sm font-semibold tabular-nums text-ink">
-                    {item.quantity}×
+                <li key={item.id} className="flex gap-3 py-2.5 text-sm">
+                  <span className="w-6 shrink-0 font-semibold tabular-nums text-ink">
+                    {item.quantity}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium leading-snug text-ink">
-                      {item.name_snapshot}
-                    </p>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-medium leading-snug text-ink">
+                        {item.name_snapshot}
+                      </p>
+                      <p className="shrink-0 font-semibold tabular-nums text-ink">
+                        {formatPriceCents(orderItemLineTotalCents(item))}
+                      </p>
+                    </div>
                     {item.modifiers.length > 0 ? (
-                      <ul className="mt-1 space-y-0.5 text-sm text-ink-muted">
+                      <ul className="mt-1 space-y-0.5 text-xs text-ink-muted">
                         {item.modifiers.map((mod) => (
                           <li key={`${mod.group_name_snapshot}:${mod.option_name_snapshot}`}>
                             {formatModifierLine(mod)}
@@ -260,19 +312,11 @@ export function AdminOrderDetailModal({
                       </ul>
                     ) : null}
                     {item.item_notes ? (
-                      <p className="mt-1 text-sm text-ink-muted">
+                      <p className="mt-1 text-xs text-ink-muted">
                         <span className="font-medium text-ink">Item note:</span>{" "}
                         {item.item_notes}
                       </p>
                     ) : null}
-                  </div>
-                  <div className="shrink-0 text-right text-sm">
-                    <p className="tabular-nums text-ink-muted">
-                      {formatPriceCents(orderItemUnitTotalCents(item))} ea
-                    </p>
-                    <p className="font-semibold tabular-nums text-ink">
-                      {formatPriceCents(orderItemLineTotalCents(item))}
-                    </p>
                   </div>
                 </li>
               ))}
@@ -280,7 +324,7 @@ export function AdminOrderDetailModal({
           </section>
 
           {displayOrder.rejection_reason ? (
-            <p className="border-t border-border pt-4 text-sm text-status-danger-text">
+            <p className="mt-4 text-sm text-status-danger-text">
               <span className="font-semibold">Rejection reason:</span>{" "}
               {displayOrder.rejection_reason}
             </p>

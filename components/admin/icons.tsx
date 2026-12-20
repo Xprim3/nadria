@@ -256,6 +256,47 @@ export function IconLivePos(p: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function IconCalendar(p: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...stroke(p)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M6.75 3v2.25M17.25 3v2.25M3 9.75h18M4.5 7.5h15a1.5 1.5 0 0 1 1.5 1.5v10.5a1.5 1.5 0 0 1-1.5 1.5h-15a1.5 1.5 0 0 1-1.5-1.5V9a1.5 1.5 0 0 1 1.5-1.5Z"
+      />
+    </svg>
+  );
+}
+
+export function IconMapPin(p: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...stroke(p)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+      />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"
+      />
+    </svg>
+  );
+}
+
+export function IconUser(p: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...stroke(p)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.118a7.5 7.5 0 0 1 15 0"
+      />
+    </svg>
+  );
+}
+
 export function IconPickup(p: SVGProps<SVGSVGElement>) {
   return (
     <svg {...stroke(p)} aria-hidden>

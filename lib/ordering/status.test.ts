@@ -7,9 +7,15 @@ import {
 } from "@/lib/ordering/status";
 
 describe("order status transitions", () => {
-  it("allows pending to confirmed", () => {
+  it("allows pending to preparing on accept", () => {
+    assert.equal(canTransition("pending", "preparing"), true);
     assert.equal(canTransition("pending", "confirmed"), true);
-    assert.equal(canTransition("pending", "preparing"), false);
+  });
+
+  it("allows legacy confirmed to skip preparing", () => {
+    assert.equal(canTransition("confirmed", "ready"), true);
+    assert.equal(canTransition("confirmed", "out_for_delivery"), true);
+    assert.equal(canTransition("confirmed", "preparing"), true);
   });
 
   it("maps customer labels in German", () => {

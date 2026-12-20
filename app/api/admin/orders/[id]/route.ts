@@ -94,13 +94,13 @@ export async function PATCH(request: Request, { params }: Params) {
       }
       minutes = parsed;
     }
-    if (!canTransition(current, "confirmed")) {
+    if (!canTransition(current, "preparing")) {
       return NextResponse.json({ error: "Cannot accept this order." }, { status: 409 });
     }
     const updated = firstRow<{ id: string }>(
       await sql`
         update customer_order
-        set status = 'confirmed',
+        set status = 'preparing',
           estimated_minutes = ${minutes},
           rejection_reason = null
         where id = ${id} and status = ${current}
@@ -110,7 +110,7 @@ export async function PATCH(request: Request, { params }: Params) {
     if (!updated) {
       return NextResponse.json({ error: "Order already updated." }, { status: 409 });
     }
-    return NextResponse.json({ ok: true, status: "confirmed" });
+    return NextResponse.json({ ok: true, status: "preparing" });
   }
 
   if (body.action === "reject") {
