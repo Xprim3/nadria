@@ -1,4 +1,3 @@
-import { ActiveOrderBanner } from "@/components/ordering/ActiveOrderBanner";
 import { OrderingPublicDisabled } from "@/components/ordering/OrderingPublicDisabled";
 import { OrderingStorefront } from "@/components/ordering/OrderingStorefront";
 import { PublicSetupFallback } from "@/components/public/PublicSetupFallback";
@@ -37,7 +36,6 @@ export default async function BestellenPage() {
     const phoneDisplay = data.restaurant.phone?.trim() || null;
     return (
       <>
-        <ActiveOrderBanner />
         <OrderingPublicDisabled
           telHref={data.telHref}
           phoneDisplay={phoneDisplay}
