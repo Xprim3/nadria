@@ -10,6 +10,8 @@ import {
   orderItemLineTotalCents,
   receiptDeliveryAddressBlock,
   receiptFulfillmentHeadline,
+  receiptFulfillmentTimeLine,
+  receiptPaymentBannerHeadline,
   receiptPaymentLabel,
   receiptRequestedTimeLabel,
   receiptStatusLabel,
@@ -87,7 +89,10 @@ test("globals.css has top-level @page and admin receipt print scoping", () => {
     new RegExp(`#${ADMIN_PRINT_RECEIPT_PORTAL_ID}`),
   );
   assert.match(GLOBALS_CSS, new RegExp(`#${ADMIN_PRINT_RECEIPT_HOST_ID}`));
-  assert.match(GLOBALS_CSS, /max-width: 186mm/);
+  assert.match(GLOBALS_CSS, /max-width: 180mm/);
+  assert.match(GLOBALS_CSS, /margin: 16mm 14mm 14mm/);
+  assert.match(GLOBALS_CSS, /\.receipt-payment-banner/);
+  assert.match(GLOBALS_CSS, /\.receipt-delivery-address/);
   assert.match(
     GLOBALS_CSS,
     /html:has\(body\[data-admin-receipt-print="true"\]\)[\s\S]*background: #ffffff !important/,
@@ -114,6 +119,51 @@ test("receipt formatters expose fulfillment, payment, and status", () => {
   assert.equal(receiptStatusLabel("confirmed"), "Preparing");
   assert.equal(receiptRequestedTimeLabel(order), "ASAP");
   assert.ok(receiptDeliveryAddressBlock(order)?.includes("Hauptstr. 12"));
+});
+
+test("receipt payment banner headline matches payment method and status", () => {
+  assert.equal(receiptPaymentBannerHeadline("cash"), "Cash Payment");
+  assert.equal(receiptPaymentBannerHeadline("card"), "Card Payment");
+  assert.equal(receiptPaymentBannerHeadline("paypal", "paid"), "Paid Online");
+  assert.equal(receiptPaymentBannerHeadline("paypal", "pending"), "Payment Pending");
+  assert.equal(receiptPaymentBannerHeadline("paypal", "failed"), "Payment Failed");
+  assert.equal(receiptPaymentBannerHeadline("cash", "refunded"), "Refunded");
+});
+
+test("receipt fulfillment time line omits ASAP and estimated filler", () => {
+  const deliveryEta = sampleOrder({
+    fulfillment_type: "delivery",
+    estimated_minutes: 45,
+  });
+  assert.equal(receiptFulfillmentTimeLine(deliveryEta), "Delivery · 45 min");
+
+  const pickupEta = sampleOrder({
+    fulfillment_type: "pickup",
+    estimated_minutes: 20,
+  });
+  assert.equal(receiptFulfillmentTimeLine(pickupEta), "Pickup · 20 min");
+
+  const scheduled = sampleOrder({
+    requested_time_type: "scheduled",
+    requested_for: "2026-12-20T17:30:00.000Z",
+    estimated_minutes: null,
+  });
+  assert.match(receiptFulfillmentTimeLine(scheduled), /^Delivery · /);
+
+  const asapNoEta = sampleOrder({ estimated_minutes: null });
+  assert.equal(receiptFulfillmentTimeLine(asapNoEta), "Delivery");
+});
+
+test("receipt user-facing strings contain no em or en dashes", () => {
+  const samples = [
+    receiptPaymentBannerHeadline("paypal", "paid"),
+    receiptPaymentBannerHeadline("cash"),
+    receiptFulfillmentTimeLine(sampleOrder({ estimated_minutes: 30 })),
+    receiptPaymentLabel("paypal", "paid"),
+  ];
+  for (const text of samples) {
+    assert.doesNotMatch(text, /[\u2013\u2014]/);
+  }
 });
 
 test("modifier line includes optional price suffix", () => {

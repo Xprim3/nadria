@@ -47,11 +47,8 @@ import {
   orderItemLineTotalCents,
   orderItemUnitTotalCents,
   receiptDeliveryAddressBlock,
-  receiptFulfillmentHeadline,
-  receiptFulfillmentLabel,
-  receiptPaymentLabel,
-  receiptRequestedTimeLabel,
-  receiptStatusLabel,
+  receiptFulfillmentTimeLine,
+  receiptPaymentBannerHeadline,
 } from "@/lib/admin/admin-print-receipt";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 import type { OrderStatus } from "@/lib/ordering/types";
@@ -499,12 +496,12 @@ export function AdminPrintReceipt({
     return startAdminReceiptPrintSession();
   }, [printSessionKey]);
 
-  const fulfillmentHeadline = receiptFulfillmentHeadline(order.fulfillment_type);
+  const paymentBannerHeadline = receiptPaymentBannerHeadline(
+    order.payment_method,
+    order.payment_status,
+  );
+  const fulfillmentTimeLine = receiptFulfillmentTimeLine(order);
   const deliveryAddress = receiptDeliveryAddressBlock(order);
-  const etaLabel =
-    order.estimated_minutes != null && order.estimated_minutes > 0
-      ? `Estimated: ~${order.estimated_minutes} min`
-      : null;
 
   const receiptPortal = (
     <div id={ADMIN_PRINT_RECEIPT_PORTAL_ID} className="hidden print:block">
@@ -531,22 +528,16 @@ export function AdminPrintReceipt({
                 <p className="mt-2 text-sm tabular-nums text-ink-secondary">
                   {formatReceiptDateTimeBerlin(order.created_at)}
                 </p>
-                <p className="mt-2 inline-block rounded border border-ink px-2 py-0.5 text-xs font-semibold uppercase">
-                  {receiptStatusLabel(order.status)}
-                </p>
               </div>
             </div>
             <div
-              className="receipt-fulfillment-banner mt-4 rounded-lg border-2 border-ink bg-surface-muted px-4 py-3 text-center print:break-inside-avoid print:bg-surface"
+              className="receipt-payment-banner mt-4 rounded-lg border-2 border-ink bg-surface-muted px-4 py-3 text-center print:break-inside-avoid print:bg-surface"
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-muted">
-                Fulfillment
+              <p className="text-2xl font-black uppercase tracking-tight">
+                {paymentBannerHeadline}
               </p>
-              <p className="text-2xl font-black tracking-tight">{fulfillmentHeadline}</p>
-              <p className="mt-1 text-sm text-ink-secondary">
-                {receiptFulfillmentLabel(order.fulfillment_type)} ·{" "}
-                {receiptRequestedTimeLabel(order)}
-                {etaLabel ? ` · ${etaLabel}` : ""}
+              <p className="mt-1 text-base font-semibold text-ink-secondary">
+                {fulfillmentTimeLine}
               </p>
             </div>
           </header>
@@ -561,7 +552,9 @@ export function AdminPrintReceipt({
               <p className="text-sm text-ink-secondary">{order.customer_email}</p>
             ) : null}
             {deliveryAddress ? (
-              <p className="mt-2 text-sm leading-snug">{deliveryAddress}</p>
+              <p className="receipt-delivery-address mt-2 text-base font-medium leading-snug">
+                {deliveryAddress}
+              </p>
             ) : null}
             {order.delivery_floor_notes ? (
               <p className="mt-2 text-sm">
@@ -647,12 +640,6 @@ export function AdminPrintReceipt({
               <div className="flex justify-between gap-4 border-t border-ink pt-2 text-base">
                 <dt className="font-bold">Total</dt>
                 <dd className="font-bold tabular-nums">{formatPriceCents(order.total_cents)}</dd>
-              </div>
-              <div className="flex justify-between gap-4 pt-1">
-                <dt className="text-ink-muted">Payment</dt>
-                <dd className="font-medium">
-                  {receiptPaymentLabel(order.payment_method, order.payment_status)}
-                </dd>
               </div>
             </dl>
           </section>
