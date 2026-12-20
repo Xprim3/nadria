@@ -199,7 +199,7 @@ export function OrdersBoard() {
     <div className="min-w-0 space-y-6">
       <AdminPageHeader
         title="Orders"
-        description="Live board for incoming tickets. Refreshes every few seconds."
+        description="Today's tickets, totals, and history. Open Live POS for the kitchen display."
       >
         <Link
           href="/admin/pos"

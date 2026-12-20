@@ -1,8 +1,10 @@
 import { storageRemoteHostname } from "../storage/public-urls";
 
-export function buildContentSecurityPolicy() {
+export function buildContentSecurityPolicy(
+  env: NodeJS.ProcessEnv = process.env,
+) {
   const storageHost = storageRemoteHostname();
-  const authBase = process.env.NEON_AUTH_BASE_URL?.trim();
+  const authBase = env.NEON_AUTH_BASE_URL?.trim();
   let authOrigin = "";
   if (authBase) {
     try {
@@ -20,6 +22,12 @@ export function buildContentSecurityPolicy() {
   const connectSources = ["'self'"];
   if (authOrigin) connectSources.push(authOrigin);
 
+  // React uses eval() in development for debug stacks. Production builds do not.
+  const scriptSources = ["'self'", "'unsafe-inline'"];
+  if (env.NODE_ENV === "development") {
+    scriptSources.push("'unsafe-eval'");
+  }
+
   const directives = [
     "default-src 'self'",
     "base-uri 'self'",
@@ -28,7 +36,7 @@ export function buildContentSecurityPolicy() {
     `img-src ${imgSources.join(" ")}`,
     "font-src 'self' data:",
     "style-src 'self' 'unsafe-inline'",
-    "script-src 'self' 'unsafe-inline'",
+    `script-src ${scriptSources.join(" ")}`,
     `connect-src ${connectSources.join(" ")}`,
     "object-src 'none'",
     "frame-src 'none'",
