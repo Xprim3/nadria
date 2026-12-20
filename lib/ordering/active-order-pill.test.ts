@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  activeOrderPillPositionVariant,
   activeOrderTrackingHref,
   evaluateActiveOrderStatusResponse,
   isActiveOrderDismissed,
@@ -17,7 +16,7 @@ const SAMPLE_ORDER: StoredActiveOrder = {
   savedAt: Date.now(),
 };
 
-describe("active order pill helpers", () => {
+describe("active order indicator helpers", () => {
   it("builds tracking href with encoded token", () => {
     const token = "abcd+slash/test";
     assert.equal(activeOrderTrackingHref(token), `/bestellung/${encodeURIComponent(token)}`);
@@ -68,12 +67,6 @@ describe("active order pill helpers", () => {
       isActiveOrderDismissed(SAMPLE_ORDER.token, false, SAMPLE_ORDER.token),
       true,
     );
-  });
-
-  it("selects position preset for home, bestellen, and other pages", () => {
-    assert.equal(activeOrderPillPositionVariant("/"), "home");
-    assert.equal(activeOrderPillPositionVariant("/bestellen"), "bestellen");
-    assert.equal(activeOrderPillPositionVariant("/kontakt"), "default");
   });
 
   it("clears storage on terminal, missing, or expired API responses", () => {
