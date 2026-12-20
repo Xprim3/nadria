@@ -34,6 +34,7 @@ import {
   receiptRequestedTimeLabel,
   receiptStatusLabel,
 } from "@/lib/admin/admin-print-receipt";
+import { adminPaymentBadgeLabel } from "@/lib/ordering/payment-labels";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 import type { OrderStatus } from "@/lib/ordering/types";
 
@@ -126,7 +127,10 @@ export function AdminOrderCard({
     o.fulfillment_type === "delivery"
       ? formatAdminDeliveryAddress(o)
       : null;
-  const paymentLabel = o.payment_method === "cash" ? "Cash" : "Card";
+  const paymentLabel = adminPaymentBadgeLabel({
+    payment_method: o.payment_method,
+    payment_status: o.payment_status,
+  });
   const isPending = o.status === "pending";
 
   return (
@@ -488,7 +492,9 @@ export function AdminPrintReceipt({
               </div>
               <div className="flex justify-between gap-4 pt-1">
                 <dt className="text-[#57534e]">Payment</dt>
-                <dd className="font-medium">{receiptPaymentLabel(order.payment_method)}</dd>
+                <dd className="font-medium">
+                  {receiptPaymentLabel(order.payment_method, order.payment_status)}
+                </dd>
               </div>
             </dl>
           </section>

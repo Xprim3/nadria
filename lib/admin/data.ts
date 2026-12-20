@@ -10,6 +10,7 @@ import {
   type ResolvedGoogleReviewSummary,
 } from "@/lib/public/google-reviews";
 import { getGalleryImageUrl, getMenuImageUrl } from "@/lib/storage/public-urls";
+import { countPendingOrdersForAdminAlert } from "@/lib/ordering/admin-pending-count";
 
 export type Restaurant = {
   id: string;
@@ -533,14 +534,7 @@ export async function getDashboardData() {
     })(),
     (async () => {
       const [pendingOrders, pendingReservations, todayRow] = await Promise.all([
-        firstRow<{ c: number }>(
-          await sql`
-            select count(*)::int as c
-            from customer_order
-            where restaurant_id = ${restaurant.id}
-              and status = 'pending'
-          `,
-        ),
+        countPendingOrdersForAdminAlert(sql, restaurant.id),
         firstRow<{ c: number }>(
           await sql`
             select count(*)::int as c
@@ -563,7 +557,7 @@ export async function getDashboardData() {
         ),
       ]);
       return {
-        pendingOrders: pendingOrders?.c ?? 0,
+        pendingOrders,
         pendingReservations: pendingReservations?.c ?? 0,
         todayOrders: todayRow?.order_count ?? 0,
         todayRevenueCents: todayRow?.revenue_cents ?? 0,

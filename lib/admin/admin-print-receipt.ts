@@ -34,8 +34,19 @@ export function receiptFulfillmentLabel(fulfillment: FulfillmentType): string {
   return fulfillment === "pickup" ? "Pickup" : "Delivery";
 }
 
-export function receiptPaymentLabel(paymentMethod: string): string {
-  return paymentMethod === "cash" ? "Cash" : "Card";
+export function receiptPaymentLabel(
+  paymentMethod: string,
+  paymentStatus?: string | null,
+): string {
+  if (paymentStatus === "refunded") return "Refunded";
+  if (paymentStatus === "partially_refunded") return "Partially refunded";
+  if (paymentMethod === "cash") return "Cash";
+  if (paymentMethod === "paypal") {
+    if (paymentStatus === "paid") return "Paid · PayPal/Card";
+    return "PayPal";
+  }
+  if (paymentMethod === "card") return "Card";
+  return paymentMethod;
 }
 
 export function receiptRequestedTimeLabel(order: AdminOrderRow): string {

@@ -2,12 +2,9 @@ import { OrderValidationError } from "@/lib/ordering/pricing";
 import type { CartLineInput, FulfillmentType, PaymentMethod, PlaceOrderInput } from "@/lib/ordering/types";
 
 const FULFILLMENT: FulfillmentType[] = ["pickup", "delivery"];
-const PAYMENT: PaymentMethod[] = [
-  "cash_pickup",
-  "card_pickup",
-  "cash_delivery",
-  "card_delivery",
-];
+const CASH_PAYMENT: PaymentMethod[] = ["cash_pickup", "cash_delivery"];
+
+const ONLINE_PAYMENT: PaymentMethod[] = ["online_pickup", "online_delivery"];
 const TIME_TYPE = ["asap", "scheduled"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -54,7 +51,17 @@ function parseLines(raw: unknown): CartLineInput[] {
   });
 }
 
-export function parsePlaceOrderBody(raw: unknown): PlaceOrderInput {
+export type ParsePlaceOrderOptions = {
+  allowOnlinePayment?: boolean;
+};
+
+export function parsePlaceOrderBody(
+  raw: unknown,
+  options: ParsePlaceOrderOptions = {},
+): PlaceOrderInput {
+  const paymentOptions = options.allowOnlinePayment
+    ? [...CASH_PAYMENT, ...ONLINE_PAYMENT]
+    : CASH_PAYMENT;
   if (!isRecord(raw)) {
     throw new OrderValidationError("payload", "Ungültige Anfrage.");
   }
@@ -67,7 +74,7 @@ export function parsePlaceOrderBody(raw: unknown): PlaceOrderInput {
   }
   if (
     typeof raw.paymentMethod !== "string" ||
-    !PAYMENT.includes(raw.paymentMethod as PaymentMethod)
+    !paymentOptions.includes(raw.paymentMethod as PaymentMethod)
   ) {
     throw new OrderValidationError("payload", "Ungültige Anfrage.");
   }

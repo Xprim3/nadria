@@ -2,11 +2,14 @@ import type { VatRate } from "@/lib/ordering/validation";
 
 export type FulfillmentType = "pickup" | "delivery";
 
-export type PaymentMethod =
-  | "cash_pickup"
-  | "card_pickup"
-  | "cash_delivery"
-  | "card_delivery";
+export type CashPaymentMethod = "cash_pickup" | "cash_delivery";
+
+export type OnlinePaymentMethod = "online_pickup" | "online_delivery";
+
+/** Wire payment methods accepted by checkout / payment APIs. */
+export type PaymentMethod = CashPaymentMethod | OnlinePaymentMethod;
+
+export type CheckoutPaymentMode = "cash" | "online";
 
 export type RequestedTimeType = "asap" | "scheduled";
 

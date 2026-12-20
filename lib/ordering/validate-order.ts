@@ -6,7 +6,14 @@ import {
   OrderValidationError,
 } from "@/lib/ordering/pricing";
 import type { HoursRow } from "@/lib/ordering/hours";
-import type { FulfillmentType, PaymentMethod, PlaceOrderInput } from "@/lib/ordering/types";
+import { customerPaymentStatusLabel } from "@/lib/ordering/payment-labels";
+import type {
+  CashPaymentMethod,
+  FulfillmentType,
+  OnlinePaymentMethod,
+  PaymentMethod,
+  PlaceOrderInput,
+} from "@/lib/ordering/types";
 
 export type OrderingSettingsGate = {
   ordering_enabled: boolean;
@@ -21,17 +28,42 @@ function normalizePhone(raw: string) {
   return raw.replace(/[\s()-]/g, "").trim();
 }
 
-function validatePaymentForFulfillment(
+function validateCashPaymentForFulfillment(
+  fulfillment: FulfillmentType,
+  payment: CashPaymentMethod,
+) {
+  if (fulfillment === "pickup" && payment !== "cash_pickup") {
+    throw new OrderValidationError("payment", "Ungültige Zahlungsart.");
+  }
+  if (fulfillment === "delivery" && payment !== "cash_delivery") {
+    throw new OrderValidationError("payment", "Ungültige Zahlungsart.");
+  }
+}
+
+function validateOnlinePaymentForFulfillment(
+  fulfillment: FulfillmentType,
+  payment: OnlinePaymentMethod,
+) {
+  if (fulfillment === "pickup" && payment !== "online_pickup") {
+    throw new OrderValidationError("payment", "Ungültige Zahlungsart.");
+  }
+  if (fulfillment === "delivery" && payment !== "online_delivery") {
+    throw new OrderValidationError("payment", "Ungültige Zahlungsart.");
+  }
+}
+
+export type ValidatePlaceOrderMode = "cash" | "online";
+
+function validatePaymentForMode(
+  mode: ValidatePlaceOrderMode,
   fulfillment: FulfillmentType,
   payment: PaymentMethod,
 ) {
-  if (fulfillment === "pickup") {
-    if (payment !== "cash_pickup" && payment !== "card_pickup") {
-      throw new OrderValidationError("payment", "Ungültige Zahlungsart.");
-    }
-  } else if (payment !== "cash_delivery" && payment !== "card_delivery") {
-    throw new OrderValidationError("payment", "Ungültige Zahlungsart.");
+  if (mode === "cash") {
+    validateCashPaymentForFulfillment(fulfillment, payment as CashPaymentMethod);
+    return;
   }
+  validateOnlinePaymentForFulfillment(fulfillment, payment as OnlinePaymentMethod);
 }
 
 export function validatePlaceOrderInput(input: {
@@ -41,7 +73,9 @@ export function validatePlaceOrderInput(input: {
   catalog: Map<string, CatalogMenuItem>;
   deliveryZones: CatalogDeliveryZone[];
   now: Date;
+  paymentMode?: ValidatePlaceOrderMode;
 }) {
+  const paymentMode = input.paymentMode ?? "cash";
   const { body, settings } = input;
 
   if (!settings.ordering_enabled) {
@@ -71,7 +105,7 @@ export function validatePlaceOrderInput(input: {
     throw new OrderValidationError("fulfillment", "Lieferung ist derzeit nicht verfügbar.");
   }
 
-  validatePaymentForFulfillment(fulfillment, body.paymentMethod);
+  validatePaymentForMode(paymentMode, fulfillment, body.paymentMethod);
 
   let deliveryZone: CatalogDeliveryZone | null = null;
   if (fulfillment === "delivery") {
@@ -144,9 +178,11 @@ export function validatePlaceOrderInput(input: {
   }
 
   const paymentDb =
-    body.paymentMethod === "cash_pickup" || body.paymentMethod === "cash_delivery"
-      ? "cash"
-      : "card";
+    paymentMode === "online"
+      ? "paypal"
+      : body.paymentMethod === "cash_pickup" || body.paymentMethod === "cash_delivery"
+        ? "cash"
+        : "cash";
 
   return {
     breakdown,
@@ -160,10 +196,11 @@ export function validatePlaceOrderInput(input: {
 export function mapPaymentMethodDbToDisplay(
   payment: string,
   fulfillment: FulfillmentType,
+  paymentStatus?: string | null,
 ): string {
-  const isCash = payment === "cash";
-  if (fulfillment === "pickup") {
-    return isCash ? "Barzahlung bei Abholung" : "Kartenzahlung bei Abholung";
-  }
-  return isCash ? "Barzahlung bei Lieferung" : "Kartenzahlung bei Lieferung";
+  return customerPaymentStatusLabel({
+    payment_method: payment,
+    payment_status: paymentStatus,
+    fulfillment,
+  });
 }

@@ -1,11 +1,79 @@
 import { NextResponse } from "next/server";
 import { firstRow, getSql, rowsAsArray } from "@/lib/db";
+import { isPostgresUndefinedColumn } from "@/lib/public/google-reviews";
 import { customerStatusLabel } from "@/lib/ordering/status";
 import { isOrderTrackingExpired } from "@/lib/ordering/tracking-expiry";
 import { mapPaymentMethodDbToDisplay } from "@/lib/ordering/validate-order";
 import type { FulfillmentType, OrderStatus } from "@/lib/ordering/types";
 
 type Params = { params: Promise<{ token: string }> };
+
+type OrderRow = {
+  order_number: string;
+  status: string;
+  fulfillment_type: string;
+  requested_time_type: string;
+  requested_for: string | null;
+  customer_name: string;
+  payment_method: string;
+  payment_status: string | null;
+  subtotal_cents: number;
+  delivery_fee_cents: number;
+  total_cents: number;
+  estimated_minutes: number | null;
+  rejection_reason: string | null;
+  customer_notes: string | null;
+  delivery_street: string | null;
+  delivery_house_number: string | null;
+  delivery_postal_code: string | null;
+  delivery_city: string | null;
+  delivery_floor_notes: string | null;
+  created_at: string;
+  restaurant_phone: string | null;
+};
+
+async function loadOrderByToken(sql: NonNullable<ReturnType<typeof getSql>>, token: string) {
+  try {
+    return firstRow<OrderRow>(
+      await sql`
+        select
+          o.order_number, o.status, o.fulfillment_type, o.requested_time_type,
+          o.requested_for, o.customer_name, o.payment_method, o.payment_status,
+          o.subtotal_cents, o.delivery_fee_cents, o.total_cents,
+          o.estimated_minutes, o.rejection_reason, o.customer_notes,
+          o.delivery_street, o.delivery_house_number, o.delivery_postal_code,
+          o.delivery_city, o.delivery_floor_notes,
+          o.created_at,
+          r.phone as restaurant_phone
+        from customer_order o
+        join restaurant r on r.id = o.restaurant_id
+        where o.public_token = ${token}
+        limit 1
+      `,
+    );
+  } catch (err) {
+    if (!isPostgresUndefinedColumn(err)) throw err;
+    const legacy = firstRow<Omit<OrderRow, "payment_status">>(
+      await sql`
+        select
+          o.order_number, o.status, o.fulfillment_type, o.requested_time_type,
+          o.requested_for, o.customer_name, o.payment_method,
+          o.subtotal_cents, o.delivery_fee_cents, o.total_cents,
+          o.estimated_minutes, o.rejection_reason, o.customer_notes,
+          o.delivery_street, o.delivery_house_number, o.delivery_postal_code,
+          o.delivery_city, o.delivery_floor_notes,
+          o.created_at,
+          r.phone as restaurant_phone
+        from customer_order o
+        join restaurant r on r.id = o.restaurant_id
+        where o.public_token = ${token}
+        limit 1
+      `,
+    );
+    if (!legacy) return undefined;
+    return { ...legacy, payment_status: null };
+  }
+}
 
 export async function GET(_request: Request, { params }: Params) {
   const { token } = await params;
@@ -18,44 +86,7 @@ export async function GET(_request: Request, { params }: Params) {
     return NextResponse.json({ error: "Unavailable." }, { status: 503 });
   }
 
-  const order = firstRow<{
-    order_number: string;
-    status: string;
-    fulfillment_type: string;
-    requested_time_type: string;
-    requested_for: string | null;
-    customer_name: string;
-    payment_method: string;
-    subtotal_cents: number;
-    delivery_fee_cents: number;
-    total_cents: number;
-    estimated_minutes: number | null;
-    rejection_reason: string | null;
-    customer_notes: string | null;
-    delivery_street: string | null;
-    delivery_house_number: string | null;
-    delivery_postal_code: string | null;
-    delivery_city: string | null;
-    delivery_floor_notes: string | null;
-    created_at: string;
-    restaurant_phone: string | null;
-  }>(
-    await sql`
-      select
-        o.order_number, o.status, o.fulfillment_type, o.requested_time_type,
-        o.requested_for, o.customer_name, o.payment_method,
-        o.subtotal_cents, o.delivery_fee_cents, o.total_cents,
-        o.estimated_minutes, o.rejection_reason, o.customer_notes,
-        o.delivery_street, o.delivery_house_number, o.delivery_postal_code,
-        o.delivery_city, o.delivery_floor_notes,
-        o.created_at,
-        r.phone as restaurant_phone
-      from customer_order o
-      join restaurant r on r.id = o.restaurant_id
-      where o.public_token = ${token}
-      limit 1
-    `,
-  );
+  const order = await loadOrderByToken(sql, token);
 
   if (!order) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
@@ -131,7 +162,11 @@ export async function GET(_request: Request, { params }: Params) {
     deliveryPostalCode: order.delivery_postal_code,
     deliveryCity: order.delivery_city,
     deliveryFloorNotes: order.delivery_floor_notes,
-    paymentLabel: mapPaymentMethodDbToDisplay(order.payment_method, fulfillment),
+    paymentLabel: mapPaymentMethodDbToDisplay(
+      order.payment_method,
+      fulfillment,
+      order.payment_status,
+    ),
     subtotalCents: Number(order.subtotal_cents),
     deliveryFeeCents: Number(order.delivery_fee_cents),
     totalCents: Number(order.total_cents),

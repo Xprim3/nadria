@@ -34,6 +34,8 @@ export type AdminOrderRow = {
   delivery_floor_notes: string | null;
   delivery_zone_name: string | null;
   payment_method: string;
+  payment_status?: string | null;
+  refunded_cents?: number | null;
   subtotal_cents: number;
   delivery_fee_cents: number;
   total_cents: number;

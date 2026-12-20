@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActiveOrderBanner } from "@/components/ordering/ActiveOrderBanner";
 import { isBodyScrollLockActive } from "@/components/ordering/body-scroll-lock";
@@ -31,7 +32,11 @@ import { saveActiveOrder } from "@/lib/ordering/active-order-storage";
 import { computeCheckoutBreakdown } from "@/lib/ordering/pricing";
 import type { CatalogMenuItem } from "@/lib/ordering/catalog";
 import { generateTimeSlots } from "@/lib/ordering/slots";
-import type { FulfillmentType, PaymentMethod } from "@/lib/ordering/types";
+import type {
+  CheckoutPaymentMode,
+  FulfillmentType,
+  PlaceOrderInput,
+} from "@/lib/ordering/types";
 import { getHeaderBrand } from "@/lib/brand-name";
 import type { OpenStatusResult } from "@/lib/open-status";
 
@@ -163,6 +168,7 @@ export function OrderingStorefront({
   data: OrderingStorefrontPayload;
   showAdminPreviewBanner?: boolean;
 }) {
+  const router = useRouter();
   const itemsById = useMemo(() => itemMap(data), [data]);
   const catalog = useMemo(() => catalogMap(data), [data]);
 
@@ -205,18 +211,16 @@ export function OrderingStorefront({
   const [floorNotes, setFloorNotes] = useState("");
   const [requestedTimeType, setRequestedTimeType] = useState<"asap" | "scheduled">("asap");
   const [requestedForIso, setRequestedForIso] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash_pickup");
+  const [checkoutPaymentMode, setCheckoutPaymentMode] =
+    useState<CheckoutPaymentMode>("cash");
+  const paypalClientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID?.trim() || null;
   const [honeypot, setHoneypot] = useState("");
 
   useEffect(() => {
     const stored = loadCart();
     const fulfillment = resolveFulfillment(stored.fulfillment, data.settings);
     queueMicrotask(() => setCart({ ...stored, fulfillment }));
-    if (fulfillment === "pickup") {
-      queueMicrotask(() => setPaymentMethod("cash_pickup"));
-    } else {
-      queueMicrotask(() => setPaymentMethod("cash_delivery"));
-    }
+    queueMicrotask(() => setCheckoutPaymentMode("cash"));
   }, [data.settings]);
 
   useEffect(() => {
@@ -225,9 +229,6 @@ export function OrderingStorefront({
 
   const setFulfillment = (fulfillment: FulfillmentType) => {
     setCart((prev) => ({ ...prev, fulfillment }));
-    setPaymentMethod(
-      fulfillment === "pickup" ? "cash_pickup" : "cash_delivery",
-    );
   };
 
   const setDeliveryZoneId = useCallback((deliveryZoneId: string) => {
@@ -285,6 +286,120 @@ export function OrderingStorefront({
         slotIntervalMinutes: data.settings.slot_interval_minutes,
       }),
     [data.hours, data.settings.slot_interval_minutes],
+  );
+
+  const cashPaymentMethod =
+    cart.fulfillment === "pickup" ? "cash_pickup" : "cash_delivery";
+  const onlinePaymentMethod =
+    cart.fulfillment === "pickup" ? "online_pickup" : "online_delivery";
+
+  const buildPlaceOrderBody = useCallback((): PlaceOrderInput => {
+    return {
+      fulfillmentType: cart.fulfillment,
+      paymentMethod:
+        checkoutPaymentMode === "online" ? onlinePaymentMethod : cashPaymentMethod,
+      requestedTimeType,
+      requestedForIso: requestedTimeType === "scheduled" ? requestedForIso : null,
+      customerName,
+      customerPhone,
+      customerEmail,
+      customerNotes,
+      deliveryZoneId: cart.fulfillment === "delivery" ? cart.deliveryZoneId : null,
+      deliveryStreet: street,
+      deliveryHouseNumber: houseNumber,
+      deliveryPostalCode: postalCode,
+      deliveryCity: city,
+      deliveryFloorNotes: floorNotes,
+      honeypot,
+      lines: cart.lines.map((l) => ({
+        menuItemId: l.menuItemId,
+        quantity: l.quantity,
+        note: l.note,
+        modifiers: l.modifierOptionIds.map((optionId) => ({ optionId })),
+      })),
+    };
+  }, [
+    cart,
+    checkoutPaymentMode,
+    cashPaymentMethod,
+    onlinePaymentMethod,
+    requestedTimeType,
+    requestedForIso,
+    customerName,
+    customerPhone,
+    customerEmail,
+    customerNotes,
+    street,
+    houseNumber,
+    postalCode,
+    city,
+    floorNotes,
+    honeypot,
+  ]);
+
+  const validateCheckoutCustomerFields = useCallback((): string | null => {
+    const name = customerName.trim();
+    const phone = customerPhone.replace(/[\s()-]/g, "").trim();
+    if (name.length < 2) {
+      return "Bitte gib deinen Namen an (mindestens 2 Zeichen).";
+    }
+    if (phone.length < 6) {
+      return "Bitte gib eine gültige Telefonnummer an.";
+    }
+    const email = customerEmail.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return "Bitte gib eine gültige E-Mail-Adresse an.";
+    }
+    if (cart.fulfillment === "delivery") {
+      if (!street.trim() || !houseNumber.trim() || !postalCode.trim() || !city.trim()) {
+        return "Bitte gib die Lieferadresse vollständig an.";
+      }
+      if (!cart.deliveryZoneId || breakdown?.deliveryFeeState.kind === "unavailable") {
+        return "Lieferung ist für diese PLZ nicht verfügbar.";
+      }
+      if (breakdown && !breakdown.minOrderMet) {
+        return "Der Mindestbestellwert ist noch nicht erreicht.";
+      }
+    }
+    if (cartHasFulfillmentConflict) {
+      return "Bitte entferne Gerichte, die für deine Bestellart nicht verfügbar sind.";
+    }
+    if (!breakdown?.checkoutReady) {
+      return "Bitte vervollständige die Bestellung.";
+    }
+    if (
+      requestedTimeType === "scheduled" &&
+      (timeSlots.length === 0 || !requestedForIso)
+    ) {
+      return "Bitte wähle eine gültige Wunschuhrzeit.";
+    }
+    return null;
+  }, [
+    customerName,
+    customerPhone,
+    customerEmail,
+    cart,
+    street,
+    houseNumber,
+    postalCode,
+    city,
+    breakdown,
+    cartHasFulfillmentConflict,
+    requestedTimeType,
+    timeSlots.length,
+    requestedForIso,
+  ]);
+
+  const completeOrderRedirect = useCallback(
+    (input: { publicToken: string; orderNumber: string }) => {
+      localStorage.removeItem(CART_STORAGE_KEY);
+      saveActiveOrder({
+        token: input.publicToken,
+        orderNumber: input.orderNumber,
+      });
+      router.push(`/bestellung/${input.publicToken}`);
+    },
+    [router],
   );
 
   const updateLine = useCallback((key: string, quantity: number) => {
@@ -407,6 +522,9 @@ export function OrderingStorefront({
 
   const submitOrder = async () => {
     setSubmitError(null);
+    if (checkoutPaymentMode === "online") {
+      return;
+    }
     if (cartHasFulfillmentConflict) {
       setSubmitError(
         "Bitte entferne Gerichte, die für deine Bestellart nicht verfügbar sind.",
@@ -438,29 +556,7 @@ export function OrderingStorefront({
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fulfillmentType: cart.fulfillment,
-          paymentMethod,
-          requestedTimeType,
-          requestedForIso: requestedTimeType === "scheduled" ? requestedForIso : null,
-          customerName,
-          customerPhone,
-          customerEmail,
-          customerNotes,
-          deliveryZoneId: cart.fulfillment === "delivery" ? cart.deliveryZoneId : null,
-          deliveryStreet: street,
-          deliveryHouseNumber: houseNumber,
-          deliveryPostalCode: postalCode,
-          deliveryCity: city,
-          deliveryFloorNotes: floorNotes,
-          honeypot,
-          lines: cart.lines.map((l) => ({
-            menuItemId: l.menuItemId,
-            quantity: l.quantity,
-            note: l.note,
-            modifiers: l.modifierOptionIds.map((optionId) => ({ optionId })),
-          })),
-        }),
+        body: JSON.stringify(buildPlaceOrderBody()),
       });
       const json = (await res.json()) as {
         error?: string;
@@ -479,7 +575,7 @@ export function OrderingStorefront({
           orderNumber: json.orderNumber,
         });
       }
-      window.location.href = json.redirectUrl ?? "/";
+      router.push(json.redirectUrl ?? "/");
     } catch {
       setSubmitError("Netzwerkfehler. Bitte erneut versuchen.");
     } finally {
@@ -782,8 +878,13 @@ export function OrderingStorefront({
           requestedForIso={requestedForIso}
           setRequestedForIso={setRequestedForIso}
           timeSlots={timeSlots}
-          paymentMethod={paymentMethod}
-          setPaymentMethod={setPaymentMethod}
+          checkoutPaymentMode={checkoutPaymentMode}
+          setCheckoutPaymentMode={setCheckoutPaymentMode}
+          paypalClientId={paypalClientId}
+          buildPlaceOrderBody={buildPlaceOrderBody}
+          onPayPalPaid={completeOrderRedirect}
+          onPayPalInlineError={setSubmitError}
+          validateBeforePayPal={validateCheckoutCustomerFields}
           pickupEtaMinutes={data.settings.default_pickup_minutes}
           deliveryEtaMinutes={data.settings.default_delivery_minutes}
           globalMinOrderCents={data.settings.min_order_cents}
