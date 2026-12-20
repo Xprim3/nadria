@@ -21,6 +21,7 @@ import { loadPublicSiteData } from "@/lib/data/public-site";
 import { getMenuPdfUrl } from "@/lib/storage/public-urls";
 import { loadPublicSeo } from "@/lib/data/public-seo";
 import { getSiteUrl } from "@/lib/seo";
+import { serializeJsonLd } from "@/lib/seo/serialize-json-ld";
 import type { Metadata } from "next";
 
 export const revalidate = 60;
@@ -100,7 +101,7 @@ export default async function Home() {
     <div className="flex min-h-svh flex-col pb-20 sm:pb-0" id="top">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(ldJson) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(ldJson) }}
       />
       <SiteHeader restaurantName={restaurant.name} />
       <ActiveOrderBanner />
