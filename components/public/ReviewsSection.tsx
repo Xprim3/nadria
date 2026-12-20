@@ -129,12 +129,7 @@ export function ReviewsSection({
           <GoogleRatingBadge summary={googleReviewSummary} />
         </div>
 
-        {reviews.length === 0 ? (
-          <div className="mt-12 rounded-4xl border border-dashed border-amber-300/80 bg-white/70 p-8 text-center text-stone-600">
-            Noch keine kuratierten Gästestimmen. Bewertungen aus dem Adminbereich
-            erscheinen hier, sobald sie aktiv sind.
-          </div>
-        ) : (
+        {reviews.length > 0 ? (
           <div className={`mt-12 ${gridClass}`}>
             {reviews.map((review) => (
               <ReviewCard
@@ -145,9 +140,13 @@ export function ReviewsSection({
               />
             ))}
           </div>
-        )}
+        ) : null}
 
-        <div className="mt-12 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
+        <div
+          className={`flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center ${
+            reviews.length > 0 ? "mt-12" : "mt-10 lg:mt-12"
+          } ${reviews.length === 0 ? "sm:justify-center" : ""}`}
+        >
           <PublicCta
             variant="wine"
             href={googleReviewSummary.listingUrl}
