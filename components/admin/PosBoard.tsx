@@ -14,6 +14,7 @@ import {
   AdminOrderCard,
   AdminPrintReceipt,
 } from "@/components/admin/AdminOrderCard";
+import { AdminOrderDetailModal } from "@/components/admin/AdminOrderDetailModal";
 import {
   playAdminChime,
   playAdminConfirmChime,
@@ -115,6 +116,7 @@ export function PosBoard() {
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
   const [printSessionKey, setPrintSessionKey] = useState(0);
   const printSessionKeyRef = useRef(0);
+  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
 
   const openOrderPrint = useCallback((order: AdminOrderRow) => {
     printSessionKeyRef.current += 1;
@@ -214,6 +216,11 @@ export function PosBoard() {
   }, [pendingCount]);
 
   const buckets = useMemo(() => groupOrdersForPos(orders), [orders]);
+
+  const detailOrder = useMemo(
+    () => orders.find((order) => order.id === detailOrderId) ?? null,
+    [detailOrderId, orders],
+  );
 
   useEffect(() => {
     if (!alertsOn || buckets.pending.length === 0) {
@@ -479,6 +486,7 @@ export function PosBoard() {
                     order={o}
                     onPatch={patch}
                     onPrint={openOrderPrint}
+                    onOpenDetail={() => setDetailOrderId(o.id)}
                     placedDisplay="elapsed"
                     nowMs={nowMs}
                   />
@@ -497,6 +505,7 @@ export function PosBoard() {
               orders={buckets.pending}
               onPatch={patch}
               onPrint={openOrderPrint}
+              onOpenDetail={setDetailOrderId}
               nowMs={nowMs}
             />
             <PosColumn
@@ -507,6 +516,7 @@ export function PosBoard() {
               orders={buckets.inKitchen}
               onPatch={patch}
               onPrint={openOrderPrint}
+              onOpenDetail={setDetailOrderId}
               nowMs={nowMs}
             />
             <PosColumn
@@ -517,6 +527,7 @@ export function PosBoard() {
               orders={buckets.readyDelivery}
               onPatch={patch}
               onPrint={openOrderPrint}
+              onOpenDetail={setDetailOrderId}
               nowMs={nowMs}
             />
           </div>
@@ -540,6 +551,7 @@ export function PosBoard() {
                       order={o}
                       onPatch={patch}
                       onPrint={openOrderPrint}
+                      onOpenDetail={() => setDetailOrderId(o.id)}
                       placedDisplay="elapsed"
                       nowMs={nowMs}
                     />
@@ -554,6 +566,16 @@ export function PosBoard() {
       {printOrder ? (
         <AdminPrintReceipt order={printOrder} printSessionKey={printSessionKey} />
       ) : null}
+
+      <AdminOrderDetailModal
+        order={detailOrder}
+        open={detailOrderId != null}
+        onClose={() => setDetailOrderId(null)}
+        onPatch={patch}
+        onPrint={openOrderPrint}
+        placedDisplay="elapsed"
+        nowMs={nowMs}
+      />
     </div>
   );
 }
@@ -618,6 +640,7 @@ function PosColumn({
   orders,
   onPatch,
   onPrint,
+  onOpenDetail,
   nowMs,
 }: {
   title: string;
@@ -628,6 +651,7 @@ function PosColumn({
   orders: AdminOrderRow[];
   onPatch: (id: string, body: Record<string, unknown>) => Promise<void>;
   onPrint: (o: AdminOrderRow) => void;
+  onOpenDetail: (id: string) => void;
   nowMs: number;
 }) {
   return (
@@ -650,6 +674,7 @@ function PosColumn({
               order={o}
               onPatch={onPatch}
               onPrint={onPrint}
+              onOpenDetail={() => onOpenDetail(o.id)}
               placedDisplay="elapsed"
               nowMs={nowMs}
             />
