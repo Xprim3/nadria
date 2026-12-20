@@ -1,4 +1,8 @@
 import Image from "@/components/AppImage";
+import {
+  PublicEyebrow,
+  PublicSectionTitle,
+} from "@/components/public/ui";
 import type { NoticeRow } from "@/lib/data/public-site";
 import { sanitizeNoticeHtml } from "@/lib/sanitize-notice-html";
 
@@ -142,9 +146,9 @@ export function NoticesStrip({ notices }: { notices: NoticeRow[] }) {
               <div className="absolute inset-0 bg-linear-to-br from-stone-950/45 via-stone-950/28 to-red-950/36" />
               <div className="absolute inset-x-0 bottom-0 h-3/4 bg-linear-to-t from-stone-950/92 via-stone-950/66 to-transparent" />
               <div className="relative flex h-full min-h-52 flex-col justify-end">
-                <p className="text-xs font-semibold uppercase tracking-[0.32em] text-amber-200">
+                <PublicEyebrow tone="onDark" tracking="feature">
                   Restaurant-Hinweis
-                </p>
+                </PublicEyebrow>
                 <p className="mt-4 max-w-xs font-serif text-3xl font-medium leading-tight text-white sm:text-4xl">
                   Ein kurzer Hinweis von unserem Team.
                 </p>
@@ -156,9 +160,14 @@ export function NoticesStrip({ notices }: { notices: NoticeRow[] }) {
                 <p className="inline-flex rounded-full border border-amber-100/25 bg-amber-100/10 px-3 py-1 text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-amber-100 sm:text-xs">
                   {noticeDateLine(featuredNotice)}
                 </p>
-                <h3 className="mt-4 font-serif text-[clamp(1.9rem,2.6vw+0.8rem,3.2rem)] font-medium leading-[1.01] tracking-tight text-white">
+                <PublicSectionTitle
+                  as="h3"
+                  size="notice"
+                  inverse
+                  className="mt-4"
+                >
                   {renderNoticeText(featuredNotice.title)}
-                </h3>
+                </PublicSectionTitle>
                 {featuredNotice.body ? (
                   <div className="max-w-2xl **:text-stone-100">
                     <NoticeBody value={featuredNotice.body} featured />

@@ -1,3 +1,10 @@
+import {
+  PublicEyebrow,
+  PublicSection,
+  PublicSectionContainer,
+  PublicSectionHeader,
+  PublicSectionTitle,
+} from "@/components/public/ui";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 
 const googleReviewUrl = "https://maps.app.goo.gl/UwQNgqgPpVPTQFv68";
@@ -29,27 +36,25 @@ export function ReviewsSection({
   ] as const;
 
   return (
-    <section
-      id="reviews"
-      className="relative isolate scroll-mt-[max(0.75rem,calc(var(--site-header-h,5.25rem)+0.5rem))] overflow-hidden border-b border-amber-200/70 bg-[#fff8f3] py-20 text-stone-950 sm:py-24"
-    >
+    <PublicSection id="reviews" surface="creamReviews">
       <div
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_18%_18%,rgba(185,28,28,0.11),transparent_32%),radial-gradient(circle_at_84%_64%,rgba(251,191,36,0.16),transparent_34%)]"
         aria-hidden
       />
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <PublicSectionContainer>
         <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-red-800">
-              Gästebewertungen
-            </p>
-            <h2 className="mt-4 max-w-xl font-serif text-[clamp(2.1rem,3.6vw+0.8rem,4.1rem)] font-medium leading-[1.01] tracking-tight">
-              Was unsere Gäste über uns sagen
-            </h2>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg">
-              Ehrliches italienisches Essen, herzliche Gastfreundschaft und entspannte Abende am Tisch.
-            </p>
-          </div>
+          <PublicSectionHeader
+            align="left"
+            eyebrow="Gästebewertungen"
+            eyebrowTone="onCreamDark"
+            eyebrowTracking="wide"
+            title="Was unsere Gäste über uns sagen"
+            titleSize="reviews"
+            titleTopClass="mt-4"
+            titleClassName="max-w-xl"
+            description="Ehrliches italienisches Essen, herzliche Gastfreundschaft und entspannte Abende am Tisch."
+            className="max-w-xl"
+          />
           <div className="rounded-4xl border border-amber-200/80 bg-white/80 p-5 shadow-[0_18px_60px_rgba(68,64,60,0.12)] ring-1 ring-stone-900/3 backdrop-blur-md sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <Stars className="text-xl" />
@@ -100,9 +105,9 @@ export function ReviewsSection({
                   <Stars />
                   <span>Google-Bewertung hinterlassen</span>
                 </div>
-                <h3 className="mt-5 max-w-2xl font-serif text-[clamp(1.9rem,2.6vw+0.85rem,3.4rem)] font-medium tracking-tight">
+                <PublicSectionTitle as="h3" size="promo" className="mt-5 max-w-2xl">
                   Hat es dir geschmeckt? Sag es dem nächsten Gast.
-                </h3>
+                </PublicSectionTitle>
                 <p className="mt-4 max-w-2xl text-base leading-relaxed text-stone-700 sm:text-lg">
                   Deine Google-Bewertung hilft mehr Menschen, {restaurant.name} zu finden, und unterstützt unser Familienrestaurant in Trier-Quint.
                 </p>
@@ -113,9 +118,9 @@ export function ReviewsSection({
             </div>
             <div className="flex flex-col justify-center gap-4 border-t border-amber-200/80 bg-red-800 p-6 text-white sm:p-8 lg:border-l lg:border-t-0">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.22em] text-amber-100">
+                <PublicEyebrow tone="onDarkSubtle" tracking="quote" className="text-sm">
                   Danke
-                </p>
+                </PublicEyebrow>
                 <p className="mt-2 text-sm leading-relaxed text-red-50/90">
                   Teile deine Erfahrung direkt auf Google Maps.
                 </p>
@@ -134,7 +139,7 @@ export function ReviewsSection({
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </PublicSectionContainer>
+    </PublicSection>
   );
 }
