@@ -221,7 +221,7 @@ export function AdminOrderDetailModal({
         headerSlot={headerSlot}
         footer={
           <div className="w-full min-w-0">
-            <dl className="space-y-1.5 rounded-lg bg-surface-muted px-3 py-2.5 text-sm">
+            <dl className="space-y-1.5 text-sm">
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-muted">Payment</dt>
                 <dd className="font-medium tabular-nums text-ink">{paymentMethodLabel}</dd>
