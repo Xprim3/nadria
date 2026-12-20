@@ -15,11 +15,29 @@ export type SalesCsvOrderRow = {
   total_cents: number;
 };
 
-function csvEscape(value: string): string {
-  if (/[",\n\r]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
+const CSV_FORMULA_PREFIX = /^[\t\r]/;
+const CSV_FORMULA_TRIGGER = /^[=+\-@]/;
+const CSV_FORMULA_AFTER_SPACE = /^\s+[=+\-@]/;
+
+/** Prefix values that spreadsheets may interpret as formulas. */
+export function neutralizeCsvCellValue(value: string): string {
+  if (value.length === 0) return value;
+  if (
+    CSV_FORMULA_PREFIX.test(value) ||
+    CSV_FORMULA_TRIGGER.test(value) ||
+    CSV_FORMULA_AFTER_SPACE.test(value)
+  ) {
+    return `'${value}`;
   }
   return value;
+}
+
+function csvEscape(value: string): string {
+  const safe = neutralizeCsvCellValue(value);
+  if (/[",\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
 }
 
 function centsToCsv(cents: number): string {

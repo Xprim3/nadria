@@ -8,7 +8,7 @@ import { formatPriceCents } from "@/lib/format";
 
 const FULFILLMENT_COLORS = {
   delivery: "var(--admin-accent)",
-  pickup: "#3d6b4f",
+  pickup: "var(--status-success-text)",
 } as const;
 
 export function SalesKpiCard({
@@ -326,9 +326,9 @@ export function SalesLineChart({
 
 const BREAKDOWN_COLORS = [
   "var(--admin-accent)",
-  "#3d6b4f",
-  "#8b6b4a",
-  "#5c6b8a",
+  "var(--status-success-text)",
+  "var(--status-warning-text)",
+  "var(--status-info-text)",
 ] as const;
 
 export function SalesStackedBreakdown({
