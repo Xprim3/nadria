@@ -47,14 +47,14 @@ describe("formatGoogleReviewBasisLabelDe", () => {
 });
 
 describe("formatGuestbookSharedCountLine", () => {
-  it("uses restaurant name and count", () => {
-    assert.match(
+  it("uses exact count without Ueber prefix", () => {
+    assert.equal(
       formatGuestbookSharedCountLine(376, "Pizzeria Adria"),
-      /376 Gäste/,
+      "376 Gäste haben ihre Erfahrung bei Pizzeria Adria bereits auf Google geteilt.",
     );
-    assert.match(
-      formatGuestbookSharedCountLine(376, "Pizzeria Adria"),
-      /Pizzeria Adria/,
+    assert.equal(
+      formatGuestbookSharedCountLine(1, "Pizzeria Adria"),
+      "1 Gast hat seine Erfahrung bei Pizzeria Adria bereits auf Google geteilt.",
     );
   });
 });

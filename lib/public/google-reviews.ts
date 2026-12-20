@@ -60,9 +60,9 @@ export function formatGuestbookSharedCountLine(
   const safe = Math.max(0, Math.floor(count));
   const countLabel = safe.toLocaleString("de-DE");
   if (safe === 1) {
-    return `Ein Gast hat die Erfahrung bei ${restaurantName} bereits auf Google geteilt.`;
+    return `1 Gast hat seine Erfahrung bei ${restaurantName} bereits auf Google geteilt.`;
   }
-  return `Über ${countLabel} Gäste haben ihre Erfahrung bei ${restaurantName} bereits auf Google geteilt.`;
+  return `${countLabel} Gäste haben ihre Erfahrung bei ${restaurantName} bereits auf Google geteilt.`;
 }
 
 export function formatReviewPanelFooterLine(input: {

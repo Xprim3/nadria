@@ -124,19 +124,6 @@ function IconUsers(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-function IconShield(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
-      <path
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"
-      />
-    </svg>
-  );
-}
-
 function IconSpark(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
@@ -234,8 +221,8 @@ function PanelGuestbookInvite({
       text: "Echte Stimmen aus Trier-Quint",
     },
     {
-      Icon: IconShield,
-      text: "Direkt über Google verifiziert",
+      Icon: IconExternal,
+      text: "Alle Bewertungen direkt auf Google",
     },
     {
       Icon: IconSpark,
@@ -245,8 +232,8 @@ function PanelGuestbookInvite({
 
   return (
     <div className="space-y-5">
-      <p className="font-serif text-lg italic leading-relaxed text-stone-700">
-        &ldquo;{formatGuestbookSharedCountLine(reviewCount, restaurantName)}&rdquo;
+      <p className="font-serif text-lg leading-relaxed text-stone-700">
+        {formatGuestbookSharedCountLine(reviewCount, restaurantName)}
       </p>
       <ul className="divide-y divide-stone-200/90 border-y border-stone-200/90">
         {highlights.map(({ Icon, text }) => (
@@ -296,8 +283,8 @@ function GoogleReviewsShowcasePanel({
           </p>
         </div>
         <p className="flex items-center gap-1.5 text-xs font-medium text-stone-500">
-          <IconCheck className="h-3.5 w-3.5 text-brand-wine" aria-hidden />
-          Verifiziert auf Google
+          <IconPin className="h-3.5 w-3.5 text-brand-wine" aria-hidden />
+          Google Maps
         </p>
       </div>
 
@@ -414,15 +401,9 @@ export function ReviewsSection({
             >
               Was unsere Gäste über uns sagen
             </PublicSectionTitle>
-            <div className="mt-5 max-w-xl space-y-1 text-base leading-relaxed text-stone-600 sm:text-lg">
-              <p>
-                Ehrliches italienisches Essen und herzliche Gastfreundschaft in
-                Trier-Quint.
-              </p>
-              <p>
-                {`Entspannte Abende am Tisch bei ${restaurant.name}, geteilt auf Google und hier kuratiert.`}
-              </p>
-            </div>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg">
+              {`Ehrliches italienisches Essen, herzliche Gastfreundschaft und entspannte Abende am Tisch bei ${restaurant.name}.`}
+            </p>
 
             <LeftTrustStrip locationLabel={locationLabel} />
 
