@@ -12,7 +12,9 @@ export function AdminPageHeader({
   return (
     <header className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <h1 className="admin-type-display">{title}</h1>
+        <h1 className="font-serif text-admin-display font-semibold tracking-tight text-ink">
+          {title}
+        </h1>
         {description ? (
           <p className="mt-2 text-admin-body leading-relaxed text-ink-muted">
             {description}

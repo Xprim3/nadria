@@ -26,7 +26,7 @@ export function AdminSection({
         <div className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5">
           <div className="min-w-0">
             {title ? (
-              <h2 className="text-admin-body font-semibold text-ink">{title}</h2>
+              <h2 className="text-admin-title font-semibold text-ink">{title}</h2>
             ) : null}
             {description ? (
               <p className="mt-1 text-admin-body text-ink-muted">{description}</p>

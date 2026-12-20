@@ -54,12 +54,6 @@
   --radius-card: 1rem;
   --radius-pill: 9999px;
 
-  /* Admin typography scale */
-  --text-admin-caption: 0.75rem;
-  --text-admin-body: 0.875rem;
-  --text-admin-title: 1.25rem;
-  --text-admin-display: clamp(1.5rem, 2vw + 1rem, 2rem);
-
   /* Fallback until the header measures itself (used for hero offset & scroll) */
   --site-header-h: 5.25rem;
 }
@@ -139,6 +133,12 @@
   --radius-control: var(--radius-control);
   --radius-card: var(--radius-card);
   --radius-pill: var(--radius-pill);
+
+  /* Admin typography scale (emits text-admin-* utilities) */
+  --text-admin-caption: 0.75rem;
+  --text-admin-body: 0.875rem;
+  --text-admin-title: 1.25rem;
+  --text-admin-display: clamp(1.5rem, 2vw + 1rem, 2rem);
 }
 
 @utility scroll-mt-header {

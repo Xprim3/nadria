@@ -20,12 +20,15 @@ export function AdminTable<T>({
   getRowKey,
   caption,
   emptyState,
+  embedded = false,
 }: {
   columns: AdminTableColumn<T>[];
   rows: T[];
   getRowKey: (row: T) => string;
   caption?: string;
   emptyState?: ReactNode;
+  /** Flat divided rows on mobile when nested inside AdminSection */
+  embedded?: boolean;
 }) {
   if (rows.length === 0 && emptyState) {
     return <>{emptyState}</>;
@@ -85,11 +88,21 @@ export function AdminTable<T>({
         </table>
       </div>
 
-      <ul className="space-y-3 md:hidden">
+      <ul
+        className={
+          embedded
+            ? "divide-y divide-border md:hidden"
+            : "space-y-3 md:hidden"
+        }
+      >
         {rows.map((row) => (
           <li
             key={getRowKey(row)}
-            className="rounded-card border border-border bg-surface px-4 py-3"
+            className={
+              embedded
+                ? "py-3 first:pt-0 last:pb-0"
+                : "rounded-card border border-border bg-surface px-4 py-3"
+            }
           >
             <dl className="space-y-2">
               {columns.map((col) => {

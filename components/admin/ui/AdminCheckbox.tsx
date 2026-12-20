@@ -1,4 +1,6 @@
-import type { InputHTMLAttributes } from "react";
+"use client";
+
+import { useId, type InputHTMLAttributes } from "react";
 
 export function AdminCheckbox({
   label,
@@ -6,7 +8,8 @@ export function AdminCheckbox({
   id,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
-  const inputId = id ?? props.name;
+  const fallbackId = useId();
+  const inputId = id ?? fallbackId;
   return (
     <label
       htmlFor={inputId}

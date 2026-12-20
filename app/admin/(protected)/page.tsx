@@ -133,6 +133,7 @@ export default async function AdminDashboardPage() {
           }
         >
           <AdminTable
+            embedded
             caption="Recent orders"
             rows={recentOrders}
             getRowKey={(row) => row.id}
@@ -191,6 +192,7 @@ export default async function AdminDashboardPage() {
           }
         >
           <AdminTable
+            embedded
             caption="Recent reservations"
             rows={recentReservations}
             getRowKey={(row) => row.id}
