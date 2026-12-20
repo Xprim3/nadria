@@ -24,7 +24,6 @@ import {
   IconDelivery,
   IconMapPin,
   IconPayPal,
-  IconPhone,
   IconPickup,
 } from "@/components/admin/icons";
 import { formatPriceCents } from "@/lib/format";
@@ -89,7 +88,7 @@ function paymentMethodShortLabel(method: string): string {
   return method;
 }
 
-function AdminPaymentMethodPill({ method }: { method: string }) {
+export function AdminPaymentMethodPill({ method }: { method: string }) {
   const label = paymentMethodShortLabel(method);
   const Icon =
     method === "card"
@@ -105,20 +104,7 @@ function AdminPaymentMethodPill({ method }: { method: string }) {
   );
 }
 
-function AdminCustomerPhonePill({ phone }: { phone: string }) {
-  return (
-    <a
-      href={`tel:${phone}`}
-      className="inline-flex max-w-full shrink-0 items-center gap-1 rounded-pill bg-surface px-2 py-0.5 text-[11px] font-semibold tabular-nums text-admin-accent ring-1 ring-border hover:bg-surface-muted"
-      onClick={stopClickPropagation}
-    >
-      <IconPhone className="h-3.5 w-3.5 shrink-0" aria-hidden />
-      <span className="truncate">{phone}</span>
-    </a>
-  );
-}
-
-function AdminPaymentStatePill({ label }: { label: string }) {
+export function AdminPaymentStatePill({ label }: { label: string }) {
   if (label === "Unpaid") {
     return (
       <span className="inline-flex rounded-pill bg-status-warning-bg px-2 py-0.5 text-[11px] font-semibold text-status-warning-text">
@@ -137,6 +123,26 @@ function AdminPaymentStatePill({ label }: { label: string }) {
     <span className="inline-flex rounded-pill bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
       {label}
     </span>
+  );
+}
+
+function AdminOrderTotalPaymentStack({
+  totalCents,
+  paymentState,
+  paymentMethod,
+  priceClassName,
+}: {
+  totalCents: number;
+  paymentState: string;
+  paymentMethod: string;
+  priceClassName: string;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-1">
+      <p className={priceClassName}>{formatPriceCents(totalCents)}</p>
+      <AdminPaymentStatePill label={paymentState} />
+      <AdminPaymentMethodPill method={paymentMethod} />
+    </div>
   );
 }
 
@@ -431,27 +437,19 @@ export function AdminOrderCard({
                 <span className="text-ink-subtle">·</span>
                 <span className="truncate font-medium text-ink">{o.customer_name}</span>
               </div>
-              <div className="mt-3 flex min-w-0 items-end justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-base font-bold tabular-nums text-ink">
-                    {formatPriceCents(o.total_cents)}
-                  </p>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <AdminPaymentStatePill label={paymentState} />
-                    <span className="text-xs font-medium text-ink-muted">{paymentLabel}</span>
-                  </div>
-                </div>
-                <div className="max-w-[58%] shrink-0">
-                  <TicketQuickActions onClick={stopClickPropagation}>
-                    {workflowBar}
-                  </TicketQuickActions>
-                </div>
+              <div className="mt-3">
+                <AdminOrderTotalPaymentStack
+                  totalCents={o.total_cents}
+                  paymentState={paymentState}
+                  paymentMethod={o.payment_method}
+                  priceClassName="text-base font-bold tabular-nums text-ink"
+                />
               </div>
             </div>
 
             <div
               className={[
-                "hidden min-w-[940px]",
+                "hidden min-w-[940px] xl:grid",
                 ADMIN_ORDER_DESKTOP_ROW_GRID,
                 "px-4 py-3",
               ].join(" ")}
@@ -489,18 +487,19 @@ export function AdminOrderCard({
                 </p>
               </div>
 
-              <div className="min-w-0 space-y-1">
-                <p className="text-sm font-bold tabular-nums text-ink">
-                  {formatPriceCents(o.total_cents)}
-                </p>
-                <AdminPaymentStatePill label={paymentState} />
-                <AdminPaymentMethodPill method={o.payment_method} />
-              </div>
+              <AdminOrderTotalPaymentStack
+                totalCents={o.total_cents}
+                paymentState={paymentState}
+                paymentMethod={o.payment_method}
+                priceClassName="text-sm font-bold tabular-nums text-ink"
+              />
 
               <div className="min-w-0 space-y-0.5 text-sm">
-                <p className="flex min-w-0 flex-wrap items-center gap-2">
+                <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="font-semibold text-ink">{o.customer_name}</span>
-                  <AdminCustomerPhonePill phone={o.customer_phone} />
+                  <span className="text-xs font-medium tabular-nums text-admin-accent">
+                    {o.customer_phone}
+                  </span>
                 </p>
                 {deliveryLine ? (
                   <p className="flex items-center gap-1.5 text-xs leading-snug text-ink-muted">
