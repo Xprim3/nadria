@@ -1,7 +1,6 @@
 import type { ComponentType, SVGProps } from "react";
 import {
   IconClock,
-  IconDashboard,
   IconGallery,
   IconDelivery,
   IconMenu,
@@ -20,6 +19,8 @@ export type AdminNavItem = {
   label: string;
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
   pendingBadge?: PendingBadgeKey;
+  /** Open this destination in a new tab instead of navigating the admin shell. */
+  openInNewTab?: boolean;
 };
 
 export type AdminNavGroup = {
@@ -31,10 +32,9 @@ export const adminNavGroups: AdminNavGroup[] = [
   {
     title: "Operations",
     items: [
-      { href: "/admin", label: "Dashboard", Icon: IconDashboard },
       {
         href: "/admin/orders",
-        label: "Orders",
+        label: "Order POS",
         Icon: IconOrders,
         pendingBadge: "orders",
       },
@@ -72,7 +72,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 export const mobileBottomNavItems: AdminNavItem[] = [
   {
     href: "/admin/orders",
-    label: "Orders",
+    label: "Order POS",
     Icon: IconOrders,
     pendingBadge: "orders",
   },
@@ -86,21 +86,18 @@ export const mobileBottomNavItems: AdminNavItem[] = [
 ];
 
 export function adminPathTitle(pathname: string): string {
-  const flat = adminNavGroups.flatMap((g) => g.items);
-  const exact = flat.find(
-    (item) =>
-      item.href === pathname ||
-      (item.href !== "/admin" && pathname.startsWith(item.href)),
-  );
-  if (exact) return exact.label;
-  if (pathname === "/admin" || pathname === "/admin/") return "Dashboard";
   if (pathname === "/admin/pos" || pathname.startsWith("/admin/pos/")) {
     return "Live POS";
   }
+  const flat = adminNavGroups.flatMap((g) => g.items);
+  const exact = flat.find(
+    (item) => item.href === pathname || pathname.startsWith(`${item.href}/`),
+  );
+  if (exact) return exact.label;
+  if (pathname === "/admin" || pathname === "/admin/") return "Order POS";
   return "Admin";
 }
 
 export function isAdminNavActive(pathname: string, href: string) {
-  if (href === "/admin") return pathname === "/admin" || pathname === "/admin/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }

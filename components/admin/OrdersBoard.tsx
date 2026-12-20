@@ -15,10 +15,8 @@ import {
   AdminEmptyState,
   AdminFilterTabs,
   AdminPageHeader,
-  AdminStatSplitValue,
-  AdminStatStrip,
 } from "@/components/admin/AdminUi";
-import { IconExternal } from "@/components/admin/icons";
+import { IconDelivery, IconExternal, IconPickup } from "@/components/admin/icons";
 import { adminButtonClass } from "@/components/admin/ui/AdminButton";
 import {
   createPendingChimeState,
@@ -30,18 +28,19 @@ import {
   orderForPrintAfterAccept,
   shouldPromptPrintAfterSuccessfulPatch,
 } from "@/lib/admin/admin-order-patch-print";
-import { formatPriceCents } from "@/lib/format";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
-import { vatBreakdownFromLines } from "@/lib/ordering/pricing";
 import { adminStatusGroup } from "@/lib/ordering/status";
 
 type FilterId = "all" | "pending" | "active" | "completed";
+type FulfillmentFilter = "all" | "pickup" | "delivery";
 
 export function OrdersBoard() {
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
   const [filter, setFilter] = useState<FilterId>("all");
+  const [fulfillment, setFulfillment] = useState<FulfillmentFilter>("all");
+  const [scheduledOnly, setScheduledOnly] = useState(false);
   const chimeState = useRef(createPendingChimeState());
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
   const [printSessionKey, setPrintSessionKey] = useState(0);
@@ -77,20 +76,52 @@ export function OrdersBoard() {
     };
   }, [load]);
 
+  const fulfillmentScoped = useMemo(() => {
+    switch (fulfillment) {
+      case "all":
+        return orders;
+      case "pickup":
+      case "delivery":
+        return orders.filter((order) => order.fulfillment_type === fulfillment);
+      default: {
+        const _exhaustive: never = fulfillment;
+        return _exhaustive;
+      }
+    }
+  }, [fulfillment, orders]);
+
+  const statusScoped = useMemo(() => {
+    switch (filter) {
+      case "pending":
+      case "active":
+      case "completed":
+        return orders.filter((order) => {
+          const group = adminStatusGroup(order.status);
+          return filter === "completed" ? group === "done" : group === filter;
+        });
+      case "all":
+        return orders;
+      default: {
+        const _exhaustive: never = filter;
+        return _exhaustive;
+      }
+    }
+  }, [filter, orders]);
+
   const grouped = useMemo(() => {
     const pending: AdminOrderRow[] = [];
     const active: AdminOrderRow[] = [];
     const done: AdminOrderRow[] = [];
-    for (const o of orders) {
+    for (const o of fulfillmentScoped) {
       const g = adminStatusGroup(o.status);
       if (g === "pending") pending.push(o);
       else if (g === "active") active.push(o);
       else done.push(o);
     }
-    return { pending, active, done, all: orders };
-  }, [orders]);
+    return { pending, active, done, all: fulfillmentScoped };
+  }, [fulfillmentScoped]);
 
-  const filteredOrders = useMemo(() => {
+  const statusFilteredOrders = useMemo(() => {
     switch (filter) {
       case "pending":
         return grouped.pending;
@@ -107,41 +138,17 @@ export function OrdersBoard() {
     }
   }, [filter, grouped]);
 
-  const summary = useMemo(() => {
-    let subtotal = 0;
-    let deliveryFees = 0;
-    let cash = 0;
-    let card = 0;
-    let vat7 = 0;
-    let vat19 = 0;
-    for (const o of orders.filter((x) => x.status !== "cancelled")) {
-      subtotal += o.subtotal_cents;
-      deliveryFees += o.delivery_fee_cents;
-      if (o.payment_method === "cash") cash += o.total_cents;
-      else card += o.total_cents;
-      const vat = vatBreakdownFromLines(
-        o.items.map((item) => {
-          const lineTotal = item.unit_price_cents * item.quantity;
-          const rate = (item.vat_rate_snapshot === 19 ? 19 : 7) as 7 | 19;
-          return {
-            menuItemId: item.id,
-            itemNumber: null,
-            name: item.name_snapshot,
-            vatRate: rate,
-            quantity: item.quantity,
-            note: null,
-            unitBaseCents: item.unit_price_cents,
-            modifiers: [],
-            unitTotalCents: item.unit_price_cents,
-            lineTotalCents: lineTotal,
-          };
-        }),
-      );
-      vat7 += vat[7];
-      vat19 += vat[19];
-    }
-    return { subtotal, deliveryFees, cash, card, vat7, vat19 };
-  }, [orders]);
+  const filteredOrders = useMemo(() => {
+    if (!scheduledOnly) return statusFilteredOrders;
+    return statusFilteredOrders.filter((order) => order.requested_time_type !== "asap");
+  }, [scheduledOnly, statusFilteredOrders]);
+
+  const scheduledCount = statusFilteredOrders.filter(
+    (order) => order.requested_time_type !== "asap",
+  ).length;
+
+  const pickupCount = statusScoped.filter((order) => order.fulfillment_type === "pickup").length;
+  const deliveryCount = statusScoped.filter((order) => order.fulfillment_type === "delivery").length;
 
   const patch = async (id: string, body: Record<string, unknown>) => {
     const result = await patchAdminOrder(id, body);
@@ -189,17 +196,18 @@ export function OrdersBoard() {
   };
 
   const tabs = [
-    { id: "all", label: "All", count: orders.length },
+    { id: "all", label: "All", count: fulfillmentScoped.length },
     { id: "pending", label: "Pending", count: grouped.pending.length },
-    { id: "active", label: "Active", count: grouped.active.length },
+    { id: "active", label: "Ongoing", count: grouped.active.length },
     { id: "completed", label: "Completed", count: grouped.done.length },
   ] as const;
 
   return (
-    <div className="min-w-0 space-y-6">
+    <div className="min-w-0 space-y-3 md:space-y-6">
+      <div className="hidden space-y-6 md:block">
       <AdminPageHeader
-        title="Orders"
-        description="Today's tickets, totals, and history. Open Live POS for the kitchen display."
+        title="Order POS"
+        description="Incoming pickup and delivery orders. Accept, prepare, and finish each ticket here."
       >
         <Link
           href="/admin/pos"
@@ -235,52 +243,188 @@ export function OrdersBoard() {
           new {pendingCount === 1 ? "order needs" : "orders need"} confirmation.
         </p>
       ) : null}
+      </div>
 
-      <AdminStatStrip
-        items={[
-          {
-            label: "Today's orders",
-            value: orders.length,
-          },
-          {
-            label: "Subtotal",
-            value: formatPriceCents(summary.subtotal),
-            hint: `Delivery ${formatPriceCents(summary.deliveryFees)}`,
-          },
-          {
-            label: "Cash / Card",
-            wideOnMobile: true,
-            mobileValueOnly: true,
-            value: (
-              <AdminStatSplitValue
-                left={formatPriceCents(summary.cash)}
-                right={formatPriceCents(summary.card)}
-                leftLabel="Cash"
-                rightLabel="Card"
-              />
-            ),
-          },
-          {
-            label: "VAT 7% / 19%",
-            wideOnMobile: true,
-            mobileValueOnly: true,
-            value: (
-              <AdminStatSplitValue
-                left={formatPriceCents(summary.vat7)}
-                right={formatPriceCents(summary.vat19)}
-                leftLabel="VAT 7%"
-                rightLabel="VAT 19%"
-              />
-            ),
-          },
-        ]}
-      />
+      <div className="md:hidden">
+        <Link
+          href="/admin/pos"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={adminButtonClass("primary", "w-full")}
+        >
+          <IconExternal className="h-4 w-4" />
+          Open Live POS
+        </Link>
+      </div>
 
-      <AdminFilterTabs
-        tabs={tabs.map((t) => ({ ...t }))}
-        activeId={filter}
-        onChange={(id) => setFilter(id as FilterId)}
-      />
+      <div className="grid grid-cols-2 gap-2 md:hidden">
+        {(
+          [
+            { id: "pickup", label: "Pickup", count: pickupCount, Icon: IconPickup },
+            { id: "delivery", label: "Delivery", count: deliveryCount, Icon: IconDelivery },
+          ] as const
+        ).map((tab) => {
+          const active = fulfillment === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setFulfillment(active ? "all" : tab.id)}
+              className={[
+                "relative flex min-h-[4.5rem] flex-col items-center justify-center gap-1 rounded-xl border bg-surface px-2 py-3 text-sm font-semibold touch-manipulation",
+                active
+                  ? "border-admin-accent text-admin-accent"
+                  : "border-border text-ink",
+              ].join(" ")}
+            >
+              <span
+                className={[
+                  "absolute right-2 top-2 inline-flex min-w-5 items-center justify-center rounded-pill px-1.5 text-xs font-semibold tabular-nums",
+                  active ? "bg-admin-accent text-surface" : "bg-surface-muted text-ink-muted",
+                ].join(" ")}
+              >
+                {tab.count}
+              </span>
+              <tab.Icon className="h-6 w-6" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex items-center gap-2 md:hidden">
+        <div className="admin-filter-scroll -mx-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-1 pb-0.5" role="tablist" aria-label="Order status">
+          {tabs.map((tab) => {
+            const active = filter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilter(tab.id)}
+                className={[
+                  "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-pill px-3 text-sm font-semibold touch-manipulation",
+                  active
+                    ? "bg-admin-accent-soft text-admin-accent ring-1 ring-admin-accent"
+                    : "bg-surface text-ink-muted ring-1 ring-border",
+                ].join(" ")}
+              >
+                {tab.label}
+                {tab.id === "pending" && tab.count > 0 ? (
+                  <span className="inline-flex min-w-5 items-center justify-center rounded-pill bg-status-warning-bg px-1.5 text-xs font-semibold tabular-nums text-status-warning-text">
+                    {tab.count}
+                  </span>
+                ) : tab.count > 0 && tab.id !== "all" ? (
+                  <span className="tabular-nums">{tab.count}</span>
+                ) : null}
+              </button>
+            );
+          })}
+          <span className="h-6 w-px shrink-0 bg-ink-subtle/50" aria-hidden />
+          <button
+            type="button"
+            aria-pressed={scheduledOnly}
+            onClick={() => setScheduledOnly((value) => !value)}
+            className={[
+              "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-pill px-3 text-sm font-semibold touch-manipulation",
+              scheduledOnly
+                ? "bg-admin-accent-soft text-admin-accent ring-1 ring-admin-accent"
+                : "bg-surface text-ink-muted ring-1 ring-border",
+            ].join(" ")}
+          >
+            Scheduled
+            <span className="tabular-nums">{scheduledCount}</span>
+          </button>
+        </div>
+        <AdminButton
+          variant="secondary"
+          size="sm"
+          onClick={() =>
+            setSoundOn((v) => {
+              const next = !v;
+              if (next) void playAdminConfirmChime();
+              return next;
+            })
+          }
+        >
+          {soundOn ? "Sound on" : "Sound"}
+        </AdminButton>
+      </div>
+
+      <div className="hidden flex-wrap gap-3 md:flex" role="tablist" aria-label="Fulfillment">
+        {(
+          [
+            { id: "all", label: "All orders", count: statusScoped.length, Icon: null },
+            { id: "pickup", label: "Pickup", count: pickupCount, Icon: IconPickup },
+            { id: "delivery", label: "Delivery", count: deliveryCount, Icon: IconDelivery },
+          ] as const
+        ).map((tab) => {
+          const active = fulfillment === tab.id;
+          const Icon = tab.Icon;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setFulfillment(tab.id)}
+              className={[
+                "inline-flex min-h-12 items-center gap-2.5 rounded-xl border px-5 text-base font-semibold touch-manipulation",
+                active
+                  ? "border-admin-accent bg-admin-accent text-surface"
+                  : "border-border bg-surface text-ink hover:bg-surface-muted",
+              ].join(" ")}
+            >
+              {Icon ? <Icon className="h-5 w-5" /> : null}
+              {tab.label}
+              {tab.id === "all" ? null : (
+                <span
+                  className={[
+                    "rounded-pill px-2 py-0.5 text-sm font-semibold tabular-nums",
+                    active ? "bg-surface/20 text-surface" : "bg-surface-muted text-ink-muted",
+                  ].join(" ")}
+                >
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="hidden flex-wrap items-center gap-2 md:flex">
+        <AdminFilterTabs
+          tabs={tabs.map((t) =>
+            t.id === "all" ? { id: t.id, label: t.label } : { ...t },
+          )}
+          activeId={filter}
+          onChange={(id) => setFilter(id as FilterId)}
+        />
+        <span className="mx-1 h-7 w-px shrink-0 bg-ink-subtle/50" aria-hidden />
+        <button
+          type="button"
+          aria-pressed={scheduledOnly}
+          onClick={() => setScheduledOnly((value) => !value)}
+          className={[
+            "inline-flex min-h-9 items-center gap-1.5 rounded-pill px-3 text-sm font-semibold touch-manipulation sm:min-h-[38px] sm:px-4",
+            scheduledOnly
+              ? "bg-admin-accent text-surface"
+              : "bg-surface text-ink-muted ring-1 ring-border hover:bg-surface-muted",
+          ].join(" ")}
+        >
+          Scheduled
+          <span
+            className={[
+              "rounded-pill px-2 py-0.5 text-xs font-semibold tabular-nums",
+              scheduledOnly ? "bg-surface/20 text-surface" : "bg-surface-muted text-ink-muted",
+            ].join(" ")}
+          >
+            {scheduledCount}
+          </span>
+        </button>
+      </div>
 
       {filteredOrders.length === 0 ? (
         <AdminEmptyState
@@ -288,11 +432,12 @@ export function OrdersBoard() {
           description="Try another filter or wait for the next customer checkout."
         />
       ) : (
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <ul className="space-y-2 md:space-y-0 md:overflow-hidden md:rounded-xl md:border md:border-border md:bg-surface">
           {filteredOrders.map((o) => (
             <AdminOrderCard
               key={o.id}
               order={o}
+              variant="row"
               onPatch={patch}
               onPrint={openOrderPrint}
             />

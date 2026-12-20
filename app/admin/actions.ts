@@ -44,6 +44,7 @@ const ADMIN_PATHS = [
   "/bestellen",
   "/speisekarte",
   "/admin",
+  "/admin/orders",
   "/admin/menu",
   "/admin/categories",
   "/admin/delivery",

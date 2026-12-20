@@ -47,6 +47,9 @@ function NavLink({
   return (
     <Link
       href={item.href}
+      target={item.openInNewTab ? "_blank" : undefined}
+      rel={item.openInNewTab ? "noopener noreferrer" : undefined}
+      aria-label={item.openInNewTab ? `${item.label}, opens in a new tab` : undefined}
       onClick={onNavigate}
       className={[
         "group flex items-center gap-3 rounded-control px-3 text-admin-body font-medium transition touch-manipulation admin-focus-ring",
@@ -65,6 +68,9 @@ function NavLink({
         <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      {item.openInNewTab ? (
+        <IconExternal className="h-3.5 w-3.5 shrink-0 text-ink-subtle" />
+      ) : null}
       {badge > 0 ? (
         <AdminBadge variant="warning" className="ms-auto font-mono tabular-nums">
           {badge}
@@ -138,6 +144,9 @@ function MobileBottomNav({
             <li key={item.href}>
               <Link
                 href={item.href}
+                target={item.openInNewTab ? "_blank" : undefined}
+                rel={item.openInNewTab ? "noopener noreferrer" : undefined}
+                aria-label={item.openInNewTab ? `${item.label}, opens in a new tab` : undefined}
                 className={[
                   "relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-admin-caption font-semibold touch-manipulation admin-focus-ring",
                   active ? "text-admin-accent" : "text-ink-muted",
@@ -173,6 +182,11 @@ function MobileBottomNav({
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/admin";
+  const fullWidthContent =
+    pathname === "/admin/orders" ||
+    pathname.startsWith("/admin/orders/") ||
+    pathname === "/admin/reservations" ||
+    pathname.startsWith("/admin/reservations/");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [pendingCounts, setPendingCounts] = useState<PendingCounts>({
     pendingOrders: 0,
@@ -349,7 +363,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         ) : null}
 
         <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto pb-20 md:pb-0">
-          <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-5 sm:py-8 lg:max-w-7xl">
+          <div
+            className={
+              fullWidthContent
+                ? "w-full px-4 py-6 sm:px-5 sm:py-8"
+                : "mx-auto w-full max-w-6xl px-4 py-6 sm:px-5 sm:py-8 lg:max-w-7xl"
+            }
+          >
             {children}
           </div>
         </main>

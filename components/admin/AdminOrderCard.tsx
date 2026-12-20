@@ -10,6 +10,7 @@ import {
   AdminOrderStatusPill,
   AdminSection,
 } from "@/components/admin/AdminUi";
+import { IconDelivery, IconPickup } from "@/components/admin/icons";
 import { AdminField } from "@/components/admin/ui/AdminField";
 import { AdminTextarea } from "@/components/admin/ui/AdminTextarea";
 import { formatPriceCents } from "@/lib/format";
@@ -40,6 +41,33 @@ import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 import type { OrderStatus } from "@/lib/ordering/types";
 
 export type OrderPlacedDisplay = "datetime" | "elapsed";
+
+function formatMobileOrderStamp(iso: string) {
+  const date = new Date(iso);
+  const time = date.toLocaleString("en-GB", {
+    timeZone: "Europe/Berlin",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  const day = date.toLocaleString("en-GB", {
+    timeZone: "Europe/Berlin",
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+  });
+  return `${time} - ${day}`;
+}
+
+function mobilePaymentState(order: AdminOrderRow) {
+  const status = order.payment_status ?? null;
+  if (status === "paid") return "Paid";
+  if (status === "refunded") return "Refunded";
+  if (status === "partially_refunded") return "Partially refunded";
+  if (status === "failed") return "Failed";
+  if (status === "pending") return "Pending";
+  return "Unpaid";
+}
 
 function OrderCardHeader({
   orderNumber,
@@ -90,12 +118,14 @@ export function AdminOrderCard({
   onPrint,
   placedDisplay = "datetime",
   nowMs,
+  variant = "card",
 }: {
   order: AdminOrderRow;
   onPatch: (id: string, body: Record<string, unknown>) => Promise<void>;
   onPrint: (o: AdminOrderRow) => void;
   placedDisplay?: OrderPlacedDisplay;
   nowMs?: number;
+  variant?: "card" | "row";
 }) {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
@@ -133,6 +163,282 @@ export function AdminOrderCard({
     payment_status: o.payment_status,
   });
   const isPending = o.status === "pending";
+  const actionClass = variant === "row" ? "min-w-[5.5rem] flex-1 sm:flex-none" : "w-full lg:w-auto";
+
+  const actions = (
+    <>
+      {isPending ? (
+        <>
+          <AdminButton
+            variant="primary"
+            className={actionClass}
+            onClick={() => onPatch(o.id, { action: "accept" })}
+          >
+            Accept
+          </AdminButton>
+          <AdminButton
+            variant="danger"
+            className={actionClass}
+            onClick={() => setRejectOpen(true)}
+          >
+            Reject
+          </AdminButton>
+        </>
+      ) : null}
+      {o.status === "confirmed" ? (
+        <AdminButton
+          variant="primary"
+          className={actionClass}
+          onClick={() => onPatch(o.id, { action: "advance", target: "preparing" })}
+        >
+          Preparing
+        </AdminButton>
+      ) : null}
+      {o.status === "preparing" ? (
+        <AdminButton
+          variant="primary"
+          className={actionClass}
+          onClick={() => onPatch(o.id, { action: "advance", target: "ready" })}
+        >
+          {o.fulfillment_type === "delivery" ? "Out for delivery" : "Ready"}
+        </AdminButton>
+      ) : null}
+      {o.status === "ready" || o.status === "out_for_delivery" ? (
+        <AdminButton
+          variant="primary"
+          className={actionClass}
+          onClick={() => onPatch(o.id, { action: "advance", target: "complete" })}
+        >
+          Finish
+        </AdminButton>
+      ) : null}
+      <AdminButton
+        variant="secondary"
+        className={actionClass}
+        onClick={() => onPrint(o)}
+      >
+        Print
+      </AdminButton>
+    </>
+  );
+
+  const rejectModal = (
+      <AdminModal
+        open={rejectOpen}
+        title="Reject order"
+        description="Tell the customer why this order cannot be fulfilled."
+        onClose={() => {
+          setRejectOpen(false);
+          setRejectReason("");
+        }}
+        footer={
+          <AdminModalActions
+            onCancel={() => {
+              setRejectOpen(false);
+              setRejectReason("");
+            }}
+            onConfirm={submitReject}
+            confirmLabel="Reject order"
+            confirmVariant="danger"
+            confirmDisabled={!rejectReason.trim()}
+          />
+        }
+      >
+        <AdminField label="Reason" id="reject-reason">
+          <AdminTextarea
+            id="reject-reason"
+            className="min-h-[100px]"
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            placeholder="Example: We are closed for delivery tonight."
+          />
+        </AdminField>
+      </AdminModal>
+  );
+
+  if (variant === "row") {
+    const FulfillmentIcon = o.fulfillment_type === "delivery" ? IconDelivery : IconPickup;
+    const stampSource =
+      o.requested_time_type !== "asap" && o.requested_for ? o.requested_for : o.created_at;
+    const paymentState = mobilePaymentState(o);
+
+    return (
+      <li
+        className={[
+          "min-w-0 md:border-b md:border-border md:last:border-b-0",
+          isPending ? "md:bg-status-warning-bg/60" : "md:bg-surface",
+        ].join(" ")}
+      >
+        <article className="rounded-xl border border-border bg-surface p-3 md:hidden">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold tabular-nums text-ink">
+                {o.order_number}
+              </p>
+              <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-ink">
+                <FulfillmentIcon className="h-4 w-4 shrink-0 text-ink-muted" />
+                {fulfillmentLabel}
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-xs tabular-nums text-ink-muted">
+                {formatMobileOrderStamp(stampSource)}
+              </p>
+              <div className="mt-1 flex justify-end">
+                <AdminOrderStatusPill status={o.status as OrderStatus} />
+              </div>
+            </div>
+          </div>
+
+          <p className="mt-2 text-sm font-semibold text-ink">{o.customer_name}</p>
+          <a
+            href={`tel:${o.customer_phone}`}
+            className="inline-flex min-h-9 items-center text-sm font-medium tabular-nums text-admin-accent"
+          >
+            {o.customer_phone}
+          </a>
+          {deliveryLine ? (
+            <p className="text-sm leading-snug text-ink-muted">{deliveryLine}</p>
+          ) : null}
+          <ul className="mt-1 space-y-0.5 text-sm text-ink">
+            {o.items.map((item) => (
+              <li key={item.id}>
+                <span className="font-medium tabular-nums">{item.quantity}×</span>{" "}
+                {item.name_snapshot}
+              </li>
+            ))}
+          </ul>
+          {o.customer_notes ? (
+            <p className="mt-1 text-sm text-ink-muted">
+              <span className="font-medium text-ink">Note:</span> {o.customer_notes}
+            </p>
+          ) : null}
+
+          <div className="mt-3 flex items-end justify-between gap-3">
+            <div>
+              <p className="text-lg font-semibold tabular-nums text-ink">
+                {formatPriceCents(o.total_cents)}
+              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <p className="text-xs font-medium text-ink-muted">{paymentLabel}</p>
+                {paymentState === "Unpaid" ? (
+                  <span className="rounded-pill bg-status-warning-bg px-2 py-0.5 text-xs font-semibold text-status-warning-text">
+                    Unpaid
+                  </span>
+                ) : null}
+              </div>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              {isPending ? (
+                <>
+                  <AdminButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() => onPatch(o.id, { action: "accept" })}
+                  >
+                    Accept
+                  </AdminButton>
+                  <AdminButton
+                    variant="dangerSoft"
+                    size="sm"
+                    onClick={() => setRejectOpen(true)}
+                  >
+                    Reject
+                  </AdminButton>
+                </>
+              ) : (
+                <>
+                  {o.status === "confirmed" ? (
+                    <AdminButton
+                      variant="primary"
+                      size="sm"
+                      onClick={() => onPatch(o.id, { action: "advance", target: "preparing" })}
+                    >
+                      Preparing
+                    </AdminButton>
+                  ) : null}
+                  {o.status === "preparing" ? (
+                    <AdminButton
+                      variant="primary"
+                      size="sm"
+                      onClick={() => onPatch(o.id, { action: "advance", target: "ready" })}
+                    >
+                      {o.fulfillment_type === "delivery" ? "Out for delivery" : "Ready"}
+                    </AdminButton>
+                  ) : null}
+                  {o.status === "ready" || o.status === "out_for_delivery" ? (
+                    <AdminButton
+                      variant="primary"
+                      size="sm"
+                      onClick={() => onPatch(o.id, { action: "advance", target: "complete" })}
+                    >
+                      Finish
+                    </AdminButton>
+                  ) : null}
+                  <AdminButton variant="secondary" size="sm" onClick={() => onPrint(o)}>
+                    Print
+                  </AdminButton>
+                </>
+              )}
+            </div>
+          </div>
+        </article>
+
+        <div className="hidden gap-3 px-3 py-3 sm:px-4 md:grid lg:grid-cols-[10.5rem_minmax(0,1fr)_auto] lg:items-start">
+          <div className="min-w-0">
+            <p className="font-semibold tabular-nums text-ink">{o.order_number}</p>
+            <p className="mt-0.5 text-xs tabular-nums text-ink-muted">{placed}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="rounded-pill bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink">
+                {fulfillmentLabel}
+              </span>
+              <AdminOrderStatusPill status={o.status as OrderStatus} />
+            </div>
+            <p className="mt-2 text-xs tabular-nums text-ink-muted">{timeLabel}</p>
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <p className="text-base font-semibold tabular-nums text-ink">
+                {formatPriceCents(o.total_cents)}
+              </p>
+              <p className="text-sm font-medium text-ink-muted">{paymentLabel}</p>
+            </div>
+            <p className="mt-1 text-sm font-semibold text-ink">{o.customer_name}</p>
+            <a
+              href={`tel:${o.customer_phone}`}
+              className="inline-flex min-h-9 items-center text-sm font-medium tabular-nums text-admin-accent underline-offset-2 hover:underline"
+            >
+              {o.customer_phone}
+            </a>
+            {deliveryLine ? (
+              <p className="text-sm leading-snug text-ink-muted">{deliveryLine}</p>
+            ) : null}
+            <ul className="mt-2 space-y-1 text-sm text-ink">
+              {o.items.map((item) => (
+                <li key={item.id}>
+                  <span className="font-medium tabular-nums">{item.quantity}×</span>{" "}
+                  {item.name_snapshot}
+                  {item.modifiers.length > 0 ? (
+                    <span className="text-ink-muted">
+                      {" "}
+                      · {item.modifiers.map((m) => m.option_name_snapshot).join(", ")}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            {o.customer_notes ? (
+              <p className="mt-2 text-sm text-ink-muted">
+                <span className="font-medium text-ink">Note:</span> {o.customer_notes}
+              </p>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap gap-2 lg:justify-end">{actions}</div>
+        </div>
+        {rejectModal}
+      </li>
+    );
+  }
 
   return (
     <li className="min-w-0">
@@ -217,103 +523,10 @@ export function AdminOrderCard({
             </AdminNoteBlock>
           ) : null}
 
-          <OrderCardActions pending={isPending}>
-            {isPending ? (
-              <>
-                <AdminButton
-                  variant="primary"
-                  className="col-span-2 w-full min-[420px]:col-span-1 lg:w-auto"
-                  onClick={() => onPatch(o.id, { action: "accept" })}
-                >
-                  Accept Order
-                </AdminButton>
-                <AdminButton
-                  variant="danger"
-                  className="w-full lg:w-auto"
-                  onClick={() => setRejectOpen(true)}
-                >
-                  Reject
-                </AdminButton>
-                <AdminButton
-                  variant="secondary"
-                  className="w-full lg:w-auto"
-                  onClick={() => onPrint(o)}
-                >
-                  Print Receipt
-                </AdminButton>
-              </>
-            ) : null}
-            {o.status === "confirmed" ? (
-              <AdminButton
-                variant="primary"
-                className="w-full min-[420px]:col-span-2 lg:w-auto"
-                onClick={() => onPatch(o.id, { action: "advance", target: "preparing" })}
-              >
-                Preparing
-              </AdminButton>
-            ) : null}
-            {o.status === "preparing" ? (
-              <AdminButton
-                variant="primary"
-                className="w-full min-[420px]:col-span-2 lg:w-auto"
-                onClick={() => onPatch(o.id, { action: "advance", target: "ready" })}
-              >
-                {o.fulfillment_type === "delivery" ? "Out for delivery" : "Ready"}
-              </AdminButton>
-            ) : null}
-            {o.status === "ready" || o.status === "out_for_delivery" ? (
-              <AdminButton
-                variant="primary"
-                className="w-full min-[420px]:col-span-2 lg:w-auto"
-                onClick={() => onPatch(o.id, { action: "advance", target: "complete" })}
-              >
-                Completed
-              </AdminButton>
-            ) : null}
-            {!isPending ? (
-              <AdminButton
-                variant="secondary"
-                className="w-full lg:w-auto"
-                onClick={() => onPrint(o)}
-              >
-                Print Receipt
-              </AdminButton>
-            ) : null}
-          </OrderCardActions>
+          <OrderCardActions pending={isPending}>{actions}</OrderCardActions>
         </div>
       </AdminSection>
-
-      <AdminModal
-        open={rejectOpen}
-        title="Reject order"
-        description="Tell the customer why this order cannot be fulfilled."
-        onClose={() => {
-          setRejectOpen(false);
-          setRejectReason("");
-        }}
-        footer={
-          <AdminModalActions
-            onCancel={() => {
-              setRejectOpen(false);
-              setRejectReason("");
-            }}
-            onConfirm={submitReject}
-            confirmLabel="Reject order"
-            confirmVariant="danger"
-            confirmDisabled={!rejectReason.trim()}
-          />
-        }
-      >
-        <AdminField label="Reason" id="reject-reason">
-          <AdminTextarea
-            id="reject-reason"
-            className="min-h-[100px]"
-            value={rejectReason}
-            onChange={(e) => setRejectReason(e.target.value)}
-            placeholder="Example: We are closed for delivery tonight."
-          />
-        </AdminField>
-      </AdminModal>
+      {rejectModal}
     </li>
   );
 }
