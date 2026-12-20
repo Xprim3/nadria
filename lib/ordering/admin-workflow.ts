@@ -6,7 +6,7 @@ export function adminOrderPrimaryAdvanceTarget(
   status: OrderStatus,
 ): AdminOrderAdvanceTarget | null {
   if (status === "confirmed" || status === "preparing") {
-    return "ready";
+    return "complete";
   }
   if (status === "ready" || status === "out_for_delivery") {
     return "complete";

@@ -34,7 +34,7 @@ import {
 } from "@/lib/admin/order-time";
 import {
   adminOrderItemCountLabel,
-  adminOrderPaymentStateLabel,
+  adminOrderRefundPillLabel,
   adminOrderPrepTimeLabel,
   formatAdminOrderBoardDateTime,
   formatMobileOrderStamp,
@@ -59,7 +59,6 @@ import {
   receiptRequestedTimeLabel,
   receiptStatusLabel,
 } from "@/lib/admin/admin-print-receipt";
-import { adminPaymentBadgeLabel } from "@/lib/ordering/payment-labels";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 import type { OrderStatus } from "@/lib/ordering/types";
 
@@ -118,21 +117,7 @@ function AdminCustomerPhonePill({ phone }: { phone: string }) {
   );
 }
 
-function AdminPaymentStatePill({ label }: { label: string }) {
-  if (label === "Unpaid") {
-    return (
-      <span className="inline-flex rounded-pill bg-status-warning-bg px-2 py-0.5 text-[11px] font-semibold text-status-warning-text">
-        Unpaid
-      </span>
-    );
-  }
-  if (label === "Paid") {
-    return (
-      <span className="inline-flex rounded-pill bg-status-success-bg px-2 py-0.5 text-[11px] font-semibold text-status-success-text">
-        Paid
-      </span>
-    );
-  }
+function AdminRefundPill({ label }: { label: string }) {
   return (
     <span className="inline-flex rounded-pill bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
       {label}
@@ -190,11 +175,7 @@ export function AdminOrderCard({
 
   const deliveryLine =
     o.fulfillment_type === "delivery" ? formatAdminDeliveryAddress(o) : null;
-  const paymentLabel = adminPaymentBadgeLabel({
-    payment_method: o.payment_method,
-    payment_status: o.payment_status,
-  });
-  const paymentState = adminOrderPaymentStateLabel(o);
+  const refundPillLabel = adminOrderRefundPillLabel(o);
   const isPending = o.status === "pending";
 
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -305,12 +286,8 @@ export function AdminOrderCard({
               {formatPriceCents(o.total_cents)}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              <p className="text-xs font-medium text-ink-muted">{paymentLabel}</p>
-              {paymentState === "Unpaid" ? (
-                <span className="rounded-pill bg-status-warning-bg px-2 py-0.5 text-xs font-semibold text-status-warning-text">
-                  Unpaid
-                </span>
-              ) : null}
+              <AdminPaymentMethodPill method={o.payment_method} />
+              {refundPillLabel ? <AdminRefundPill label={refundPillLabel} /> : null}
             </div>
           </div>
         </div>
@@ -437,8 +414,8 @@ export function AdminOrderCard({
                     {formatPriceCents(o.total_cents)}
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <AdminPaymentStatePill label={paymentState} />
-                    <span className="text-xs font-medium text-ink-muted">{paymentLabel}</span>
+                    <AdminPaymentMethodPill method={o.payment_method} />
+                    {refundPillLabel ? <AdminRefundPill label={refundPillLabel} /> : null}
                   </div>
                 </div>
                 <div className="max-w-[58%] shrink-0">
@@ -493,8 +470,10 @@ export function AdminOrderCard({
                 <p className="text-sm font-bold tabular-nums text-ink">
                   {formatPriceCents(o.total_cents)}
                 </p>
-                <AdminPaymentStatePill label={paymentState} />
-                <AdminPaymentMethodPill method={o.payment_method} />
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <AdminPaymentMethodPill method={o.payment_method} />
+                  {refundPillLabel ? <AdminRefundPill label={refundPillLabel} /> : null}
+                </div>
               </div>
 
               <div className="min-w-0 space-y-0.5 text-sm">

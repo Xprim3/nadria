@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  adminOrderPaymentStateLabel,
   adminOrderPrepTimeLabel,
+  adminOrderRefundPillLabel,
   adminOrderRequestedTimeLabel,
   formatMobileOrderStamp,
 } from "@/lib/admin/admin-order-display";
@@ -47,15 +47,23 @@ describe("formatMobileOrderStamp", () => {
   });
 });
 
-describe("adminOrderPaymentStateLabel", () => {
-  it("returns Unpaid when payment status is missing", () => {
-    assert.equal(adminOrderPaymentStateLabel(minimalOrder()), "Unpaid");
+describe("adminOrderRefundPillLabel", () => {
+  it("does not show a pill for unpaid or paid cash orders", () => {
+    assert.equal(adminOrderRefundPillLabel(minimalOrder()), null);
+    assert.equal(
+      adminOrderRefundPillLabel(minimalOrder({ payment_status: "paid" })),
+      null,
+    );
+    assert.equal(
+      adminOrderRefundPillLabel(minimalOrder({ payment_status: "unpaid" })),
+      null,
+    );
   });
 
-  it("returns Paid when payment status is paid", () => {
+  it("shows Refunded when applicable", () => {
     assert.equal(
-      adminOrderPaymentStateLabel(minimalOrder({ payment_status: "paid" })),
-      "Paid",
+      adminOrderRefundPillLabel(minimalOrder({ payment_status: "refunded" })),
+      "Refunded",
     );
   });
 });

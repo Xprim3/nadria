@@ -18,7 +18,7 @@ import {
 import { AdminOrderWorkflowActions } from "@/components/admin/AdminOrderWorkflowActions";
 import type { OrderPlacedDisplay } from "@/components/admin/AdminOrderCard";
 import {
-  adminOrderPaymentStateLabel,
+  adminOrderRefundPillLabel,
   adminOrderPrepTimeLabel,
   adminOrderRequestedTimeLabel,
 } from "@/lib/admin/admin-order-display";
@@ -121,7 +121,7 @@ export function AdminOrderDetailModal({
     displayOrder.fulfillment_type === "delivery"
       ? formatAdminDeliveryAddress(displayOrder)
       : null;
-  const paymentState = adminOrderPaymentStateLabel(displayOrder);
+  const refundPillLabel = adminOrderRefundPillLabel(displayOrder);
   const paymentMethodLabel = receiptPaymentLabel(
     displayOrder.payment_method,
     displayOrder.payment_status,
@@ -220,15 +220,11 @@ export function AdminOrderDetailModal({
             ) : null}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                {paymentState === "Unpaid" ? (
-                  <span className="rounded-pill bg-status-warning-bg px-2.5 py-1 text-xs font-semibold text-status-warning-text">
-                    Unpaid
+                {refundPillLabel ? (
+                  <span className="rounded-pill bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink-muted">
+                    {refundPillLabel}
                   </span>
-                ) : (
-                  <span className="rounded-pill bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink">
-                    {paymentState}
-                  </span>
-                )}
+                ) : null}
                 <span className="font-semibold text-ink">
                   Total {formatPriceCents(displayOrder.total_cents)}
                 </span>
