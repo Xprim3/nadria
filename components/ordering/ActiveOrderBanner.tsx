@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
-  ACTIVE_ORDER_STORAGE_KEY,
-  readActiveOrderRaw,
-  type StoredActiveOrder,
+  clearActiveOrder,
+  getActiveOrderStorageSnapshotForSync,
+  isStoredActiveOrderExpired,
+  parseStoredActiveOrder,
+  subscribeActiveOrderStorage,
 } from "@/lib/ordering/active-order-storage";
 
 const DISMISS_SESSION_PREFIX = "nadria:active-order-dismissed:";
@@ -20,26 +22,30 @@ function dismissForSession(token: string): void {
   window.sessionStorage.setItem(`${DISMISS_SESSION_PREFIX}${token}`, "1");
 }
 
-function subscribeActiveOrder(onStoreChange: () => void): () => void {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === ACTIVE_ORDER_STORAGE_KEY || event.key === null) {
-      onStoreChange();
-    }
-  };
-  window.addEventListener("storage", onStorage);
-  return () => window.removeEventListener("storage", onStorage);
-}
-
-function getActiveOrderSnapshot(): StoredActiveOrder | null {
-  return readActiveOrderRaw();
-}
-
 export function ActiveOrderBanner({ className = "" }: { className?: string }) {
-  const order = useSyncExternalStore(
-    subscribeActiveOrder,
-    getActiveOrderSnapshot,
+  const raw = useSyncExternalStore(
+    subscribeActiveOrderStorage,
+    getActiveOrderStorageSnapshotForSync,
     () => null,
   );
+
+  const order = useMemo(() => {
+    const entry = parseStoredActiveOrder(raw);
+    if (!entry || isStoredActiveOrderExpired(entry.savedAt)) {
+      return null;
+    }
+    return entry;
+  }, [raw]);
+
+  useEffect(() => {
+    if (!raw) return;
+    const entry = parseStoredActiveOrder(raw);
+    if (!entry) return;
+    if (isStoredActiveOrderExpired(entry.savedAt)) {
+      clearActiveOrder();
+    }
+  }, [raw]);
+
   const [dismissedToken, setDismissedToken] = useState<string | null>(null);
 
   if (
