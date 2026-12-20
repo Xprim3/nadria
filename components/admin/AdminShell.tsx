@@ -6,12 +6,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { signOut } from "@/app/actions/auth";
 import {
+  adminNavCollapsibles,
   adminNavGroups,
   adminPathTitle,
   isAdminNavActive,
   mobileBottomNavItems,
   type AdminNavItem,
 } from "@/components/admin/admin-nav";
+import { AdminNavCollapsibleGroup } from "@/components/admin/AdminNavCollapsible";
 import { AdminButton } from "@/components/admin/ui/AdminButton";
 import { AdminBadge } from "@/components/admin/ui/AdminBadge";
 import { IconExternal } from "@/components/admin/icons";
@@ -106,6 +108,16 @@ function GroupedNav({
                 onNavigate={onNavigate}
               />
             ))}
+            {group.title === "Operations"
+              ? adminNavCollapsibles.map((collapsible) => (
+                  <AdminNavCollapsibleGroup
+                    key={collapsible.id}
+                    group={collapsible}
+                    pathname={pathname}
+                    onNavigate={onNavigate}
+                  />
+                ))
+              : null}
           </div>
         </div>
       ))}
@@ -186,7 +198,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     pathname === "/admin/orders" ||
     pathname.startsWith("/admin/orders/") ||
     pathname === "/admin/reservations" ||
-    pathname.startsWith("/admin/reservations/");
+    pathname.startsWith("/admin/reservations/") ||
+    pathname.startsWith("/admin/sales/");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [pendingCounts, setPendingCounts] = useState<PendingCounts>({
     pendingOrders: 0,

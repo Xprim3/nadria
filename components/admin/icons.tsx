@@ -131,6 +131,30 @@ export function IconChevronRight(p: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function IconChevronDown(p: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...stroke(p)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="m19.5 8.25-7.5 7.5-7.5-7.5"
+      />
+    </svg>
+  );
+}
+
+export function IconSales(p: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...stroke(p)} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75H21m-18 0h18m-18 0h-1.5m1.5 0v-.75c0-.414-.336-.75-.75-.75H3m.75 0V3.75m0 0h-.375a1.125 1.125 0 0 0-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125H3.75m0 0h.375A1.125 1.125 0 0 1 5.25 6v.75m0 0v.75a.75.75 0 0 1-.75.75H3.75"
+      />
+    </svg>
+  );
+}
+
 export function IconDelivery(p: SVGProps<SVGSVGElement>) {
   return (
     <svg {...stroke(p)} aria-hidden>
