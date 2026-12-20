@@ -2,6 +2,16 @@
 
 import Image from "@/components/AppImage";
 import { OrderingReservationCheckout } from "@/components/ordering/OrderingCheckoutFlow";
+import {
+  PublicCta,
+  PublicEyebrow,
+  PublicSectionContainer,
+  PublicSectionHeader,
+  PublicSectionLead,
+  PublicSubsectionTitle,
+  eyebrowClass,
+  sectionSurfaceClass,
+} from "@/components/public/ui";
 import type { OrderingReservationRestaurant } from "@/lib/data/ordering-storefront";
 import type { HoursRow } from "@/lib/ordering/hours";
 import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
@@ -102,7 +112,7 @@ function SectionVisual({
       />
       <div className="absolute bottom-5 left-5 inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-black/50 px-3.5 py-2 text-white backdrop-blur-md">
         <Icon className="h-4 w-4 text-amber-100" aria-hidden />
-        <span className="text-xs font-semibold uppercase tracking-[0.2em]">{label}</span>
+        <span className={eyebrowClass("onDarkVisual", "visual")}>{label}</span>
       </div>
     </div>
   );
@@ -154,9 +164,9 @@ export function ReservationDeliverySection({
     <>
       <div
         id="reservations"
-        className="scroll-mt-[max(0.75rem,calc(var(--site-header-h,5.25rem)+0.5rem))]"
+        className="scroll-mt-header"
       >
-      <section className="relative isolate overflow-hidden bg-stone-950 py-18 text-white sm:py-24">
+      <section className={sectionSurfaceClass.serviceDark}>
         <Image
           src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=2200&q=80"
           alt=""
@@ -176,18 +186,16 @@ export function ReservationDeliverySection({
           className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-48 bg-linear-to-t from-black/70 to-transparent"
           aria-hidden
         />
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto mb-14 max-w-3xl text-center sm:mb-16">
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-200">
-              Speisekarte, Lieferung & Reservierung
-            </p>
-            <h2 className="font-serif text-[clamp(2.15rem,4vw+0.75rem,3.8rem)] font-medium leading-[1.04] tracking-tight text-white">
-              Einfach planen, entspannt genießen.
-            </h2>
-            <p className="mt-5 text-base leading-relaxed text-stone-200 sm:text-lg">
-              Öffne die Restaurant-Speisekarte, bestelle zur Abholung oder Lieferung, oder reserviere deinen Tisch.
-            </p>
-          </div>
+        <PublicSectionContainer>
+          <PublicSectionHeader
+            className="mb-14 sm:mb-16"
+            eyebrow="Speisekarte, Lieferung & Reservierung"
+            eyebrowTone="onDark"
+            title="Einfach planen, entspannt genießen."
+            titleInverse
+            description="Öffne die Restaurant-Speisekarte, bestelle zur Abholung oder Lieferung, oder reserviere deinen Tisch."
+            leadOnDark
+          />
 
             <SplitBlock
               visual={
@@ -199,24 +207,23 @@ export function ReservationDeliverySection({
                 />
               }
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-200">
-                Restaurant
-              </p>
-              <h3 className="mt-4 font-serif text-4xl font-medium leading-tight text-white sm:text-5xl">
+              <PublicEyebrow tone="onDark">Restaurant</PublicEyebrow>
+              <PublicSubsectionTitle className="mt-4">
                 Restaurant-Menü
-              </h3>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-stone-200 sm:text-lg">
+              </PublicSubsectionTitle>
+              <PublicSectionLead onDark className="mt-5 max-w-xl">
                 Italienische Klassiker, Hauspizzen, Pasta, Antipasti und Desserts direkt am Tisch serviert. Öffne die Speisekarte als PDF und sieh dir die aktuelle Karte in Ruhe an.
-              </p>
-              <a
+              </PublicSectionLead>
+              <PublicCta
+                variant="wine"
+                className="mt-7"
                 href={restaurantMenuHref}
                 {...(restaurantMenuExternal
                   ? { target: "_blank", rel: "noreferrer" }
                   : {})}
-                className="mt-7 inline-flex w-full items-center justify-center rounded-full bg-[#8f0f14] px-6 py-3.5 text-base font-semibold text-white shadow-[0_14px_32px_rgba(143,15,20,0.28)] transition hover:bg-[#7a0d11] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100 sm:w-auto"
               >
                 Speisekarte öffnen
-              </a>
+              </PublicCta>
               <ul className="mt-8 grid gap-3 text-sm leading-relaxed text-stone-200 sm:grid-cols-2">
                 {menuHighlights.map((item) => (
                   <li key={item} className="flex gap-3">
@@ -226,15 +233,15 @@ export function ReservationDeliverySection({
                 ))}
               </ul>
             </SplitBlock>
-        </div>
+        </PublicSectionContainer>
       </section>
 
-      <section className="relative isolate overflow-hidden bg-[#5c1014] py-18 text-white sm:py-24">
+      <section className={sectionSurfaceClass.serviceWineDeep}>
         <div
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_14%_18%,rgba(251,191,36,0.2),transparent_32%),radial-gradient(circle_at_86%_78%,rgba(28,8,8,0.55),transparent_42%)]"
           aria-hidden
         />
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <PublicSectionContainer className="relative">
             <SplitBlock
               reverse
               visual={
@@ -246,21 +253,16 @@ export function ReservationDeliverySection({
                 />
               }
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-200">
-                Online bestellen
-              </p>
-              <h3 className="mt-4 font-serif text-4xl font-medium leading-tight text-white sm:text-5xl">
+              <PublicEyebrow tone="onDark">Online bestellen</PublicEyebrow>
+              <PublicSubsectionTitle className="mt-4">
                 Lieferung & Abholung
-              </h3>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-stone-200 sm:text-lg">
+              </PublicSubsectionTitle>
+              <PublicSectionLead onDark className="mt-5 max-w-xl">
                 Bestelle frische Pizza, Pasta und mehr direkt online: zur Abholung im Restaurant oder bequem zur Lieferung, ohne Umwege.
-              </p>
-              <a
-                href="/bestellen"
-                className="mt-7 inline-flex w-full items-center justify-center rounded-full bg-amber-100 px-6 py-3.5 text-base font-semibold text-red-950 shadow-[0_14px_32px_rgba(0,0,0,0.18)] transition hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100 sm:w-auto"
-              >
+              </PublicSectionLead>
+              <PublicCta variant="cream" className="mt-7" href="/bestellen">
                 Jetzt online bestellen
-              </a>
+              </PublicCta>
               <ul className="mt-8 grid gap-3 text-sm leading-relaxed text-stone-200">
                 {orderingHighlights.map((item) => (
                   <li key={item} className="flex gap-3">
@@ -270,7 +272,7 @@ export function ReservationDeliverySection({
                 ))}
               </ul>
               <div className="mt-8">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-100">
+                <p className={eyebrowClass("onDarkSubtle", "kicker")}>
                   Telefonisch bestellen
                 </p>
                 <a
@@ -296,10 +298,10 @@ export function ReservationDeliverySection({
                 </a>
               </p>
             </SplitBlock>
-        </div>
+        </PublicSectionContainer>
       </section>
 
-      <section className="relative isolate overflow-hidden border-b border-stone-900/20 bg-[#241910] py-18 text-white sm:py-24">
+      <section className={sectionSurfaceClass.serviceWineBrown}>
         <Image
           src="https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?auto=format&fit=crop&w=2200&q=80"
           alt=""
@@ -311,7 +313,7 @@ export function ReservationDeliverySection({
           className="pointer-events-none absolute inset-0 -z-20 bg-[linear-gradient(120deg,rgba(36,25,16,0.94)_0%,rgba(68,42,18,0.82)_48%,rgba(92,48,16,0.7)_100%)]"
           aria-hidden
         />
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <PublicSectionContainer>
             <SplitBlock
               visual={
                 <SectionVisual
@@ -322,22 +324,22 @@ export function ReservationDeliverySection({
                 />
               }
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-200">
-                Reservierung
-              </p>
-              <h3 className="mt-4 font-serif text-4xl font-medium leading-tight text-white sm:text-5xl">
+              <PublicEyebrow tone="onDark">Reservierung</PublicEyebrow>
+              <PublicSubsectionTitle className="mt-4">
                 Tisch reservieren
-              </h3>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-stone-200 sm:text-lg">
+              </PublicSubsectionTitle>
+              <PublicSectionLead onDark className="mt-5 max-w-xl">
                 Reserviere deinen Tisch bequem online mit Datum, Uhrzeit und Personen. Alternativ erreichst du uns jederzeit telefonisch.
-              </p>
-              <button
+              </PublicSectionLead>
+              <PublicCta
+                as="button"
                 type="button"
+                variant="wine"
+                className="mt-7"
                 onClick={() => setReservationOpen(true)}
-                className="mt-7 inline-flex w-full items-center justify-center rounded-full bg-[#8f0f14] px-6 py-3.5 text-base font-semibold text-white shadow-[0_14px_32px_rgba(143,15,20,0.28)] transition hover:bg-[#7a0d11] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100 sm:w-auto"
               >
                 Tisch reservieren
-              </button>
+              </PublicCta>
               <div className="mt-8 grid gap-6 sm:grid-cols-2">
                 <div>
                   <p className="font-serif text-2xl font-medium text-white">Bitte angeben</p>
@@ -358,7 +360,7 @@ export function ReservationDeliverySection({
                 </div>
               </div>
               <div className="mt-8">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-100">
+                <p className={eyebrowClass("onDarkSubtle", "kicker")}>
                   Telefonisch reservieren
                 </p>
                 <a
@@ -373,7 +375,7 @@ export function ReservationDeliverySection({
                 </p>
               </div>
             </SplitBlock>
-        </div>
+        </PublicSectionContainer>
       </section>
       </div>
 

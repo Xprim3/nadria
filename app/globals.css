@@ -3,6 +3,11 @@
 :root {
   --background: #faf7f2;
   --foreground: #1c1917;
+  --surface-cream: #fff8f3;
+  --brand-wine: #8f0f14;
+  --brand-wine-hover: #7a0d11;
+  --brand-wine-deep: #5c1014;
+  --brand-wine-brown: #241910;
   /* Fallback until the header measures itself (used for hero offset & scroll) */
   --site-header-h: 5.25rem;
 }
@@ -10,10 +15,45 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface-cream: var(--surface-cream);
+  --color-brand-wine: var(--brand-wine);
+  --color-brand-wine-hover: var(--brand-wine-hover);
+  --color-brand-wine-deep: var(--brand-wine-deep);
+  --color-brand-wine-brown: var(--brand-wine-brown);
+
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
   --font-hero-script: var(--font-welcome), cursive, serif;
+
+  /* Public homepage typographic scale */
+  --text-hero-script: clamp(2.35rem, 7vw + 0.75rem, 4.65rem);
+  --text-hero-lead: clamp(1.05rem, 1.6vw + 0.72rem, 1.75rem);
+  --text-section: clamp(2.15rem, 4vw + 0.75rem, 3.8rem);
+  --text-section-story: clamp(2rem, 3.5vw + 0.9rem, 3.6rem);
+  --text-section-gallery: clamp(2rem, 4vw + 0.75rem, 3.8rem);
+  --text-section-reviews: clamp(2.1rem, 3.6vw + 0.8rem, 4.1rem);
+  --text-section-notice: clamp(1.9rem, 2.6vw + 0.8rem, 3.2rem);
+  --text-promo: clamp(1.9rem, 2.6vw + 0.85rem, 3.4rem);
+
+  --tracking-eyebrow-visual: 0.2em;
+  --tracking-eyebrow-tight: 0.24em;
+  --tracking-eyebrow-quote: 0.22em;
+  --tracking-eyebrow-md: 0.26em;
+  --tracking-eyebrow: 0.28em;
+  --tracking-eyebrow-wide: 0.35em;
+  --tracking-eyebrow-feature: 0.32em;
+  --tracking-kicker-sm: 0.18em;
+  --tracking-nav-drawer: 0.16em;
+  --tracking-nav-drawer-lg: 0.2em;
+  --tracking-footer: 0.26em;
+
+  --shadow-brand-cta: 0 14px 32px rgba(143, 15, 20, 0.28);
+  --shadow-cta-dark: 0 14px 32px rgba(0, 0, 0, 0.18);
+}
+
+@utility scroll-mt-header {
+  scroll-margin-top: max(0.75rem, calc(var(--site-header-h, 5.25rem) + 0.5rem));
 }
 
 /* clip (not hidden) avoids breaking position: sticky on descendants in WebKit. */

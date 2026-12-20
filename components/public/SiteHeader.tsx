@@ -9,6 +9,12 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import {
+  drawerBrandSubClass,
+  headerBrandLeadClass,
+  headerBrandSubClass,
+  headerNavLinkClass,
+} from "@/components/public/ui";
 import { getHeaderBrand } from "@/lib/brand-name";
 
 const siteNav = [
@@ -106,9 +112,7 @@ function MobileMenuDrawer({
             <p className="font-serif text-3xl font-semibold leading-tight tracking-tight text-stone-900 min-[400px]:text-4xl">
               {brandLead}
             </p>
-            <p className="mt-1.5 max-w-60 font-sans text-xs font-medium leading-snug tracking-[0.16em] text-amber-900/90 uppercase sm:mt-2 sm:max-w-none sm:text-sm sm:leading-snug sm:tracking-[0.2em]">
-              {brandSub}
-            </p>
+            <p className={drawerBrandSubClass}>{brandSub}</p>
           </div>
           <button
             type="button"
@@ -262,9 +266,7 @@ export function SiteHeader({
 
   const onLight = solidBar;
 
-  const linkClass = onLight
-    ? "relative rounded-lg px-2.5 py-2 text-sm font-medium text-stone-600 transition-[color,transform] duration-200 ease-out after:absolute after:right-2.5 after:bottom-1.5 after:left-2.5 after:h-px after:origin-left after:scale-x-0 after:bg-amber-900 after:transition-transform after:duration-200 after:ease-out hover:text-amber-900 hover:after:scale-x-100 active:scale-[0.97] active:text-amber-950 xl:px-3 xl:after:right-3 xl:after:left-3 2xl:px-3.5 2xl:text-[0.95rem] 2xl:after:right-3.5 2xl:after:left-3.5"
-    : "relative rounded-lg px-2.5 py-2 text-sm font-medium text-white/90 transition-[color,transform] duration-200 ease-out after:absolute after:right-2.5 after:bottom-1.5 after:left-2.5 after:h-px after:origin-left after:scale-x-0 after:bg-amber-100 after:transition-transform after:duration-200 after:ease-out hover:text-amber-100 hover:after:scale-x-100 active:scale-[0.97] active:text-amber-200 xl:px-3 xl:after:right-3 xl:after:left-3 2xl:px-3.5 2xl:text-[0.95rem] 2xl:after:right-3.5 2xl:after:left-3.5";
+  const linkClass = headerNavLinkClass(onLight);
 
   const menuButtonClass = onLight
     ? "inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 touch-manipulation items-center justify-center rounded-full border border-stone-200/90 bg-white text-stone-900 shadow-sm transition active:scale-[0.98] active:bg-stone-100 hover:bg-stone-50"
@@ -288,33 +290,8 @@ export function SiteHeader({
               aria-label={restaurantName}
             >
               <span className="min-w-0 text-left">
-                <span
-                  className={
-                    (onLight ? "text-amber-900" : "text-white") +
-                    " block max-w-prose font-serif text-[1.45rem] font-semibold leading-tight tracking-tight transition-colors duration-300" +
-                    " min-[400px]:text-[1.7rem] sm:text-[1.9rem]" +
-                    " md:text-[2rem] md:leading-tight" +
-                    " lg:text-[1.6rem] lg:leading-none" +
-                    " xl:text-[1.85rem]" +
-                    " xl:max-w-none"
-                  }
-                >
-                  {brandLead}
-                </span>
-                <span
-                  className={
-                    (onLight
-                      ? "text-amber-900/80 md:text-stone-600"
-                      : "text-amber-50/90 md:text-white/85") +
-                    " mt-0.5 block max-w-prose font-serif text-[0.82rem] italic font-medium leading-snug tracking-[0.01em]" +
-                    " min-[400px]:text-[0.9rem] sm:mt-1 sm:max-w-md sm:text-[0.98rem]" +
-                    " md:mt-0.5 md:max-w-lg md:text-[0.9rem] md:leading-tight" +
-                    " lg:max-w-xl lg:text-[0.78rem] lg:tracking-[0.02em]" +
-                    " xl:text-[0.9rem] 2xl:text-[0.98rem]"
-                  }
-                >
-                  {brandSub}
-                </span>
+                <span className={headerBrandLeadClass(onLight)}>{brandLead}</span>
+                <span className={headerBrandSubClass(onLight)}>{brandSub}</span>
               </span>
             </a>
 
