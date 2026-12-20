@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActiveOrderBanner } from "@/components/ordering/ActiveOrderBanner";
 import { isBodyScrollLockActive } from "@/components/ordering/body-scroll-lock";
 import type { CheckoutSheetEntry } from "@/components/ordering/OrderingCheckoutFlow";
 import { OrderingReservationCheckout } from "@/components/ordering/OrderingCheckoutFlow";
@@ -734,7 +733,6 @@ export function OrderingStorefront({
           deaktiviert.
         </div>
       ) : null}
-      <ActiveOrderBanner />
       {noticeMessage ? (
         <OrderingPauseNotice message={noticeMessage} />
       ) : null}

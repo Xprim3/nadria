@@ -1,4 +1,3 @@
-import { ActiveOrderBanner } from "@/components/ordering/ActiveOrderBanner";
 import { BackToTopButton } from "@/components/public/BackToTopButton";
 import { ContactSection } from "@/components/public/ContactSection";
 import { FeaturedSection } from "@/components/public/FeaturedSection";
@@ -108,7 +107,6 @@ export default async function Home() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(ldJson) }}
       />
       <SiteHeader restaurantName={restaurant.name} />
-      <ActiveOrderBanner />
       <div className="relative">
         <HeroSection restaurant={restaurant} gallery={data.gallery} />
       </div>
