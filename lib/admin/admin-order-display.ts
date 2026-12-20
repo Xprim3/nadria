@@ -51,14 +51,12 @@ export function formatMobileOrderStamp(iso: string) {
   return `${time} - ${day}`;
 }
 
-export function adminOrderPaymentStateLabel(order: AdminOrderRow) {
+/** Refund-only pill for admin order cards (no Unpaid/Paid tags). */
+export function adminOrderRefundPillLabel(order: AdminOrderRow): string | null {
   const status = order.payment_status ?? null;
-  if (status === "paid") return "Paid";
   if (status === "refunded") return "Refunded";
   if (status === "partially_refunded") return "Partially refunded";
-  if (status === "failed") return "Failed";
-  if (status === "pending") return "Pending";
-  return "Unpaid";
+  return null;
 }
 
 export function adminOrderRequestedTimeLabel(order: AdminOrderRow) {

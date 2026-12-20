@@ -17,6 +17,7 @@ import { AdminOrderWorkflowActions } from "@/components/admin/AdminOrderWorkflow
 import type { OrderPlacedDisplay } from "@/components/admin/AdminOrderCard";
 import {
   adminOrderPrepTimeLabel,
+  adminOrderRefundPillLabel,
   formatAdminOrderBoardDateTime,
 } from "@/lib/admin/admin-order-display";
 import { adminOrderDrawerHeaderClass } from "@/lib/admin/admin-order-fulfillment-theme";
@@ -122,6 +123,7 @@ export function AdminOrderDetailModal({
     displayOrder.fulfillment_type === "delivery"
       ? formatAdminDeliveryAddress(displayOrder)
       : null;
+  const refundPillLabel = adminOrderRefundPillLabel(displayOrder);
   const pickupLocationLine =
     displayOrder.fulfillment_type === "pickup"
       ? `In-store pickup, ${RECEIPT_RESTAURANT.addressLine}, ${RECEIPT_RESTAURANT.cityLine}`
@@ -234,7 +236,14 @@ export function AdminOrderDetailModal({
             </dl>
             <div className="border-t border-border pt-3">
               <div className="flex items-center justify-between gap-3">
-                <AdminPaymentMethodPill method={displayOrder.payment_method} />
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <AdminPaymentMethodPill method={displayOrder.payment_method} />
+                  {refundPillLabel ? (
+                    <span className="inline-flex rounded-pill bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink-muted">
+                      {refundPillLabel}
+                    </span>
+                  ) : null}
+                </div>
                 <div className="text-right">
                   <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                     Total

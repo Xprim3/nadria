@@ -77,8 +77,8 @@ const allowedTransitions: Record<
   readonly OrderStatus[]
 > = {
   pending: ["preparing", "confirmed", "cancelled"],
-  confirmed: ["preparing", "ready", "out_for_delivery", "cancelled"],
-  preparing: ["ready", "out_for_delivery", "cancelled"],
+  confirmed: ["preparing", "ready", "out_for_delivery", "completed", "cancelled"],
+  preparing: ["ready", "out_for_delivery", "completed", "cancelled"],
   ready: ["completed", "cancelled"],
   out_for_delivery: ["completed", "cancelled"],
   completed: [],
