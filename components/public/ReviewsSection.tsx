@@ -177,7 +177,7 @@ function EditorialRatingStrip({
         </li>
         <li className="flex items-center gap-2">
           <IconClock className="h-4 w-4 shrink-0 text-brand-wine" aria-hidden />
-          <span>Seit 2008 in Trier-Quint</span>
+          <span>Seit 2008</span>
         </li>
         <li className="flex items-center gap-2">
           <IconCheck className="h-4 w-4 shrink-0 text-brand-wine" aria-hidden />
@@ -224,40 +224,16 @@ function EditorialPhotoFrame({
   );
 }
 
-function EditorialPhotosColumn({
-  primary,
-  secondary,
-}: {
-  primary: EditorialPhoto;
-  secondary: EditorialPhoto | null;
-}) {
+function EditorialPhotosColumn({ photo }: { photo: EditorialPhoto }) {
   return (
-    <div className="relative w-full min-w-0 max-w-xl justify-self-center lg:max-w-none lg:justify-self-end">
-      <div
-        className={`relative px-1 sm:px-0 ${secondary ? "pb-4 lg:pb-10" : ""}`}
-      >
-        <EditorialPhotoFrame
-          photo={primary}
-          priority
-          className="aspect-4/5 w-full border border-stone-900/10"
-          sizes="(min-width: 1024px) 34vw, (min-width: 768px) 50vw, 92vw"
-        />
-        {secondary ? (
-          <>
-            <EditorialPhotoFrame
-              photo={secondary}
-              className="mt-4 aspect-5/4 w-full border border-stone-900/10 lg:hidden"
-              sizes="(min-width: 768px) 50vw, 92vw"
-            />
-            <EditorialPhotoFrame
-              photo={secondary}
-              className="absolute -bottom-6 right-4 z-10 hidden aspect-5/4 w-[46%] border border-white/80 lg:block"
-              sizes="(min-width: 1024px) 16vw, 42vw"
-            />
-          </>
-        ) : null}
-      </div>
-      <p className="mt-6 text-center font-serif text-sm italic text-stone-500 lg:text-right">
+    <div className="w-full min-w-0 max-w-xl lg:max-w-none lg:justify-self-end">
+      <EditorialPhotoFrame
+        photo={photo}
+        priority
+        className="aspect-5/4 w-full rounded-sm border border-stone-900/10"
+        sizes="(min-width: 1024px) 34vw, (min-width: 768px) 50vw, 92vw"
+      />
+      <p className="mt-3 text-right font-serif text-sm italic text-stone-500">
         Ein Abend bei Pizzeria Adria in Trier-Quint
       </p>
     </div>
@@ -322,7 +298,7 @@ export function ReviewsSection({
   gallery: PublicSitePayload["gallery"];
 }) {
   const gridClass = reviewsGridClassName(reviews.length);
-  const photos = selectReviewsEditorialPhotos(
+  const { primary: editorialPhoto } = selectReviewsEditorialPhotos(
     gallery,
     restaurant.aboutImageUrl,
     restaurant.aboutDetailImageUrl,
@@ -336,7 +312,7 @@ export function ReviewsSection({
         aria-hidden
       />
       <PublicSectionContainer>
-        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:gap-14 xl:gap-16">
+        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:items-center lg:gap-14 xl:gap-16">
           <div className="min-w-0 max-w-xl lg:max-w-none">
             <div className="flex items-center gap-3">
               <span
@@ -365,13 +341,13 @@ export function ReviewsSection({
               />
             </div>
 
-            <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-stretch">
+            <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <PublicCta
                 variant="wine"
                 href={googleReviewSummary.listingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full gap-2 sm:min-w-[15rem]"
+                className="w-full gap-2 sm:w-auto sm:min-w-[14rem]"
               >
                 <IconExternal className="h-4 w-4 shrink-0" aria-hidden />
                 Alle Bewertungen auf Google lesen
@@ -381,7 +357,7 @@ export function ReviewsSection({
                 href={googleReviewSummary.writeReviewUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full gap-2 sm:min-w-[15rem]"
+                className="w-full gap-2 sm:w-auto sm:min-w-[14rem]"
               >
                 <IconPen className="h-4 w-4 shrink-0" aria-hidden />
                 Auf Google bewerten
@@ -389,10 +365,7 @@ export function ReviewsSection({
             </div>
           </div>
 
-          <EditorialPhotosColumn
-            primary={photos.primary}
-            secondary={photos.secondary}
-          />
+          <EditorialPhotosColumn photo={editorialPhoto} />
         </div>
 
         {reviews.length > 0 ? (
