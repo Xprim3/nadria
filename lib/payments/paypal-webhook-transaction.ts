@@ -23,6 +23,18 @@ export type ProcessPayPalWebhookResult =
   | { ok: true; duplicate?: boolean }
   | { ok: false; status: number };
 
+const CAPTURE_DENIED_BLOCKED_STATUSES = new Set([
+  "paid",
+  "refunded",
+  "partially_refunded",
+]);
+
+export function canApplyCaptureDeniedToStatus(
+  paymentStatus: string | null | undefined,
+): boolean {
+  return !CAPTURE_DENIED_BLOCKED_STATUSES.has(paymentStatus ?? "");
+}
+
 function buildCaptureCompletedQuery(
   txn: NeonTxn,
   event: PayPalWebhookEvent,
@@ -123,7 +135,7 @@ function buildCaptureDeniedQuery(
       update customer_order co
       set payment_status = 'failed', updated_at = now()
       where co.id = ${customId}::uuid
-        and co.payment_status is distinct from 'paid'
+        and co.payment_status not in ('paid', 'refunded', 'partially_refunded')
         and exists (select 1 from ins)
       returning co.id, co.order_number, co.paypal_order_id, co.total_cents, co.payment_status, co.paypal_capture_id
     ),

@@ -1,6 +1,7 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { isAdminUserAllowed } from "@/lib/auth/admin-allowlist";
 import { auth } from "@/lib/auth/server";
+import { applyNonceCspToRequest } from "@/lib/security/csp";
 
 const adminAuthMiddleware =
   auth?.middleware({
@@ -25,6 +26,11 @@ function redirectToAdminLogin(request: NextRequest) {
   return NextResponse.redirect(url);
 }
 
+function finalizeWithCsp(response: NextResponse, csp: string) {
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
+}
+
 async function sessionUserFromRequest(request: NextRequest) {
   if (!auth) return null;
   const cookie = request.headers.get("cookie");
@@ -46,37 +52,56 @@ async function sessionUserFromRequest(request: NextRequest) {
 }
 
 export async function updateSession(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const requestHeaders = new Headers(request.headers);
+  const { csp } = applyNonceCspToRequest(requestHeaders);
+
+  const requestWithCsp = new NextRequest(request, {
+    headers: requestHeaders,
+  });
+
+  const { pathname } = requestWithCsp.nextUrl;
+  let response: NextResponse;
+
   if (!pathname.startsWith("/admin")) {
-    return NextResponse.next({ request });
+    response = NextResponse.next({
+      request: { headers: requestHeaders },
+    });
+    return finalizeWithCsp(response, csp);
   }
 
   if (!adminAuthMiddleware) {
     if (resolveAdminAuthFailure(pathname) === "redirect") {
-      return redirectToAdminLogin(request);
+      response = redirectToAdminLogin(requestWithCsp);
+    } else {
+      response = NextResponse.next({
+        request: { headers: requestHeaders },
+      });
     }
-    return NextResponse.next({ request });
+    return finalizeWithCsp(response, csp);
   }
 
-  let response: NextResponse;
   try {
-    response = await adminAuthMiddleware(request);
+    response = await adminAuthMiddleware(requestWithCsp);
   } catch {
     if (resolveAdminAuthFailure(pathname) === "redirect") {
-      return redirectToAdminLogin(request);
+      response = redirectToAdminLogin(requestWithCsp);
+    } else {
+      response = NextResponse.next({
+        request: { headers: requestHeaders },
+      });
     }
-    return NextResponse.next({ request });
+    return finalizeWithCsp(response, csp);
   }
 
   if (
     !isAdminLoginPath(pathname) &&
     resolveAdminAuthFailure(pathname) === "redirect"
   ) {
-    const user = await sessionUserFromRequest(request);
+    const user = await sessionUserFromRequest(requestWithCsp);
     if (!isAdminUserAllowed(user)) {
-      return redirectToAdminLogin(request);
+      response = redirectToAdminLogin(requestWithCsp);
     }
   }
 
-  return response;
+  return finalizeWithCsp(response, csp);
 }

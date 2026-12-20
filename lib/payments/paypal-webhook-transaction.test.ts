@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Sql } from "@/lib/db";
-import { processPayPalWebhookInTransaction } from "@/lib/payments/paypal-webhook-transaction";
+import {
+  canApplyCaptureDeniedToStatus,
+  processPayPalWebhookInTransaction,
+} from "@/lib/payments/paypal-webhook-transaction";
 import type { PayPalWebhookEvent } from "@/lib/payments/paypal";
 
 const sampleEvent: PayPalWebhookEvent = {
@@ -26,6 +29,16 @@ function mockSql(input: {
   );
   return query as unknown as Sql;
 }
+
+describe("canApplyCaptureDeniedToStatus", () => {
+  it("rejects downgrading paid or refunded orders", () => {
+    assert.equal(canApplyCaptureDeniedToStatus("paid"), false);
+    assert.equal(canApplyCaptureDeniedToStatus("refunded"), false);
+    assert.equal(canApplyCaptureDeniedToStatus("partially_refunded"), false);
+    assert.equal(canApplyCaptureDeniedToStatus("pending"), true);
+    assert.equal(canApplyCaptureDeniedToStatus("failed"), true);
+  });
+});
 
 describe("processPayPalWebhookInTransaction", () => {
   it("returns 500 when the transaction throws so PayPal can retry after rollback", async () => {

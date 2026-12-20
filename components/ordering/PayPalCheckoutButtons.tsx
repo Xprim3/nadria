@@ -26,7 +26,7 @@ declare global {
 
 const SDK_ID = "paypal-js-sdk";
 
-function loadPayPalSdk(clientId: string): Promise<PayPalSdk> {
+function loadPayPalSdk(clientId: string, cspNonce?: string): Promise<PayPalSdk> {
   if (window.paypal) return Promise.resolve(window.paypal);
 
   return new Promise((resolve, reject) => {
@@ -45,6 +45,10 @@ function loadPayPalSdk(clientId: string): Promise<PayPalSdk> {
     script.id = SDK_ID;
     script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(clientId)}&currency=EUR&intent=capture&locale=de_DE&enable-funding=card`;
     script.async = true;
+    if (cspNonce) {
+      script.nonce = cspNonce;
+      script.setAttribute("data-csp-nonce", cspNonce);
+    }
     script.onload = () => {
       if (window.paypal) resolve(window.paypal);
       else reject(new Error("PayPal SDK missing."));
@@ -56,6 +60,7 @@ function loadPayPalSdk(clientId: string): Promise<PayPalSdk> {
 
 export type PayPalCheckoutButtonsProps = {
   paypalClientId: string;
+  cspNonce?: string;
   disabled: boolean;
   buildPlaceOrderBody: () => PlaceOrderInput;
   validateBeforeCreate?: () => string | null;
@@ -65,6 +70,7 @@ export type PayPalCheckoutButtonsProps = {
 
 export function PayPalCheckoutButtons({
   paypalClientId,
+  cspNonce,
   disabled,
   buildPlaceOrderBody,
   validateBeforeCreate,
@@ -91,7 +97,7 @@ export function PayPalCheckoutButtons({
 
   useEffect(() => {
     let cancelled = false;
-    void loadPayPalSdk(paypalClientId)
+    void loadPayPalSdk(paypalClientId, cspNonce)
       .then(() => {
         if (!cancelled) setSdkReady(true);
       })
@@ -105,7 +111,7 @@ export function PayPalCheckoutButtons({
     return () => {
       cancelled = true;
     };
-  }, [paypalClientId, onInlineError]);
+  }, [cspNonce, paypalClientId, onInlineError]);
 
   useEffect(() => {
     if (!sdkReady || !window.paypal || !containerRef.current) return;
