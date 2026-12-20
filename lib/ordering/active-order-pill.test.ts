@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  activeOrderPillBottomClass,
+  activeOrderPillPositionVariant,
   activeOrderTrackingHref,
   evaluateActiveOrderStatusResponse,
   isActiveOrderDismissed,
@@ -70,16 +70,10 @@ describe("active order pill helpers", () => {
     );
   });
 
-  it("lifts pill above homepage scroll-to-top and mobile CTA, and ordering cart", () => {
-    const home = activeOrderPillBottomClass("/");
-    assert.match(home, /max-sm:bottom-\[calc\(env\(safe-area-inset-bottom,0px\)\+9\.5rem\)\]/);
-    assert.match(home, /sm:bottom-\[calc\(env\(safe-area-inset-bottom,0px\)\+5rem\)\]/);
-
-    const bestellen = activeOrderPillBottomClass("/bestellen");
-    assert.match(bestellen, /max-lg:bottom-\[calc\(env\(safe-area-inset-bottom,0px\)\+6\.5rem\)\]/);
-    assert.match(bestellen, /lg:bottom-6/);
-
-    assert.match(activeOrderPillBottomClass("/kontakt"), /bottom-\[max/);
+  it("selects position preset for home, bestellen, and other pages", () => {
+    assert.equal(activeOrderPillPositionVariant("/"), "home");
+    assert.equal(activeOrderPillPositionVariant("/bestellen"), "bestellen");
+    assert.equal(activeOrderPillPositionVariant("/kontakt"), "default");
   });
 
   it("clears storage on terminal, missing, or expired API responses", () => {

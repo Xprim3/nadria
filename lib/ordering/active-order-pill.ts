@@ -44,23 +44,15 @@ export function shouldShowActiveOrderPill(input: {
   return true;
 }
 
-/**
- * Vertical offset for the floating pill. Keep in sync with `BackToTopButton`
- * (bottom-24 + h-12 below sm, bottom-6 + h-12 from sm) and fixed bottom CTAs.
- */
-export function activeOrderPillBottomClass(pathname: string): string {
-  const safeBottom = "env(safe-area-inset-bottom,0px)";
-  if (pathname === "/") {
-    // Above MobileCtaBar (<sm) and always above scroll-to-top when visible.
-    return [
-      `max-sm:bottom-[calc(${safeBottom}+9.5rem)]`,
-      `sm:bottom-[calc(${safeBottom}+5rem)]`,
-    ].join(" ");
-  }
-  if (pathname === "/bestellen") {
-    return `max-lg:bottom-[calc(${safeBottom}+6.5rem)] lg:bottom-6`;
-  }
-  return `bottom-[max(1.25rem,${safeBottom})] sm:bottom-6`;
+/** Which bottom-offset preset `ActiveOrderPill` applies (classes live in that component). */
+export type ActiveOrderPillPositionVariant = "home" | "bestellen" | "default";
+
+export function activeOrderPillPositionVariant(
+  pathname: string,
+): ActiveOrderPillPositionVariant {
+  if (pathname === "/") return "home";
+  if (pathname === "/bestellen") return "bestellen";
+  return "default";
 }
 
 export type ActiveOrderStatusCheckResult =

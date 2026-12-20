@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { IconPickup } from "@/components/ordering/ordering-icons";
 import {
-  activeOrderPillBottomClass,
+  activeOrderPillPositionVariant,
   activeOrderTrackingHref,
   evaluateActiveOrderStatusResponse,
   shouldShowActiveOrderPill,
@@ -21,6 +21,22 @@ import type { OrderStatus } from "@/lib/ordering/types";
 
 const DISMISS_SESSION_PREFIX = "nadria:active-order-dismissed:";
 const STATUS_POLL_MS = 45_000;
+
+/** Static Tailwind literals in this file so production CSS emits `bottom-*`. */
+const PILL_BOTTOM_HOME = "bottom-40 sm:bottom-24";
+const PILL_BOTTOM_BESTELLEN = "bottom-24 lg:bottom-6";
+const PILL_BOTTOM_DEFAULT = "bottom-5 sm:bottom-6";
+
+function pillBottomClass(pathname: string): string {
+  switch (activeOrderPillPositionVariant(pathname)) {
+    case "home":
+      return PILL_BOTTOM_HOME;
+    case "bestellen":
+      return PILL_BOTTOM_BESTELLEN;
+    default:
+      return PILL_BOTTOM_DEFAULT;
+  }
+}
 
 function readSessionDismissed(token: string): boolean {
   if (typeof window === "undefined" || !window.sessionStorage) return false;
@@ -112,11 +128,11 @@ export function ActiveOrderPill({ className = "" }: { className?: string }) {
   }
 
   const href = activeOrderTrackingHref(order.token);
-  const bottomClass = activeOrderPillBottomClass(pathname);
+  const positionClass = pillBottomClass(pathname);
 
   return (
     <div
-      className={`pointer-events-none fixed right-3 z-[45] max-w-[min(100vw-1.5rem,20rem)] sm:right-5 ${bottomClass} ${className}`}
+      className={`pointer-events-none fixed right-3 z-[45] max-w-[min(100vw-1.5rem,20rem)] sm:right-5 ${positionClass} ${className}`}
       role="region"
       aria-label="Aktuelle Bestellung"
     >
