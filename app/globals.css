@@ -49,6 +49,16 @@
   --status-neutral-text: #44403c;
   --status-neutral-border: #e7e5e4;
 
+  /* Order POS fulfillment (Pickup vs Delivery at a glance) */
+  --fulfillment-pickup-accent: #0284c7;
+  --fulfillment-pickup-label: #0369a1;
+  --fulfillment-pickup-header: #0369a1;
+  --fulfillment-pickup-header-fg: #f0f9ff;
+  --fulfillment-delivery-accent: #059669;
+  --fulfillment-delivery-label: #047857;
+  --fulfillment-delivery-header: #047857;
+  --fulfillment-delivery-header-fg: #ecfdf5;
+
   /* Admin radius */
   --radius-control: 0.75rem;
   --radius-card: 1rem;
@@ -129,6 +139,14 @@
   --color-status-neutral-bg: var(--status-neutral-bg);
   --color-status-neutral-text: var(--status-neutral-text);
   --color-status-neutral-border: var(--status-neutral-border);
+  --color-fulfillment-pickup-accent: var(--fulfillment-pickup-accent);
+  --color-fulfillment-pickup-label: var(--fulfillment-pickup-label);
+  --color-fulfillment-pickup-header: var(--fulfillment-pickup-header);
+  --color-fulfillment-pickup-header-fg: var(--fulfillment-pickup-header-fg);
+  --color-fulfillment-delivery-accent: var(--fulfillment-delivery-accent);
+  --color-fulfillment-delivery-label: var(--fulfillment-delivery-label);
+  --color-fulfillment-delivery-header: var(--fulfillment-delivery-header);
+  --color-fulfillment-delivery-header-fg: var(--fulfillment-delivery-header-fg);
 
   --radius-control: var(--radius-control);
   --radius-card: var(--radius-card);

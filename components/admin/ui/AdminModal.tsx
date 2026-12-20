@@ -51,6 +51,7 @@ export function AdminModal({
   footer,
   size = "md",
   headerExtra,
+  headerSlot,
   layer = "base",
   disableEscapeClose = false,
   variant = "dialog",
@@ -64,6 +65,7 @@ export function AdminModal({
   footer?: ReactNode;
   size?: AdminModalSize;
   headerExtra?: ReactNode;
+  headerSlot?: ReactNode;
   layer?: AdminModalLayer;
   disableEscapeClose?: boolean;
   variant?: AdminModalVariant;
@@ -207,40 +209,49 @@ export function AdminModal({
         onClick={(e) => e.stopPropagation()}
         className={[panelSurfaceClass, panelMotionClass].join(" ")}
       >
-        <div
-          className={[
-            "sticky top-0 z-10 shrink-0 border-b border-border bg-surface px-4 py-4 sm:px-5",
-            variant === "drawer" ? "md:py-3.5" : "",
-          ].join(" ")}
-        >
-          <div className="flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <h2 id={titleId} className="text-lg font-semibold text-ink">
-                {title}
-              </h2>
-              {description ? (
-                <p id={descId} className="mt-1 text-admin-body text-ink-muted">
-                  {description}
-                </p>
-              ) : null}
+        {headerSlot ? (
+          <div className="sticky top-0 z-10 shrink-0">{headerSlot}</div>
+        ) : (
+          <div
+            className={[
+              "sticky top-0 z-10 shrink-0 border-b border-border bg-surface px-4 py-4 sm:px-5",
+              variant === "drawer" ? "md:py-3.5" : "",
+            ].join(" ")}
+          >
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <h2 id={titleId} className="text-lg font-semibold text-ink">
+                  {title}
+                </h2>
+                {description ? (
+                  <p id={descId} className="mt-1 text-admin-body text-ink-muted">
+                    {description}
+                  </p>
+                ) : null}
+              </div>
+              <AdminButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="shrink-0 min-w-9 px-2"
+                aria-label="Close"
+                onClick={onClose}
+              >
+                <span aria-hidden className="text-lg leading-none">
+                  ×
+                </span>
+              </AdminButton>
             </div>
-            <AdminButton
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="shrink-0 min-w-9 px-2"
-              aria-label="Close"
-              onClick={onClose}
-            >
-              <span aria-hidden className="text-lg leading-none">
-                ×
-              </span>
-            </AdminButton>
+            {headerExtra ? <div className="mt-3">{headerExtra}</div> : null}
           </div>
-          {headerExtra ? <div className="mt-3">{headerExtra}</div> : null}
-        </div>
+        )}
         {children ? (
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+          <div
+            className={[
+              "min-h-0 flex-1 overflow-y-auto overscroll-contain",
+              headerSlot ? "" : "px-4 py-4 sm:px-5",
+            ].join(" ")}
+          >
             {children}
           </div>
         ) : null}

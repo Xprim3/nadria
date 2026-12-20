@@ -7,6 +7,7 @@ import {
   playAdminConfirmChime,
 } from "@/components/admin/admin-chime";
 import {
+  ADMIN_ORDER_DESKTOP_ROW_GRID,
   AdminOrderCard,
   AdminPrintReceipt,
 } from "@/components/admin/AdminOrderCard";
@@ -30,7 +31,12 @@ import {
   shouldPromptPrintAfterSuccessfulPatch,
 } from "@/lib/admin/admin-order-patch-print";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
-import { adminStatusGroup } from "@/lib/ordering/status";
+import {
+  adminOrdersBoardActiveCount,
+  filterAdminOrdersBoardByStatus,
+  partitionAdminOrdersBoardByStatus,
+} from "@/lib/admin/admin-orders-board-filter";
+import { parseAdminOrderSequentialNumber } from "@/lib/admin/admin-order-sequential";
 
 type FilterId = "all" | "pending" | "active" | "completed";
 type FulfillmentFilter = "all" | "pickup" | "delivery";
@@ -92,53 +98,20 @@ export function OrdersBoard() {
     }
   }, [fulfillment, orders]);
 
-  const statusScoped = useMemo(() => {
-    switch (filter) {
-      case "pending":
-      case "active":
-      case "completed":
-        return orders.filter((order) => {
-          const group = adminStatusGroup(order.status);
-          return filter === "completed" ? group === "done" : group === filter;
-        });
-      case "all":
-        return orders;
-      default: {
-        const _exhaustive: never = filter;
-        return _exhaustive;
-      }
-    }
-  }, [filter, orders]);
+  const statusScoped = useMemo(
+    () => filterAdminOrdersBoardByStatus(orders, filter),
+    [filter, orders],
+  );
 
-  const grouped = useMemo(() => {
-    const pending: AdminOrderRow[] = [];
-    const active: AdminOrderRow[] = [];
-    const done: AdminOrderRow[] = [];
-    for (const o of fulfillmentScoped) {
-      const g = adminStatusGroup(o.status);
-      if (g === "pending") pending.push(o);
-      else if (g === "active") active.push(o);
-      else done.push(o);
-    }
-    return { pending, active, done, all: fulfillmentScoped };
-  }, [fulfillmentScoped]);
+  const grouped = useMemo(
+    () => partitionAdminOrdersBoardByStatus(fulfillmentScoped),
+    [fulfillmentScoped],
+  );
 
-  const statusFilteredOrders = useMemo(() => {
-    switch (filter) {
-      case "pending":
-        return grouped.pending;
-      case "active":
-        return grouped.active;
-      case "completed":
-        return grouped.done;
-      case "all":
-        return grouped.all;
-      default: {
-        const _exhaustive: never = filter;
-        return _exhaustive;
-      }
-    }
-  }, [filter, grouped]);
+  const statusFilteredOrders = useMemo(
+    () => filterAdminOrdersBoardByStatus(fulfillmentScoped, filter),
+    [filter, fulfillmentScoped],
+  );
 
   const filteredOrders = useMemo(() => {
     if (!scheduledOnly) return statusFilteredOrders;
@@ -203,7 +176,7 @@ export function OrdersBoard() {
   );
 
   const tabs = [
-    { id: "all", label: "All", count: fulfillmentScoped.length },
+    { id: "all", label: "All", count: grouped.allActive.length },
     { id: "pending", label: "Pending", count: grouped.pending.length },
     { id: "active", label: "Ongoing", count: grouped.active.length },
     { id: "completed", label: "Completed", count: grouped.done.length },
@@ -363,7 +336,12 @@ export function OrdersBoard() {
       <div className="hidden flex-wrap gap-3 md:flex" role="tablist" aria-label="Fulfillment">
         {(
           [
-            { id: "all", label: "All orders", count: statusScoped.length, Icon: null },
+            {
+              id: "all",
+              label: "All orders",
+              count: adminOrdersBoardActiveCount(orders),
+              Icon: null,
+            },
             { id: "pickup", label: "Pickup", count: pickupCount, Icon: IconPickup },
             { id: "delivery", label: "Delivery", count: deliveryCount, Icon: IconDelivery },
           ] as const
@@ -439,18 +417,36 @@ export function OrdersBoard() {
           description="Try another filter or wait for the next customer checkout."
         />
       ) : (
-        <ul className="space-y-2 md:space-y-0 md:overflow-hidden md:rounded-xl md:border md:border-border md:bg-surface">
-          {filteredOrders.map((o) => (
-            <AdminOrderCard
-              key={o.id}
-              order={o}
-              variant="row"
-              onPatch={patch}
-              onPrint={openOrderPrint}
-              onOpenDetail={() => setDetailOrderId(o.id)}
-            />
-          ))}
-        </ul>
+        <div className="md:overflow-hidden md:rounded-xl md:border md:border-border md:bg-surface">
+          <div
+            className={[
+              "hidden border-b border-border bg-surface-muted px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted",
+              ADMIN_ORDER_DESKTOP_ROW_GRID,
+            ].join(" ")}
+            aria-hidden
+          >
+            <span>Date</span>
+            <span>Status</span>
+            <span>Total</span>
+            <span>Client</span>
+            <span className="text-right">Actions</span>
+          </div>
+          <ul className="space-y-2 md:space-y-0">
+            {filteredOrders.map((o, index) => (
+              <AdminOrderCard
+                key={o.id}
+                order={o}
+                variant="row"
+                sequentialFallback={
+                  parseAdminOrderSequentialNumber(o.order_number) ?? index + 1
+                }
+                onPatch={patch}
+                onPrint={openOrderPrint}
+                onOpenDetail={() => setDetailOrderId(o.id)}
+              />
+            ))}
+          </ul>
+        </div>
       )}
 
       {printOrder ? (
@@ -463,6 +459,12 @@ export function OrdersBoard() {
         onClose={() => setDetailOrderId(null)}
         onPatch={patch}
         onPrint={openOrderPrint}
+        sequentialFallback={
+          detailOrder
+            ? (parseAdminOrderSequentialNumber(detailOrder.order_number) ??
+              filteredOrders.findIndex((row) => row.id === detailOrder.id) + 1)
+            : undefined
+        }
       />
     </div>
   );
