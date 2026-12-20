@@ -10,6 +10,7 @@ import {
   IconPromo,
   IconReview,
   IconSettings,
+  IconSales,
 } from "@/components/admin/icons";
 
 export type PendingBadgeKey = "orders" | "reservations";
@@ -27,6 +28,27 @@ export type AdminNavGroup = {
   title: string;
   items: AdminNavItem[];
 };
+
+export type AdminNavCollapsible = {
+  id: string;
+  label: string;
+  Icon: ComponentType<SVGProps<SVGSVGElement>>;
+  matchPrefix: string;
+  children: { href: string; label: string }[];
+};
+
+export const adminNavCollapsibles: AdminNavCollapsible[] = [
+  {
+    id: "sales",
+    label: "Sales",
+    Icon: IconSales,
+    matchPrefix: "/admin/sales",
+    children: [
+      { href: "/admin/sales/orders", label: "Orders History" },
+      { href: "/admin/sales/dashboard", label: "Dashboard" },
+    ],
+  },
+];
 
 export const adminNavGroups: AdminNavGroup[] = [
   {
@@ -88,6 +110,12 @@ export const mobileBottomNavItems: AdminNavItem[] = [
 export function adminPathTitle(pathname: string): string {
   if (pathname === "/admin/pos" || pathname.startsWith("/admin/pos/")) {
     return "Live POS";
+  }
+  for (const group of adminNavCollapsibles) {
+    const child = group.children.find(
+      (item) => item.href === pathname || pathname.startsWith(`${item.href}/`),
+    );
+    if (child) return child.label;
   }
   const flat = adminNavGroups.flatMap((g) => g.items);
   const exact = flat.find(
