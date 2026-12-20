@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActiveOrderBanner } from "@/components/ordering/ActiveOrderBanner";
-import { OpenStatusBadge } from "@/components/public/OpenStatusBadge";
 import { isBodyScrollLockActive } from "@/components/ordering/body-scroll-lock";
 import type { CheckoutSheetEntry } from "@/components/ordering/OrderingCheckoutFlow";
 import { OrderingReservationCheckout } from "@/components/ordering/OrderingCheckoutFlow";
@@ -16,6 +15,7 @@ import {
 import { OrderingCategoryScroller } from "@/components/ordering/OrderingCategoryScroller";
 import { OrderingMenuItem } from "@/components/ordering/OrderingMenuItem";
 import { OrderingMenuSearch } from "@/components/ordering/OrderingMenuSearch";
+import { IconBack } from "@/components/ordering/ordering-icons";
 import { OrderingPauseNotice } from "@/components/ordering/ordering-pause-notice";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
@@ -32,6 +32,8 @@ import { computeCheckoutBreakdown } from "@/lib/ordering/pricing";
 import type { CatalogMenuItem } from "@/lib/ordering/catalog";
 import { generateTimeSlots } from "@/lib/ordering/slots";
 import type { FulfillmentType, PaymentMethod } from "@/lib/ordering/types";
+import { getHeaderBrand } from "@/lib/brand-name";
+import type { OpenStatusResult } from "@/lib/open-status";
 
 const ORDERING_TOUCH = "touch-manipulation";
 
@@ -77,6 +79,68 @@ function resolveFulfillment(
   if (preferred === "delivery" && delivery) return "delivery";
   if (preferred === "pickup" && pickup) return "pickup";
   return pickup ? "pickup" : "delivery";
+}
+
+function orderingStatusLabel(status: OpenStatusResult) {
+  switch (status.state) {
+    case "open":
+      return `${status.open}–${status.close}`;
+    case "closed":
+      return "Geschlossen";
+    case "unknown":
+      return "Öffnungszeiten";
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
+  }
+}
+
+function orderingStatusTone(status: OpenStatusResult) {
+  switch (status.state) {
+    case "open":
+      return {
+        chip: "border-emerald-200/90 bg-white text-emerald-950",
+        dot: "bg-emerald-600",
+      };
+    case "closed":
+      return {
+        chip: "border-stone-200 bg-white text-stone-700",
+        dot: "bg-rose-500",
+      };
+    case "unknown":
+      return {
+        chip: "border-amber-200 bg-white text-amber-950",
+        dot: "bg-amber-500",
+      };
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
+  }
+}
+
+function OrderingHeaderStatus({ status }: { status: OpenStatusResult }) {
+  const tone = orderingStatusTone(status);
+  const label = orderingStatusLabel(status);
+
+  return (
+    <p
+      className={`inline-flex h-11 max-w-[11.5rem] shrink-0 items-center gap-2 rounded-full border px-3 text-sm font-medium shadow-sm sm:max-w-none sm:px-3.5 ${tone.chip}`}
+    >
+      <span className={`h-2 w-2 shrink-0 rounded-full ${tone.dot}`} aria-hidden />
+      <span className="min-w-0 truncate">
+        {status.state === "open" ? (
+          <>
+            <span className="tabular-nums sm:hidden">{label}</span>
+            <span className="hidden tabular-nums sm:inline">Geöffnet · {label}</span>
+          </>
+        ) : (
+          label
+        )}
+      </span>
+    </p>
+  );
 }
 
 function fulfillmentLineWarning(
@@ -329,6 +393,7 @@ export function OrderingStorefront({
   };
 
   const noticeMessage = data.settings.pause_message?.trim() || null;
+  const brand = getHeaderBrand();
 
   const cartCount = cart.lines.reduce((s, l) => s + l.quantity, 0);
 
@@ -575,25 +640,29 @@ export function OrderingStorefront({
       {noticeMessage ? (
         <OrderingPauseNotice message={noticeMessage} />
       ) : null}
-      <header className="relative z-20 border-b border-stone-200/60 bg-[#faf7f2]">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:max-w-none lg:px-8 lg:py-4 xl:px-10 2xl:px-14">
-          <div className="flex flex-col gap-1 sm:gap-1.5">
+      <header className="relative z-20 border-b border-stone-200/80 bg-[#faf7f2]">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:max-w-none lg:px-8 xl:px-10 2xl:px-14">
+          <h1 className="sr-only">Online bestellen</h1>
+          <div className="flex items-center justify-between gap-3">
             <Link
               href="/"
-              className="text-sm font-medium text-red-900 hover:underline lg:text-base"
+              aria-label="Zur Startseite"
+              className={`${ORDERING_TOUCH} group flex min-w-0 items-center gap-2.5 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/40 sm:gap-3`}
             >
-              Zur Startseite
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-sm transition group-hover:border-stone-300 group-active:bg-stone-50">
+                <IconBack className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-serif text-[1.35rem] font-semibold leading-none tracking-tight text-amber-900 sm:text-[1.55rem]">
+                  {brand.lead}
+                </span>
+                <span className="mt-1 block truncate font-serif text-[0.78rem] italic leading-none text-stone-500 sm:text-[0.86rem]">
+                  {brand.sub}
+                </span>
+              </span>
             </Link>
-            <div className="flex items-center justify-between gap-3">
-              <h1 className="min-w-0 font-serif text-2xl font-medium text-stone-950 sm:text-3xl lg:text-4xl lg:leading-tight xl:text-[2.5rem]">
-                Online bestellen
-              </h1>
-              <OpenStatusBadge
-                status={data.openStatus}
-                variant="plain"
-                className="max-w-none shrink-0 whitespace-nowrap"
-              />
-            </div>
+
+            <OrderingHeaderStatus status={data.openStatus} />
           </div>
 
           <OrderingMenuSearch
