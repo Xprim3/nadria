@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   DEFAULT_GOOGLE_LISTING_URL,
+  DEFAULT_GOOGLE_WRITE_REVIEW_URL,
   DEFAULT_GOOGLE_RATING,
   DEFAULT_GOOGLE_REVIEW_COUNT,
   formatGermanRating,
@@ -79,7 +80,7 @@ describe("resolveGoogleReviewSummary fallbacks", () => {
     assert.equal(summary.ratingLabelDe, "4,8");
     assert.equal(summary.reviewCount, DEFAULT_GOOGLE_REVIEW_COUNT);
     assert.equal(summary.listingUrl, DEFAULT_GOOGLE_LISTING_URL);
-    assert.equal(summary.writeReviewUrl, DEFAULT_GOOGLE_LISTING_URL);
+    assert.equal(summary.writeReviewUrl, DEFAULT_GOOGLE_WRITE_REVIEW_URL);
   });
 
   it("skips embed maps URLs for the listing link", () => {
@@ -97,17 +98,15 @@ describe("resolveGoogleReviewSummary fallbacks", () => {
     assert.equal(listing, "https://maps.app.goo.gl/custom");
   });
 
-  it("write review URL falls back to listing", () => {
-    const listing = DEFAULT_GOOGLE_LISTING_URL;
+  it("write review URL defaults to direct Google writereview page", () => {
     assert.equal(
-      resolveGoogleWriteReviewUrl({}, listing),
-      listing,
+      resolveGoogleWriteReviewUrl({}),
+      DEFAULT_GOOGLE_WRITE_REVIEW_URL,
     );
     assert.equal(
-      resolveGoogleWriteReviewUrl(
-        { google_write_review_url: "https://g.page/r/foo/review" },
-        listing,
-      ),
+      resolveGoogleWriteReviewUrl({
+        google_write_review_url: "https://g.page/r/foo/review",
+      }),
       "https://g.page/r/foo/review",
     );
   });

@@ -407,23 +407,13 @@ export function ReviewsSection({
 
             <LeftTrustStrip locationLabel={locationLabel} />
 
-            <div className="mt-8 flex w-full flex-col gap-3 lg:flex-row lg:flex-nowrap lg:items-stretch lg:gap-3">
+            <div className="mt-8 w-full max-w-sm sm:max-w-none">
               <PublicCta
                 variant="wine"
-                href={googleReviewSummary.listingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full shrink-0 gap-2 whitespace-nowrap lg:w-auto lg:px-5 lg:text-[0.95rem]"
-              >
-                <IconExternal className="h-4 w-4 shrink-0" aria-hidden />
-                Alle auf Google lesen
-              </PublicCta>
-              <PublicCta
-                variant="cream"
                 href={googleReviewSummary.writeReviewUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full shrink-0 gap-2 whitespace-nowrap lg:w-auto lg:px-5 lg:text-[0.95rem]"
+                className="inline-flex w-full gap-2 whitespace-nowrap sm:w-auto sm:px-6"
               >
                 <IconPen className="h-4 w-4 shrink-0" aria-hidden />
                 Auf Google bewerten

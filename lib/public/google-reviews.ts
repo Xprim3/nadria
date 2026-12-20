@@ -3,6 +3,9 @@ import { normalizeHttpsUrlOrNull } from "@/lib/validate-https-url";
 export const DEFAULT_GOOGLE_LISTING_URL =
   "https://maps.app.goo.gl/UwQNgqgPpVPTQFv68";
 
+export const DEFAULT_GOOGLE_WRITE_REVIEW_URL =
+  "https://search.google.com/local/writereview?placeid=ChIJlYNDRvR9lUcRTFJF24wyd8Q";
+
 export const DEFAULT_GOOGLE_RATING = 4.8;
 export const DEFAULT_GOOGLE_REVIEW_COUNT = 376;
 
@@ -122,12 +125,11 @@ export function resolveGoogleListingUrl(
 
 export function resolveGoogleWriteReviewUrl(
   settings: GoogleReviewSettingsInput,
-  listingUrl: string,
 ): string {
   const custom = normalizeHttpsUrlOrNull(
     settings.google_write_review_url?.trim() ?? "",
   );
-  return custom ?? listingUrl;
+  return custom ?? DEFAULT_GOOGLE_WRITE_REVIEW_URL;
 }
 
 export function resolveGoogleReviewSummary(
@@ -150,7 +152,7 @@ export function resolveGoogleReviewSummary(
         : DEFAULT_GOOGLE_REVIEW_COUNT;
 
   const listingUrl = resolveGoogleListingUrl(settings);
-  const writeReviewUrl = resolveGoogleWriteReviewUrl(settings, listingUrl);
+  const writeReviewUrl = resolveGoogleWriteReviewUrl(settings);
 
   return {
     rating,
