@@ -9,6 +9,22 @@ export type BuildContentSecurityPolicyOptions = {
   env?: NodeJS.ProcessEnv;
 };
 
+function payPalContentSecurityHosts(env: NodeJS.ProcessEnv): string[] {
+  const payPalEnv = env.PAYPAL_ENV?.trim().toLowerCase() === "live" ? "live" : "sandbox";
+  const hosts = [
+    "https://www.paypal.com",
+    "https://www.paypalobjects.com",
+    "https://api-m.paypal.com",
+  ];
+  if (payPalEnv !== "live") {
+    hosts.push(
+      "https://www.sandbox.paypal.com",
+      "https://api-m.sandbox.paypal.com",
+    );
+  }
+  return hosts;
+}
+
 export function buildContentSecurityPolicy(
   envOrOptions: NodeJS.ProcessEnv | BuildContentSecurityPolicyOptions = process.env,
 ) {
@@ -33,11 +49,7 @@ export function buildContentSecurityPolicy(
     }
   }
 
-  const payPalHosts = [
-    "https://www.paypal.com",
-    "https://*.paypal.com",
-    "https://*.paypalobjects.com",
-  ];
+  const payPalHosts = payPalContentSecurityHosts(env);
 
   const imgSources = [
     "'self'",
@@ -85,6 +97,10 @@ export function buildContentSecurityPolicy(
     "object-src 'none'",
     `frame-src ${frameSources.join(" ")}`,
   ];
+
+  if (env.NODE_ENV === "production") {
+    directives.push("upgrade-insecure-requests");
+  }
 
   return directives.join("; ");
 }

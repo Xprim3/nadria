@@ -6,6 +6,40 @@ import {
   parsePayPalAmountToCents,
   type PayPalWebhookEvent,
 } from "@/lib/payments/paypal";
+import { isValidUuid } from "@/lib/validate-uuid";
+
+const TERMINAL_PAYMENT_STATUSES = new Set([
+  "paid",
+  "refunded",
+  "partially_refunded",
+]);
+
+export function captureCompletedMayUpdatePaymentStatus(
+  paymentStatus: string | null | undefined,
+): boolean {
+  return !TERMINAL_PAYMENT_STATUSES.has(paymentStatus ?? "");
+}
+
+export type WebhookOrderLookup =
+  | { kind: "order_uuid"; orderId: string }
+  | { kind: "paypal_order_id"; paypalOrderId: string }
+  | { kind: "none" };
+
+export function resolveWebhookOrderLookup(
+  event: PayPalWebhookEvent,
+): WebhookOrderLookup {
+  const resource = event.resource;
+  const customId = resource?.custom_id?.trim();
+  if (customId && isValidUuid(customId)) {
+    return { kind: "order_uuid", orderId: customId };
+  }
+  const paypalOrderId =
+    resource?.supplementary_data?.related_ids?.order_id?.trim() ?? "";
+  if (paypalOrderId) {
+    return { kind: "paypal_order_id", paypalOrderId };
+  }
+  return { kind: "none" };
+}
 
 type NeonTxn = NeonQueryFunctionInTransaction<boolean, boolean>;
 
@@ -23,16 +57,10 @@ export type ProcessPayPalWebhookResult =
   | { ok: true; duplicate?: boolean }
   | { ok: false; status: number };
 
-const CAPTURE_DENIED_BLOCKED_STATUSES = new Set([
-  "paid",
-  "refunded",
-  "partially_refunded",
-]);
-
 export function canApplyCaptureDeniedToStatus(
   paymentStatus: string | null | undefined,
 ): boolean {
-  return !CAPTURE_DENIED_BLOCKED_STATUSES.has(paymentStatus ?? "");
+  return captureCompletedMayUpdatePaymentStatus(paymentStatus);
 }
 
 function buildCaptureCompletedQuery(
@@ -41,14 +69,20 @@ function buildCaptureCompletedQuery(
   payload: string,
 ) {
   const resource = event.resource;
-  const customId = resource?.custom_id?.trim();
   const captureId = resource?.id ?? "";
   const currency = resource?.amount?.currency_code ?? "";
   const value = resource?.amount?.value ?? "";
   const capturedCents = parsePayPalAmountToCents(value, currency);
-  if (!customId || !captureId || capturedCents === null) {
+  const lookup = resolveWebhookOrderLookup(event);
+
+  if (!captureId || capturedCents === null || lookup.kind === "none") {
     return buildInsertOnlyQuery(txn, event, payload);
   }
+
+  const orderWhere =
+    lookup.kind === "order_uuid"
+      ? txn`co.id = ${lookup.orderId}::uuid`
+      : txn`co.paypal_order_id = ${lookup.paypalOrderId}`;
 
   return txn`
     with ins as (
@@ -73,7 +107,8 @@ function buildCaptureCompletedQuery(
           else co.paid_at
         end,
         updated_at = now()
-      where co.id = ${customId}::uuid
+      where ${orderWhere}
+        and co.payment_status not in ('paid', 'refunded', 'partially_refunded')
         and exists (select 1 from ins)
       returning
         co.id,
@@ -118,8 +153,13 @@ function buildCaptureDeniedQuery(
   event: PayPalWebhookEvent,
   payload: string,
 ) {
-  const customId = event.resource?.custom_id?.trim();
-  if (!customId) return buildInsertOnlyQuery(txn, event, payload);
+  const lookup = resolveWebhookOrderLookup(event);
+  if (lookup.kind === "none") return buildInsertOnlyQuery(txn, event, payload);
+
+  const orderWhere =
+    lookup.kind === "order_uuid"
+      ? txn`co.id = ${lookup.orderId}::uuid`
+      : txn`co.paypal_order_id = ${lookup.paypalOrderId}`;
 
   return txn`
     with ins as (
@@ -134,7 +174,7 @@ function buildCaptureDeniedQuery(
     order_touch as (
       update customer_order co
       set payment_status = 'failed', updated_at = now()
-      where co.id = ${customId}::uuid
+      where ${orderWhere}
         and co.payment_status not in ('paid', 'refunded', 'partially_refunded')
         and exists (select 1 from ins)
       returning co.id, co.order_number, co.paypal_order_id, co.total_cents, co.payment_status, co.paypal_capture_id
@@ -170,13 +210,18 @@ function buildCaptureRefundedQuery(
   payload: string,
 ) {
   const resource = event.resource;
-  const customId = resource?.custom_id?.trim();
   const currency = resource?.amount?.currency_code ?? "";
   const value = resource?.amount?.value ?? "";
   const refundCents = parsePayPalAmountToCents(value, currency);
-  if (!customId || refundCents === null) {
+  const lookup = resolveWebhookOrderLookup(event);
+  if (lookup.kind === "none" || refundCents === null) {
     return buildInsertOnlyQuery(txn, event, payload);
   }
+
+  const orderWhere =
+    lookup.kind === "order_uuid"
+      ? txn`co.id = ${lookup.orderId}::uuid`
+      : txn`co.paypal_order_id = ${lookup.paypalOrderId}`;
 
   return txn`
     with ins as (
@@ -197,7 +242,7 @@ function buildCaptureRefundedQuery(
           else 'partially_refunded'
         end,
         updated_at = now()
-      where co.id = ${customId}::uuid
+      where ${orderWhere}
         and exists (select 1 from ins)
       returning co.id, co.order_number, co.paypal_order_id, co.total_cents, co.payment_status, co.paypal_capture_id
     ),

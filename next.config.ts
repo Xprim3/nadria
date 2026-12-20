@@ -20,6 +20,7 @@ const storageHost = storageRemoteHostname();
 const bucket = process.env.NEON_STORAGE_BUCKET?.trim() ?? "adria-images";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   experimental: {
     serverActions: {
       bodySizeLimit: "50mb",

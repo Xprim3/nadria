@@ -22,6 +22,7 @@ import { getMenuPdfUrl } from "@/lib/storage/public-urls";
 import { loadPublicSeo } from "@/lib/data/public-seo";
 import { getCspNonce } from "@/lib/security/nonce";
 import { getSiteUrl } from "@/lib/seo";
+import { serializeJsonLd } from "@/lib/seo/serialize-json-ld";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
@@ -104,7 +105,7 @@ export default async function Home() {
       <script
         type="application/ld+json"
         nonce={nonce}
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(ldJson) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(ldJson) }}
       />
       <SiteHeader restaurantName={restaurant.name} />
       <ActiveOrderBanner />

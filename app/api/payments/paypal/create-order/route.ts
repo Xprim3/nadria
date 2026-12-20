@@ -61,6 +61,13 @@ export async function POST(request: Request) {
   const { prepared } = preparedResult;
   const { validated, sql } = prepared;
 
+  if (validated.breakdown.totalCents <= 0) {
+    return NextResponse.json(
+      { error: "Der Bestellbetrag ist ungültig." },
+      { status: 400 },
+    );
+  }
+
   let orderNumber = "";
   let publicToken = "";
   let orderId = "";

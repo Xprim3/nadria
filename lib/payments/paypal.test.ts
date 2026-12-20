@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  PayPalApiError,
   formatPayPalAmountEur,
+  isTransientPayPalCaptureError,
   parsePayPalAmountToCents,
   paymentStatusFromRefund,
   verifyCaptureMatchesOrderTotal,
@@ -11,6 +13,18 @@ describe("paypal amount helpers", () => {
   it("formats EUR totals with two decimals", () => {
     assert.equal(formatPayPalAmountEur(1299), "12.99");
     assert.equal(formatPayPalAmountEur(500), "5.00");
+  });
+
+  it("rejects non-positive totals for PayPal", () => {
+    assert.throws(() => formatPayPalAmountEur(0));
+    assert.throws(() => formatPayPalAmountEur(-100));
+  });
+
+  it("classifies transient capture errors", () => {
+    assert.equal(isTransientPayPalCaptureError(new PayPalApiError("x", 503)), true);
+    assert.equal(isTransientPayPalCaptureError(new PayPalApiError("x", 400)), false);
+    assert.equal(isTransientPayPalCaptureError(new TypeError("fetch failed")), true);
+    assert.equal(isTransientPayPalCaptureError(new Error("other")), false);
   });
 
   it("parses and verifies capture amounts in EUR cents", () => {

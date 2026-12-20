@@ -15,10 +15,28 @@ export function getPayPalApiBase(env: PayPalEnv = getPayPalEnv()): string {
 }
 
 export function formatPayPalAmountEur(totalCents: number): string {
-  if (!Number.isInteger(totalCents) || totalCents < 0) {
+  if (!Number.isInteger(totalCents) || totalCents <= 0) {
     throw new Error("Invalid order total for PayPal.");
   }
   return (totalCents / 100).toFixed(2);
+}
+
+export class PayPalApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "PayPalApiError";
+    this.status = status;
+  }
+}
+
+/** True when capture can stay pending and rely on webhook or client retry. */
+export function isTransientPayPalCaptureError(err: unknown): boolean {
+  if (err instanceof PayPalApiError) {
+    return err.status >= 500 || err.status === 429;
+  }
+  return err instanceof TypeError;
 }
 
 export function parsePayPalAmountToCents(value: string, currencyCode: string): number | null {
@@ -159,7 +177,10 @@ export async function capturePayPalOrder(
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`PayPal capture failed (${res.status}): ${text.slice(0, 240)}`);
+    throw new PayPalApiError(
+      `PayPal capture failed (${res.status}): ${text.slice(0, 240)}`,
+      res.status,
+    );
   }
 
   const json = (await res.json()) as {

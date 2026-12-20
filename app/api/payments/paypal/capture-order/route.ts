@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { firstRow, requireSql } from "@/lib/db";
 import { setOrderPaymentStatus } from "@/lib/ordering/update-order-payment";
+import { checkPayPalCaptureRateLimit } from "@/lib/ordering/rate-limit";
 import { applyCompletedPayPalCapture } from "@/lib/payments/paypal-capture-apply";
-import { capturePayPalOrder } from "@/lib/payments/paypal";
+import {
+  capturePayPalOrder,
+  isTransientPayPalCaptureError,
+} from "@/lib/payments/paypal";
+import { clientIpFromRequest } from "@/lib/payments/client-ip";
 import { verifySameOriginRequest } from "@/lib/security/same-origin";
 
 type Body = {
@@ -13,6 +18,18 @@ type Body = {
 export async function POST(request: Request) {
   if (!verifySameOriginRequest(request)) {
     return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 403 });
+  }
+
+  const ip = clientIpFromRequest(request);
+  const rate = checkPayPalCaptureRateLimit(ip);
+  if (!rate.ok) {
+    return NextResponse.json(
+      { error: "Zu viele Anfragen. Bitte versuche es später erneut." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rate.retryAfterSec) },
+      },
+    );
   }
 
   let body: Body;
@@ -85,7 +102,9 @@ export async function POST(request: Request) {
     }
   } catch (err) {
     console.error(err);
-    await setOrderPaymentStatus(sql, order.id, "failed");
+    if (!isTransientPayPalCaptureError(err)) {
+      await setOrderPaymentStatus(sql, order.id, "failed");
+    }
     return NextResponse.json(
       { error: "Zahlung konnte nicht abgeschlossen werden." },
       { status: 502 },
