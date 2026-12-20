@@ -31,7 +31,7 @@ export function buildContentSecurityPolicy() {
     "script-src 'self' 'unsafe-inline'",
     `connect-src ${connectSources.join(" ")}`,
     "object-src 'none'",
-    "frame-src 'none'",
+    "frame-src https://www.google.com https://maps.google.com",
   ];
 
   return directives.join("; ");
