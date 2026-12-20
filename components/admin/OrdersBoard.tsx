@@ -294,7 +294,7 @@ export function OrdersBoard() {
 
       <div className="md:hidden">
         <div
-          className="flex flex-wrap items-center gap-1.5 sm:gap-2"
+          className="flex flex-wrap items-center gap-1.5 py-1 sm:gap-2"
           role="tablist"
           aria-label="Order status"
         >
@@ -308,7 +308,7 @@ export function OrdersBoard() {
                 aria-selected={active}
                 onClick={() => setFilter(tab.id)}
                 className={[
-                  "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-pill px-2.5 text-xs font-semibold touch-manipulation sm:min-h-9 sm:gap-1.5 sm:px-3 sm:text-sm",
+                  "inline-flex shrink-0 items-center gap-1 rounded-pill px-3 py-1.5 text-xs font-semibold touch-manipulation sm:gap-1.5 sm:text-sm",
                   active
                     ? "bg-admin-accent-soft text-admin-accent ring-1 ring-admin-accent"
                     : "bg-surface text-ink-muted ring-1 ring-border",
@@ -334,7 +334,7 @@ export function OrdersBoard() {
             aria-pressed={scheduledOnly}
             onClick={() => setScheduledOnly((value) => !value)}
             className={[
-              "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-pill px-2.5 text-xs font-semibold touch-manipulation sm:min-h-9 sm:gap-1.5 sm:px-3 sm:text-sm",
+              "inline-flex shrink-0 items-center gap-1 rounded-pill px-3 py-1.5 text-xs font-semibold touch-manipulation sm:gap-1.5 sm:text-sm",
               scheduledOnly
                 ? "bg-admin-accent-soft text-admin-accent ring-1 ring-admin-accent"
                 : "bg-surface text-ink-muted ring-1 ring-border",
