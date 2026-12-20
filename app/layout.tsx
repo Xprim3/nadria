@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Geist, Geist_Mono, Great_Vibes } from "next/font/google";
 import { getSiteUrl } from "@/lib/seo";
+import { connection } from "next/server";
 import "./globals.css";
+
+export const dynamic = "force-dynamic";
 
 const display = Cormorant_Garamond({
   variable: "--font-cormorant",
@@ -99,11 +102,13 @@ export const viewport: Viewport = {
   themeColor: "#faf7f2",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection();
+
   return (
     <html
       lang="de"

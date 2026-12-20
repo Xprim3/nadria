@@ -164,9 +164,11 @@ function fulfillmentLineWarning(
 export function OrderingStorefront({
   data,
   showAdminPreviewBanner = false,
+  cspNonce,
 }: {
   data: OrderingStorefrontPayload;
   showAdminPreviewBanner?: boolean;
+  cspNonce?: string;
 }) {
   const router = useRouter();
   const itemsById = useMemo(() => itemMap(data), [data]);
@@ -881,6 +883,7 @@ export function OrderingStorefront({
           checkoutPaymentMode={checkoutPaymentMode}
           setCheckoutPaymentMode={setCheckoutPaymentMode}
           paypalClientId={paypalClientId}
+          cspNonce={cspNonce}
           buildPlaceOrderBody={buildPlaceOrderBody}
           onPayPalPaid={completeOrderRedirect}
           onPayPalInlineError={setSubmitError}

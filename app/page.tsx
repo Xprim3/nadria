@@ -20,11 +20,11 @@ import {
 import { loadPublicSiteData } from "@/lib/data/public-site";
 import { getMenuPdfUrl } from "@/lib/storage/public-urls";
 import { loadPublicSeo } from "@/lib/data/public-seo";
+import { getCspNonce } from "@/lib/security/nonce";
 import { getSiteUrl } from "@/lib/seo";
 import { serializeJsonLd } from "@/lib/seo/serialize-json-ld";
 import type { Metadata } from "next";
-
-export const revalidate = 60;
+import { connection } from "next/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await loadPublicSeo();
@@ -65,6 +65,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
+  await connection();
+  const nonce = await getCspNonce();
+
   const [data, orderingEnabled] = await Promise.all([
     loadPublicSiteData(),
     loadOrderingEnabledFlag(),
@@ -101,6 +104,7 @@ export default async function Home() {
     <div className="flex min-h-svh flex-col pb-20 sm:pb-0" id="top">
       <script
         type="application/ld+json"
+        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(ldJson) }}
       />
       <SiteHeader restaurantName={restaurant.name} />

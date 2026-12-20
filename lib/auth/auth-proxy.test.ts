@@ -3,8 +3,8 @@ import { describe, it } from "node:test";
 import { isAuthProxyPathAllowed } from "@/lib/auth/auth-proxy";
 
 describe("isAuthProxyPathAllowed", () => {
-  it("allows login session endpoints", () => {
-    assert.equal(isAuthProxyPathAllowed("sign-in/email", "POST"), true);
+  it("allows session endpoints but blocks direct email sign-in", () => {
+    assert.equal(isAuthProxyPathAllowed("sign-in/email", "POST"), false);
     assert.equal(isAuthProxyPathAllowed("get-session", "GET"), true);
     assert.equal(isAuthProxyPathAllowed("sign-out", "POST"), true);
   });

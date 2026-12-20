@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Sql } from "@/lib/db";
 import {
+  canApplyCaptureDeniedToStatus,
   captureCompletedMayUpdatePaymentStatus,
   processPayPalWebhookInTransaction,
   resolveWebhookOrderLookup,
@@ -69,6 +70,16 @@ describe("captureCompletedMayUpdatePaymentStatus", () => {
     assert.equal(captureCompletedMayUpdatePaymentStatus("partially_refunded"), false);
     assert.equal(captureCompletedMayUpdatePaymentStatus("pending"), true);
     assert.equal(captureCompletedMayUpdatePaymentStatus("failed"), true);
+  });
+});
+
+describe("canApplyCaptureDeniedToStatus", () => {
+  it("rejects downgrading paid or refunded orders", () => {
+    assert.equal(canApplyCaptureDeniedToStatus("paid"), false);
+    assert.equal(canApplyCaptureDeniedToStatus("refunded"), false);
+    assert.equal(canApplyCaptureDeniedToStatus("partially_refunded"), false);
+    assert.equal(canApplyCaptureDeniedToStatus("pending"), true);
+    assert.equal(canApplyCaptureDeniedToStatus("failed"), true);
   });
 });
 

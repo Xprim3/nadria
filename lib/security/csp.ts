@@ -1,5 +1,14 @@
 import { storageRemoteHostname } from "../storage/public-urls";
 
+export function generateCspNonce(): string {
+  return Buffer.from(crypto.randomUUID()).toString("base64");
+}
+
+export type BuildContentSecurityPolicyOptions = {
+  nonce?: string;
+  env?: NodeJS.ProcessEnv;
+};
+
 function payPalContentSecurityHosts(env: NodeJS.ProcessEnv): string[] {
   const payPalEnv = env.PAYPAL_ENV?.trim().toLowerCase() === "live" ? "live" : "sandbox";
   const hosts = [
@@ -17,8 +26,18 @@ function payPalContentSecurityHosts(env: NodeJS.ProcessEnv): string[] {
 }
 
 export function buildContentSecurityPolicy(
-  env: NodeJS.ProcessEnv = process.env,
+  envOrOptions: NodeJS.ProcessEnv | BuildContentSecurityPolicyOptions = process.env,
 ) {
+  let env: NodeJS.ProcessEnv = process.env;
+  let nonce: string | undefined;
+  if ("nonce" in envOrOptions || "env" in envOrOptions) {
+    const options = envOrOptions as BuildContentSecurityPolicyOptions;
+    env = options.env ?? process.env;
+    nonce = options.nonce?.trim();
+  } else {
+    env = envOrOptions as NodeJS.ProcessEnv;
+  }
+
   const storageHost = storageRemoteHostname();
   const authBase = env.NEON_AUTH_BASE_URL?.trim();
   let authOrigin = "";
@@ -46,10 +65,17 @@ export function buildContentSecurityPolicy(
   const connectSources = ["'self'", ...payPalHosts];
   if (authOrigin) connectSources.push(authOrigin);
 
-  // React uses eval() in development for debug stacks. Production builds do not.
-  const scriptSources = ["'self'", "'unsafe-inline'", ...payPalHosts];
-  if (env.NODE_ENV === "development") {
-    scriptSources.push("'unsafe-eval'");
+  const isDev = env.NODE_ENV === "development";
+  const scriptSources = ["'self'"];
+  if (nonce) {
+    scriptSources.push(`'nonce-${nonce}'`, "'strict-dynamic'", ...payPalHosts);
+    if (isDev) {
+      scriptSources.push("'unsafe-eval'");
+    }
+  } else if (isDev) {
+    scriptSources.push("'unsafe-inline'", "'unsafe-eval'", ...payPalHosts);
+  } else {
+    scriptSources.push("'unsafe-inline'", ...payPalHosts);
   }
 
   const frameSources = [
@@ -77,4 +103,15 @@ export function buildContentSecurityPolicy(
   }
 
   return directives.join("; ");
+}
+
+export function applyNonceCspToRequest(
+  requestHeaders: Headers,
+  env: NodeJS.ProcessEnv = process.env,
+): { nonce: string; csp: string } {
+  const nonce = generateCspNonce();
+  const csp = buildContentSecurityPolicy({ nonce, env });
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
+  return { nonce, csp };
 }

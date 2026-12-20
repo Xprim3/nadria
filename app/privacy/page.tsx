@@ -3,7 +3,6 @@ import { loadPublicSeo } from "@/lib/data/public-seo";
 import Link from "next/link";
 import type { Metadata } from "next";
 
-export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await loadPublicSeo();

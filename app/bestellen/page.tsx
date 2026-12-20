@@ -5,7 +5,9 @@ import { PublicSetupFallback } from "@/components/public/PublicSetupFallback";
 import { hasAdminSession } from "@/lib/auth/admin-session";
 import { loadOrderingStorefront } from "@/lib/data/ordering-storefront";
 import { isPublicOrderingGateOpen } from "@/lib/ordering/public-ordering-gate";
+import { getCspNonce } from "@/lib/security/nonce";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +19,9 @@ export const metadata: Metadata = {
 };
 
 export default async function BestellenPage() {
+  await connection();
+  const cspNonce = await getCspNonce();
+
   const [data, isAdmin] = await Promise.all([
     loadOrderingStorefront(),
     hasAdminSession(),
@@ -45,6 +50,10 @@ export default async function BestellenPage() {
     isAdmin && !data.settings.ordering_enabled;
 
   return (
-    <OrderingStorefront data={data} showAdminPreviewBanner={adminPreview} />
+    <OrderingStorefront
+      data={data}
+      showAdminPreviewBanner={adminPreview}
+      cspNonce={cspNonce}
+    />
   );
 }

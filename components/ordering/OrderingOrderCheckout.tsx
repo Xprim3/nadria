@@ -93,6 +93,7 @@ export type OrderingOrderCheckoutProps = {
   checkoutPaymentMode: CheckoutPaymentMode;
   setCheckoutPaymentMode: (v: CheckoutPaymentMode) => void;
   paypalClientId: string | null;
+  cspNonce?: string;
   buildPlaceOrderBody: () => PlaceOrderInput;
   onPayPalPaid: (input: { publicToken: string; orderNumber: string }) => void;
   onPayPalInlineError: (message: string) => void;
@@ -844,6 +845,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
           {isOnlineSelected && props.paypalClientId ? (
             <PayPalCheckoutButtons
               paypalClientId={props.paypalClientId}
+              cspNonce={props.cspNonce}
               disabled={
                 !legalAccepted ||
                 props.submitting ||
