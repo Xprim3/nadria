@@ -4,15 +4,7 @@ import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
 
 const fallbackAddress = ["Koblenzer Str. 1F", "54293 Trier", "Deutschland"];
 const fallbackPhone = "+49 651 966 45 88";
-const fallbackEmail = "info@pizzeriaadria.de";
-
-const footerNav = [
-  { href: "#about", label: "Über uns" },
-  { href: "#gallery", label: "Galerie" },
-  { href: "/bestellen", label: "Menü" },
-  { href: "#reservations", label: "Reservierung" },
-  { href: "#contact", label: "Öffnungszeiten & Standort" },
-] as const;
+const fallbackEmail = "pizzeria@adriatrier.de";
 
 export function SiteFooter({
   restaurant,
@@ -23,6 +15,13 @@ export function SiteFooter({
   telHref: string | null;
   mailtoHref: string | null;
 }) {
+  const footerNav = [
+    { href: "#about", label: "Über uns" },
+    { href: "#gallery", label: "Galerie" },
+    { href: "/bestellen", label: "Menü" },
+    { href: "#reservations", label: "Service" },
+    { href: "#contact", label: "Öffnungszeiten & Standort" },
+  ] as const;
   const addressParts = [
     restaurant.address_line,
     [restaurant.postal_code, restaurant.city].filter(Boolean).join(" "),
@@ -106,7 +105,7 @@ export function SiteFooter({
               </p>
               <p>
                 <a
-                  href={mailtoHref ?? "mailto:info@pizzeriaadria.de"}
+                  href={mailtoHref ?? "mailto:pizzeria@adriatrier.de"}
                   className="wrap-break-word underline-offset-4 transition hover:text-white hover:underline"
                 >
                   {email}

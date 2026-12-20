@@ -152,21 +152,9 @@ export function OrderingMenuItem({
         </div>
 
         <div className="mt-auto flex min-h-7 items-center justify-between gap-2 pt-2 lg:min-h-8">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pr-1">
-            <span className="text-base font-semibold leading-none text-red-900 lg:text-lg xl:text-xl">
-              {formatPriceCentsDe(item.price_cents)}
-            </span>
-            {item.allergens ? (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-950 lg:px-2.5 lg:py-0.5 lg:text-xs">
-                Allergene: {item.allergens}
-              </span>
-            ) : null}
-            {item.additives ? (
-              <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-800 lg:px-2.5 lg:py-0.5 lg:text-xs">
-                Zusatzstoffe: {item.additives}
-              </span>
-            ) : null}
-          </div>
+          <span className="text-base font-semibold leading-none text-red-900 lg:text-lg xl:text-xl">
+            {formatPriceCentsDe(item.price_cents)}
+          </span>
           {controls}
         </div>
       </div>

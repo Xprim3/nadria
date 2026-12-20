@@ -13,8 +13,12 @@ import { ReviewsSection } from "@/components/public/ReviewsSection";
 import { SiteFooter } from "@/components/public/SiteFooter";
 import { SiteHeader } from "@/components/public/SiteHeader";
 import { StorySection } from "@/components/public/StorySection";
-import { loadOrderingEnabledFlag } from "@/lib/data/ordering-storefront";
+import {
+  loadOrderingEnabledFlag,
+  mapOrderingReservationRestaurant,
+} from "@/lib/data/ordering-storefront";
 import { loadPublicSiteData } from "@/lib/data/public-site";
+import { getMenuPdfUrl } from "@/lib/storage/public-urls";
 import { loadPublicSeo } from "@/lib/data/public-seo";
 import { getSiteUrl } from "@/lib/seo";
 import type { Metadata } from "next";
@@ -70,6 +74,7 @@ export default async function Home() {
   }
 
   const { restaurant } = data;
+  const restaurantMenuHref = getMenuPdfUrl("dineIn");
   const ldJson = {
     "@context": "https://schema.org",
     "@type": "Restaurant",
@@ -109,8 +114,13 @@ export default async function Home() {
         <FeaturedSection items={data.featuredItems} />
         <ReservationDeliverySection
           telHref={data.telHref}
-          mailtoHref={data.mailtoHref}
-          orderingEnabled={orderingEnabled}
+          hours={data.hours}
+          slotIntervalMinutes={data.slotIntervalMinutes}
+          restaurant={mapOrderingReservationRestaurant(
+            data.restaurant,
+            data.gallery,
+          )}
+          restaurantMenuHref={restaurantMenuHref}
         />
         <ReviewsSection restaurant={restaurant} reviews={data.reviews} />
         <ContactSection
