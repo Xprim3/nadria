@@ -22,7 +22,6 @@ import {
   ADMIN_PRINT_RECEIPT_HOST_ID,
   ADMIN_PRINT_RECEIPT_PORTAL_ID,
   A4_ORDER_RECEIPT_PRINT_ROOT_ID,
-  A4_RECEIPT_PRINT_CSS,
   RECEIPT_RESTAURANT,
   formatModifierLine,
   formatReceiptDateTimeBerlin,
@@ -316,10 +315,10 @@ export function AdminOrderCard({
 
 export function AdminPrintReceipt({
   order,
-  onClose,
+  printSessionKey,
 }: {
   order: AdminOrderRow;
-  onClose: () => void;
+  printSessionKey: number;
 }) {
   const isClient = useSyncExternalStore(
     () => () => {},
@@ -328,8 +327,15 @@ export function AdminPrintReceipt({
   );
 
   useEffect(() => {
-    return startAdminReceiptPrintSession(onClose);
-  }, [onClose]);
+    document.body.dataset.adminReceiptPrint = "true";
+    return () => {
+      delete document.body.dataset.adminReceiptPrint;
+    };
+  }, []);
+
+  useEffect(() => {
+    return startAdminReceiptPrintSession();
+  }, [printSessionKey]);
 
   const fulfillmentHeadline = receiptFulfillmentHeadline(order.fulfillment_type);
   const deliveryAddress = receiptDeliveryAddressBlock(order);
@@ -341,7 +347,6 @@ export function AdminPrintReceipt({
   const receiptPortal = (
     <div id={ADMIN_PRINT_RECEIPT_PORTAL_ID} className="hidden print:block">
       <div id={ADMIN_PRINT_RECEIPT_HOST_ID}>
-        <style>{A4_RECEIPT_PRINT_CSS}</style>
         <article
           id={A4_ORDER_RECEIPT_PRINT_ROOT_ID}
           className="w-full bg-white p-6 text-[#1c1917]"

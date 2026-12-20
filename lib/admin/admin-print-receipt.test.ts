@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 import {
   ADMIN_PRINT_RECEIPT_HOST_ID,
   ADMIN_PRINT_RECEIPT_PORTAL_ID,
   A4_ORDER_RECEIPT_PRINT_ROOT_ID,
-  A4_RECEIPT_PRINT_CSS,
   formatModifierLine,
   orderItemLineTotalCents,
   receiptDeliveryAddressBlock,
@@ -14,6 +15,11 @@ import {
   receiptStatusLabel,
 } from "@/lib/admin/admin-print-receipt";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
+
+const GLOBALS_CSS = readFileSync(
+  join(process.cwd(), "app", "globals.css"),
+  "utf8",
+);
 
 function sampleOrder(overrides: Partial<AdminOrderRow> = {}): AdminOrderRow {
   return {
@@ -63,26 +69,38 @@ function sampleOrder(overrides: Partial<AdminOrderRow> = {}): AdminOrderRow {
   };
 }
 
-test("A4 print CSS targets receipt root and A4 page size", () => {
-  assert.match(A4_RECEIPT_PRINT_CSS, /@page \{ size: A4 portrait/);
-  assert.match(A4_RECEIPT_PRINT_CSS, new RegExp(`#${A4_ORDER_RECEIPT_PRINT_ROOT_ID}`));
-  assert.match(A4_RECEIPT_PRINT_CSS, new RegExp(`#${ADMIN_PRINT_RECEIPT_PORTAL_ID}`));
-  assert.match(A4_RECEIPT_PRINT_CSS, new RegExp(`#${ADMIN_PRINT_RECEIPT_HOST_ID}`));
-  assert.match(A4_RECEIPT_PRINT_CSS, /max-width: 186mm/);
-  assert.match(A4_RECEIPT_PRINT_CSS, /html,\s*body[\s\S]*background: #ffffff !important/);
+test("globals.css has top-level @page and admin receipt print scoping", () => {
+  const beforeMediaPrint = GLOBALS_CSS.split("@media print {")[0] ?? "";
+  assert.match(beforeMediaPrint, /@page\s*\{\s*size:\s*A4 portrait/);
+  assert.doesNotMatch(GLOBALS_CSS, /@media print\s*\{[^}]*@page\s*\{/);
+
   assert.match(
-    A4_RECEIPT_PRINT_CSS,
+    GLOBALS_CSS,
+  /body\[data-admin-receipt-print="true"\]\s*>\s*\*:not\(#admin-print-receipt-portal\)/,
+  );
+  assert.match(
+    GLOBALS_CSS,
+    new RegExp(`#${A4_ORDER_RECEIPT_PRINT_ROOT_ID}`),
+  );
+  assert.match(
+    GLOBALS_CSS,
+    new RegExp(`#${ADMIN_PRINT_RECEIPT_PORTAL_ID}`),
+  );
+  assert.match(GLOBALS_CSS, new RegExp(`#${ADMIN_PRINT_RECEIPT_HOST_ID}`));
+  assert.match(GLOBALS_CSS, /max-width: 186mm/);
+  assert.match(
+    GLOBALS_CSS,
+    /html:has\(body\[data-admin-receipt-print="true"\]\)[\s\S]*background: #ffffff !important/,
+  );
+  assert.match(GLOBALS_CSS, /position: static !important/);
+  assert.match(
+    GLOBALS_CSS,
     new RegExp(
-      `body > \\*:not\\(#${ADMIN_PRINT_RECEIPT_PORTAL_ID}\\)[\\s\\S]*display: none !important`,
+      `body\\[data-admin-receipt-print="true"\\] #${ADMIN_PRINT_RECEIPT_PORTAL_ID}[\\s\\S]*display: block !important`,
     ),
   );
-  assert.match(A4_RECEIPT_PRINT_CSS, /position: static !important/);
-  assert.match(
-    A4_RECEIPT_PRINT_CSS,
-    new RegExp(`#${ADMIN_PRINT_RECEIPT_PORTAL_ID}[\\s\\S]*display: block !important`),
-  );
-  assert.match(A4_RECEIPT_PRINT_CSS, /\.receipt-order-notes/);
-  assert.doesNotMatch(A4_RECEIPT_PRINT_CSS, /admin-print-receipt-screen-only/);
+  assert.match(GLOBALS_CSS, /\.receipt-order-notes/);
+  assert.doesNotMatch(GLOBALS_CSS, /admin-print-receipt-screen-only/);
 });
 
 test("receipt formatters expose fulfillment, payment, and status", () => {

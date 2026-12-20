@@ -53,10 +53,6 @@ export function OrdersBoard() {
     setPrintOrder(order);
   }, []);
 
-  const dismissOrderPrint = useCallback(() => {
-    setPrintOrder(null);
-  }, []);
-
   const load = useCallback(async () => {
     const result = await fetchAdminOrders();
     if (!result.ok) return null;
@@ -305,11 +301,7 @@ export function OrdersBoard() {
       )}
 
       {printOrder ? (
-        <AdminPrintReceipt
-          key={printSessionKey}
-          order={printOrder}
-          onClose={dismissOrderPrint}
-        />
+        <AdminPrintReceipt order={printOrder} printSessionKey={printSessionKey} />
       ) : null}
     </div>
   );

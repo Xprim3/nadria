@@ -106,9 +106,6 @@ export function PosBoard() {
     setPrintOrder(order);
   }, []);
 
-  const dismissOrderPrint = useCallback(() => {
-    setPrintOrder(null);
-  }, []);
   const [fullscreen, setFullscreen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const chimeState = useRef(createPendingChimeState());
@@ -457,11 +454,7 @@ export function PosBoard() {
       </main>
 
       {printOrder ? (
-        <AdminPrintReceipt
-          key={printSessionKey}
-          order={printOrder}
-          onClose={dismissOrderPrint}
-        />
+        <AdminPrintReceipt order={printOrder} printSessionKey={printSessionKey} />
       ) : null}
     </div>
   );
