@@ -66,7 +66,7 @@ function NavLink({
       </span>
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       {badge > 0 ? (
-        <AdminBadge variant="warning" className="ms-auto">
+        <AdminBadge variant="warning" className="ms-auto font-mono tabular-nums">
           {badge}
         </AdminBadge>
       ) : null}

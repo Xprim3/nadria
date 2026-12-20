@@ -29,7 +29,7 @@ export function AdminBadge({
   return (
     <span
       className={[
-        "inline-flex shrink-0 items-center rounded-pill px-2.5 py-0.5 text-admin-caption font-semibold admin-tabular",
+        "inline-flex shrink-0 items-center rounded-pill px-2.5 py-0.5 text-admin-caption font-medium",
         variantClass[variant],
         className,
       ]

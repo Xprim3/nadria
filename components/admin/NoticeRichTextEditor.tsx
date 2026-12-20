@@ -39,7 +39,7 @@ export function NoticeRichTextEditor({
     content: defaultValue || "",
     editorProps: {
       attributes: {
-        class: `${inputClass} min-h-36 text-admin-body leading-6`,
+        class: `${inputClass} min-h-[120px] text-admin-body leading-6`,
       },
     },
     onUpdate({ editor }) {

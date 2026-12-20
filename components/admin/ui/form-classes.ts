@@ -12,3 +12,6 @@ export const selectChevronStyle = {
 };
 
 export const fieldErrorClass = "border-status-danger-border focus:border-status-danger-text focus:ring-status-danger-border/30";
+
+export const fileInputClass =
+  "file:mr-3 file:min-h-[38px] file:rounded-control file:border file:border-border file:bg-surface-subtle file:px-3 file:py-1.5 file:text-admin-body file:font-medium file:text-ink hover:file:border-border-strong";

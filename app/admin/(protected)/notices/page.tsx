@@ -17,6 +17,7 @@ import {
   EmptyState,
   adminFormActions,
   adminFormGrid,
+  fileInputClass,
 } from "@/components/admin/AdminUi";
 import { NoticeRichTextEditor } from "@/components/admin/NoticeRichTextEditor";
 import { SubmitButton } from "@/components/admin/SubmitButton";
@@ -59,6 +60,7 @@ export default async function AdminNoticesPage() {
                 name="image"
                 type="file"
                 accept="image/*"
+                className={fileInputClass}
               />
             </AdminField>
             <AdminField label="Placement" id="new-notice-kind">
@@ -156,6 +158,7 @@ export default async function AdminNoticesPage() {
                         name="image"
                         type="file"
                         accept="image/*"
+                        className={fileInputClass}
                       />
                     </AdminField>
                     <AdminField label="Placement" id={`kind-${notice.id}`}>

@@ -40,4 +40,10 @@ export { AdminTabs, type AdminTab } from "@/components/admin/ui/AdminTabs";
 export { AdminTextarea } from "@/components/admin/ui/AdminTextarea";
 export { AdminToggle } from "@/components/admin/ui/AdminToggle";
 export { Field } from "@/components/admin/ui/Field";
-export { inputClass, labelClass, selectClass, textareaClass } from "@/components/admin/ui/form-classes";
+export {
+  fileInputClass,
+  inputClass,
+  labelClass,
+  selectClass,
+  textareaClass,
+} from "@/components/admin/ui/form-classes";

@@ -120,7 +120,9 @@ export function ReservationsBoard() {
       header: "Guests",
       numeric: true,
       cell: (r) => (
-        <AdminBadge variant="neutral">{r.party_size} guests</AdminBadge>
+        <AdminBadge variant="neutral" className="font-mono tabular-nums">
+          {r.party_size} guests
+        </AdminBadge>
       ),
     },
     {

@@ -37,6 +37,7 @@ export {
   labelClass,
   selectClass,
   textareaClass,
+  fileInputClass,
   type AdminStatItem,
   type AdminTableColumn,
 } from "@/components/admin/ui";

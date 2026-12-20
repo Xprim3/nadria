@@ -61,7 +61,7 @@ export default async function AdminDashboardPage() {
         <p className="mt-3 text-admin-body text-ink-muted">
           <Link
             href="/admin/delivery"
-            className="font-medium text-admin-accent underline-offset-2 hover:underline"
+            className="inline-flex min-h-[44px] items-center font-medium text-admin-accent underline-offset-2 hover:underline sm:min-h-0"
           >
             Delivery and ordering settings
           </Link>{" "}
@@ -126,7 +126,7 @@ export default async function AdminDashboardPage() {
           actions={
             <Link
               href="/admin/orders"
-              className="text-admin-caption font-semibold text-admin-accent hover:underline"
+              className="inline-flex min-h-[44px] items-center text-admin-caption font-semibold text-admin-accent hover:underline sm:min-h-0"
             >
               View all
             </Link>
@@ -185,7 +185,7 @@ export default async function AdminDashboardPage() {
           actions={
             <Link
               href="/admin/reservations"
-              className="text-admin-caption font-semibold text-admin-accent hover:underline"
+              className="inline-flex min-h-[44px] items-center text-admin-caption font-semibold text-admin-accent hover:underline sm:min-h-0"
             >
               View all
             </Link>
@@ -315,7 +315,10 @@ function HealthRow({
       </div>
       <div className="flex shrink-0 flex-col items-end gap-2">
         <AdminStatusPill variant={ok ? "confirmed" : "pending"} label={ok ? "OK" : "Review"} />
-        <Link href={href} className="text-admin-caption font-semibold text-admin-accent hover:underline">
+        <Link
+          href={href}
+          className="inline-flex min-h-[44px] items-center text-admin-caption font-semibold text-admin-accent hover:underline sm:min-h-0"
+        >
           Open
         </Link>
       </div>

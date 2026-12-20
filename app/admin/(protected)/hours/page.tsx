@@ -19,6 +19,21 @@ import { weekdayLabel } from "@/lib/format";
 export const metadata = { title: "Hours" };
 export const dynamic = "force-dynamic";
 
+type OpeningHourRow = Awaited<ReturnType<typeof getOpeningHours>>["hours"][number];
+
+function formatTimeSlice(value: string | null | undefined) {
+  return value?.slice(0, 5) ?? "?";
+}
+
+function formatOpeningHoursDaySummary(row: OpeningHourRow | undefined, closed: boolean) {
+  if (closed) return "Closed";
+  const first = `${formatTimeSlice(row?.open_time)} - ${formatTimeSlice(row?.close_time)}`;
+  if (row?.second_open_time && row?.second_close_time) {
+    return `${first}, ${formatTimeSlice(row.second_open_time)} - ${formatTimeSlice(row.second_close_time)}`;
+  }
+  return first;
+}
+
 export default async function AdminHoursPage() {
   const { hours } = await getOpeningHours();
   const byDay = new Map(hours.map((hour) => [hour.day_of_week, hour]));
@@ -62,9 +77,7 @@ export default async function AdminHoursPage() {
                   <div>
                     <p className="font-semibold text-ink">{weekdayLabel(day)}</p>
                     <p className="text-admin-body text-ink-muted">
-                      {closed
-                        ? "Closed"
-                        : `${row?.open_time?.slice(0, 5) ?? "?"} - ${row?.close_time?.slice(0, 5) ?? "?"}`}
+                      {formatOpeningHoursDaySummary(row, closed)}
                     </p>
                   </div>
                 }
