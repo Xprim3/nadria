@@ -6,14 +6,6 @@ const fallbackAddress = ["Koblenzer Str. 1F", "54293 Trier", "Deutschland"];
 const fallbackPhone = "+49 651 966 45 88";
 const fallbackEmail = "pizzeria@adriatrier.de";
 
-const footerNav = [
-  { href: "#about", label: "Über uns" },
-  { href: "#gallery", label: "Galerie" },
-  { href: "#menu", label: "Menü" },
-  { href: "#reservations", label: "Reservierung" },
-  { href: "#contact", label: "Öffnungszeiten & Standort" },
-] as const;
-
 export function SiteFooter({
   restaurant,
   telHref,
@@ -23,6 +15,12 @@ export function SiteFooter({
   telHref: string | null;
   mailtoHref: string | null;
 }) {
+  const footerNav = [
+    { href: "#about", label: "Über uns" },
+    { href: "#gallery", label: "Galerie" },
+    { href: "#reservations", label: "Service" },
+    { href: "#contact", label: "Öffnungszeiten & Standort" },
+  ] as const;
   const addressParts = [
     restaurant.address_line,
     [restaurant.postal_code, restaurant.city].filter(Boolean).join(" "),

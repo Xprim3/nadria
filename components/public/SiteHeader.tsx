@@ -11,12 +11,11 @@ import {
 import { createPortal } from "react-dom";
 import { getHeaderBrand } from "@/lib/brand-name";
 
-const nav = [
+const siteNav = [
   { href: "#top", label: "Start" },
   { href: "#about", label: "Über uns" },
   { href: "#gallery", label: "Galerie" },
-  { href: "#menu", label: "Menü" },
-  { href: "#reservations", label: "Reservierung" },
+  { href: "#reservations", label: "Service" },
   { href: "#reviews", label: "Bewertungen" },
   { href: "#contact", label: "Öffnungszeiten & Standort" },
 ] as const;
@@ -52,6 +51,7 @@ function MobileMenuDrawer({
   brandLead: string;
   brandSub: string;
 }) {
+  const nav = siteNav;
   const canUseDom = useSyncExternalStore(
     () => () => {
       // no-op: document availability does not change after mount
@@ -150,6 +150,7 @@ export function SiteHeader({
 }: {
   restaurantName: string;
 }) {
+  const nav = siteNav;
   const { lead: brandLead, sub: brandSub } = getHeaderBrand();
   const [menuOpen, setMenuOpen] = useState(false);
   const [solidBar, setSolidBar] = useState(false);

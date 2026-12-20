@@ -4,7 +4,6 @@ import { ContactSection } from "@/components/public/ContactSection";
 import { FeaturedSection } from "@/components/public/FeaturedSection";
 import { GallerySection } from "@/components/public/GallerySection";
 import { HeroSection } from "@/components/public/HeroSection";
-import { MenuSection } from "@/components/public/MenuSection";
 import { MobileCtaBar } from "@/components/public/MobileCtaBar";
 import { NoticesStrip } from "@/components/public/NoticesStrip";
 import { PromoModal } from "@/components/public/PromoModal";
@@ -75,6 +74,7 @@ export default async function Home() {
   }
 
   const { restaurant } = data;
+  const restaurantMenuHref = getMenuPdfUrl("dineIn");
   const ldJson = {
     "@context": "https://schema.org",
     "@type": "Restaurant",
@@ -112,12 +112,6 @@ export default async function Home() {
         <StorySection restaurant={restaurant} />
         <GallerySection items={data.gallery} />
         <FeaturedSection items={data.featuredItems} />
-        <MenuSection
-          restaurant={restaurant}
-          dineInPdfUrl={getMenuPdfUrl("dineIn")}
-          deliveryPdfUrl={getMenuPdfUrl("delivery")}
-          orderingEnabled={orderingEnabled}
-        />
         <ReservationDeliverySection
           telHref={data.telHref}
           hours={data.hours}
@@ -126,6 +120,7 @@ export default async function Home() {
             data.restaurant,
             data.gallery,
           )}
+          restaurantMenuHref={restaurantMenuHref}
         />
         <ReviewsSection restaurant={restaurant} reviews={data.reviews} />
         <ContactSection
