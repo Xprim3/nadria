@@ -126,7 +126,6 @@ export default async function Home() {
           restaurant={restaurant}
           reviews={data.reviews}
           googleReviewSummary={data.googleReviewSummary}
-          gallery={data.gallery}
         />
         <ContactSection
           restaurant={restaurant}

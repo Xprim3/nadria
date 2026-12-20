@@ -1,20 +1,21 @@
-import Image from "@/components/AppImage";
 import {
   PublicCta,
   PublicEyebrow,
   PublicSection,
   PublicSectionContainer,
-  PublicSectionLead,
   PublicSectionTitle,
 } from "@/components/public/ui";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import type { ResolvedGoogleReviewSummary } from "@/lib/public/google-reviews";
-import { reviewsGridClassName } from "@/lib/public/google-reviews";
 import {
-  selectReviewsEditorialPhotos,
-  type EditorialPhoto,
-} from "@/lib/public/reviews-editorial";
+  formatGoogleReviewBasisLabelDe,
+  formatGuestbookSharedCountLine,
+  formatReviewPanelFooterLine,
+  reviewsGridClassName,
+} from "@/lib/public/google-reviews";
 import type { SVGProps } from "react";
+
+type ReviewRow = PublicSitePayload["reviews"][number];
 
 function GoogleMark({ className = "" }: { className?: string }) {
   return (
@@ -110,6 +111,45 @@ function IconCheck(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+function IconUsers(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
+      <path
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M16 19v-1a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm10 9v-1a3 3 0 0 0-2.25-2.9M14 3.5a3.25 3.25 0 0 1 0 6.3"
+      />
+    </svg>
+  );
+}
+
+function IconShield(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
+      <path
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"
+      />
+    </svg>
+  );
+}
+
+function IconSpark(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
+      <path
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2m0-12-2 2m-8 8-2 2"
+      />
+    </svg>
+  );
+}
+
 function RatingStars({
   rating,
   className = "",
@@ -143,99 +183,148 @@ function RatingStars({
   );
 }
 
-function EditorialRatingStrip({
-  summary,
-  locationLabel,
-}: {
-  summary: ResolvedGoogleReviewSummary;
-  locationLabel: string;
-}) {
+function LeftTrustStrip({ locationLabel }: { locationLabel: string }) {
   return (
-    <div
-      className="border-y border-stone-300/70 py-6 sm:py-7"
-      aria-label={`Google-Bewertung ${summary.ratingLabelDe} von 5, ${summary.reviewCountLabelDe}`}
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        <GoogleMark className="h-6 w-6 shrink-0" />
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-stone-500">
-          Google-Bewertung
-        </p>
-      </div>
-      <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-2">
-        <p className="font-serif text-5xl leading-none text-stone-950 sm:text-6xl">
-          {summary.ratingLabelDe}
-        </p>
-        <RatingStars rating={summary.rating} className="text-xl sm:pb-1" />
-      </div>
-      <p className="mt-3 text-sm font-medium tracking-wide text-stone-600">
-        {summary.reviewCountLabelDe}
+    <ul className="mt-8 flex flex-col gap-3 border-y border-stone-300/70 py-5 text-sm text-stone-600 sm:flex-row sm:flex-wrap sm:gap-x-6">
+      <li className="flex items-center gap-2">
+        <IconPin className="h-4 w-4 shrink-0 text-brand-wine" aria-hidden />
+        <span>{locationLabel}</span>
+      </li>
+      <li className="flex items-center gap-2">
+        <IconClock className="h-4 w-4 shrink-0 text-brand-wine" aria-hidden />
+        <span>Seit 2008</span>
+      </li>
+      <li className="flex items-center gap-2">
+        <IconCheck className="h-4 w-4 shrink-0 text-brand-wine" aria-hidden />
+        <span>Echte Google-Bewertungen</span>
+      </li>
+    </ul>
+  );
+}
+
+function PanelFeaturedQuote({ review }: { review: ReviewRow }) {
+  return (
+    <div className="space-y-4">
+      <RatingStars rating={5} className="text-base" />
+      <blockquote className="font-serif text-lg italic leading-relaxed text-stone-700">
+        &ldquo;{review.quote}&rdquo;
+      </blockquote>
+      <p className="text-sm font-semibold text-stone-950">
+        {review.name}
+        {review.detail ? (
+          <span className="font-normal text-stone-500"> · {review.detail}</span>
+        ) : null}
       </p>
-      <ul className="mt-5 flex flex-col gap-2.5 text-sm text-stone-600 sm:flex-row sm:flex-wrap sm:gap-x-6">
-        <li className="flex items-center gap-2">
-          <IconPin className="h-4 w-4 shrink-0 text-brand-wine" aria-hidden />
-          <span>{locationLabel}</span>
-        </li>
-        <li className="flex items-center gap-2">
-          <IconClock className="h-4 w-4 shrink-0 text-brand-wine" aria-hidden />
-          <span>Seit 2008</span>
-        </li>
-        <li className="flex items-center gap-2">
-          <IconCheck className="h-4 w-4 shrink-0 text-brand-wine" aria-hidden />
-          <span>Echte Google-Bewertungen</span>
-        </li>
-      </ul>
     </div>
   );
 }
 
-function EditorialPhotoFrame({
-  photo,
-  priority = false,
-  className = "",
-  sizes,
+function PanelGuestbookInvite({
+  restaurantName,
+  reviewCount,
+  footerLine,
 }: {
-  photo: EditorialPhoto;
-  priority?: boolean;
-  className?: string;
-  sizes: string;
+  restaurantName: string;
+  reviewCount: number;
+  footerLine: string;
 }) {
+  const highlights = [
+    {
+      Icon: IconUsers,
+      text: "Echte Stimmen aus Trier-Quint",
+    },
+    {
+      Icon: IconShield,
+      text: "Direkt über Google verifiziert",
+    },
+    {
+      Icon: IconSpark,
+      text: "Ihre Erfahrung in 1 Minute teilen",
+    },
+  ] as const;
+
   return (
-    <figure
-      className={`relative overflow-hidden bg-stone-200 shadow-[0_22px_70px_rgba(68,64,60,0.16)] ring-1 ring-stone-900/8 ${className}`}
-    >
-      <Image
-        src={photo.src}
-        alt={photo.alt}
-        fill
-        className="object-cover"
-        sizes={sizes}
-        priority={priority}
-      />
-      <div
-        className="pointer-events-none absolute inset-0 bg-linear-to-t from-stone-950/20 via-transparent to-amber-50/10"
-        aria-hidden
-      />
-      {photo.caption ? (
-        <figcaption className="absolute bottom-0 left-0 right-0 bg-linear-to-t from-stone-950/55 to-transparent px-4 pb-4 pt-10 text-sm font-medium text-white">
-          {photo.caption}
-        </figcaption>
-      ) : null}
-    </figure>
+    <div className="space-y-5">
+      <p className="font-serif text-lg italic leading-relaxed text-stone-700">
+        &ldquo;{formatGuestbookSharedCountLine(reviewCount, restaurantName)}&rdquo;
+      </p>
+      <ul className="divide-y divide-stone-200/90 border-y border-stone-200/90">
+        {highlights.map(({ Icon, text }) => (
+          <li
+            key={text}
+            className="flex items-center gap-3 py-3 text-sm text-stone-600"
+          >
+            <Icon className="h-4 w-4 shrink-0 text-brand-wine" aria-hidden />
+            <span>{text}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs tracking-wide text-stone-500">{footerLine}</p>
+    </div>
   );
 }
 
-function EditorialPhotosColumn({ photo }: { photo: EditorialPhoto }) {
+function GoogleReviewsShowcasePanel({
+  summary,
+  restaurant,
+  featuredReview,
+}: {
+  summary: ResolvedGoogleReviewSummary;
+  restaurant: PublicSitePayload["restaurant"];
+  featuredReview: ReviewRow | null;
+}) {
+  const footerLine = formatReviewPanelFooterLine(restaurant);
+  const basisLabel = formatGoogleReviewBasisLabelDe(summary.reviewCount);
+
   return (
-    <div className="w-full min-w-0 max-w-xl lg:max-w-none lg:justify-self-end">
-      <EditorialPhotoFrame
-        photo={photo}
-        priority
-        className="aspect-5/4 w-full rounded-sm border border-stone-900/10"
-        sizes="(min-width: 1024px) 34vw, (min-width: 768px) 50vw, 92vw"
-      />
-      <p className="mt-3 text-right font-serif text-sm italic text-stone-500">
-        Ein Abend bei Pizzeria Adria in Trier-Quint
-      </p>
+    <div
+      className="relative w-full min-w-0 overflow-hidden rounded-sm border border-amber-200/75 bg-[#fffdf9] px-6 py-7 shadow-[0_22px_70px_rgba(68,64,60,0.11)] ring-1 ring-stone-900/5 sm:px-8 sm:py-9"
+      aria-label={`Google Bewertungen ${summary.ratingLabelDe} von 5, ${basisLabel}`}
+    >
+      <span
+        className="pointer-events-none absolute right-4 top-20 font-serif text-[6.5rem] leading-none text-brand-wine/15 select-none sm:right-8 sm:text-[7.5rem]"
+        aria-hidden
+      >
+        &bdquo;
+      </span>
+
+      <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/90 pb-5">
+        <div className="flex items-center gap-3">
+          <GoogleMark className="h-7 w-7 shrink-0" />
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-stone-600">
+            Google Bewertungen
+          </p>
+        </div>
+        <p className="flex items-center gap-1.5 text-xs font-medium text-stone-500">
+          <IconCheck className="h-3.5 w-3.5 text-brand-wine" aria-hidden />
+          Verifiziert auf Google
+        </p>
+      </div>
+
+      <div className="relative mt-6">
+        <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+          <p className="font-serif text-6xl leading-none text-stone-950 sm:text-7xl">
+            {summary.ratingLabelDe}
+          </p>
+          <p className="pb-2 font-serif text-xl text-stone-500">/ 5</p>
+        </div>
+        <RatingStars rating={summary.rating} className="mt-3 text-xl" />
+        <p className="mt-3 text-sm font-medium tracking-wide text-stone-600">
+          {basisLabel}
+        </p>
+      </div>
+
+      <div className="relative mt-7 border-t border-stone-200/90 pt-7">
+        {featuredReview ? (
+          <PanelFeaturedQuote review={featuredReview} />
+        ) : (
+          <PanelGuestbookInvite
+            restaurantName={restaurant.name}
+            reviewCount={summary.reviewCount}
+            footerLine={footerLine}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -290,19 +379,14 @@ export function ReviewsSection({
   restaurant,
   reviews,
   googleReviewSummary,
-  gallery,
 }: {
   restaurant: PublicSitePayload["restaurant"];
   reviews: PublicSitePayload["reviews"];
   googleReviewSummary: ResolvedGoogleReviewSummary;
-  gallery: PublicSitePayload["gallery"];
 }) {
-  const gridClass = reviewsGridClassName(reviews.length);
-  const { primary: editorialPhoto } = selectReviewsEditorialPhotos(
-    gallery,
-    restaurant.aboutImageUrl,
-    restaurant.aboutDetailImageUrl,
-  );
+  const featuredReview = reviews[0] ?? null;
+  const moreReviews = featuredReview ? reviews.slice(1) : [];
+  const moreGridClass = reviewsGridClassName(moreReviews.length);
   const locationLabel = locationTrustLabel(restaurant);
 
   return (
@@ -312,8 +396,8 @@ export function ReviewsSection({
         aria-hidden
       />
       <PublicSectionContainer>
-        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:items-center lg:gap-14 xl:gap-16">
-          <div className="min-w-0 max-w-xl lg:max-w-none">
+        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1.12fr_0.88fr] lg:items-center lg:gap-12 xl:gap-16">
+          <div className="min-w-0 lg:max-w-none">
             <div className="flex items-center gap-3">
               <span
                 className="h-px w-10 shrink-0 bg-brand-wine"
@@ -326,38 +410,39 @@ export function ReviewsSection({
             <PublicSectionTitle
               as="h2"
               size="reviews"
-              className="mt-5 max-w-lg text-balance"
+              className="mt-5 max-w-xl text-balance"
             >
               Was unsere Gäste über uns sagen
             </PublicSectionTitle>
-            <PublicSectionLead className="mt-5 max-w-lg">
-              {`Ehrliches italienisches Essen, herzliche Gastfreundschaft und entspannte Abende am Tisch bei ${restaurant.name}.`}
-            </PublicSectionLead>
-
-            <div className="mt-8">
-              <EditorialRatingStrip
-                summary={googleReviewSummary}
-                locationLabel={locationLabel}
-              />
+            <div className="mt-5 max-w-xl space-y-1 text-base leading-relaxed text-stone-600 sm:text-lg">
+              <p>
+                Ehrliches italienisches Essen und herzliche Gastfreundschaft in
+                Trier-Quint.
+              </p>
+              <p>
+                {`Entspannte Abende am Tisch bei ${restaurant.name}, geteilt auf Google und hier kuratiert.`}
+              </p>
             </div>
 
-            <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <LeftTrustStrip locationLabel={locationLabel} />
+
+            <div className="mt-8 flex w-full flex-col gap-3 lg:flex-row lg:flex-nowrap lg:items-stretch lg:gap-3">
               <PublicCta
                 variant="wine"
                 href={googleReviewSummary.listingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full gap-2 sm:w-auto sm:min-w-[14rem]"
+                className="w-full shrink-0 gap-2 whitespace-nowrap lg:w-auto lg:px-5 lg:text-[0.95rem]"
               >
                 <IconExternal className="h-4 w-4 shrink-0" aria-hidden />
-                Alle Bewertungen auf Google lesen
+                Alle auf Google lesen
               </PublicCta>
               <PublicCta
                 variant="cream"
                 href={googleReviewSummary.writeReviewUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full gap-2 sm:w-auto sm:min-w-[14rem]"
+                className="w-full shrink-0 gap-2 whitespace-nowrap lg:w-auto lg:px-5 lg:text-[0.95rem]"
               >
                 <IconPen className="h-4 w-4 shrink-0" aria-hidden />
                 Auf Google bewerten
@@ -365,12 +450,16 @@ export function ReviewsSection({
             </div>
           </div>
 
-          <EditorialPhotosColumn photo={editorialPhoto} />
+          <GoogleReviewsShowcasePanel
+            summary={googleReviewSummary}
+            restaurant={restaurant}
+            featuredReview={featuredReview}
+          />
         </div>
 
-        {reviews.length > 0 ? (
-          <div className={`mt-16 sm:mt-20 ${gridClass}`}>
-            {reviews.map((review) => (
+        {moreReviews.length > 0 ? (
+          <div className={`mt-16 sm:mt-20 ${moreGridClass}`}>
+            {moreReviews.map((review) => (
               <EditorialReviewQuote
                 key={review.id}
                 quote={review.quote}

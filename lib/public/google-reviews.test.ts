@@ -5,7 +5,10 @@ import {
   DEFAULT_GOOGLE_RATING,
   DEFAULT_GOOGLE_REVIEW_COUNT,
   formatGermanRating,
+  formatGoogleReviewBasisLabelDe,
   formatGoogleReviewCountLabelDe,
+  formatGuestbookSharedCountLine,
+  formatReviewPanelFooterLine,
   parseAdminGoogleRating,
   parseAdminGoogleReviewCount,
   resolveGoogleListingUrl,
@@ -30,6 +33,41 @@ describe("formatGoogleReviewCountLabelDe", () => {
     assert.equal(
       formatGoogleReviewCountLabelDe(376),
       "376 Bewertungen auf Google",
+    );
+  });
+});
+
+describe("formatGoogleReviewBasisLabelDe", () => {
+  it("formats plural basis copy", () => {
+    assert.equal(
+      formatGoogleReviewBasisLabelDe(376),
+      "Basierend auf 376 Google-Bewertungen",
+    );
+  });
+});
+
+describe("formatGuestbookSharedCountLine", () => {
+  it("uses restaurant name and count", () => {
+    assert.match(
+      formatGuestbookSharedCountLine(376, "Pizzeria Adria"),
+      /376 Gäste/,
+    );
+    assert.match(
+      formatGuestbookSharedCountLine(376, "Pizzeria Adria"),
+      /Pizzeria Adria/,
+    );
+  });
+});
+
+describe("formatReviewPanelFooterLine", () => {
+  it("falls back to known Adria address parts", () => {
+    assert.equal(
+      formatReviewPanelFooterLine({
+        name: "Pizzeria Adria",
+        address_line: null,
+        city: null,
+      }),
+      "Pizzeria Adria · Koblenzer Str. 1F, Trier",
     );
   });
 });

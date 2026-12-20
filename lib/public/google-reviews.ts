@@ -45,6 +45,36 @@ export function formatGoogleReviewCountLabelDe(count: number): string {
   return `${safe.toLocaleString("de-DE")} Bewertungen auf Google`;
 }
 
+export function formatGoogleReviewBasisLabelDe(count: number): string {
+  const safe = Math.max(0, Math.floor(count));
+  if (safe === 1) {
+    return "Basierend auf 1 Google-Bewertung";
+  }
+  return `Basierend auf ${safe.toLocaleString("de-DE")} Google-Bewertungen`;
+}
+
+export function formatGuestbookSharedCountLine(
+  count: number,
+  restaurantName: string,
+): string {
+  const safe = Math.max(0, Math.floor(count));
+  const countLabel = safe.toLocaleString("de-DE");
+  if (safe === 1) {
+    return `Ein Gast hat die Erfahrung bei ${restaurantName} bereits auf Google geteilt.`;
+  }
+  return `Über ${countLabel} Gäste haben ihre Erfahrung bei ${restaurantName} bereits auf Google geteilt.`;
+}
+
+export function formatReviewPanelFooterLine(input: {
+  name: string;
+  address_line: string | null;
+  city: string | null;
+}): string {
+  const street = input.address_line?.trim() || "Koblenzer Str. 1F";
+  const city = input.city?.trim() || "Trier";
+  return `${input.name} · ${street}, ${city}`;
+}
+
 export function clampRating(value: number): number {
   if (!Number.isFinite(value)) return DEFAULT_GOOGLE_RATING;
   return Math.min(5, Math.max(0, value));
