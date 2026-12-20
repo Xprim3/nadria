@@ -1,3 +1,4 @@
+import { AdminBadge, type AdminBadgeVariant } from "@/components/admin/ui/AdminBadge";
 import type { OrderStatus } from "@/lib/ordering/types";
 import type { ReservationStatus } from "@/lib/reservations/types";
 import { adminStatusLabel } from "@/lib/ordering/status";
@@ -13,16 +14,27 @@ export type AdminStatusPillVariant =
   | "cancelled"
   | "neutral";
 
-const toneClass: Record<AdminStatusPillVariant, string> = {
-  pending: "bg-[#fef3c7] text-[#78350f]",
-  confirmed: "bg-[#d1fae5] text-[#065f46]",
-  active: "bg-[#d1fae5] text-[#065f46]",
-  ready: "bg-[#e0f2fe] text-[#075985]",
-  completed: "bg-[#e0f2fe] text-[#075985]",
-  declined: "bg-[#ffe4e6] text-[#9f1239]",
-  cancelled: "bg-[#ffe4e6] text-[#9f1239]",
-  neutral: "bg-stone-100 text-stone-700",
-};
+function variantToBadge(variant: AdminStatusPillVariant): AdminBadgeVariant {
+  switch (variant) {
+    case "pending":
+      return "warning";
+    case "confirmed":
+    case "active":
+      return "success";
+    case "ready":
+    case "completed":
+      return "info";
+    case "declined":
+    case "cancelled":
+      return "danger";
+    case "neutral":
+      return "neutral";
+    default: {
+      const _exhaustive: never = variant;
+      return _exhaustive;
+    }
+  }
+}
 
 export function orderStatusPillVariant(status: OrderStatus): AdminStatusPillVariant {
   switch (status) {
@@ -76,17 +88,9 @@ export function AdminStatusPill({
   className?: string;
 }) {
   return (
-    <span
-      className={[
-        "inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums",
-        toneClass[variant],
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
+    <AdminBadge variant={variantToBadge(variant)} className={className}>
       {label ?? variant}
-    </span>
+    </AdminBadge>
   );
 }
 

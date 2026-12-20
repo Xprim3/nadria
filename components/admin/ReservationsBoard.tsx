@@ -12,8 +12,10 @@ import {
   AdminNoteBlock,
   AdminPageHeader,
   AdminReservationStatusPill,
-  AdminSection,
+  AdminTable,
+  type AdminTableColumn,
 } from "@/components/admin/AdminUi";
+import { AdminBadge } from "@/components/admin/ui/AdminBadge";
 import type { AdminReservationRow } from "@/lib/reservations/admin-reservations";
 import type { ReservationStatus } from "@/lib/reservations/types";
 
@@ -22,8 +24,7 @@ type ApiResponse = { reservations: AdminReservationRow[]; pendingCount: number }
 type FilterId = "all" | "pending" | "confirmed" | "past";
 
 function formatTime(time: string) {
-  const t = time.slice(0, 5);
-  return `${t}`;
+  return time.slice(0, 5);
 }
 
 export function ReservationsBoard() {
@@ -107,6 +108,36 @@ export function ReservationsBoard() {
     { id: "past", label: "Past", count: grouped.done.length },
   ] as const;
 
+  const columns: AdminTableColumn<AdminReservationRow>[] = [
+    {
+      id: "booking",
+      header: "Booking",
+      mobileFullWidth: true,
+      cell: (r) => <ReservationSummary r={r} />,
+    },
+    {
+      id: "party",
+      header: "Guests",
+      numeric: true,
+      cell: (r) => (
+        <AdminBadge variant="neutral" className="font-mono tabular-nums">
+          {r.party_size} guests
+        </AdminBadge>
+      ),
+    },
+    {
+      id: "status",
+      header: "Status",
+      cell: (r) => <AdminReservationStatusPill status={r.status} />,
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      mobileLabel: "Actions",
+      cell: (r) => <ReservationActions r={r} onPatch={patch} />,
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -146,65 +177,30 @@ export function ReservationsBoard() {
           description="New table requests show up as soon as guests submit the form on /bestellen."
         />
       ) : (
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {filtered.map((r) => (
-            <li key={r.id}>
-              <AdminSection>
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <LinkBlock r={r} />
-                    <AdminReservationStatusPill status={r.status} />
-                  </div>
-                  <div className="flex flex-wrap gap-2 border-t border-[#e7e5e4] pt-3">
-                    {r.status === "pending" ? (
-                      <>
-                        <AdminButton variant="primary" onClick={() => patch(r.id, "confirmed")}>
-                          Confirm
-                        </AdminButton>
-                        <AdminButton variant="dangerSoft" onClick={() => patch(r.id, "declined")}>
-                          Decline
-                        </AdminButton>
-                      </>
-                    ) : null}
-                    {r.status === "confirmed" ? (
-                      <>
-                        <AdminButton variant="primary" onClick={() => patch(r.id, "completed")}>
-                          Complete
-                        </AdminButton>
-                        <AdminButton variant="secondary" onClick={() => patch(r.id, "cancelled")}>
-                          Cancel
-                        </AdminButton>
-                      </>
-                    ) : null}
-                  </div>
-                </div>
-              </AdminSection>
-            </li>
-          ))}
-        </ul>
+        <AdminTable
+          caption="Reservations"
+          rows={filtered}
+          getRowKey={(r) => r.id}
+          columns={columns}
+        />
       )}
     </div>
   );
 }
 
-function LinkBlock({ r }: { r: AdminReservationRow }) {
+function ReservationSummary({ r }: { r: AdminReservationRow }) {
   return (
     <div>
-      <p className="font-semibold tabular-nums text-[#1c1917]">
-        {r.reservation_number}
-      </p>
-      <p className="mt-1 text-lg font-semibold tabular-nums text-[#1c1917]">
+      <p className="font-semibold text-ink admin-tabular">{r.reservation_number}</p>
+      <p className="mt-1 text-lg font-semibold text-ink admin-tabular">
         {r.reservation_date} · {formatTime(r.reservation_time)}
       </p>
-      <span className="mt-2 inline-flex rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-stone-800">
-        {r.party_size} guests
-      </span>
-      <p className="mt-3 text-sm text-[#1c1917]">
+      <p className="mt-2 text-admin-body text-ink">
         <span className="font-medium">{r.customer_name}</span>
         <br />
         <a
           href={`tel:${r.customer_phone}`}
-          className="tabular-nums text-[#6e1919] underline-offset-2 hover:underline"
+          className="text-admin-accent underline-offset-2 hover:underline admin-tabular"
         >
           {r.customer_phone}
         </a>
@@ -213,7 +209,7 @@ function LinkBlock({ r }: { r: AdminReservationRow }) {
             <br />
             <a
               href={`mailto:${r.customer_email}`}
-              className="text-[#6e1919] underline-offset-2 hover:underline"
+              className="text-admin-accent underline-offset-2 hover:underline"
             >
               {r.customer_email}
             </a>
@@ -223,9 +219,42 @@ function LinkBlock({ r }: { r: AdminReservationRow }) {
       {r.notes ? (
         <div className="mt-2">
           <AdminNoteBlock>
-            <span className="font-medium text-[#1c1917]">Note:</span> {r.notes}
+            <span className="font-medium text-ink">Note:</span> {r.notes}
           </AdminNoteBlock>
         </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ReservationActions({
+  r,
+  onPatch,
+}: {
+  r: AdminReservationRow;
+  onPatch: (id: string, status: ReservationStatus) => Promise<void>;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {r.status === "pending" ? (
+        <>
+          <AdminButton variant="primary" onClick={() => void onPatch(r.id, "confirmed")}>
+            Confirm
+          </AdminButton>
+          <AdminButton variant="dangerSoft" onClick={() => void onPatch(r.id, "declined")}>
+            Decline
+          </AdminButton>
+        </>
+      ) : null}
+      {r.status === "confirmed" ? (
+        <>
+          <AdminButton variant="primary" onClick={() => void onPatch(r.id, "completed")}>
+            Complete
+          </AdminButton>
+          <AdminButton variant="secondary" onClick={() => void onPatch(r.id, "cancelled")}>
+            Cancel
+          </AdminButton>
+        </>
       ) : null}
     </div>
   );

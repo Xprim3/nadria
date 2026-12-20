@@ -1,4 +1,4 @@
-"use client"; // TODO: remove this once we have a proper rich text editor
+"use client";
 
 import { inputClass } from "@/components/admin/ui/form-classes";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -8,10 +8,10 @@ import StarterKit from "@tiptap/starter-kit";
 import { useState } from "react";
 
 const buttonClass =
-  "inline-flex min-h-[38px] items-center rounded-lg border border-stone-300 bg-white px-3 text-xs font-semibold text-[#57534e] transition hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6e1919]/30 touch-manipulation";
+  "inline-flex min-h-[44px] items-center rounded-control border border-border-strong bg-surface px-3 text-admin-caption font-semibold text-ink-muted transition hover:bg-surface-muted admin-focus-ring touch-manipulation sm:min-h-[38px]";
 
 const activeButtonClass =
-  "border-[#6e1919]/40 bg-[#fdf2f2] text-[#6e1919]";
+  "border-admin-accent/40 bg-admin-accent-soft text-admin-accent";
 
 function toolbarButtonClass(active = false) {
   return active ? `${buttonClass} ${activeButtonClass}` : buttonClass;
@@ -39,7 +39,7 @@ export function NoticeRichTextEditor({
     content: defaultValue || "",
     editorProps: {
       attributes: {
-        class: `${inputClass} min-h-36 text-sm leading-6`,
+        class: `${inputClass} min-h-[120px] text-admin-body leading-6`,
       },
     },
     onUpdate({ editor }) {
@@ -64,7 +64,7 @@ export function NoticeRichTextEditor({
   return (
     <div className="space-y-2">
       <input type="hidden" name={name} value={html} />
-      <div className="flex flex-wrap gap-2 border-b border-[#e7e5e4] pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-border pb-3">
         <button
           type="button"
           className={toolbarButtonClass(editor?.isActive("bold"))}

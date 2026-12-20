@@ -13,6 +13,7 @@ import {
   type AdminNavItem,
 } from "@/components/admin/admin-nav";
 import { AdminButton } from "@/components/admin/ui/AdminButton";
+import { AdminBadge } from "@/components/admin/ui/AdminBadge";
 import { IconExternal } from "@/components/admin/icons";
 
 type PendingCounts = { pendingOrders: number; pendingReservations: number };
@@ -48,26 +49,26 @@ function NavLink({
       href={item.href}
       onClick={onNavigate}
       className={[
-        "group flex items-center gap-3 rounded-xl px-3 text-sm font-medium transition touch-manipulation",
-        compact ? "min-h-[44px] py-2" : "min-h-[40px] py-2",
+        "group flex items-center gap-3 rounded-control px-3 text-admin-body font-medium transition touch-manipulation admin-focus-ring",
+        compact ? "min-h-[44px] py-2" : "min-h-[44px] py-2",
         active
-          ? "bg-[#fdf2f2] text-[#6e1919]"
-          : "text-[#57534e] hover:bg-stone-100 hover:text-[#1c1917]",
+          ? "bg-admin-accent-soft text-admin-accent"
+          : "text-ink-muted hover:bg-surface-muted hover:text-ink",
       ].join(" ")}
     >
       <span
         className={[
-          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-          active ? "bg-[#f5e6e6] text-[#6e1919]" : "text-stone-500",
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-control",
+          active ? "bg-admin-accent-soft-strong text-admin-accent" : "text-ink-subtle",
         ].join(" ")}
       >
         <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       {badge > 0 ? (
-        <span className="ml-auto shrink-0 rounded-full bg-[#fef3c7] px-2 py-0.5 text-xs font-semibold tabular-nums text-[#78350f]">
+        <AdminBadge variant="warning" className="ms-auto font-mono tabular-nums">
           {badge}
-        </span>
+        </AdminBadge>
       ) : null}
     </Link>
   );
@@ -86,7 +87,7 @@ function GroupedNav({
     <nav className="flex flex-col gap-5" aria-label="Main">
       {adminNavGroups.map((group) => (
         <div key={group.title}>
-          <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">
+          <p className="px-3 pb-1 text-admin-caption font-semibold uppercase tracking-wide text-ink-subtle">
             {group.title}
           </p>
           <div className="flex flex-col gap-0.5">
@@ -125,7 +126,7 @@ function MobileBottomNav({
 }) {
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#e7e5e4] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       aria-label="Quick navigation"
     >
       <ul className="grid grid-cols-4">
@@ -138,14 +139,14 @@ function MobileBottomNav({
               <Link
                 href={item.href}
                 className={[
-                  "relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-semibold touch-manipulation",
-                  active ? "text-[#6e1919]" : "text-[#57534e]",
+                  "relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-admin-caption font-semibold touch-manipulation admin-focus-ring",
+                  active ? "text-admin-accent" : "text-ink-muted",
                 ].join(" ")}
               >
                 <span className="relative">
                   <Icon className="h-6 w-6" />
                   {badge > 0 ? (
-                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#f59e0b] px-1 text-[10px] font-bold tabular-nums text-white">
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-pill bg-status-warning-bg px-1 text-admin-caption font-bold text-status-warning-text admin-tabular ring-1 ring-status-warning-border">
                       {badge > 9 ? "9+" : badge}
                     </span>
                   ) : null}
@@ -159,7 +160,7 @@ function MobileBottomNav({
           <button
             type="button"
             onClick={onMore}
-            className="flex min-h-[56px] w-full flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-semibold text-[#57534e] touch-manipulation"
+            className="flex min-h-[56px] w-full flex-col items-center justify-center gap-0.5 px-1 text-admin-caption font-semibold text-ink-muted touch-manipulation admin-focus-ring"
           >
             <MoreIcon className="h-6 w-6" />
             More
@@ -214,18 +215,18 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }, [drawerOpen]);
 
   return (
-    <div className="flex h-dvh max-h-dvh flex-col overflow-hidden bg-[#f8f7f5]">
-      <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#e7e5e4] bg-white/95 px-3 backdrop-blur sm:px-4 lg:px-6">
+    <div className="flex h-dvh max-h-dvh flex-col overflow-hidden bg-background">
+      <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/95 px-3 backdrop-blur sm:px-4 lg:px-6">
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#1c1917] hover:bg-stone-100 lg:hidden touch-manipulation"
+            className="relative inline-flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-surface-muted lg:hidden touch-manipulation admin-focus-ring"
             aria-label="Open navigation"
           >
             {pendingAlertTotal > 0 ? (
               <span
-                className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-white"
+                className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-status-warning-border ring-2 ring-surface"
                 aria-hidden
               />
             ) : null}
@@ -245,28 +246,28 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </svg>
           </button>
           <div className="min-w-0 lg:hidden">
-            <p className="truncate text-sm font-semibold text-[#1c1917]">
+            <p className="truncate text-admin-body font-semibold text-ink">
               Pizzeria Adria
             </p>
           </div>
           <div className="hidden min-w-0 lg:block">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
+            <p className="text-admin-caption font-medium uppercase tracking-wide text-ink-muted">
               {sectionTitle}
             </p>
-            <p className="truncate text-sm font-semibold text-[#1c1917]">
+            <p className="truncate text-admin-body font-semibold text-ink">
               Pizzeria Adria Admin
             </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden rounded-full bg-[#d1fae5] px-2.5 py-1 text-xs font-semibold text-[#065f46] sm:inline">
+          <AdminBadge variant="success" className="hidden sm:inline-flex">
             Live
-          </span>
+          </AdminBadge>
           <Link
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 text-sm font-medium text-[#1c1917] sm:min-h-[38px] touch-manipulation"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-control border border-border-strong bg-surface px-3 text-admin-body font-medium text-ink sm:min-h-[38px] touch-manipulation admin-focus-ring"
           >
             <IconExternal className="h-4 w-4 opacity-70" />
             <span className="hidden sm:inline">View site</span>
@@ -285,15 +286,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-h-0 flex-1">
         <aside
-          className="hidden w-[248px] shrink-0 flex-col border-r border-[#e7e5e4] bg-[#faf9f7] lg:flex"
+          className="hidden w-[248px] shrink-0 flex-col border-r border-border bg-surface-subtle lg:flex"
           aria-label="Main navigation"
         >
           <div className="flex flex-1 flex-col overflow-y-auto p-3">
             <GroupedNav pathname={pathname} pendingCounts={pendingCounts} />
           </div>
-          <div className="border-t border-[#e7e5e4] p-4">
-            <p className="text-xs font-medium text-[#57534e]">Pizzeria Adria</p>
-            <p className="text-sm font-semibold text-[#1c1917]">Admin</p>
+          <div className="border-t border-border p-4">
+            <p className="text-admin-caption font-medium text-ink-muted">Pizzeria Adria</p>
+            <p className="text-admin-body font-semibold text-ink">Admin</p>
             <form action={signOut} className="mt-3">
               <AdminButton variant="secondary" type="submit" className="w-full">
                 Log out
@@ -305,24 +306,24 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         {drawerOpen ? (
           <button
             type="button"
-            className="fixed inset-0 z-40 bg-stone-900/40 lg:hidden"
+            className="fixed inset-0 z-40 bg-ink/40 lg:hidden"
             aria-label="Close navigation"
             onClick={() => setDrawerOpen(false)}
           />
         ) : null}
         {drawerOpen ? (
           <aside
-            className="fixed left-0 top-0 z-50 flex h-dvh w-[min(20rem,88vw)] flex-col border-r border-[#e7e5e4] bg-[#faf9f7] shadow-xl lg:hidden"
+            className="fixed left-0 top-0 z-50 flex h-dvh w-[min(20rem,88vw)] flex-col border-r border-border bg-surface-subtle shadow-xl lg:hidden"
             aria-label="Mobile navigation"
           >
-            <div className="flex h-14 items-center justify-between border-b border-[#e7e5e4] px-3">
-              <span className="pl-1 text-sm font-semibold text-[#1c1917]">
+            <div className="flex h-14 items-center justify-between border-b border-border px-3">
+              <span className="ps-1 text-admin-body font-semibold text-ink">
                 Navigation
               </span>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#57534e] hover:bg-stone-100"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-muted admin-focus-ring"
                 aria-label="Close navigation"
               >
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -337,7 +338,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 onNavigate={() => setDrawerOpen(false)}
               />
             </div>
-            <div className="border-t border-[#e7e5e4] p-4">
+            <div className="border-t border-border p-4">
               <form action={signOut}>
                 <AdminButton variant="secondary" type="submit" className="w-full">
                   Log out
