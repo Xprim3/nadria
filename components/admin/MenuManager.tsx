@@ -2,19 +2,22 @@
 
 import { MenuAdminTabs } from "@/components/admin/MenuAdminTabs";
 import {
+  AdminBadge,
   AdminButton,
+  AdminCheckbox,
   AdminDividedList,
   AdminDividedListItem,
   AdminEmptyState,
+  AdminField,
+  AdminInput,
   AdminModal,
   AdminModalActions,
   AdminSection,
+  AdminSelect,
+  AdminTextarea,
   AdminToggle,
-  Field,
   adminFormGrid,
-  inputClass,
-  selectClass,
-  textareaClass,
+  fileInputClass,
 } from "@/components/admin/ui";
 import { swapInOrderedIds } from "@/lib/admin/menu-reorder";
 import { centsToEuroInput } from "@/lib/admin/euro";
@@ -485,15 +488,15 @@ function ItemsTab({
         setDishImage={setDishImage}
       />
       {formError ? (
-        <p className="mt-3 text-sm text-[#9f1239]" role="alert">
+        <p className="mt-3 text-sm text-status-danger-text" role="alert">
           {formError}
         </p>
       ) : null}
       {showDelete ? (
-        <div className="mt-6 border-t border-[#e7e5e4] pt-4">
+        <div className="mt-6 border-t border-border pt-4">
           {deleteConfirm ? (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <p className="text-sm text-[#57534e]">
+              <p className="text-sm text-ink-muted">
                 Delete this dish permanently?
               </p>
               <AdminButton
@@ -538,9 +541,8 @@ function ItemsTab({
         }
       >
         <div className="mb-4 flex flex-col gap-3">
-          <input
+          <AdminInput
             type="search"
-            className={inputClass}
             placeholder="Search dishes…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -576,7 +578,7 @@ function ItemsTab({
             {groupsToRender.map((group) => (
               <div key={group.categoryId}>
                 {categoryFilter === "all" ? (
-                  <h3 className="mb-2 text-sm font-semibold text-[#1c1917]">
+                  <h3 className="mb-2 text-sm font-semibold text-ink">
                     {group.title}
                   </h3>
                 ) : null}
@@ -679,11 +681,11 @@ function CategoryPill({
       type="button"
       onClick={onClick}
       className={[
-        "shrink-0 rounded-full px-3 py-2 text-sm font-medium touch-manipulation",
-        "min-h-[44px]",
+        "inline-flex shrink-0 items-center justify-center rounded-pill px-4 text-admin-body font-semibold touch-manipulation admin-focus-ring",
+        "min-h-[44px] sm:min-h-[38px]",
         active
-          ? "bg-[#6e1919] text-white"
-          : "border border-[#e7e5e4] bg-white text-[#57534e] hover:bg-stone-50",
+          ? "bg-admin-accent text-surface"
+          : "bg-surface text-ink-muted ring-1 ring-border hover:bg-surface-muted",
       ].join(" ")}
     >
       {label}
@@ -756,7 +758,7 @@ function DishRow({
           onMove={onMove}
         />
         {item.imageUrl ? (
-          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-stone-100">
+          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
             <Image
               src={item.imageUrl}
               alt=""
@@ -767,26 +769,26 @@ function DishRow({
           </div>
         ) : null}
         <div className="min-w-0 flex-1">
-          <p className="break-words font-semibold text-[#1c1917]">
+          <p className="break-words font-semibold text-ink">
             {item.item_number ? (
-              <span className="tabular-nums text-[#57534e]">
+              <span className="tabular-nums text-ink-muted">
                 {item.item_number}{" "}
               </span>
             ) : null}
             {item.name}
             {modifierCount > 0 ? (
-              <span className="ml-2 inline-flex rounded-md bg-[#f5f5f4] px-2 py-0.5 text-xs font-medium text-[#57534e]">
+              <AdminBadge variant="neutral" className="ml-2 align-middle">
                 {modifierCount} extra{modifierCount === 1 ? "" : "s"}
-              </span>
+              </AdminBadge>
             ) : null}
           </p>
           {item.description ? (
-            <p className="line-clamp-2 text-sm text-[#57534e] sm:truncate sm:line-clamp-none">
+            <p className="line-clamp-2 text-sm text-ink-muted sm:truncate sm:line-clamp-none">
               {item.description}
             </p>
           ) : null}
           {!item.is_available ? (
-            <p className="text-xs font-medium text-[#9f1239]">Hidden on menu</p>
+            <p className="text-xs font-medium text-status-danger-text">Hidden on menu</p>
           ) : null}
         </div>
         <ReorderControls
@@ -799,8 +801,8 @@ function DishRow({
       <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
         {editingPrice ? (
           <div className="flex items-center gap-1">
-            <input
-              className="w-24 max-w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-base tabular-nums text-[#1c1917] outline-none transition focus:border-[#6e1919] focus:ring-2 focus:ring-[#6e1919]/20 sm:py-2 sm:text-sm touch-manipulation"
+            <AdminInput
+              className="w-24 max-w-full tabular-nums sm:text-admin-body"
               inputMode="decimal"
               value={priceInput}
               onChange={(e) => setPriceInput(e.target.value)}
@@ -825,13 +827,13 @@ function DishRow({
           <button
             type="button"
             onClick={startPriceEdit}
-            className="min-h-[44px] rounded-xl border border-[#e7e5e4] bg-white px-3 text-base font-semibold tabular-nums text-[#1c1917] hover:bg-stone-50"
+            className="min-h-[44px] rounded-control border border-border bg-surface px-3 text-base font-semibold tabular-nums text-ink hover:bg-surface-muted"
           >
             {formatPriceCentsDe(item.price_cents)}
           </button>
         )}
         {savedFlash ? (
-          <span className="text-xs font-medium text-[#15803d]">Saved</span>
+          <span className="text-xs font-medium text-status-success-text">Saved</span>
         ) : null}
         <AdminToggle
           checked={item.is_available}
@@ -888,7 +890,7 @@ function ReorderButton({
       disabled={disabled}
       onClick={onClick}
       aria-label={direction === "up" ? "Move up" : "Move down"}
-      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#e7e5e4] text-sm font-semibold text-[#57534e] hover:bg-stone-50 disabled:opacity-30"
+      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-border text-sm font-semibold text-ink-muted hover:bg-surface-muted disabled:opacity-30"
     >
       {direction === "up" ? "↑" : "↓"}
     </button>
@@ -912,7 +914,7 @@ function IconAction({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#e7e5e4] text-lg font-semibold hover:bg-stone-50 disabled:opacity-50"
+      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-border text-lg font-semibold hover:bg-surface-muted disabled:opacity-50"
     >
       {children}
     </button>
@@ -945,9 +947,9 @@ function ItemFormFields({
 
   return (
     <div className={adminFormGrid}>
-      <Field label="Category">
-        <select
-          className={selectClass}
+      <AdminField label="Category" id="dish-category">
+        <AdminSelect
+          id="dish-category"
           value={form.category_id}
           onChange={(e) =>
             setForm((prev) => ({ ...prev, category_id: e.target.value }))
@@ -959,31 +961,31 @@ function ItemFormFields({
               {category.name}
             </option>
           ))}
-        </select>
-      </Field>
-      <Field label="Item number">
-        <input
-          className={inputClass}
+        </AdminSelect>
+      </AdminField>
+      <AdminField label="Item number" id="dish-item-number">
+        <AdminInput
+          id="dish-item-number"
           value={form.item_number}
           onChange={(e) =>
             setForm((prev) => ({ ...prev, item_number: e.target.value }))
           }
           placeholder="201"
         />
-      </Field>
-      <Field label="Name">
-        <input
-          className={inputClass}
+      </AdminField>
+      <AdminField label="Name" id="dish-name">
+        <AdminInput
+          id="dish-name"
           value={form.name}
           onChange={(e) =>
             setForm((prev) => ({ ...prev, name: e.target.value }))
           }
           required
         />
-      </Field>
-      <Field label="Price (EUR)">
-        <input
-          className={inputClass}
+      </AdminField>
+      <AdminField label="Price (EUR)" id="dish-price">
+        <AdminInput
+          id="dish-price"
           inputMode="decimal"
           value={form.price}
           onChange={(e) =>
@@ -991,25 +993,26 @@ function ItemFormFields({
           }
           required
         />
-      </Field>
+      </AdminField>
       <div className="md:col-span-2">
-        <Field label="Description">
-          <textarea
-            className={`${textareaClass} min-h-20`}
+        <AdminField label="Description" id="dish-description">
+          <AdminTextarea
+            id="dish-description"
+            className="min-h-20"
             value={form.description}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, description: e.target.value }))
             }
             rows={3}
           />
-        </Field>
+        </AdminField>
       </div>
       <div className="md:col-span-2">
         <DishImageField dishImage={dishImage} setDishImage={setDishImage} />
       </div>
-      <Field label="VAT">
-        <select
-          className={selectClass}
+      <AdminField label="VAT" id="dish-vat">
+        <AdminSelect
+          id="dish-vat"
           value={form.vat_rate}
           onChange={(e) =>
             setForm((prev) => ({
@@ -1020,26 +1023,21 @@ function ItemFormFields({
         >
           <option value={7}>7%</option>
           <option value={19}>19%</option>
-        </select>
-      </Field>
+        </AdminSelect>
+      </AdminField>
       {modifierGroups.length > 0 ? (
         <div className="md:col-span-2">
-          <p className="mb-2 text-sm font-medium text-[#1c1917]">
+          <p className="mb-2 text-admin-body font-medium text-ink">
             Modifier groups
           </p>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             {modifierGroups.map((group) => (
-              <label
+              <AdminCheckbox
                 key={group.id}
-                className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]"
-              >
-                <input
-                  type="checkbox"
-                  checked={form.modifier_group_ids.includes(group.id)}
-                  onChange={() => toggleGroup(group.id)}
-                />
-                {group.name}
-              </label>
+                label={group.name}
+                checked={form.modifier_group_ids.includes(group.id)}
+                onChange={() => toggleGroup(group.id)}
+              />
             ))}
           </div>
         </div>
@@ -1085,10 +1083,10 @@ function DishImageField({
   };
 
   return (
-    <Field label="Dish photo">
+    <AdminField label="Dish photo" id="dish-photo">
       {displayUrl ? (
         <div className="mb-3 flex items-start gap-3">
-          <div className="relative aspect-square h-32 w-32 shrink-0 overflow-hidden rounded-xl bg-stone-100">
+          <div className="relative aspect-square h-32 w-32 shrink-0 overflow-hidden rounded-control bg-surface-muted">
             <Image
               src={displayUrl}
               alt="Dish preview"
@@ -1102,22 +1100,23 @@ function DishImageField({
             <AdminButton variant="secondary" type="button" onClick={onRemove}>
               Remove photo
             </AdminButton>
-            <p className="text-xs text-[#57534e]">
+            <p className="text-xs text-ink-muted">
               Removing clears the photo when you save.
             </p>
           </div>
         </div>
       ) : null}
-      <input
-        className={inputClass}
+      <AdminInput
+        id="dish-photo"
+        className={fileInputClass}
         type="file"
         accept={DISH_IMAGE_ACCEPT}
         onChange={(e) => onPickFile(e.target.files?.[0])}
       />
-      <p className="mt-1.5 text-xs text-[#57534e]">
+      <p className="mt-1.5 text-admin-caption text-ink-muted">
         JPEG, PNG, WebP, or AVIF, up to 10 MB. Photos are optimized for mobile.
       </p>
-    </Field>
+    </AdminField>
   );
 }
 
@@ -1291,33 +1290,34 @@ function CategoriesTab({
       }
     >
       <div className="space-y-4">
-        <Field label="Name">
-          <input
-            className={inputClass}
+        <AdminField label="Name" id="category-name">
+          <AdminInput
+            id="category-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
           />
-        </Field>
-        <Field label="Description">
-          <textarea
-            className={`${textareaClass} min-h-16`}
+        </AdminField>
+        <AdminField label="Description" id="category-description">
+          <AdminTextarea
+            id="category-description"
+            className="min-h-16"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
           />
-        </Field>
+        </AdminField>
       </div>
       {error ? (
-        <p className="mt-3 text-sm text-[#9f1239]" role="alert">
+        <p className="mt-3 text-sm text-status-danger-text" role="alert">
           {error}
         </p>
       ) : null}
       {withDelete ? (
-        <div className="mt-6 border-t border-[#e7e5e4] pt-4">
+        <div className="mt-6 border-t border-border pt-4">
           {deleteConfirm ? (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <p className="text-sm text-[#57534e]">
+              <p className="text-sm text-ink-muted">
                 Delete this category and all its dishes?
               </p>
               <AdminButton
@@ -1375,10 +1375,10 @@ function CategoriesTab({
                       onMove={(dir) => reorderCategory(category.id, dir)}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="break-words font-semibold text-[#1c1917]">
+                      <p className="break-words font-semibold text-ink">
                         {category.name}
                       </p>
-                      <p className="text-sm text-[#57534e]">
+                      <p className="text-sm text-ink-muted">
                         {counts.get(category.id) ?? 0} dish
                         {(counts.get(category.id) ?? 0) === 1 ? "" : "es"}
                         {category.description
