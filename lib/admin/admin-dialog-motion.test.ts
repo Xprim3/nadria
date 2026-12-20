@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   adminDialogUnmountDelayMs,
+  adminModalBodyScrollClass,
   adminModalPanelMotionClass,
   adminModalPanelSurfaceClass,
   adminModalShellLayoutClass,
@@ -24,7 +25,10 @@ describe("adminModalShellLayoutClass", () => {
 
   it("docks drawer modals to the right on md+", () => {
     assert.match(adminModalShellLayoutClass("drawer"), /md:justify-end/);
-    assert.match(adminModalShellLayoutClass("drawer"), /md:items-stretch/);
+  });
+
+  it("stretches drawer modals to full viewport height on mobile", () => {
+    assert.match(adminModalShellLayoutClass("drawer"), /items-stretch/);
   });
 });
 
@@ -45,11 +49,28 @@ describe("adminModalPanelMotionClass", () => {
 });
 
 describe("adminModalPanelSurfaceClass", () => {
+  it("fills the viewport on mobile drawer", () => {
+    const drawer = adminModalPanelSurfaceClass("drawer", "sm:max-w-lg");
+    assert.match(drawer, /h-\[100dvh\]/);
+    assert.match(drawer, /max-h-\[100dvh\]/);
+    assert.match(drawer, /rounded-none/);
+    assert.doesNotMatch(drawer, /90dvh/);
+  });
+
   it("limits drawer width on desktop", () => {
     assert.match(
       adminModalPanelSurfaceClass("drawer", "sm:max-w-lg"),
       /md:max-w-\[440px\]/,
     );
+  });
+
+  it("exposes a single touch-friendly scroll region class", () => {
+    const scrollClass = adminModalBodyScrollClass();
+    assert.match(scrollClass, /admin-modal-scroll/);
+    assert.match(scrollClass, /touch-pan-y/);
+    assert.match(scrollClass, /min-h-0/);
+    assert.match(scrollClass, /overflow-y-auto/);
+    assert.match(scrollClass, /overscroll-contain/);
   });
 
   it("applies dialog max width only for dialog variant", () => {

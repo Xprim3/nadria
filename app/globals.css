@@ -272,6 +272,10 @@ body {
   }
 }
 
+.admin-modal-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
 .admin-filter-scroll {
   overflow-x: auto;
   overflow-y: hidden;

@@ -10,9 +10,14 @@ export type AdminModalVariant = "dialog" | "drawer";
 
 export function adminModalShellLayoutClass(variant: AdminModalVariant = "dialog"): string {
   if (variant === "drawer") {
-    return "fixed inset-0 flex items-end justify-center p-0 md:items-stretch md:justify-end md:p-0";
+    return "fixed inset-0 flex items-stretch justify-center p-0 md:justify-end md:p-0";
   }
   return "fixed inset-0 flex items-end justify-center p-0 sm:items-center sm:p-4";
+}
+
+/** Scrollable modal body: one pan-y region for iOS Safari inside flex drawers. */
+export function adminModalBodyScrollClass(): string {
+  return "admin-modal-scroll min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain";
 }
 
 export function adminModalPanelMotionClass(
@@ -39,8 +44,8 @@ export function adminModalPanelSurfaceClass(
   if (variant === "drawer") {
     return [
       PANEL_SURFACE_BASE,
-      "max-h-[min(90dvh,720px)] rounded-t-card",
-      "md:h-full md:max-h-none md:max-w-[440px] md:rounded-none md:rounded-l-card md:border-y md:border-l md:border-r-0 md:shadow-2xl",
+      "h-[100dvh] max-h-[100dvh] w-full rounded-none",
+      "md:h-[100dvh] md:max-h-[100dvh] md:max-w-[440px] md:rounded-none md:rounded-l-card md:border-y md:border-l md:border-r-0 md:shadow-2xl",
     ].join(" ");
   }
   return [

@@ -14,6 +14,7 @@ import { acquireBodyScrollLock } from "@/components/ordering/body-scroll-lock";
 import { AdminButton } from "@/components/admin/ui/AdminButton";
 import {
   adminDialogUnmountDelayMs,
+  adminModalBodyScrollClass,
   adminModalPanelMotionClass,
   adminModalPanelSurfaceClass,
   adminModalShellLayoutClass,
@@ -210,7 +211,16 @@ export function AdminModal({
         className={[panelSurfaceClass, panelMotionClass].join(" ")}
       >
         {headerSlot ? (
-          <div className="sticky top-0 z-10 shrink-0">{headerSlot}</div>
+          <div
+            className={[
+              "z-10 shrink-0 bg-surface",
+              variant === "drawer"
+                ? "pt-[max(0.75rem,env(safe-area-inset-top,0px))]"
+                : "sticky top-0",
+            ].join(" ")}
+          >
+            {headerSlot}
+          </div>
         ) : (
           <div
             className={[
@@ -248,7 +258,7 @@ export function AdminModal({
         {children ? (
           <div
             className={[
-              "min-h-0 flex-1 overflow-y-auto overscroll-contain",
+              adminModalBodyScrollClass(),
               headerSlot ? "" : "px-4 py-4 sm:px-5",
             ].join(" ")}
           >
@@ -258,10 +268,10 @@ export function AdminModal({
         {footer ? (
           <div
             className={[
-              "sticky bottom-0 z-10 shrink-0 border-t border-border bg-surface px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:px-5",
+              "z-10 shrink-0 border-t border-border bg-surface px-4 py-4 sm:px-5",
               variant === "drawer"
-                ? "flex flex-col gap-3 shadow-[0_-8px_24px_-12px] shadow-ink/10"
-                : "flex flex-wrap gap-2 sm:justify-end",
+                ? "flex flex-col gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] shadow-[0_-8px_24px_-12px] shadow-ink/10"
+                : "sticky bottom-0 flex flex-wrap gap-2 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:justify-end",
             ].join(" ")}
           >
             {footer}
