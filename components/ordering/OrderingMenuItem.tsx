@@ -37,25 +37,25 @@ function MenuItemQtyStepper({
 }) {
   return (
     <div
-      className={`inline-flex ${CART_CTRL_H} shrink-0 items-stretch overflow-hidden rounded-lg border border-stone-300 bg-white shadow-xs ${ORDERING_TOUCH}`}
+      className={`inline-flex ${CART_CTRL_H} shrink-0 items-stretch overflow-hidden rounded-lg border border-border bg-surface shadow-xs ${ORDERING_TOUCH}`}
       role="group"
       aria-label="Menge"
     >
       <button
         type="button"
         onClick={() => onAdjust(-1)}
-        className="flex w-7 shrink-0 items-center justify-center border-r border-stone-300 bg-white text-sm font-semibold leading-none text-stone-800 transition-colors hover:bg-stone-50 active:bg-stone-100 lg:w-8 lg:text-sm"
+        className="flex w-7 shrink-0 items-center justify-center border-r border-border bg-surface text-sm font-semibold leading-none text-ink transition-colors hover:bg-surface-muted active:bg-surface-muted lg:w-8"
         aria-label="Menge verringern"
       >
         −
       </button>
-      <span className="flex min-w-6 items-center justify-center px-0.5 text-xs font-semibold tabular-nums text-stone-950 lg:min-w-7 lg:px-1 lg:text-sm">
+      <span className="flex min-w-6 items-center justify-center px-0.5 text-xs font-semibold tabular-nums text-ink lg:min-w-7 lg:px-1 lg:text-sm">
         {qty}
       </span>
       <button
         type="button"
         onClick={() => onAdjust(1)}
-        className="flex w-7 shrink-0 items-center justify-center bg-red-900 text-sm font-semibold leading-none text-amber-50 transition-colors hover:bg-[#6e1919] active:bg-[#5c1414] lg:w-8 lg:text-sm"
+        className="flex w-7 shrink-0 items-center justify-center bg-brand-wine text-sm font-semibold leading-none text-brand-gold-soft transition-colors hover:bg-brand-wine-hover active:bg-brand-wine-deep lg:w-8"
         aria-label="Menge erhöhen"
       >
         +
@@ -89,27 +89,24 @@ export function OrderingMenuItem({
           onClick={onOpenCustomize}
           className={`relative inline-flex ${CART_CTRL_H} ${CART_CTRL_PX} items-center justify-center rounded-lg text-xs font-semibold transition-colors lg:text-sm ${ORDERING_TOUCH} ${
             inCartQty > 0
-              ? "bg-amber-200 text-stone-950 ring-2 ring-red-900/25"
-              : "bg-red-900 text-amber-50 hover:bg-[#6e1919]"
+              ? "bg-brand-gold text-ink ring-2 ring-brand-wine/25"
+              : "bg-brand-wine text-brand-gold-soft hover:bg-brand-wine-hover"
           }`}
         >
           Anpassen
           {inCartQty > 0 ? (
-            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-200 px-1 text-xs font-bold text-stone-950 ring-2 ring-[#faf7f2]">
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gold px-1 text-xs font-bold text-ink ring-2 ring-background">
               {inCartQty}
             </span>
           ) : null}
         </button>
       ) : isSimpleInCart ? (
-        <MenuItemQtyStepper
-          qty={inCartQty}
-          onAdjust={onAdjustSimpleQty}
-        />
+        <MenuItemQtyStepper qty={inCartQty} onAdjust={onAdjustSimpleQty} />
       ) : (
         <button
           type="button"
           onClick={onAddSimple}
-          className={`inline-flex ${CART_CTRL_H} ${CART_CTRL_PX} min-w-7 items-center justify-center rounded-lg bg-red-900 text-sm font-semibold leading-none text-amber-50 transition-colors hover:bg-[#6e1919] active:bg-[#5c1414] lg:text-sm ${ORDERING_TOUCH}`}
+          className={`inline-flex ${CART_CTRL_H} ${CART_CTRL_PX} min-w-7 items-center justify-center rounded-lg bg-brand-wine text-sm font-semibold leading-none text-brand-gold-soft transition-colors hover:bg-brand-wine-hover active:bg-brand-wine-deep lg:text-sm ${ORDERING_TOUCH}`}
           aria-label={`${item.name} hinzufügen`}
         >
           +
@@ -120,9 +117,9 @@ export function OrderingMenuItem({
 
   return (
     <li
-      className={`flex gap-3 py-4 sm:gap-4 lg:h-full lg:gap-4 lg:rounded-2xl lg:border lg:border-stone-200/90 lg:bg-white lg:p-4 lg:py-4 lg:shadow-[0_1px_3px_rgba(28,25,23,0.05)] lg:transition-[box-shadow,border-color,transform] lg:duration-200 motion-reduce:lg:transition-none lg:hover:border-amber-200/90 lg:hover:shadow-[0_6px_22px_rgba(28,25,23,0.08)] ${
+      className={`flex gap-3 py-4 sm:gap-4 lg:h-full lg:gap-4 lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:p-4 lg:py-4 lg:shadow-menu-card lg:transition-[box-shadow,border-color,transform] lg:duration-200 motion-reduce:lg:transition-none lg:hover:border-brand-gold-border/90 lg:hover:shadow-menu-card-hover ${
         isSimpleInCart
-          ? "lg:border-amber-200/80 lg:ring-2 lg:ring-red-900/12"
+          ? "lg:border-brand-gold-border/80 lg:ring-2 lg:ring-brand-wine/12"
           : ""
       }`}
     >
@@ -132,29 +129,37 @@ export function OrderingMenuItem({
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 lg:min-h-0 lg:h-full">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 lg:min-h-0 lg:h-full">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-2">
-            {item.item_number ? (
-              <span className="text-xs font-semibold uppercase tracking-wider text-amber-900 lg:text-sm">
-                {item.item_number}
-              </span>
-            ) : null}
-            <h3 className="font-serif text-xl text-stone-950 lg:text-lg xl:text-xl">
-              {item.name}
-            </h3>
+          <div className="flex w-full min-w-0 items-baseline gap-2">
+            <div className="flex min-w-0 max-w-[72%] shrink items-baseline gap-1.5 sm:max-w-[78%]">
+              {item.item_number ? (
+                <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-brand-gold-ink lg:text-sm">
+                  {item.item_number}
+                </span>
+              ) : null}
+              <h3 className="min-w-0 truncate font-serif text-lg font-semibold text-ink sm:text-xl">
+                {item.name}
+              </h3>
+            </div>
+            <span
+              className="mb-1 min-w-3 flex-1 shrink border-b border-dotted border-border-strong"
+              aria-hidden
+            />
+            <span className="shrink-0 tabular-nums text-base font-semibold leading-none text-brand-wine lg:text-lg xl:text-xl">
+              {formatPriceCentsDe(item.price_cents)}
+            </span>
           </div>
-          {item.description ? (
-            <p className="mt-1 text-sm leading-relaxed text-stone-600 lg:mt-1 lg:text-[15px] lg:leading-snug xl:text-base xl:leading-relaxed">
-              {item.description}
-            </p>
-          ) : null}
         </div>
 
-        <div className="mt-auto flex min-h-7 items-center justify-between gap-2 pt-2 lg:min-h-8">
-          <span className="text-base font-semibold leading-none text-red-900 lg:text-lg xl:text-xl">
-            {formatPriceCentsDe(item.price_cents)}
-          </span>
+        <div className="flex min-h-7 items-start justify-between gap-3 pt-0.5 lg:min-h-8">
+          {item.description ? (
+            <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink-muted lg:leading-snug xl:text-base xl:leading-relaxed">
+              {item.description}
+            </p>
+          ) : (
+            <span className="min-w-0 flex-1" aria-hidden />
+          )}
           {controls}
         </div>
       </div>

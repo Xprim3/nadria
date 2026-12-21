@@ -23,10 +23,8 @@ export function OrderingMenuSearch({
   return (
     <div className={`relative min-w-0 ${className}`}>
       <IconSearch
-        className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-stone-400 ${
-          isDesktop
-            ? "left-4 h-5 w-5 xl:left-5 xl:h-[1.35rem] xl:w-[1.35rem]"
-            : "left-3.5 h-4 w-4"
+        className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-ink-subtle ${
+          isDesktop ? "left-4 h-5 w-5 xl:left-5 xl:h-6 xl:w-6" : "left-3.5 h-4 w-4"
         }`}
       />
       <input
@@ -34,9 +32,9 @@ export function OrderingMenuSearch({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Menü durchsuchen..."
-        className={`min-w-0 w-full rounded-full border border-stone-200 bg-white text-stone-900 outline-none transition-[box-shadow,border-color] placeholder:text-stone-400 focus:border-red-900/35 focus:ring-2 focus:ring-red-900/15 motion-reduce:transition-none ${
+        className={`min-w-0 w-full rounded-full border border-border bg-surface text-ink outline-none transition-[box-shadow,border-color] placeholder:text-ink-subtle focus:border-brand-wine/35 focus:ring-2 focus:ring-brand-wine/15 motion-reduce:transition-none ${
           isDesktop
-            ? "py-3 pl-11 pr-11 text-base lg:text-[15px] xl:py-3.5 xl:pl-12 xl:pr-12 xl:text-base"
+            ? "py-3 pl-11 pr-11 text-base xl:py-3.5 xl:pl-12 xl:pr-12"
             : "py-2 pl-10 pr-3 text-base sm:text-sm"
         }`}
       />
@@ -45,7 +43,7 @@ export function OrderingMenuSearch({
           type="button"
           onClick={() => onChange("")}
           aria-label="Suche löschen"
-          className={`${ORDERING_TOUCH} absolute top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 ${
+          className={`${ORDERING_TOUCH} absolute top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine/45 ${
             isDesktop ? "right-2 h-9 w-9 xl:right-2.5 xl:h-10 xl:w-10" : "right-2 h-8 w-8"
           }`}
         >

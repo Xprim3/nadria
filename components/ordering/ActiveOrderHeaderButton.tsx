@@ -12,9 +12,9 @@ function toneClasses(tone: ActiveOrderHeaderTone): string {
     case "site-hero":
       return "border-white/40 bg-white/12 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:bg-white/20 focus-visible:outline-white";
     case "site-light":
-      return "border-amber-200/90 bg-white text-amber-950 shadow-sm hover:bg-amber-50/80 focus-visible:outline-red-900";
+      return "border-brand-gold-border/90 bg-surface text-brand-gold-ink shadow-sm hover:bg-brand-gold-soft/80 focus-visible:outline-brand-wine";
     case "ordering":
-      return "border-amber-200/90 bg-white text-amber-950 shadow-sm hover:border-amber-300 hover:bg-amber-50/90 focus-visible:outline-red-900/40";
+      return "border-brand-gold-border/90 bg-surface text-brand-gold-ink shadow-sm hover:border-brand-gold-border hover:bg-brand-gold-soft/90 focus-visible:outline-brand-wine/40";
     default: {
       const exhaustive: never = tone;
       return exhaustive;
@@ -28,7 +28,7 @@ function iconWrapClass(tone: ActiveOrderHeaderTone): string {
       return "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white";
     case "site-light":
     case "ordering":
-      return "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-900/90 text-amber-50";
+      return "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-wine/90 text-brand-gold-soft";
     default: {
       const exhaustive: never = tone;
       return exhaustive;
@@ -82,7 +82,7 @@ export function ActiveOrderHeaderButton({
           <BagIcon tone={tone} />
           <span className="min-w-0 text-left leading-tight">
             <span className="block truncate font-semibold tracking-tight">Bestellung</span>
-            <span className="block truncate text-[0.7rem] font-medium opacity-80 lg:text-xs">
+            <span className="block truncate text-xs font-medium opacity-80">
               {order.orderNumber}
             </span>
           </span>
@@ -112,7 +112,7 @@ export function ActiveOrderHeaderButton({
           <BagIcon tone={tone} />
           <span className="min-w-0 text-left leading-tight">
             <span className="block truncate font-semibold tracking-tight">Bestellung</span>
-            <span className="block truncate text-[0.7rem] font-medium opacity-80 sm:text-xs">
+            <span className="block truncate text-xs font-medium opacity-80">
               {order.orderNumber}
             </span>
           </span>

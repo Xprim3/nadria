@@ -44,7 +44,7 @@ import type { OpenStatusResult } from "@/lib/open-status";
 const ORDERING_TOUCH = "touch-manipulation";
 
 const ORDERING_FIELD_CLASS =
-  "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-sm outline-none transition-[border-color,box-shadow] focus:border-red-900 focus:ring-2 focus:ring-red-900/20 sm:text-sm";
+  "mt-1 w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-base text-ink shadow-sm outline-none transition-[border-color,box-shadow] focus:border-brand-wine focus:ring-2 focus:ring-brand-wine/20 sm:text-sm";
 
 function loadCart(): StoredCart {
   if (typeof window === "undefined") return emptyCart();
@@ -106,21 +106,21 @@ function orderingStatusTone(status: OpenStatusResult) {
   switch (status.state) {
     case "open":
       return {
-        text: "text-emerald-800",
-        ping: "bg-emerald-400",
-        dot: "bg-emerald-600",
+        text: "text-status-success-text",
+        ping: "bg-status-success-border",
+        dot: "bg-status-success-text",
       };
     case "closed":
       return {
-        text: "text-rose-700",
-        ping: "bg-rose-400",
-        dot: "bg-rose-500",
+        text: "text-status-danger-text",
+        ping: "bg-status-danger-border",
+        dot: "bg-status-danger-solid",
       };
     case "unknown":
       return {
-        text: "text-amber-900",
-        ping: "bg-amber-400",
-        dot: "bg-amber-500",
+        text: "text-status-warning-text",
+        ping: "bg-status-warning-border",
+        dot: "bg-status-warning-text",
       };
     default: {
       const exhaustive: never = status;
@@ -733,10 +733,10 @@ export function OrderingStorefront({
   );
 
   return (
-    <div className="ordering-ui min-h-svh bg-[#faf7f2] text-stone-900">
+    <div className="ordering-ui min-h-svh bg-background text-foreground">
       {showAdminPreviewBanner ? (
         <div
-          className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-sm font-medium text-amber-950"
+          className="border-b border-status-warning-border bg-status-warning-bg px-4 py-2.5 text-center text-sm font-medium text-status-warning-text"
           role="status"
         >
           Admin-Vorschau: Online-Bestellung und Reservierung sind für Gäste
@@ -746,23 +746,23 @@ export function OrderingStorefront({
       {noticeMessage ? (
         <OrderingPauseNotice message={noticeMessage} />
       ) : null}
-      <header className="relative z-20 border-b border-stone-200/80 bg-[#faf7f2]">
+      <header className="relative z-20 border-b border-border bg-background">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:max-w-none lg:px-8 xl:px-10 2xl:px-14">
           <h1 className="sr-only">Online bestellen</h1>
           <div className="flex items-center justify-between gap-3">
             <Link
               href="/"
               aria-label="Zur Startseite"
-              className={`${ORDERING_TOUCH} group flex min-w-0 items-center gap-2.5 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/40 sm:gap-3`}
+              className={`${ORDERING_TOUCH} group flex min-w-0 items-center gap-2.5 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine/40 sm:gap-3`}
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-sm transition group-hover:border-stone-300 group-active:bg-stone-50">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink-secondary shadow-sm transition group-hover:border-border-strong group-active:bg-surface-muted">
                 <IconBack className="h-5 w-5" />
               </span>
               <span className="min-w-0">
-                <span className="block font-serif text-[1.35rem] font-semibold leading-none tracking-tight text-amber-900 sm:text-[1.55rem]">
+                <span className="block font-serif text-xl font-semibold leading-none tracking-tight text-brand-gold-ink sm:text-2xl">
                   {brand.lead}
                 </span>
-                <span className="mt-1 block truncate font-serif text-[0.78rem] italic leading-none text-stone-500 sm:text-[0.86rem]">
+                <span className="mt-1 block truncate font-serif text-xs italic leading-none text-ink-muted sm:text-sm">
                   {brand.sub}
                 </span>
               </span>
@@ -791,10 +791,10 @@ export function OrderingStorefront({
         <main className="relative z-0 min-w-0">
           <div
             ref={stickyCategoryBarRef}
-            className={`ordering-menu-toolbar sticky top-0 z-40 isolate border-b border-stone-200 bg-[#faf7f2] [transform:translate3d(0,0,0)] max-lg:shadow-[0_1px_0_rgba(28,25,23,0.06)] lg:border-stone-200/70 lg:shadow-none motion-reduce:lg:backdrop-blur-none ${
+            className={`ordering-menu-toolbar sticky top-0 z-40 isolate border-b border-border bg-background [transform:translate3d(0,0,0)] max-lg:shadow-menu-toolbar lg:border-border/70 lg:shadow-none motion-reduce:lg:backdrop-blur-none ${
               menuToolbarScrolled
-                ? "ordering-menu-toolbar-scrolled lg:bg-[#faf7f2]/[0.94] lg:backdrop-blur-sm"
-                : "lg:bg-[#faf7f2]"
+                ? "ordering-menu-toolbar-scrolled lg:bg-background/95 lg:backdrop-blur-sm"
+                : "lg:bg-background"
             }`}
           >
             <div className="hidden lg:block lg:pb-1.5 lg:pt-3">
@@ -822,19 +822,19 @@ export function OrderingStorefront({
               style={{ scrollMarginTop: categoryScrollOffset }}
             >
               <div className="flex flex-wrap items-end gap-2 lg:gap-3">
-                <h2 className="font-serif text-3xl font-medium text-stone-950 lg:text-3xl xl:text-4xl">
+                <h2 className="font-serif text-3xl font-medium text-ink lg:text-3xl xl:text-4xl">
                   {cat.name}
                 </h2>
-                <span className="hidden rounded-full bg-stone-200/90 px-2.5 py-0.5 text-sm font-medium tabular-nums text-stone-600 lg:inline-flex lg:text-[15px] xl:px-3 xl:py-1 xl:text-base">
+                <span className="hidden rounded-full bg-surface-muted px-2.5 py-0.5 text-sm font-medium tabular-nums text-ink-muted lg:inline-flex xl:px-3 xl:py-1 xl:text-base">
                   {cat.items.length}
                 </span>
               </div>
               {cat.description ? (
-                <p className="mt-1 text-stone-600 lg:mt-2 lg:text-base lg:text-stone-600">
+                <p className="mt-1 text-ink-muted lg:mt-2 lg:text-base">
                   {cat.description}
                 </p>
               ) : null}
-              <ul className="mt-4 max-lg:divide-y max-lg:divide-stone-200/80 max-lg:border-y max-lg:border-stone-200/80 lg:mt-5 lg:grid lg:grid-cols-1 lg:gap-4 xl:grid-cols-2 xl:gap-5 2xl:grid-cols-3 2xl:gap-5">
+              <ul className="mt-4 max-lg:divide-y max-lg:divide-border max-lg:border-y max-lg:border-border lg:mt-5 lg:grid lg:grid-cols-1 lg:gap-4 xl:grid-cols-2 xl:gap-5 2xl:grid-cols-3 2xl:gap-5">
                 {cat.items.map((item) => {
                   const inCartQty = cartQtyByMenuItemId.get(item.id) ?? 0;
                   const isSimpleInCart =
@@ -927,11 +927,11 @@ export function OrderingStorefront({
         </div>
       ) : null}
 
-      <div className="safe-area-pb fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-[#faf7f2]/95 p-3 backdrop-blur lg:hidden">
+      <div className="safe-area-pb fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 backdrop-blur lg:hidden">
         <button
           type="button"
           onClick={() => openCheckoutSheet("order")}
-          className={`flex w-full items-center justify-between rounded-2xl bg-red-900 px-4 py-3 text-amber-50 ${ORDERING_TOUCH}`}
+          className={`flex w-full items-center justify-between rounded-2xl bg-brand-wine px-4 py-3 text-brand-gold-soft ${ORDERING_TOUCH}`}
         >
           <span className="font-semibold">Warenkorb ({cartCount})</span>
           <span className="font-semibold">
@@ -968,21 +968,21 @@ export function OrderingStorefront({
             <div className="flex items-start justify-between gap-3">
               <h2
                 id="customize-dish-title"
-                className="font-serif text-2xl text-stone-950"
+                className="font-serif text-2xl text-ink"
               >
                 {customizeItem.name}
               </h2>
               <button
                 type="button"
                 onClick={() => setCustomizeItem(null)}
-                className={`shrink-0 rounded-full px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100 ${ORDERING_TOUCH}`}
+                className={`shrink-0 rounded-full px-3 py-2 text-sm font-medium text-ink-muted hover:bg-surface-muted ${ORDERING_TOUCH}`}
               >
                 Schließen
               </button>
             </div>
             {customizeItem.modifierGroups.map((group) => (
-              <div key={group.id} className="mt-4 border-t border-stone-200 pt-4">
-                <p className="font-semibold text-stone-900">
+              <div key={group.id} className="mt-4 border-t border-border pt-4">
+                <p className="font-semibold text-ink">
                   {group.name}
                   {group.is_required ? " *" : ""}
                 </p>
@@ -1029,7 +1029,7 @@ export function OrderingStorefront({
             <button
               type="button"
               onClick={addToCart}
-              className={`mt-5 w-full rounded-full bg-red-900 py-3 font-semibold text-amber-50 ${ORDERING_TOUCH}`}
+              className={`mt-5 w-full rounded-full bg-brand-wine py-3 font-semibold text-brand-gold-soft ${ORDERING_TOUCH}`}
             >
               In den Warenkorb
             </button>
