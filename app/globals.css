@@ -9,6 +9,12 @@
   --brand-wine-deep: #5c1014;
   --brand-wine-brown: #241910;
 
+  /* Public menu warm gold (category pills, item numbers, brand header) */
+  --brand-gold: #fde68a;
+  --brand-gold-soft: #fffbeb;
+  --brand-gold-border: #fcd34d;
+  --brand-gold-ink: #78350f;
+
   /* Admin ink (WCAG AA on --surface / --surface-subtle) */
   --ink: var(--foreground);
   --ink-secondary: #44403c;
@@ -76,6 +82,10 @@
   --color-brand-wine-hover: var(--brand-wine-hover);
   --color-brand-wine-deep: var(--brand-wine-deep);
   --color-brand-wine-brown: var(--brand-wine-brown);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-gold-soft: var(--brand-gold-soft);
+  --color-brand-gold-border: var(--brand-gold-border);
+  --color-brand-gold-ink: var(--brand-gold-ink);
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -106,6 +116,9 @@
 
   --shadow-brand-cta: 0 14px 32px rgba(143, 15, 20, 0.28);
   --shadow-cta-dark: 0 14px 32px rgba(0, 0, 0, 0.18);
+  --shadow-menu-card: 0 1px 3px rgba(28, 25, 23, 0.05);
+  --shadow-menu-card-hover: 0 6px 22px rgba(28, 25, 23, 0.08);
+  --shadow-menu-toolbar: 0 1px 0 rgba(28, 25, 23, 0.06);
 
   --color-ink: var(--ink);
   --color-ink-secondary: var(--ink-secondary);
@@ -237,8 +250,8 @@ body {
     left: 0;
     background: linear-gradient(
       to right,
-      #faf7f2 0%,
-      rgba(250, 247, 242, 0.96) 50%,
+      var(--background) 0%,
+      color-mix(in srgb, var(--background) 96%, transparent) 50%,
       transparent 100%
     );
   }
@@ -247,8 +260,8 @@ body {
     right: 0;
     background: linear-gradient(
       to left,
-      #faf7f2 0%,
-      rgba(250, 247, 242, 0.96) 50%,
+      var(--background) 0%,
+      color-mix(in srgb, var(--background) 96%, transparent) 50%,
       transparent 100%
     );
   }
@@ -256,8 +269,8 @@ body {
   .ordering-menu-toolbar-scrolled .ordering-category-nav-fade-left::before {
     background: linear-gradient(
       to right,
-      rgba(250, 247, 242, 0.98) 0%,
-      rgba(250, 247, 242, 0.88) 50%,
+      color-mix(in srgb, var(--background) 98%, transparent) 0%,
+      color-mix(in srgb, var(--background) 88%, transparent) 50%,
       transparent 100%
     );
   }
@@ -265,8 +278,8 @@ body {
   .ordering-menu-toolbar-scrolled .ordering-category-nav-fade-right::after {
     background: linear-gradient(
       to left,
-      rgba(250, 247, 242, 0.98) 0%,
-      rgba(250, 247, 242, 0.88) 50%,
+      color-mix(in srgb, var(--background) 98%, transparent) 0%,
+      color-mix(in srgb, var(--background) 88%, transparent) 50%,
       transparent 100%
     );
   }

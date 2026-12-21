@@ -14,21 +14,21 @@ function plainLabel(state: OpenStatusResult) {
 }
 
 const tone: Record<OpenStatusResult["state"], string> = {
-  open: "bg-emerald-100 text-emerald-900 ring-emerald-200/80",
-  closed: "bg-stone-200 text-stone-800 ring-stone-300/60",
-  unknown: "bg-amber-100 text-amber-950 ring-amber-200/80",
+  open: "bg-status-success-bg text-status-success-text ring-status-success-border/80",
+  closed: "bg-status-neutral-bg text-status-neutral-text ring-status-neutral-border/60",
+  unknown: "bg-status-warning-bg text-status-warning-text ring-status-warning-border/80",
 };
 
 const toneOnDark: Record<OpenStatusResult["state"], string> = {
   open: "bg-white/10 text-white ring-white/20",
-  closed: "bg-stone-900/40 text-stone-200 ring-white/15",
-  unknown: "bg-amber-400/15 text-amber-50 ring-amber-200/30",
+  closed: "bg-brand-wine-brown/40 text-ink-subtle ring-white/15",
+  unknown: "bg-brand-gold/15 text-brand-gold-soft ring-brand-gold-border/30",
 };
 
 const plainDot: Record<OpenStatusResult["state"], string> = {
-  open: "bg-emerald-600",
-  closed: "bg-rose-500",
-  unknown: "bg-stone-400",
+  open: "bg-status-success-text",
+  closed: "bg-status-danger-solid",
+  unknown: "bg-ink-subtle",
 };
 
 export function OpenStatusBadge({
@@ -45,10 +45,10 @@ export function OpenStatusBadge({
   if (variant === "plain") {
     const textTone =
       status.state === "open"
-        ? "text-stone-800"
+        ? "text-ink"
         : status.state === "closed"
-          ? "text-stone-600"
-          : "text-stone-500";
+          ? "text-ink-muted"
+          : "text-ink-subtle";
     return (
       <p
         className={`flex shrink-0 items-center justify-end gap-2 text-right text-sm leading-snug font-medium ${textTone} ${className}`}

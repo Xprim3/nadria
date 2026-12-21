@@ -115,7 +115,7 @@ export default async function RootLayout({
       data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} ${display.variable} ${welcomeScript.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-stone-900 font-sans">
+      <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         {children}
       </body>
     </html>

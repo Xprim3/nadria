@@ -15,10 +15,10 @@ import {
 const ORDERING_TOUCH = "touch-manipulation";
 
 const CHEVRON_BTN = [
-  "h-10 w-10 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-sm",
-  "lg:border-stone-200/80 lg:bg-[#faf7f2] lg:shadow-none lg:hover:border-stone-300 lg:hover:bg-[#f3efe6]",
-  "transition-colors hover:border-stone-300 hover:bg-stone-50",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 motion-reduce:transition-none",
+  "h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink-secondary shadow-sm",
+  "lg:border-border lg:bg-background lg:shadow-none lg:hover:border-border-strong lg:hover:bg-surface-subtle",
+  "transition-colors hover:border-border-strong hover:bg-surface-muted",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine/45 motion-reduce:transition-none",
   "xl:h-11 xl:w-11",
   ORDERING_TOUCH,
 ].join(" ");
@@ -100,10 +100,10 @@ export function OrderingCategoryScroller({
               }}
               type="button"
               onClick={() => onSelectCategory(cat.id)}
-              className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 lg:px-4 lg:py-2.5 lg:text-[15px] xl:px-5 xl:py-3 xl:text-base ${
+              className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine/45 lg:px-4 lg:py-2.5 xl:px-5 xl:py-3 xl:text-base ${
                 activeCategoryId === cat.id
-                  ? "border border-transparent bg-amber-200 text-stone-950 shadow-sm"
-                  : "border border-stone-200 bg-white text-stone-700 hover:border-stone-300"
+                  ? "border border-transparent bg-brand-gold text-ink shadow-sm"
+                  : "border border-border bg-surface text-ink-secondary hover:border-border-strong"
               }`}
             >
               {cat.name}
