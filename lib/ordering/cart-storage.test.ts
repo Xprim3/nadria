@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CART_STORAGE_KEY } from "@/components/ordering/cart-types";
+import { CART_STORAGE_KEY, emptyCart } from "@/components/ordering/cart-types";
 import {
   CART_TTL_MS,
+  createCartPersistGate,
   isCartExpired,
   parsePersistedCartPayload,
   readStoredCart,
@@ -122,5 +123,67 @@ describe("cart storage TTL", () => {
     const updatedAt = 100;
     assert.equal(isCartExpired(updatedAt, updatedAt + CART_TTL_MS), false);
     assert.equal(isCartExpired(updatedAt, updatedAt + CART_TTL_MS + 1), true);
+  });
+});
+
+function persistCartIfAllowed(
+  gate: ReturnType<typeof createCartPersistGate>,
+  cart: Parameters<typeof writeStoredCart>[0],
+  storage: Storage,
+  updatedAt?: number,
+) {
+  if (!gate.shouldPersistToStorage()) return;
+  writeStoredCart(cart, storage, updatedAt);
+}
+
+function simulateStorefrontMount(storage: Storage, now: number) {
+  const gate = createCartPersistGate();
+  const initialEmpty = emptyCart();
+  persistCartIfAllowed(gate, initialEmpty, storage, now);
+  const hydrated = readStoredCart(storage, now);
+  gate.completeStorageHydration();
+  persistCartIfAllowed(gate, initialEmpty, storage, now);
+  if (hydrated) {
+    persistCartIfAllowed(gate, hydrated, storage, now);
+  }
+  return { gate, hydrated };
+}
+
+describe("storefront mount persistence regression", () => {
+  it("fresh stored cart survives mount reload without write-effect wipe", () => {
+    const storage = mockStorage();
+    const now = 2_100_000_000_000;
+    writeStoredCart(sampleCart, storage, now - 30 * 60 * 1000);
+
+    const { hydrated } = simulateStorefrontMount(storage, now);
+    assert.deepEqual(hydrated, sampleCart);
+    assert.deepEqual(readStoredCart(storage, now), sampleCart);
+  });
+
+  it("strict mode remount does not wipe a fresh stored cart", () => {
+    const storage = mockStorage();
+    const now = 2_100_000_000_000;
+    const updatedAt = now - 15 * 60 * 1000;
+    writeStoredCart(sampleCart, storage, updatedAt);
+
+    simulateStorefrontMount(storage, now);
+    simulateStorefrontMount(storage, now);
+
+    assert.deepEqual(readStoredCart(storage, now), sampleCart);
+  });
+
+  it("expired stored cart is cleared on hydrate read", () => {
+    const storage = mockStorage();
+    const now = 3_000_000_000_000;
+    writeStoredCart(sampleCart, storage, now - CART_TTL_MS - 1);
+
+    const gate = createCartPersistGate();
+    persistCartIfAllowed(gate, emptyCart(), storage, now);
+    const hydrated = readStoredCart(storage, now);
+    gate.completeStorageHydration();
+    persistCartIfAllowed(gate, emptyCart(), storage, now);
+
+    assert.equal(hydrated, null);
+    assert.equal(storage.getItem(CART_STORAGE_KEY), null);
   });
 });

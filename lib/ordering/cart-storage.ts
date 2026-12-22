@@ -1,6 +1,5 @@
 import {
   CART_STORAGE_KEY,
-  emptyCart,
   type StoredCart,
   type StoredCartLine,
 } from "@/components/ordering/cart-types";
@@ -87,8 +86,11 @@ export function isCartExpired(
 export function cartFromPersistedPayload(
   payload: PersistedCartPayload,
 ): StoredCart {
-  const { updatedAt: _updatedAt, ...cart } = payload;
-  return cart;
+  return {
+    fulfillment: payload.fulfillment,
+    deliveryZoneId: payload.deliveryZoneId,
+    lines: payload.lines,
+  };
 }
 
 export function serializeCartForStorage(
@@ -168,4 +170,33 @@ export function clearStoredCart(
   } catch {
     // ignore
   }
+}
+
+/**
+ * Gates `writeStoredCart` until synchronous storage hydration finishes and skips
+ * the first persist tick (initial empty React state / Strict Mode remount).
+ */
+export type CartPersistGate = {
+  completeStorageHydration: () => void;
+  shouldPersistToStorage: () => boolean;
+};
+
+export function createCartPersistGate(): CartPersistGate {
+  let storageHydrated = false;
+  let suppressNextPersist = false;
+
+  return {
+    completeStorageHydration() {
+      storageHydrated = true;
+      suppressNextPersist = true;
+    },
+    shouldPersistToStorage() {
+      if (!storageHydrated) return false;
+      if (suppressNextPersist) {
+        suppressNextPersist = false;
+        return false;
+      }
+      return true;
+    },
+  };
 }

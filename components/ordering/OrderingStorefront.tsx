@@ -30,6 +30,7 @@ import { formatPriceCentsDe } from "@/lib/format";
 import { saveActiveOrder } from "@/lib/ordering/active-order-storage";
 import {
   clearStoredCart,
+  createCartPersistGate,
   readStoredCart,
   writeStoredCart,
 } from "@/lib/ordering/cart-storage";
@@ -177,6 +178,7 @@ export function OrderingStorefront({
   const catalog = useMemo(() => catalogMap(data), [data]);
 
   const [cart, setCart] = useState<StoredCart>(() => emptyCart());
+  const cartPersistGateRef = useRef(createCartPersistGate());
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>(
     data.categories[0]?.id ?? "",
@@ -220,24 +222,22 @@ export function OrderingStorefront({
   const paypalClientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID?.trim() || null;
   const [honeypot, setHoneypot] = useState("");
 
-  const hydrateCartFromStorage = useCallback(() => {
+  useEffect(() => {
     const stored = readStoredCart();
-    if (stored === null) {
-      setCart(emptyCart(resolveFulfillment("pickup", data.settings)));
-      return;
-    }
-    const fulfillment = resolveFulfillment(stored.fulfillment, data.settings);
-    setCart({ ...stored, fulfillment });
+    cartPersistGateRef.current.completeStorageHydration();
+    queueMicrotask(() => {
+      if (stored === null) {
+        setCart(emptyCart(resolveFulfillment("pickup", data.settings)));
+      } else {
+        const fulfillment = resolveFulfillment(stored.fulfillment, data.settings);
+        setCart({ ...stored, fulfillment });
+      }
+      setCheckoutPaymentMode("cash");
+    });
   }, [data.settings]);
 
   useEffect(() => {
-    queueMicrotask(() => {
-      hydrateCartFromStorage();
-      setCheckoutPaymentMode("cash");
-    });
-  }, [hydrateCartFromStorage]);
-
-  useEffect(() => {
+    if (!cartPersistGateRef.current.shouldPersistToStorage()) return;
     writeStoredCart(cart);
   }, [cart]);
 
