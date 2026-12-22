@@ -36,10 +36,27 @@ function iconWrapClass(tone: ActiveOrderHeaderTone): string {
   }
 }
 
-function BagIcon({ tone }: { tone: ActiveOrderHeaderTone }) {
+function BagIcon({
+  tone,
+  liveIndicator = false,
+}: {
+  tone: ActiveOrderHeaderTone;
+  liveIndicator?: boolean;
+}) {
+  const wrap = iconWrapClass(tone);
+  if (!liveIndicator) {
+    return (
+      <span className={wrap}>
+        <IconPickup className="h-4 w-4" aria-hidden />
+      </span>
+    );
+  }
   return (
-    <span className={iconWrapClass(tone)}>
-      <IconPickup className="h-4 w-4" aria-hidden />
+    <span className={`relative ${wrap}`}>
+      <span className="pointer-events-none absolute inset-0" aria-hidden>
+        <span className="absolute inset-0 inline-flex scale-110 rounded-full bg-brand-gold-soft/40 opacity-80 animate-ping motion-reduce:animate-none" />
+      </span>
+      <IconPickup className="relative h-4 w-4" aria-hidden />
     </span>
   );
 }
@@ -48,6 +65,7 @@ export function ActiveOrderHeaderButton({
   tone,
   compact = false,
   responsiveLayout = false,
+  liveIndicator = false,
   className = "",
 }: {
   tone: ActiveOrderHeaderTone;
@@ -55,6 +73,8 @@ export function ActiveOrderHeaderButton({
   compact?: boolean;
   /** Compact on small screens; full label with order number from `lg` upward. */
   responsiveLayout?: boolean;
+  /** Pulsing live ring on the bag icon (for floating placement). */
+  liveIndicator?: boolean;
   className?: string;
 }) {
   const { visible, order } = useActiveOrderIndicator();
@@ -64,8 +84,10 @@ export function ActiveOrderHeaderButton({
   }
 
   const href = activeOrderTrackingHref(order.token);
-  const base =
-    "inline-flex max-w-full min-h-[44px] shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-3 lg:px-3 lg:py-2 lg:text-sm";
+  const pressFeedback = liveIndicator
+    ? "active:scale-95 motion-reduce:active:scale-100"
+    : "active:scale-[0.98]";
+  const base = `inline-flex max-w-full min-h-[44px] shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition will-change-transform ${pressFeedback} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-3 lg:px-3 lg:py-2 lg:text-sm`;
 
   const aria = `Aktuelle Bestellung ${order.orderNumber} anzeigen`;
 
@@ -73,13 +95,13 @@ export function ActiveOrderHeaderButton({
     return (
       <Link href={href} className={`${base} ${toneClasses(tone)} ${className}`} aria-label={aria}>
         <span className="flex min-w-0 items-center gap-1.5 lg:hidden">
-          <BagIcon tone={tone} />
+          <BagIcon tone={tone} liveIndicator={liveIndicator} />
           <span className="max-w-[5.25rem] truncate font-semibold tracking-tight sm:max-w-[6rem]">
             Bestellung
           </span>
         </span>
         <span className="hidden min-w-0 items-center gap-1.5 lg:flex">
-          <BagIcon tone={tone} />
+          <BagIcon tone={tone} liveIndicator={liveIndicator} />
           <span className="min-w-0 text-left leading-tight">
             <span className="block truncate font-semibold tracking-tight">Bestellung</span>
             <span className="block truncate text-xs font-medium opacity-80">
@@ -102,14 +124,14 @@ export function ActiveOrderHeaderButton({
     >
       {layout === "compact" ? (
         <>
-          <BagIcon tone={tone} />
+          <BagIcon tone={tone} liveIndicator={liveIndicator} />
           <span className="max-w-[5.25rem] truncate font-semibold tracking-tight sm:max-w-[6rem]">
             Bestellung
           </span>
         </>
       ) : (
         <>
-          <BagIcon tone={tone} />
+          <BagIcon tone={tone} liveIndicator={liveIndicator} />
           <span className="min-w-0 text-left leading-tight">
             <span className="block truncate font-semibold tracking-tight">Bestellung</span>
             <span className="block truncate text-xs font-medium opacity-80">
