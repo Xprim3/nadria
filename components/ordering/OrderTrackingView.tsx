@@ -266,11 +266,7 @@ function TrackingPageLayout({
 }) {
   return (
     <div className="ordering-ui min-h-svh bg-background text-ink">
-      <OrderingStorefrontHeader
-        openStatus={openStatus}
-        sticky
-        srTitle="Bestellstatus"
-      />
+      <OrderingStorefrontHeader openStatus={openStatus} sticky />
       <TrackingShell>
         {children}
         {actions}

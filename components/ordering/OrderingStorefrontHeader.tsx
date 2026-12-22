@@ -83,7 +83,7 @@ export function OrderingStorefrontHeader({
   openStatus,
   sticky = false,
   bottomSlot,
-  srTitle = "Online bestellen",
+  srTitle,
 }: {
   openStatus: OpenStatusResult;
   /** Pin header while scrolling (tracking page). */
@@ -97,12 +97,13 @@ export function OrderingStorefrontHeader({
   return (
     <header
       className={
-        "relative z-20 border-b border-border bg-background " +
-        (sticky ? "sticky top-0 pt-[env(safe-area-inset-top,0px)]" : "")
+        (sticky
+          ? "sticky top-0 pt-[env(safe-area-inset-top,0px)]"
+          : "relative") + " z-20 border-b border-border bg-background"
       }
     >
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:max-w-none lg:px-8 xl:px-10 2xl:px-14">
-        <h1 className="sr-only">{srTitle}</h1>
+        {srTitle ? <h1 className="sr-only">{srTitle}</h1> : null}
         <div className="flex items-center justify-between gap-3">
           <Link
             href="/"

@@ -771,6 +771,7 @@ export function OrderingStorefront({
       ) : null}
       <OrderingStorefrontHeader
         openStatus={data.openStatus}
+        srTitle="Online bestellen"
         bottomSlot={
           <OrderingMenuSearch
             value={search}
