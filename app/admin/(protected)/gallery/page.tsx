@@ -5,17 +5,18 @@ import {
   updateGalleryImage,
 } from "@/app/admin/actions";
 import {
+  AdminEmptyState,
   AdminExpandableRow,
+  AdminField,
+  AdminInput,
   AdminInsetDividers,
   AdminPageHeader,
-  AdminPanel,
-  EmptyState,
-  Field,
+  AdminSection,
+  AdminSubmitButton,
   adminFormActions,
   adminFormGrid,
-  inputClass,
-} from "@/components/admin/AdminUi";
-import { SubmitButton } from "@/components/admin/SubmitButton";
+  fileInputClass,
+} from "@/components/admin/ui";
 import { getGalleryImages } from "@/lib/admin/data";
 
 export const metadata = { title: "Gallery" };
@@ -48,7 +49,7 @@ export default async function AdminGalleryPage() {
         emptyDescription="Upload high-quality wide photos for the top homepage slider."
       />
 
-      <AdminPanel
+      <AdminSection
         title="Static gallery boxes (4)"
         description="Four fixed boxes beside the large gallery slider."
       >
@@ -60,7 +61,7 @@ export default async function AdminGalleryPage() {
                 key={slot}
                 summary={
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-stone-200">
+                    <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-control bg-surface-muted">
                       {image?.imageUrl ? (
                         <Image
                           src={image.imageUrl}
@@ -72,8 +73,8 @@ export default async function AdminGalleryPage() {
                       ) : null}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-[#1c1917]">Box {slot}</p>
-                      <p className="truncate text-sm text-[#57534e]">
+                      <p className="font-semibold text-ink">Box {slot}</p>
+                      <p className="truncate text-admin-body text-ink-muted">
                         {image?.caption || (image ? "Uploaded" : "Empty")}
                       </p>
                     </div>
@@ -84,7 +85,7 @@ export default async function AdminGalleryPage() {
                   <input type="hidden" name="gallery_area" value="static" />
                   <input type="hidden" name="static_slot" value={slot} />
                   {image?.imageUrl ? (
-                    <div className="relative aspect-4/3 max-w-xs overflow-hidden rounded-xl bg-stone-200">
+                    <div className="relative aspect-4/3 max-w-xs overflow-hidden rounded-control bg-surface-muted">
                       <Image
                         src={image.imageUrl}
                         alt={image.caption ?? `Static ${slot}`}
@@ -95,31 +96,34 @@ export default async function AdminGalleryPage() {
                     </div>
                   ) : null}
                   <div className={adminFormGrid}>
-                    <Field label={`Box ${slot} image`}>
-                      <input
-                        className={inputClass}
+                    <AdminField label={`Box ${slot} image`} id={`static-${slot}-image`}>
+                      <AdminInput
+                        id={`static-${slot}-image`}
                         name="image"
                         type="file"
                         accept="image/*"
                         required={!image}
+                        className={fileInputClass}
                       />
-                    </Field>
-                    <Field label="Caption">
-                      <input
-                        className={inputClass}
+                    </AdminField>
+                    <AdminField label="Caption" id={`static-${slot}-caption`}>
+                      <AdminInput
+                        id={`static-${slot}-caption`}
                         name="caption"
                         defaultValue={image?.caption ?? ""}
                         placeholder="Pizza, pasta, ambience..."
                       />
-                    </Field>
+                    </AdminField>
                   </div>
-                  <SubmitButton>{image ? "Replace image" : "Upload image"}</SubmitButton>
+                  <AdminSubmitButton>
+                    {image ? "Replace image" : "Upload image"}
+                  </AdminSubmitButton>
                 </form>
               </AdminExpandableRow>
             );
           })}
         </AdminInsetDividers>
-      </AdminPanel>
+      </AdminSection>
 
       <GallerySection
         title="Gallery slider images"
@@ -152,42 +156,43 @@ function GallerySection({
   emptyDescription: string;
 }) {
   return (
-    <AdminPanel title={title} description={description}>
+    <AdminSection title={title} description={description}>
       <form
         action={createGalleryImage}
         className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_7rem_auto] lg:items-end"
       >
         <input type="hidden" name="gallery_area" value={area} />
-        <Field label={uploadLabel}>
-          <input
-            className={inputClass}
+        <AdminField label={uploadLabel} id={`${area}-upload`}>
+          <AdminInput
+            id={`${area}-upload`}
             name="image"
             type="file"
             accept="image/*"
             multiple
             required
+            className={fileInputClass}
           />
-        </Field>
-        <Field label="Caption">
-          <input
-            className={inputClass}
+        </AdminField>
+        <AdminField label="Caption" id={`${area}-caption`}>
+          <AdminInput
+            id={`${area}-caption`}
             name="caption"
             placeholder="Optional caption for all selected images"
           />
-        </Field>
-        <Field label="Order">
-          <input
-            className={inputClass}
+        </AdminField>
+        <AdminField label="Order" id={`${area}-order`}>
+          <AdminInput
+            id={`${area}-order`}
             name="sort_order"
             type="number"
             defaultValue={images.length + 1}
           />
-        </Field>
-        <SubmitButton>Upload</SubmitButton>
+        </AdminField>
+        <AdminSubmitButton>Upload</AdminSubmitButton>
       </form>
 
       {images.length === 0 ? (
-        <EmptyState title={emptyTitle} description={emptyDescription} />
+        <AdminEmptyState title={emptyTitle} description={emptyDescription} />
       ) : (
         <AdminInsetDividers>
           {images.map((image) => (
@@ -195,7 +200,7 @@ function GallerySection({
           ))}
         </AdminInsetDividers>
       )}
-    </AdminPanel>
+    </AdminSection>
   );
 }
 
@@ -212,7 +217,7 @@ function GalleryImageRow({ image }: { image: AdminGalleryImage }) {
     <AdminExpandableRow
       summary={
         <div className="flex min-w-0 items-center gap-3">
-          <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-stone-200">
+          <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-control bg-surface-muted">
             {image.imageUrl ? (
               <Image
                 src={image.imageUrl}
@@ -224,10 +229,10 @@ function GalleryImageRow({ image }: { image: AdminGalleryImage }) {
             ) : null}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-[#1c1917]">
+            <p className="truncate text-admin-body font-medium text-ink">
               {image.caption || "No caption"}
             </p>
-            <p className="text-xs text-[#57534e]">
+            <p className="text-admin-caption text-ink-muted">
               {kind} · Order <span className="tabular-nums">{image.sort_order}</span>
             </p>
           </div>
@@ -239,7 +244,7 @@ function GalleryImageRow({ image }: { image: AdminGalleryImage }) {
         <input type="hidden" name="current_storage_path" value={image.storage_path} />
         <input type="hidden" name="storage_path" value={image.storage_path} />
         {image.imageUrl ? (
-          <div className="relative aspect-4/3 max-w-sm overflow-hidden rounded-xl bg-stone-200">
+          <div className="relative aspect-4/3 max-w-sm overflow-hidden rounded-control bg-surface-muted">
             <Image
               src={image.imageUrl}
               alt={image.caption ?? "Gallery"}
@@ -250,30 +255,36 @@ function GalleryImageRow({ image }: { image: AdminGalleryImage }) {
           </div>
         ) : null}
         <div className={adminFormGrid}>
-          <Field label="Caption">
-            <input
-              className={inputClass}
+          <AdminField label="Caption" id={`caption-${image.id}`}>
+            <AdminInput
+              id={`caption-${image.id}`}
               name="caption"
               defaultValue={image.caption ?? ""}
             />
-          </Field>
-          <Field label="Order">
-            <input
-              className={inputClass}
+          </AdminField>
+          <AdminField label="Order" id={`order-${image.id}`}>
+            <AdminInput
+              id={`order-${image.id}`}
               name="sort_order"
               type="number"
               defaultValue={image.sort_order}
             />
-          </Field>
-          <Field label="Replace image">
-            <input className={inputClass} name="image" type="file" accept="image/*" />
-          </Field>
+          </AdminField>
+          <AdminField label="Replace image" id={`replace-${image.id}`}>
+            <AdminInput
+              id={`replace-${image.id}`}
+              name="image"
+              type="file"
+              accept="image/*"
+              className={fileInputClass}
+            />
+          </AdminField>
         </div>
         <div className={adminFormActions}>
-          <SubmitButton variant="secondary">Save</SubmitButton>
-          <SubmitButton variant="danger" formAction={deleteGalleryImage}>
+          <AdminSubmitButton variant="secondary">Save</AdminSubmitButton>
+          <AdminSubmitButton variant="danger" formAction={deleteGalleryImage}>
             Delete
-          </SubmitButton>
+          </AdminSubmitButton>
         </div>
       </form>
     </AdminExpandableRow>

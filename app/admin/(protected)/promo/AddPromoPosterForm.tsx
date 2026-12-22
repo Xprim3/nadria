@@ -1,7 +1,13 @@
 "use client";
 
 import { createPromoPosterFromForm } from "@/app/admin/actions";
-import { Field, adminButtonClass, inputClass } from "@/components/admin/AdminUi";
+import {
+  AdminButton,
+  AdminCheckbox,
+  AdminField,
+  AdminInput,
+  fileInputClass,
+} from "@/components/admin/ui";
 import {
   promoPosterSelectionErrors,
   promoUploadProgressLabel,
@@ -59,12 +65,14 @@ export function AddPromoPosterForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <Field
+      <AdminField
         label="Upload posters"
         hint="Images only, up to 10 MB each. Select up to 10. Vertical or square photos work best."
+        id="promo-upload"
       >
-        <input
-          className={inputClass}
+        <AdminInput
+          id="promo-upload"
+          className={fileInputClass}
           name="promo_image"
           type="file"
           accept="image/*"
@@ -72,51 +80,55 @@ export function AddPromoPosterForm() {
           required
           disabled={pending}
         />
-      </Field>
-      <Field
+      </AdminField>
+      <AdminField
         label="Optional link"
         hint="If set, tapping these posters opens the URL in a new tab."
+        id="promo-link"
       >
-        <input
-          className={inputClass}
+        <AdminInput
+          id="promo-link"
           name="link_url"
           type="url"
-          placeholder="https://…"
+          placeholder="https://example.com"
           disabled={pending}
         />
-      </Field>
+      </AdminField>
       {fileErrors.length > 0 ? (
         <ul className="space-y-1" role="alert">
           {fileErrors.map((message, index) => (
-            <li key={`${message}-${index}`} className="text-sm text-red-600">
+            <li
+              key={`${message}-${index}`}
+              className="text-admin-body text-status-danger-text"
+            >
               {message}
             </li>
           ))}
         </ul>
       ) : null}
       {formError ? (
-        <p className="text-sm text-red-600" role="alert">
+        <p
+          className="rounded-control border border-status-danger-border bg-status-danger-bg px-3 py-2 text-admin-body text-status-danger-text"
+          role="alert"
+        >
           {formError}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-4">
-        <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
-          <input
-            name="is_active"
-            type="checkbox"
-            defaultChecked
-            disabled={pending}
-          />
-          Active
-        </label>
-        <button
-          type="submit"
+        <AdminCheckbox
+          name="is_active"
+          label="Active"
+          defaultChecked
           disabled={pending}
+        />
+        <AdminButton
+          type="submit"
+          variant="primary"
+          pending={pending}
           aria-live="polite"
-          className={adminButtonClass("primary")}
         >
           {pending ? (progress ?? "Uploading…") : "Add posters"}
-        </button>
+        </AdminButton>
       </div>
     </form>
   );
