@@ -22,6 +22,7 @@ const siteNav = [
   { href: "#top", label: "Start" },
   { href: "#about", label: "Über uns" },
   { href: "#gallery", label: "Galerie" },
+  { href: "/bestellen", label: "Menü" },
   { href: "#reservations", label: "Service" },
   { href: "#reviews", label: "Bewertungen" },
   { href: "#contact", label: "Öffnungszeiten & Standort" },

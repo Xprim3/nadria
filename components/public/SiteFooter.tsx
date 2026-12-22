@@ -19,6 +19,7 @@ export function SiteFooter({
   const footerNav = [
     { href: "#about", label: "Über uns" },
     { href: "#gallery", label: "Galerie" },
+    { href: "/bestellen", label: "Menü" },
     { href: "#reservations", label: "Service" },
     { href: "#contact", label: "Öffnungszeiten & Standort" },
   ] as const;
