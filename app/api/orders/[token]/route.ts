@@ -15,6 +15,7 @@ type OrderRow = {
   requested_time_type: string;
   requested_for: string | null;
   customer_name: string;
+  customer_phone: string;
   payment_method: string;
   payment_status: string | null;
   subtotal_cents: number;
@@ -38,7 +39,7 @@ async function loadOrderByToken(sql: NonNullable<ReturnType<typeof getSql>>, tok
       await sql`
         select
           o.order_number, o.status, o.fulfillment_type, o.requested_time_type,
-          o.requested_for, o.customer_name, o.payment_method, o.payment_status,
+          o.requested_for, o.customer_name, o.customer_phone, o.payment_method, o.payment_status,
           o.subtotal_cents, o.delivery_fee_cents, o.total_cents,
           o.estimated_minutes, o.rejection_reason, o.customer_notes,
           o.delivery_street, o.delivery_house_number, o.delivery_postal_code,
@@ -57,7 +58,7 @@ async function loadOrderByToken(sql: NonNullable<ReturnType<typeof getSql>>, tok
       await sql`
         select
           o.order_number, o.status, o.fulfillment_type, o.requested_time_type,
-          o.requested_for, o.customer_name, o.payment_method,
+          o.requested_for, o.customer_name, o.customer_phone, o.payment_method,
           o.subtotal_cents, o.delivery_fee_cents, o.total_cents,
           o.estimated_minutes, o.rejection_reason, o.customer_notes,
           o.delivery_street, o.delivery_house_number, o.delivery_postal_code,
@@ -157,6 +158,10 @@ export async function GET(_request: Request, { params }: Params) {
     estimatedMinutes: order.estimated_minutes,
     rejectionReason: order.rejection_reason,
     customerNotes: order.customer_notes,
+    customerName: order.customer_name,
+    customerPhone: order.customer_phone,
+    paymentMethod: order.payment_method,
+    paymentStatus: order.payment_status,
     deliveryStreet: order.delivery_street,
     deliveryHouseNumber: order.delivery_house_number,
     deliveryPostalCode: order.delivery_postal_code,

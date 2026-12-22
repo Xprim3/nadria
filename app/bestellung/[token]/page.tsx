@@ -11,7 +11,7 @@ type Props = { params: Promise<{ token: string }> };
 export default async function BestellungTrackingPage({ params }: Props) {
   const { token } = await params;
   return (
-    <div className="min-h-svh bg-[#faf7f2] text-stone-900">
+    <div className="min-h-svh bg-background text-ink">
       <OrderTrackingView token={token} />
     </div>
   );
