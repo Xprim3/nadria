@@ -6,9 +6,11 @@ import { formatPriceCentsDe } from "@/lib/format";
 
 const ORDERING_TOUCH = "touch-manipulation";
 
-/** Flush with price row: 28px mobile/tablet, 32px desktop. */
+/** Compact controls aligned with description row; add button is a 36px circle for touch. */
 const CART_CTRL_H = "h-7 min-h-7 lg:h-8 lg:min-h-8";
 const CART_CTRL_PX = "px-2.5 lg:px-3";
+const ADD_BTN =
+  "inline-flex h-9 w-9 min-h-9 min-w-9 shrink-0 items-center justify-center rounded-full border border-brand-wine bg-surface text-lg font-semibold leading-none text-brand-wine transition-colors hover:bg-brand-wine hover:text-brand-gold-soft active:bg-brand-wine-deep active:text-brand-gold-soft";
 
 const DISH_IMAGE_CLASS =
   "rounded-xl object-cover shrink-0 w-20 h-20 sm:w-24 sm:h-24 lg:w-24 lg:h-24 xl:w-28 xl:h-28 2xl:w-32 2xl:h-32";
@@ -106,7 +108,7 @@ export function OrderingMenuItem({
         <button
           type="button"
           onClick={onAddSimple}
-          className={`inline-flex ${CART_CTRL_H} ${CART_CTRL_PX} min-w-7 items-center justify-center rounded-lg bg-brand-wine text-sm font-semibold leading-none text-brand-gold-soft transition-colors hover:bg-brand-wine-hover active:bg-brand-wine-deep lg:text-sm ${ORDERING_TOUCH}`}
+          className={`${ADD_BTN} ${ORDERING_TOUCH}`}
           aria-label={`${item.name} hinzufügen`}
         >
           +
@@ -129,30 +131,24 @@ export function OrderingMenuItem({
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col gap-2 lg:min-h-0 lg:h-full">
-        <div className="min-w-0">
-          <div className="flex w-full min-w-0 items-baseline gap-2">
-            <div className="flex min-w-0 max-w-[72%] shrink items-baseline gap-1.5 sm:max-w-[78%]">
-              {item.item_number ? (
-                <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-brand-gold-ink lg:text-sm">
-                  {item.item_number}
-                </span>
-              ) : null}
-              <h3 className="min-w-0 truncate font-serif text-lg font-semibold text-ink sm:text-xl">
-                {item.name}
-              </h3>
-            </div>
-            <span
-              className="mb-1 min-w-3 flex-1 shrink border-b border-dotted border-border-strong"
-              aria-hidden
-            />
-            <span className="shrink-0 tabular-nums text-base font-semibold leading-none text-brand-wine lg:text-lg xl:text-xl">
-              {formatPriceCentsDe(item.price_cents)}
-            </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1 lg:min-h-0 lg:h-full">
+        <div className="flex w-full min-w-0 items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
+            {item.item_number ? (
+              <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-brand-gold-ink lg:text-sm">
+                {item.item_number}
+              </span>
+            ) : null}
+            <h3 className="min-w-0 font-sans text-base font-semibold leading-snug text-foreground">
+              {item.name}
+            </h3>
           </div>
+          <span className="shrink-0 pt-0.5 font-semibold tabular-nums leading-none text-foreground">
+            {formatPriceCentsDe(item.price_cents)}
+          </span>
         </div>
 
-        <div className="flex min-h-7 items-start justify-between gap-3 pt-0.5 lg:min-h-8">
+        <div className="flex min-h-9 items-start justify-between gap-3 lg:min-h-8">
           {item.description ? (
             <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink-muted lg:leading-snug xl:text-base xl:leading-relaxed">
               {item.description}
