@@ -6,9 +6,10 @@ import { formatPriceCentsDe } from "@/lib/format";
 
 const ORDERING_TOUCH = "touch-manipulation";
 
-/** Compact controls aligned with description row; add button is a 36px circle for touch. */
-const CART_CTRL_H = "h-7 min-h-7 lg:h-8 lg:min-h-8";
-const CART_CTRL_PX = "px-2.5 lg:px-3";
+/** 36px touch targets: circular add button and matching pill stepper. */
+const CART_CTRL_H = "h-9 min-h-9";
+const CART_CTRL_PX = "px-3 lg:px-3.5";
+const CART_CTRL_W = "w-9 min-w-9 shrink-0";
 const ADD_BTN =
   "inline-flex h-9 w-9 min-h-9 min-w-9 shrink-0 items-center justify-center rounded-full border border-brand-wine bg-surface text-lg font-semibold leading-none text-brand-wine transition-colors hover:bg-brand-wine hover:text-brand-gold-soft active:bg-brand-wine-deep active:text-brand-gold-soft";
 
@@ -39,25 +40,25 @@ function MenuItemQtyStepper({
 }) {
   return (
     <div
-      className={`inline-flex ${CART_CTRL_H} shrink-0 items-stretch overflow-hidden rounded-lg border border-border bg-surface shadow-xs ${ORDERING_TOUCH}`}
+      className={`inline-flex ${CART_CTRL_H} shrink-0 items-stretch overflow-hidden rounded-full border border-brand-wine bg-surface shadow-xs ${ORDERING_TOUCH}`}
       role="group"
       aria-label="Menge"
     >
       <button
         type="button"
         onClick={() => onAdjust(-1)}
-        className="flex w-7 shrink-0 items-center justify-center border-r border-border bg-surface text-sm font-semibold leading-none text-ink transition-colors hover:bg-surface-muted active:bg-surface-muted lg:w-8"
+        className={`flex ${CART_CTRL_W} items-center justify-center border-r border-brand-wine/25 bg-surface text-base font-semibold leading-none text-brand-wine transition-colors hover:bg-surface-muted active:bg-surface-muted`}
         aria-label="Menge verringern"
       >
         −
       </button>
-      <span className="flex min-w-6 items-center justify-center px-0.5 text-xs font-semibold tabular-nums text-ink lg:min-w-7 lg:px-1 lg:text-sm">
+      <span className="flex min-w-7 items-center justify-center px-0.5 text-sm font-semibold tabular-nums text-ink">
         {qty}
       </span>
       <button
         type="button"
         onClick={() => onAdjust(1)}
-        className="flex w-7 shrink-0 items-center justify-center bg-brand-wine text-sm font-semibold leading-none text-brand-gold-soft transition-colors hover:bg-brand-wine-hover active:bg-brand-wine-deep lg:w-8"
+        className={`flex ${CART_CTRL_W} items-center justify-center bg-brand-wine text-base font-semibold leading-none text-brand-gold-soft transition-colors hover:bg-brand-wine-hover active:bg-brand-wine-deep`}
         aria-label="Menge erhöhen"
       >
         +
@@ -89,7 +90,7 @@ export function OrderingMenuItem({
         <button
           type="button"
           onClick={onOpenCustomize}
-          className={`relative inline-flex ${CART_CTRL_H} ${CART_CTRL_PX} items-center justify-center rounded-lg text-xs font-semibold transition-colors lg:text-sm ${ORDERING_TOUCH} ${
+          className={`relative inline-flex ${CART_CTRL_H} ${CART_CTRL_PX} items-center justify-center rounded-full text-xs font-semibold transition-colors lg:text-sm ${ORDERING_TOUCH} ${
             inCartQty > 0
               ? "bg-brand-gold text-ink ring-2 ring-brand-wine/25"
               : "bg-brand-wine text-brand-gold-soft hover:bg-brand-wine-hover"
@@ -119,7 +120,7 @@ export function OrderingMenuItem({
 
   return (
     <li
-      className={`flex gap-3 py-4 sm:gap-4 lg:h-full lg:gap-4 lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:p-4 lg:py-4 lg:shadow-menu-card lg:transition-[box-shadow,border-color,transform] lg:duration-200 motion-reduce:lg:transition-none lg:hover:border-brand-gold-border/90 lg:hover:shadow-menu-card-hover ${
+      className={`flex gap-3 py-5 sm:gap-4 lg:h-full lg:gap-4 lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:p-4 lg:py-4 lg:shadow-menu-card lg:transition-[box-shadow,border-color,transform] lg:duration-200 motion-reduce:lg:transition-none lg:hover:border-brand-gold-border/90 lg:hover:shadow-menu-card-hover ${
         isSimpleInCart
           ? "lg:border-brand-gold-border/80 lg:ring-2 lg:ring-brand-wine/12"
           : ""
@@ -139,16 +140,16 @@ export function OrderingMenuItem({
                 {item.item_number}
               </span>
             ) : null}
-            <h3 className="min-w-0 font-sans text-base font-semibold leading-snug text-foreground">
+            <h3 className="min-w-0 font-sans text-base font-semibold leading-snug text-ink">
               {item.name}
             </h3>
           </div>
-          <span className="shrink-0 pt-0.5 font-semibold tabular-nums leading-none text-foreground">
+          <span className="shrink-0 pt-0.5 font-semibold tabular-nums leading-none text-ink">
             {formatPriceCentsDe(item.price_cents)}
           </span>
         </div>
 
-        <div className="flex min-h-9 items-start justify-between gap-3 lg:min-h-8">
+        <div className="flex min-h-9 items-start justify-between gap-3">
           {item.description ? (
             <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink-muted lg:leading-snug xl:text-base xl:leading-relaxed">
               {item.description}
