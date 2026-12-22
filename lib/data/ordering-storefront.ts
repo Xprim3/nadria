@@ -69,6 +69,31 @@ export type OrderingStorefrontPayload = {
   telHref: string | null;
 };
 
+export async function loadOrderingOpenStatus(): Promise<OpenStatusResult> {
+  try {
+    const sql = getSql();
+    if (!sql) return { state: "unknown" };
+
+    const restaurant = firstRow<{ id: string }>(
+      await sql`select id from restaurant limit 1`,
+    );
+    if (!restaurant) return { state: "unknown" };
+
+    const hoursQ = await sql`
+      select
+        day_of_week, is_closed, open_time, close_time,
+        second_open_time, second_close_time
+      from opening_hours
+      where restaurant_id = ${restaurant.id}
+      order by day_of_week asc
+    `;
+    const hours = rowsAsArray<HoursRow>(hoursQ);
+    return getOpenStatus(new Date(), hours);
+  } catch {
+    return { state: "unknown" };
+  }
+}
+
 export async function loadOrderingEnabledFlag(): Promise<boolean> {
   try {
     const sql = getSql();

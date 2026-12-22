@@ -24,7 +24,7 @@ import { OrderingCategoryScroller } from "@/components/ordering/OrderingCategory
 import { OrderingMenuItem } from "@/components/ordering/OrderingMenuItem";
 import { OrderingMenuSearch } from "@/components/ordering/OrderingMenuSearch";
 import { ActiveOrderHeaderButton } from "@/components/ordering/ActiveOrderHeaderButton";
-import { IconBack } from "@/components/ordering/ordering-icons";
+import { OrderingStorefrontHeader } from "@/components/ordering/OrderingStorefrontHeader";
 import { OrderingPauseNotice } from "@/components/ordering/ordering-pause-notice";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
@@ -50,10 +50,7 @@ import type {
   FulfillmentType,
   PlaceOrderInput,
 } from "@/lib/ordering/types";
-import { getHeaderBrand } from "@/lib/brand-name";
 import { ORDERING_MOBILE_FLOATING_ABOVE_CART_CLASS } from "@/lib/ordering/ordering-mobile-layout";
-import type { OpenStatusResult } from "@/lib/open-status";
-
 const ORDERING_TOUCH = "touch-manipulation";
 
 const ORDERING_FIELD_CLASS =
@@ -87,76 +84,6 @@ function resolveFulfillment(
   if (preferred === "delivery" && delivery) return "delivery";
   if (preferred === "pickup" && pickup) return "pickup";
   return pickup ? "pickup" : "delivery";
-}
-
-function orderingStatusPublicLabel(status: OpenStatusResult) {
-  switch (status.state) {
-    case "open":
-      return "Geöffnet";
-    case "closed":
-      return "Geschlossen";
-    case "unknown":
-      return "Öffnungszeiten";
-    default: {
-      const exhaustive: never = status;
-      return exhaustive;
-    }
-  }
-}
-
-function orderingStatusTone(status: OpenStatusResult) {
-  switch (status.state) {
-    case "open":
-      return {
-        text: "text-status-success-text",
-        ping: "bg-status-success-border",
-        dot: "bg-status-success-text",
-      };
-    case "closed":
-      return {
-        text: "text-status-danger-text",
-        ping: "bg-status-danger-border",
-        dot: "bg-status-danger-solid",
-      };
-    case "unknown":
-      return {
-        text: "text-status-warning-text",
-        ping: "bg-status-warning-border",
-        dot: "bg-status-warning-text",
-      };
-    default: {
-      const exhaustive: never = status;
-      return exhaustive;
-    }
-  }
-}
-
-function OrderingHeaderStatus({
-  status,
-  className = "",
-}: {
-  status: OpenStatusResult;
-  className?: string;
-}) {
-  const tone = orderingStatusTone(status);
-  const label = orderingStatusPublicLabel(status);
-
-  return (
-    <p
-      className={`inline-flex min-w-0 shrink-0 items-center gap-2 text-xs font-semibold tracking-tight sm:text-sm ${tone.text} ${className}`}
-      role="status"
-    >
-      <span className="relative inline-flex h-2.5 w-2.5 shrink-0" aria-hidden>
-        <span
-          className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 motion-reduce:animate-none ${tone.ping}`}
-        />
-        <span
-          className={`relative inline-flex h-2.5 w-2.5 rounded-full ${tone.dot}`}
-        />
-      </span>
-      <span className="min-w-0 truncate">{label}</span>
-    </p>
-  );
 }
 
 function fulfillmentLineWarning(
@@ -552,7 +479,6 @@ export function OrderingStorefront({
   };
 
   const noticeMessage = data.settings.pause_message?.trim() || null;
-  const brand = getHeaderBrand();
 
   const cartCount = cart.lines.reduce((s, l) => s + l.quantity, 0);
 
@@ -843,45 +769,18 @@ export function OrderingStorefront({
       {noticeMessage ? (
         <OrderingPauseNotice message={noticeMessage} />
       ) : null}
-      <header className="relative z-20 border-b border-border bg-background">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:max-w-none lg:px-8 xl:px-10 2xl:px-14">
-          <h1 className="sr-only">Online bestellen</h1>
-          <div className="flex items-center justify-between gap-3">
-            <Link
-              href="/"
-              aria-label="Zur Startseite"
-              className={`${ORDERING_TOUCH} group flex min-w-0 items-center gap-2.5 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine/40 sm:gap-3`}
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink-secondary shadow-sm transition group-hover:border-border-strong group-active:bg-surface-muted">
-                <IconBack className="h-5 w-5" />
-              </span>
-              <span className="min-w-0">
-                <span className="block font-serif text-xl font-semibold leading-none tracking-tight text-brand-gold-ink sm:text-2xl">
-                  {brand.lead}
-                </span>
-                <span className="mt-1 block truncate font-serif text-xs italic leading-none text-ink-muted sm:text-sm">
-                  {brand.sub}
-                </span>
-              </span>
-            </Link>
-
-            <div className="flex min-w-0 shrink-0 items-center justify-end gap-2">
-              <OrderingHeaderStatus status={data.openStatus} />
-              <ActiveOrderHeaderButton
-                tone="ordering"
-                className="max-lg:!hidden"
-              />
-            </div>
-          </div>
-
+      <OrderingStorefrontHeader
+        openStatus={data.openStatus}
+        srTitle="Online bestellen"
+        bottomSlot={
           <OrderingMenuSearch
             value={search}
             onChange={setSearch}
             variant="mobile"
             className="lg:hidden"
           />
-        </div>
-      </header>
+        }
+      />
 
       <div className="mx-auto grid w-full max-w-7xl min-w-0 grid-cols-1 gap-6 px-4 pb-6 sm:px-6 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8 lg:px-8 lg:py-2 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-10 xl:px-10 2xl:grid-cols-[minmax(0,1fr)_460px] 2xl:px-14">
         <main className="relative z-0 min-w-0">
