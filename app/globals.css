@@ -222,11 +222,6 @@ body {
   height: 0;
 }
 
-.ordering-menu-item-row {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 110px;
-}
-
 .ordering-slide-sheet-panel {
   max-height: 88vh;
   max-height: 88dvh;

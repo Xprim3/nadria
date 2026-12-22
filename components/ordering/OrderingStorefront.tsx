@@ -802,7 +802,10 @@ export function OrderingStorefront({
       if (!sectionEl) return;
 
       const bar = stickyCategoryBarRef.current;
-      const offset = Math.ceil((bar?.offsetHeight ?? 0) + 12);
+      const offset =
+        bar != null
+          ? Math.ceil(bar.offsetHeight + 12)
+          : categoryScrollOffset;
       const sectionTop =
         sectionEl.getBoundingClientRect().top + window.scrollY;
       categorySectionTopsRef.current.set(id, sectionTop);
@@ -820,7 +823,7 @@ export function OrderingStorefront({
       window.addEventListener("scrollend", releaseScrollSpy, { passive: true });
       window.setTimeout(releaseScrollSpy, 1500);
     },
-    [],
+    [categoryScrollOffset],
   );
 
   return (

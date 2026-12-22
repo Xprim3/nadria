@@ -69,7 +69,7 @@ export const OrderingMenuItem = memo(function OrderingMenuItem({
 
   return (
     <li
-      className={`ordering-menu-item-row flex gap-3 py-5 sm:gap-4 lg:h-full lg:gap-4 lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:p-4 lg:py-4 lg:shadow-menu-card lg:transition-[box-shadow,border-color,transform] lg:duration-200 motion-reduce:lg:transition-none lg:hover:border-brand-gold-border/90 lg:hover:shadow-menu-card-hover ${
+      className={`flex gap-3 py-5 sm:gap-4 lg:h-full lg:gap-4 lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:p-4 lg:py-4 lg:shadow-menu-card lg:transition-[box-shadow,border-color,transform] lg:duration-200 motion-reduce:lg:transition-none lg:hover:border-brand-gold-border/90 lg:hover:shadow-menu-card-hover ${
         inCartQty > 0
           ? "lg:border-brand-gold-border/80 lg:ring-2 lg:ring-brand-wine/12"
           : ""
