@@ -6,10 +6,6 @@ import { formatPriceCentsDe } from "@/lib/format";
 
 const ORDERING_TOUCH = "touch-manipulation";
 
-/** 36px touch targets: circular add button and matching pill stepper. */
-const CART_CTRL_H = "h-9 min-h-9";
-const CART_CTRL_PX = "px-3 lg:px-3.5";
-const CART_CTRL_W = "w-9 min-w-9 shrink-0";
 const ADD_BTN =
   "inline-flex h-9 w-9 min-h-9 min-w-9 shrink-0 items-center justify-center rounded-full border border-brand-wine bg-surface text-lg font-semibold leading-none text-brand-wine transition-colors hover:bg-brand-wine hover:text-brand-gold-soft active:bg-brand-wine-deep active:text-brand-gold-soft";
 
@@ -31,97 +27,49 @@ function DishPhoto({ item }: { item: CatalogMenuItem }) {
   );
 }
 
-function MenuItemQtyStepper({
-  qty,
-  onAdjust,
+function MenuItemAddButton({
+  itemName,
+  inCartQty,
+  onClick,
 }: {
-  qty: number;
-  onAdjust: (delta: number) => void;
+  itemName: string;
+  inCartQty: number;
+  onClick: () => void;
 }) {
   return (
-    <div
-      className={`inline-flex ${CART_CTRL_H} shrink-0 items-stretch overflow-hidden rounded-full border border-brand-wine bg-surface shadow-xs ${ORDERING_TOUCH}`}
-      role="group"
-      aria-label="Menge"
+    <button
+      type="button"
+      onClick={onClick}
+      className={`relative ${ADD_BTN} ${ORDERING_TOUCH}`}
+      aria-label={`${itemName} hinzufügen`}
     >
-      <button
-        type="button"
-        onClick={() => onAdjust(-1)}
-        className={`flex ${CART_CTRL_W} items-center justify-center border-r border-brand-wine/25 bg-surface text-base font-semibold leading-none text-brand-wine transition-colors hover:bg-surface-muted active:bg-surface-muted`}
-        aria-label="Menge verringern"
-      >
-        −
-      </button>
-      <span className="flex min-w-7 items-center justify-center px-0.5 text-sm font-semibold tabular-nums text-ink">
-        {qty}
-      </span>
-      <button
-        type="button"
-        onClick={() => onAdjust(1)}
-        className={`flex ${CART_CTRL_W} items-center justify-center bg-brand-wine text-base font-semibold leading-none text-brand-gold-soft transition-colors hover:bg-brand-wine-hover active:bg-brand-wine-deep`}
-        aria-label="Menge erhöhen"
-      >
-        +
-      </button>
-    </div>
+      +
+      {inCartQty > 0 ? (
+        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-wine px-1 text-xs font-bold tabular-nums text-brand-gold-soft ring-2 ring-background">
+          {inCartQty}
+        </span>
+      ) : null}
+    </button>
   );
 }
 
 export function OrderingMenuItem({
   item,
   inCartQty,
-  isSimpleInCart,
   onAddSimple,
   onOpenCustomize,
-  onAdjustSimpleQty,
 }: {
   item: CatalogMenuItem;
   inCartQty: number;
-  isSimpleInCart: boolean;
   onAddSimple: () => void;
   onOpenCustomize: () => void;
-  onAdjustSimpleQty: (delta: number) => void;
 }) {
   const hasModifiers = item.modifierGroups.length > 0;
-
-  const controls = (
-    <div className="flex shrink-0 items-center justify-end">
-      {hasModifiers ? (
-        <button
-          type="button"
-          onClick={onOpenCustomize}
-          className={`relative inline-flex ${CART_CTRL_H} ${CART_CTRL_PX} items-center justify-center rounded-full text-xs font-semibold transition-colors lg:text-sm ${ORDERING_TOUCH} ${
-            inCartQty > 0
-              ? "bg-brand-gold text-ink ring-2 ring-brand-wine/25"
-              : "bg-brand-wine text-brand-gold-soft hover:bg-brand-wine-hover"
-          }`}
-        >
-          Anpassen
-          {inCartQty > 0 ? (
-            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gold px-1 text-xs font-bold text-ink ring-2 ring-background">
-              {inCartQty}
-            </span>
-          ) : null}
-        </button>
-      ) : isSimpleInCart ? (
-        <MenuItemQtyStepper qty={inCartQty} onAdjust={onAdjustSimpleQty} />
-      ) : (
-        <button
-          type="button"
-          onClick={onAddSimple}
-          className={`${ADD_BTN} ${ORDERING_TOUCH}`}
-          aria-label={`${item.name} hinzufügen`}
-        >
-          +
-        </button>
-      )}
-    </div>
-  );
 
   return (
     <li
       className={`flex gap-3 py-5 sm:gap-4 lg:h-full lg:gap-4 lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:p-4 lg:py-4 lg:shadow-menu-card lg:transition-[box-shadow,border-color,transform] lg:duration-200 motion-reduce:lg:transition-none lg:hover:border-brand-gold-border/90 lg:hover:shadow-menu-card-hover ${
-        isSimpleInCart
+        inCartQty > 0
           ? "lg:border-brand-gold-border/80 lg:ring-2 lg:ring-brand-wine/12"
           : ""
       }`}
@@ -132,9 +80,9 @@ export function OrderingMenuItem({
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col gap-1 lg:min-h-0 lg:h-full">
-        <div className="flex w-full min-w-0 items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
+      <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-0 items-baseline gap-1.5">
             {item.item_number ? (
               <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-brand-gold-ink lg:text-sm">
                 {item.item_number}
@@ -144,21 +92,23 @@ export function OrderingMenuItem({
               {item.name}
             </h3>
           </div>
-          <span className="shrink-0 pt-0.5 font-semibold tabular-nums leading-none text-ink">
-            {formatPriceCentsDe(item.price_cents)}
-          </span>
-        </div>
 
-        <div className="flex min-h-9 items-start justify-between gap-3">
           {item.description ? (
-            <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink-muted lg:leading-snug xl:text-base xl:leading-relaxed">
+            <p className="mt-1 text-sm leading-relaxed text-ink-muted lg:leading-snug xl:text-base xl:leading-relaxed">
               {item.description}
             </p>
-          ) : (
-            <span className="min-w-0 flex-1" aria-hidden />
-          )}
-          {controls}
+          ) : null}
+
+          <p className="mt-2 font-semibold tabular-nums text-ink">
+            {formatPriceCentsDe(item.price_cents)}
+          </p>
         </div>
+
+        <MenuItemAddButton
+          itemName={item.name}
+          inCartQty={inCartQty}
+          onClick={hasModifiers ? onOpenCustomize : onAddSimple}
+        />
       </div>
     </li>
   );
