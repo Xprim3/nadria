@@ -37,9 +37,9 @@ import type { OrderingStorefrontPayload } from "@/lib/data/ordering-storefront";
 import { formatPriceCentsDe } from "@/lib/format";
 import { saveActiveOrder } from "@/lib/ordering/active-order-storage";
 import {
-  clearStoredCart,
   createCartPersistGate,
   readStoredCart,
+  resetStoredCartAfterSuccessfulOrder,
   writeStoredCart,
 } from "@/lib/ordering/cart-storage";
 import { computeCheckoutBreakdown } from "@/lib/ordering/pricing";
@@ -438,14 +438,17 @@ export function OrderingStorefront({
 
   const completeOrderRedirect = useCallback(
     (input: { publicToken: string; orderNumber: string }) => {
-      clearStoredCart();
+      const emptyCartState = resetStoredCartAfterSuccessfulOrder(
+        resolveFulfillment(cart.fulfillment, data.settings),
+      );
+      setCart(emptyCartState);
       saveActiveOrder({
         token: input.publicToken,
         orderNumber: input.orderNumber,
       });
       router.push(`/bestellung/${input.publicToken}`);
     },
-    [router],
+    [router, cart.fulfillment, data.settings],
   );
 
   const updateLine = useCallback((key: string, quantity: number) => {
@@ -609,14 +612,14 @@ export function OrderingStorefront({
         setSubmitError(json.error ?? "Bestellung fehlgeschlagen.");
         return;
       }
-      clearStoredCart();
-      if (json.publicToken && json.orderNumber) {
-        saveActiveOrder({
-          token: json.publicToken,
-          orderNumber: json.orderNumber,
-        });
+      if (!json.publicToken || !json.orderNumber) {
+        setSubmitError("Bestellung unvollständig. Bitte Support kontaktieren.");
+        return;
       }
-      router.push(json.redirectUrl ?? "/");
+      completeOrderRedirect({
+        publicToken: json.publicToken,
+        orderNumber: json.orderNumber,
+      });
     } catch {
       setSubmitError("Netzwerkfehler. Bitte erneut versuchen.");
     } finally {
