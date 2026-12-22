@@ -14,6 +14,8 @@ import {
   OrderTrackingItemsSummary,
   type OrderTrackingItem,
 } from "@/components/ordering/OrderTrackingItemsSummary";
+import { OrderingStorefrontHeader } from "@/components/ordering/OrderingStorefrontHeader";
+import type { OpenStatusResult } from "@/lib/open-status";
 import {
   IconOrderCompleted,
   IconOrderConfirmed,
@@ -211,7 +213,79 @@ function TrackingShell({ children }: { children: ReactNode }) {
   );
 }
 
-export function OrderTrackingView({ token }: { token: string }) {
+function TrackingPageActions({
+  tel,
+  phoneDisplay,
+  className = "",
+}: {
+  tel: string | null;
+  phoneDisplay?: string | null;
+  className?: string;
+}) {
+  return (
+    <section
+      className={`border-t border-border pt-8 pb-10 sm:pb-12 ${className}`}
+      aria-label="Aktionen"
+    >
+      <p className="text-center text-sm text-ink-secondary sm:text-left">
+        Fragen zur Bestellung? Wir helfen dir gern.
+      </p>
+      {tel ? (
+        <a
+          href={tel}
+          className={`${PRIMARY_BTN_CLASS} mt-4 max-w-md font-serif text-lg sm:mx-0`}
+        >
+          {phoneDisplay?.trim()
+            ? `Anrufen: ${phoneDisplay.trim()}`
+            : "Restaurant anrufen"}
+        </a>
+      ) : null}
+      <nav
+        className="mt-6 flex flex-col gap-3 sm:max-w-md sm:flex-row sm:flex-wrap sm:gap-6"
+        aria-label="Weitere Aktionen"
+      >
+        <Link href="/bestellen" className={`${PRIMARY_LINK_CLASS} w-full sm:w-auto`}>
+          Zur Speisekarte
+        </Link>
+        <Link href="/" className={`${PRIMARY_LINK_CLASS} w-full sm:w-auto`}>
+          Zur Startseite
+        </Link>
+      </nav>
+    </section>
+  );
+}
+
+function TrackingPageLayout({
+  openStatus,
+  children,
+  actions,
+}: {
+  openStatus: OpenStatusResult;
+  children: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="ordering-ui min-h-svh bg-background text-ink">
+      <OrderingStorefrontHeader
+        openStatus={openStatus}
+        sticky
+        srTitle="Bestellstatus"
+      />
+      <TrackingShell>
+        {children}
+        {actions}
+      </TrackingShell>
+    </div>
+  );
+}
+
+export function OrderTrackingView({
+  token,
+  openStatus,
+}: {
+  token: string;
+  openStatus: OpenStatusResult;
+}) {
   const [data, setData] = useState<TrackingPayload | null>(null);
   const [expired, setExpired] = useState<ExpiredTrackingPayload | null>(null);
   const [fatalError, setFatalError] = useState<string | null>(null);
@@ -341,13 +415,13 @@ export function OrderTrackingView({ token }: { token: string }) {
   if (expired) {
     const tel = restaurantTelHref(expired.restaurantPhone);
     return (
-      <TrackingShell>
-        <header>
-          <Link href="/bestellen" className={PRIMARY_LINK_CLASS}>
-            Zur Speisekarte
-          </Link>
-        </header>
-        <h1 className="mt-6 font-serif text-2xl font-medium leading-tight text-ink sm:text-3xl">
+      <TrackingPageLayout
+        openStatus={openStatus}
+        actions={
+          <TrackingPageActions tel={tel} phoneDisplay={expired.restaurantPhone} />
+        }
+      >
+        <h1 className="font-serif text-2xl font-medium leading-tight text-ink sm:text-3xl">
           Dieser Bestell-Link ist abgelaufen
         </h1>
         <p className="mt-3 max-w-prose text-sm leading-relaxed text-ink-secondary">
@@ -358,52 +432,29 @@ export function OrderTrackingView({ token }: { token: string }) {
           Bestellnummer:{" "}
           <span className="font-semibold tabular-nums">{expired.orderNumber}</span>
         </p>
-        {tel ? (
-          <a href={tel} className={`${PRIMARY_BTN_CLASS} mt-8 max-w-md font-serif text-lg`}>
-            Restaurant anrufen
-          </a>
-        ) : null}
-        <nav
-          className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6"
-          aria-label="Weitere Aktionen"
-        >
-          <Link href="/" className={PRIMARY_LINK_CLASS}>
-            Zur Startseite
-          </Link>
-          <Link href="/bestellen" className={PRIMARY_LINK_CLASS}>
-            Noch etwas bestellen
-          </Link>
-        </nav>
-      </TrackingShell>
+      </TrackingPageLayout>
     );
   }
 
   if (fatalError) {
     return (
-      <TrackingShell>
-        <header>
-          <Link href="/bestellen" className={PRIMARY_LINK_CLASS}>
-            Zur Speisekarte
-          </Link>
-        </header>
-        <p className="mt-10 text-center text-brand-wine" role="alert">
+      <TrackingPageLayout
+        openStatus={openStatus}
+        actions={<TrackingPageActions tel={null} />}
+      >
+        <p className="py-10 text-center text-brand-wine sm:py-16" role="alert">
           {fatalError}
         </p>
-        <div className="mt-8 text-center">
-          <Link href="/" className={PRIMARY_LINK_CLASS}>
-            Zur Startseite
-          </Link>
-        </div>
-      </TrackingShell>
+      </TrackingPageLayout>
     );
   }
 
   if (!data) {
     return (
-      <TrackingShell>
+      <TrackingPageLayout openStatus={openStatus}>
         <p className="py-16 text-center font-medium text-ink">Bestellstatus wird geladen</p>
         <p className="text-center text-sm text-ink-muted">Einen kleinen Moment bitte.</p>
-      </TrackingShell>
+      </TrackingPageLayout>
     );
   }
 
@@ -430,25 +481,29 @@ export function OrderTrackingView({ token }: { token: string }) {
   const subtext = statusSubtext(data.status, fulfillment);
 
   return (
-    <TrackingShell>
+    <TrackingPageLayout
+      openStatus={openStatus}
+      actions={
+        <TrackingPageActions
+          tel={tel}
+          phoneDisplay={data.restaurantPhone}
+          className="mt-10 lg:mt-12"
+        />
+      }
+    >
       {toast ? (
         <div
           role="status"
           aria-live="polite"
-          className="tracking-toast-enter fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-2xl border border-border-strong bg-surface px-4 py-3 text-center text-sm font-semibold text-ink shadow-menu-card sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 motion-reduce:animate-none"
+          className="tracking-toast-enter fixed inset-x-4 top-[calc(env(safe-area-inset-top,0px)+4.5rem)] z-50 mx-auto max-w-md rounded-2xl border border-border-strong bg-surface px-4 py-3 text-center text-sm font-semibold text-ink shadow-menu-card sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 motion-reduce:animate-none"
         >
           {toast}
         </div>
       ) : null}
 
-      <header className="flex min-w-0 items-center justify-between gap-3 border-b border-border pb-4">
-        <Link href="/bestellen" className={`${PRIMARY_LINK_CLASS} text-sm`}>
-          ← Zur Speisekarte
-        </Link>
-        <p className="shrink-0 text-xs font-medium tabular-nums text-ink-muted">
-          Nr. {data.orderNumber}
-        </p>
-      </header>
+      <p className="text-xs font-medium tabular-nums text-ink-muted">
+        Bestellnummer {data.orderNumber}
+      </p>
 
       {pollError ? (
         <p
@@ -601,31 +656,6 @@ export function OrderTrackingView({ token }: { token: string }) {
                 ) : null}
               </dl>
             </div>
-
-            <footer className="pt-8">
-              <p className="text-sm text-ink-secondary">
-                Fragen zur Bestellung? Wir helfen dir gern.
-              </p>
-              {tel ? (
-                <a
-                  href={tel}
-                  className={`${PRIMARY_BTN_CLASS} mt-4 font-serif text-lg`}
-                >
-                  Restaurant anrufen
-                </a>
-              ) : null}
-              <nav
-                className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6"
-                aria-label="Weitere Aktionen"
-              >
-                <Link href="/bestellen" className={PRIMARY_LINK_CLASS}>
-                  Weitere Bestellung
-                </Link>
-                <Link href="/" className={PRIMARY_LINK_CLASS}>
-                  Zur Startseite
-                </Link>
-              </nav>
-            </footer>
           </section>
         </div>
 
@@ -641,6 +671,6 @@ export function OrderTrackingView({ token }: { token: string }) {
           />
         </aside>
       </div>
-    </TrackingShell>
+    </TrackingPageLayout>
   );
 }
