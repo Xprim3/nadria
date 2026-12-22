@@ -88,14 +88,6 @@ function restaurantTelHref(phone: string | null | undefined): string | null {
   return `tel:${phone.replace(/[\s()-]/g, "")}`;
 }
 
-function formatLastChecked(at: Date): string {
-  return new Intl.DateTimeFormat("de-DE", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).format(at);
-}
-
 const MILESTONES: MilestoneIndex[] = [0, 1, 2];
 
 function milestoneStepIcon(
@@ -271,7 +263,6 @@ export function OrderTrackingView({
   const [expired, setExpired] = useState<ExpiredTrackingPayload | null>(null);
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [pollError, setPollError] = useState(false);
-  const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [statusVersion, setStatusVersion] = useState(0);
 
@@ -290,7 +281,6 @@ export function OrderTrackingView({
       prevStatusRef.current = json.status;
       setData(json);
       setExpired(null);
-      setLastCheckedAt(new Date());
       document.title = trackingDocumentTitle(
         json.orderNumber,
         json.status,
@@ -462,11 +452,16 @@ export function OrderTrackingView({
     <TrackingPageLayout
       openStatus={openStatus}
       actions={
-        <TrackingPageActions
-          tel={tel}
-          phoneDisplay={data.restaurantPhone}
-          className="mt-10 lg:mt-12"
-        />
+        <>
+          <TrackingPageActions
+            tel={tel}
+            phoneDisplay={data.restaurantPhone}
+            className="mt-10 lg:mt-12"
+          />
+          <p className="pb-8 text-center text-xs font-medium tabular-nums text-ink-muted sm:pb-10">
+            Bestellnummer {data.orderNumber}
+          </p>
+        </>
       }
     >
       {toast ? (
@@ -479,10 +474,6 @@ export function OrderTrackingView({
         </div>
       ) : null}
 
-      <p className="text-xs font-medium tabular-nums text-ink-muted">
-        Bestellnummer {data.orderNumber}
-      </p>
-
       {pollError ? (
         <p
           role="status"
@@ -492,17 +483,13 @@ export function OrderTrackingView({
         </p>
       ) : null}
 
-      <div className="mt-6 lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start lg:gap-12 xl:gap-16">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start lg:gap-12 xl:gap-16">
         <div className="min-w-0">
           <section aria-labelledby="tracking-status-heading">
-            <p className="text-xs font-semibold uppercase tracking-eyebrow-tight text-ink-muted">
-              Live-Status
-            </p>
-
             <div
               aria-live="polite"
               aria-atomic="true"
-              className="mt-2 min-w-0"
+              className="min-w-0"
               key={`${data.status}-${statusVersion}`}
             >
               <h1
@@ -570,12 +557,6 @@ export function OrderTrackingView({
                 ) : null}
               </dl>
             </div>
-
-            {lastCheckedAt ? (
-              <p className="mt-3 text-xs text-ink-subtle">
-                Zuletzt aktualisiert: {formatLastChecked(lastCheckedAt)}
-              </p>
-            ) : null}
 
             {data.status !== "cancelled" ? (
               <div className="mt-6 border-t border-border pt-6">
