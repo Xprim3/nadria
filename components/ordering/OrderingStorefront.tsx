@@ -631,6 +631,8 @@ export function OrderingStorefront({
   const scrollSpyRafRef = useRef<number | null>(null);
   const activeCategoryRef = useRef(activeCategory);
   const categorySectionTopsRef = useRef<Map<string, number>>(new Map());
+  const menuListContainerRef = useRef<HTMLDivElement>(null);
+  const categoryOffsetsResizeRafRef = useRef<number | null>(null);
   const pillScrollBehaviorRef = useRef<ScrollBehavior>("auto");
 
   const [categoryScrollOffset, setCategoryScrollOffset] = useState(64);
@@ -675,6 +677,28 @@ export function OrderingStorefront({
       window.removeEventListener("resize", onLayoutChange);
     };
   }, [measureCategoryScrollOffset, refreshCategorySectionTops]);
+
+  useLayoutEffect(() => {
+    const container = menuListContainerRef.current;
+    if (!container) return;
+
+    const scheduleRefreshCategoryTops = () => {
+      if (categoryOffsetsResizeRafRef.current !== null) return;
+      categoryOffsetsResizeRafRef.current = requestAnimationFrame(() => {
+        categoryOffsetsResizeRafRef.current = null;
+        refreshCategorySectionTops();
+      });
+    };
+
+    const ro = new ResizeObserver(scheduleRefreshCategoryTops);
+    ro.observe(container);
+    return () => {
+      ro.disconnect();
+      if (categoryOffsetsResizeRafRef.current !== null) {
+        cancelAnimationFrame(categoryOffsetsResizeRafRef.current);
+      }
+    };
+  }, [filteredCategories, refreshCategorySectionTops]);
 
   useEffect(() => {
     if (!isLgUp) {
@@ -774,17 +798,14 @@ export function OrderingStorefront({
       activeCategoryRef.current = id;
       setActiveCategory(id);
 
+      const sectionEl = document.getElementById(`cat-${id}`);
+      if (!sectionEl) return;
+
       const bar = stickyCategoryBarRef.current;
       const offset = Math.ceil((bar?.offsetHeight ?? 0) + 12);
-      let sectionTop = categorySectionTopsRef.current.get(id);
-      if (sectionTop === undefined) {
-        const sectionEl = document.getElementById(`cat-${id}`);
-        if (sectionEl) {
-          sectionTop = sectionEl.getBoundingClientRect().top + window.scrollY;
-          categorySectionTopsRef.current.set(id, sectionTop);
-        }
-      }
-      if (sectionTop === undefined) return;
+      const sectionTop =
+        sectionEl.getBoundingClientRect().top + window.scrollY;
+      categorySectionTopsRef.current.set(id, sectionTop);
 
       const top = Math.max(0, sectionTop - offset);
       window.scrollTo({ top, behavior: "smooth" });
@@ -883,7 +904,10 @@ export function OrderingStorefront({
             />
           </div>
 
-          <div className="space-y-10 pb-28 pt-4 lg:space-y-12 lg:pb-10 lg:pt-8">
+          <div
+            ref={menuListContainerRef}
+            className="space-y-10 pb-28 pt-4 lg:space-y-12 lg:pb-10 lg:pt-8"
+          >
           {filteredCategories.map((cat) => (
             <section
               key={cat.id}

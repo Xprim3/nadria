@@ -85,7 +85,7 @@ function MobileMenuDrawer({
       <button
         type="button"
         tabIndex={-1}
-        className="absolute inset-0 z-0 block border-0 bg-black/40 p-0 transition-opacity duration-300"
+        className="absolute inset-0 z-0 block border-0 bg-ink/40 p-0 transition-opacity duration-300"
         style={{
           opacity: open ? 1 : 0,
           pointerEvents: open ? "auto" : "none",
