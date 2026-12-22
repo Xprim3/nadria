@@ -326,7 +326,7 @@ export function OrderingSlideSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`safe-area-pb absolute inset-x-0 bottom-0 flex max-h-[min(88vh,100dvh)] flex-col overflow-hidden overscroll-none rounded-t-3xl bg-[#faf7f2] shadow-2xl ${dialogTransitionClass} ${dialogLayoutClass} ${sheetOpenClass}`}
+        className={`ordering-slide-sheet-panel safe-area-pb absolute inset-x-0 bottom-0 flex flex-col overflow-hidden overscroll-none rounded-t-3xl bg-[#faf7f2] shadow-lg ${dialogTransitionClass} ${dialogLayoutClass} ${sheetOpenClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div

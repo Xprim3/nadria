@@ -85,7 +85,7 @@ function MobileMenuDrawer({
       <button
         type="button"
         tabIndex={-1}
-        className="absolute inset-0 z-0 block border-0 bg-stone-950/50 p-0 backdrop-blur-[2px] transition-opacity duration-300"
+        className="absolute inset-0 z-0 block border-0 bg-black/40 p-0 transition-opacity duration-300"
         style={{
           opacity: open ? 1 : 0,
           pointerEvents: open ? "auto" : "none",
@@ -164,8 +164,9 @@ export function SiteHeader({
 
   const closeMenu = () => setMenuOpen(false);
 
+  const solidBarRef = useRef(false);
+
   useEffect(() => {
-    /** Same scroll the browser uses; window.scrollY alone is often 0 in nested scrollers or some mobile cases. */
     const getPageScrollY = () => {
       const se = document.scrollingElement ?? document.documentElement;
       return Math.max(
@@ -177,57 +178,31 @@ export function SiteHeader({
       );
     };
 
-    const findNonWindowScrollport = (start: Element | null): HTMLElement | null => {
-      let node: Element | null = start;
-      while (node) {
-        if (node === document.body || node === document.documentElement) {
-          return null;
-        }
-        if (!(node instanceof HTMLElement)) {
-          node = node.parentElement;
-          continue;
-        }
-        const { overflowY } = getComputedStyle(node);
-        if (
-          (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") &&
-          node.scrollHeight > node.clientHeight + 1
-        ) {
-          return node;
-        }
-        node = node.parentElement;
-      }
-      return null;
-    };
+    let rafId: number | null = null;
 
-    const tick = () => {
+    const applySolidFromScroll = () => {
+      rafId = null;
       const hero = document.getElementById("hero");
-      if (!hero) {
-        setSolidBar(true);
-        return;
+      const next =
+        hero === null ? true : getPageScrollY() > 0.5;
+      if (next !== solidBarRef.current) {
+        solidBarRef.current = next;
+        setSolidBar(next);
       }
-      const inner = findNonWindowScrollport(hero);
-      const y = inner
-        ? Math.max(0, inner.scrollTop)
-        : getPageScrollY();
-      // > 0.5: first real scroll, not iOS overscroll jiggle
-      setSolidBar(y > 0.5);
     };
 
-    const opts: AddEventListenerOptions = { passive: true };
-    const capOpts: AddEventListenerOptions = { passive: true, capture: true };
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(applySolidFromScroll);
+    };
 
-    tick();
-    window.addEventListener("scroll", tick, opts);
-    document.addEventListener("scroll", tick, capOpts);
-    window.addEventListener("resize", tick, opts);
-    const vv = window.visualViewport;
-    vv?.addEventListener("scroll", tick, opts);
-
+    applySolidFromScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
     return () => {
-      window.removeEventListener("scroll", tick, opts);
-      document.removeEventListener("scroll", tick, capOpts);
-      window.removeEventListener("resize", tick, opts);
-      vv?.removeEventListener("scroll", tick, opts);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
     };
   }, []);
 
@@ -278,10 +253,10 @@ export function SiteHeader({
     <>
       <header
         ref={headerRef}
-        className={`fixed top-0 right-0 left-0 z-50 pt-[env(safe-area-inset-top,0px)] transition-[background-color,backdrop-filter,color] duration-300 ease-out ${
+        className={`fixed top-0 right-0 left-0 z-50 pt-[env(safe-area-inset-top,0px)] transition-[background-color,color] duration-300 ease-out max-lg:backdrop-blur-none lg:transition-[background-color,backdrop-filter,color] ${
           onLight
-            ? "bg-background/95 text-foreground shadow-[0_1px_0_rgba(28,25,23,0.06)] backdrop-blur-sm"
-            : "bg-transparent text-white backdrop-blur-none"
+            ? "bg-background text-foreground shadow-[0_1px_0_rgba(28,25,23,0.06)] lg:bg-background/95 lg:backdrop-blur-sm"
+            : "bg-transparent text-white lg:backdrop-blur-none"
         }`}
       >
         <div className="mx-auto max-w-7xl box-border px-6 pt-4 pb-3 sm:px-6 sm:py-3.5 lg:max-h-[84px] lg:overflow-hidden lg:px-8 lg:py-3 xl:py-3.5">
