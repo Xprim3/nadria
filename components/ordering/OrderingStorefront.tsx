@@ -1014,7 +1014,6 @@ export function OrderingStorefront({
           <ActiveOrderHeaderButton
             tone="ordering"
             compact
-            liveIndicator
             className="pointer-events-auto shadow-md"
           />
         </div>
