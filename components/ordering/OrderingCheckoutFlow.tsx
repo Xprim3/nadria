@@ -9,6 +9,9 @@ import {
 } from "@/components/ordering/reservation-flow-sections";
 import { IconBack, IconClose } from "@/components/ordering/ordering-icons";
 import {
+  ORDERING_CHECKOUT_BACK_BTN_CLASS,
+  ORDERING_CHECKOUT_FOOTER_ROW,
+  ORDERING_CHECKOUT_PRIMARY_BTN_CLASS,
   ORDERING_TOUCH,
   StepPanel,
 } from "@/components/ordering/ordering-checkout-shared";
@@ -284,15 +287,13 @@ export function OrderingReservationCheckout(
     </div>
   );
 
-  const primaryButtonClass = `min-h-12 flex-1 rounded-full bg-red-900 px-3 py-3 text-sm font-semibold leading-tight text-amber-50 disabled:opacity-50 ${ORDERING_TOUCH}`;
-
   const footer = showFooter ? (
     step > 1 ? (
-      <div className="flex items-center gap-2.5">
+      <div className={ORDERING_CHECKOUT_FOOTER_ROW}>
         <button
           type="button"
           onClick={handleBack}
-          className={`${ORDERING_TOUCH} inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800`}
+          className={ORDERING_CHECKOUT_BACK_BTN_CLASS}
         >
           <IconBack className="h-4 w-4" />
           Zurück
@@ -301,7 +302,7 @@ export function OrderingReservationCheckout(
           type="button"
           disabled={primaryDisabled}
           onClick={handlePrimaryAction}
-          className={primaryButtonClass}
+          className={ORDERING_CHECKOUT_PRIMARY_BTN_CLASS}
         >
           {primaryLabel}
         </button>
