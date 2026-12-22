@@ -7,9 +7,11 @@ import {
   isCartExpired,
   parsePersistedCartPayload,
   readStoredCart,
+  resetStoredCartAfterSuccessfulOrder,
   serializeCartForStorage,
   writeStoredCart,
 } from "@/lib/ordering/cart-storage";
+import { ACTIVE_ORDER_STORAGE_KEY } from "@/lib/ordering/active-order-storage";
 
 function mockStorage(): Storage {
   const map = new Map<string, string>();
@@ -148,6 +150,46 @@ function simulateStorefrontMount(storage: Storage, now: number) {
   }
   return { gate, hydrated };
 }
+
+describe("resetStoredCartAfterSuccessfulOrder", () => {
+  it("clears persisted cart and leaves active-order storage untouched", () => {
+    const storage = mockStorage();
+    const now = 1_700_000_000_000;
+    writeStoredCart(sampleCart, storage, now);
+    storage.setItem(
+      ACTIVE_ORDER_STORAGE_KEY,
+      JSON.stringify({
+        token: "a".repeat(24),
+        orderNumber: "A-100",
+        savedAt: now,
+      }),
+    );
+
+    const empty = resetStoredCartAfterSuccessfulOrder("pickup", storage);
+    assert.equal(empty.lines.length, 0);
+    assert.equal(readStoredCart(storage, now), null);
+    assert.ok(storage.getItem(ACTIVE_ORDER_STORAGE_KEY));
+  });
+
+  it("failed checkout must not call reset — stale persist would restore cart", () => {
+    const storage = mockStorage();
+    const now = 1_700_000_000_000;
+    writeStoredCart(sampleCart, storage, now);
+    const gate = createCartPersistGate();
+    gate.completeStorageHydration();
+    gate.shouldPersistToStorage();
+
+    persistCartIfAllowed(gate, sampleCart, storage, now);
+    assert.deepEqual(readStoredCart(storage, now), sampleCart);
+
+    const empty = resetStoredCartAfterSuccessfulOrder("pickup", storage);
+    persistCartIfAllowed(gate, empty, storage, now);
+    assert.equal(readStoredCart(storage, now), null);
+
+    persistCartIfAllowed(gate, sampleCart, storage, now);
+    assert.deepEqual(readStoredCart(storage, now), sampleCart);
+  });
+});
 
 describe("storefront mount persistence regression", () => {
   it("fresh stored cart survives mount reload without write-effect wipe", () => {

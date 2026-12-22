@@ -1,5 +1,6 @@
 import {
   CART_STORAGE_KEY,
+  emptyCart,
   type StoredCart,
   type StoredCartLine,
 } from "@/components/ordering/cart-types";
@@ -170,6 +171,22 @@ export function clearStoredCart(
   } catch {
     // ignore
   }
+}
+
+/**
+ * Synchronously wipe persisted cart after a successful order.
+ * Returns the empty cart snapshot callers should apply to React state so the
+ * persist effect cannot rewrite stale lines back to `localStorage`.
+ */
+export function resetStoredCartAfterSuccessfulOrder(
+  fulfillment: FulfillmentType = "pickup",
+  storage: Pick<Storage, "removeItem"> | null = isBrowser()
+    ? window.localStorage
+    : null,
+): StoredCart {
+  const empty = emptyCart(fulfillment);
+  clearStoredCart(storage);
+  return empty;
 }
 
 /**
