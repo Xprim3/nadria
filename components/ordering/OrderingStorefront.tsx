@@ -863,8 +863,7 @@ export function OrderingStorefront({
               <OrderingHeaderStatus status={data.openStatus} />
               <ActiveOrderHeaderButton
                 tone="ordering"
-                responsiveLayout
-                className="hidden lg:inline-flex"
+                className="max-lg:!hidden"
               />
             </div>
           </div>
@@ -1012,6 +1011,7 @@ export function OrderingStorefront({
           <ActiveOrderHeaderButton
             tone="ordering"
             compact
+            liveIndicator
             className="pointer-events-auto shadow-md"
           />
         </div>
