@@ -1,8 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { IconClock, IconDelivery, IconPickup } from "@/components/ordering/ordering-icons";
+import {
+  OrderTrackingItemsSummary,
+  type OrderTrackingItem,
+} from "@/components/ordering/OrderTrackingItemsSummary";
 import {
   IconOrderCompleted,
   IconOrderConfirmed,
@@ -12,7 +23,6 @@ import {
   IconTrackingCheck,
   TrackingStatusIcon,
 } from "@/components/ordering/tracking-icons";
-import { formatPriceCentsDe } from "@/lib/format";
 import {
   clearActiveOrderIfMatches,
   saveActiveOrder,
@@ -44,7 +54,11 @@ type TrackingPayload = {
   estimatedMinutes: number | null;
   rejectionReason: string | null;
   customerNotes: string | null;
+  customerName: string;
+  customerPhone: string;
   paymentLabel: string;
+  paymentMethod: string;
+  paymentStatus: string | null;
   subtotalCents: number;
   deliveryFeeCents: number;
   totalCents: number;
@@ -54,14 +68,7 @@ type TrackingPayload = {
   deliveryPostalCode: string | null;
   deliveryCity: string | null;
   deliveryFloorNotes: string | null;
-  items: {
-    name: string;
-    itemNumber: string | null;
-    unitPriceCents: number;
-    quantity: number;
-    note: string | null;
-    modifiers: { group: string; option: string; priceCents: number }[];
-  }[];
+  items: OrderTrackingItem[];
 };
 
 type ExpiredTrackingPayload = {
@@ -71,6 +78,12 @@ type ExpiredTrackingPayload = {
 };
 
 const POLL_MS = 8000;
+
+const PRIMARY_LINK_CLASS =
+  "inline-flex min-h-11 min-w-[44px] items-center justify-center font-medium text-brand-wine underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine";
+
+const PRIMARY_BTN_CLASS =
+  "flex min-h-11 w-full touch-manipulation items-center justify-center rounded-full bg-brand-wine px-4 font-semibold text-brand-gold-soft transition-colors hover:bg-brand-wine-hover active:bg-brand-wine-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine";
 
 function restaurantTelHref(phone: string | null | undefined): string | null {
   if (!phone?.trim()) return null;
@@ -94,21 +107,21 @@ function milestoneStepIcon(
   state: ReturnType<typeof milestoneState>,
 ) {
   if (state === "done") {
-    return <IconTrackingCheck className="size-4 sm:size-5" />;
+    return <IconTrackingCheck className="size-4 sm:size-[1.125rem]" />;
   }
   if (milestone === 0) {
-    return <IconOrderConfirmed className="size-4 sm:size-5" />;
+    return <IconOrderConfirmed className="size-4 sm:size-[1.125rem]" />;
   }
   if (milestone === 1) {
-    return <IconOrderPreparing className="size-4 sm:size-5" />;
+    return <IconOrderPreparing className="size-4 sm:size-[1.125rem]" />;
   }
   if (status === "out_for_delivery") {
-    return <IconOrderEnRoute className="size-4 sm:size-5" />;
+    return <IconOrderEnRoute className="size-4 sm:size-[1.125rem]" />;
   }
   if (status === "ready" && fulfillment === "pickup") {
-    return <IconOrderReady className="size-4 sm:size-5" />;
+    return <IconOrderReady className="size-4 sm:size-[1.125rem]" />;
   }
-  return <IconOrderCompleted className="size-4 sm:size-5" />;
+  return <IconOrderCompleted className="size-4 sm:size-[1.125rem]" />;
 }
 
 function HorizontalMilestoneStepper({
@@ -131,23 +144,19 @@ function HorizontalMilestoneStepper({
         const label = milestoneLabel(milestone, status, fulfillment);
         const connectorDone =
           idx > 0 &&
-          isConnectorAfterMilestoneDone(
-            MILESTONES[idx - 1],
-            status,
-            fulfillment,
-          );
+          isConnectorAfterMilestoneDone(MILESTONES[idx - 1], status, fulfillment);
 
         return (
           <Fragment key={milestone}>
             {idx > 0 ? (
               <div
-                className="flex min-w-0 flex-1 items-center self-start pt-[1.125rem]"
+                className="flex min-w-0 flex-1 items-center self-start pt-4"
                 aria-hidden
               >
                 <div
                   className={
                     "h-0.5 w-full rounded-full " +
-                    (connectorDone ? "bg-red-800" : "bg-stone-200")
+                    (connectorDone ? "bg-brand-wine" : "bg-border")
                   }
                 />
               </div>
@@ -158,12 +167,12 @@ function HorizontalMilestoneStepper({
             >
               <div
                 className={
-                  "flex size-9 shrink-0 items-center justify-center rounded-full border-2 sm:size-10 " +
+                  "flex size-8 shrink-0 items-center justify-center rounded-full border-2 sm:size-9 " +
                   (state === "done"
-                    ? "border-red-900 bg-red-900 text-amber-50"
+                    ? "border-brand-wine bg-brand-wine text-brand-gold-soft"
                     : state === "current"
-                      ? "tracking-step-current border-red-800 bg-[#faf7f2] text-red-900"
-                      : "border-stone-300 bg-stone-100 text-stone-400")
+                      ? "tracking-step-current border-brand-gold-border bg-surface text-brand-wine"
+                      : "border-border bg-surface-muted text-ink-subtle")
                 }
                 aria-current={state === "current" ? "step" : undefined}
                 key={
@@ -178,10 +187,10 @@ function HorizontalMilestoneStepper({
                 className={
                   "mt-1.5 w-full text-center text-[10px] font-semibold leading-tight sm:text-xs " +
                   (state === "current"
-                    ? "text-red-950"
+                    ? "text-brand-wine-deep"
                     : state === "done"
-                      ? "text-stone-800"
-                      : "text-stone-400")
+                      ? "text-ink"
+                      : "text-ink-subtle")
                 }
               >
                 {label}
@@ -190,6 +199,14 @@ function HorizontalMilestoneStepper({
           </Fragment>
         );
       })}
+    </div>
+  );
+}
+
+function TrackingShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
+      {children}
     </div>
   );
 }
@@ -324,67 +341,69 @@ export function OrderTrackingView({ token }: { token: string }) {
   if (expired) {
     const tel = restaurantTelHref(expired.restaurantPhone);
     return (
-      <div className="mx-auto max-w-lg px-4 py-12 sm:py-16">
-        <h1 className="font-serif text-xl font-medium leading-tight text-stone-950 sm:text-2xl">
+      <TrackingShell>
+        <header>
+          <Link href="/bestellen" className={PRIMARY_LINK_CLASS}>
+            Zur Speisekarte
+          </Link>
+        </header>
+        <h1 className="mt-6 font-serif text-2xl font-medium leading-tight text-ink sm:text-3xl">
           Dieser Bestell-Link ist abgelaufen
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-stone-700">
-          Zu deinem Schutz sind Live-Links zur Bestellverfolgung nur 24 Stunden
-          gültig. Danach kann hier keine Detailansicht mehr geladen werden.
+        <p className="mt-3 max-w-prose text-sm leading-relaxed text-ink-secondary">
+          Zu deinem Schutz sind Live-Links zur Bestellverfolgung nur 24 Stunden gültig.
+          Danach kann hier keine Detailansicht mehr geladen werden.
         </p>
-        <p className="mt-4 text-sm text-stone-800">
+        <p className="mt-4 text-sm text-ink">
           Bestellnummer:{" "}
-          <span className="font-semibold text-stone-950">{expired.orderNumber}</span>
+          <span className="font-semibold tabular-nums">{expired.orderNumber}</span>
         </p>
         {tel ? (
-          <a
-            href={tel}
-            className="mt-6 flex min-h-12 w-full items-center justify-center rounded-2xl bg-red-900 px-4 font-serif text-lg font-semibold text-amber-50 transition hover:bg-red-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-          >
-            Anrufen
+          <a href={tel} className={`${PRIMARY_BTN_CLASS} mt-8 max-w-md font-serif text-lg`}>
+            Restaurant anrufen
           </a>
         ) : null}
         <nav
-          className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4"
+          className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6"
           aria-label="Weitere Aktionen"
         >
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-center font-medium text-red-900 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-          >
+          <Link href="/" className={PRIMARY_LINK_CLASS}>
             Zur Startseite
           </Link>
-          <Link
-            href="/bestellen"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-center font-medium text-red-900 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-          >
+          <Link href="/bestellen" className={PRIMARY_LINK_CLASS}>
             Noch etwas bestellen
           </Link>
         </nav>
-      </div>
+      </TrackingShell>
     );
   }
 
   if (fatalError) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <p className="text-red-900">{fatalError}</p>
-        <Link
-          href="/"
-          className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl px-4 font-medium text-red-900 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-        >
-          Zur Startseite
-        </Link>
-      </div>
+      <TrackingShell>
+        <header>
+          <Link href="/bestellen" className={PRIMARY_LINK_CLASS}>
+            Zur Speisekarte
+          </Link>
+        </header>
+        <p className="mt-10 text-center text-brand-wine" role="alert">
+          {fatalError}
+        </p>
+        <div className="mt-8 text-center">
+          <Link href="/" className={PRIMARY_LINK_CLASS}>
+            Zur Startseite
+          </Link>
+        </div>
+      </TrackingShell>
     );
   }
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center text-stone-600">
-        <p className="font-medium text-stone-800">Bestellstatus wird geladen</p>
-        <p className="mt-2 text-sm">Einen kleinen Moment bitte.</p>
-      </div>
+      <TrackingShell>
+        <p className="py-16 text-center font-medium text-ink">Bestellstatus wird geladen</p>
+        <p className="text-center text-sm text-ink-muted">Einen kleinen Moment bitte.</p>
+      </TrackingShell>
     );
   }
 
@@ -406,234 +425,222 @@ export function OrderTrackingView({ token }: { token: string }) {
       : null;
 
   const tel = restaurantTelHref(data.restaurantPhone);
-
   const FulfillmentIcon = fulfillment === "delivery" ? IconDelivery : IconPickup;
+  const headline = statusHeadline(data.status, fulfillment);
+  const subtext = statusSubtext(data.status, fulfillment);
 
   return (
-    <div className="mx-auto max-w-2xl min-w-0 px-4 py-4 sm:py-8">
+    <TrackingShell>
       {toast ? (
         <div
           role="status"
           aria-live="polite"
-          className="tracking-toast-enter fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-2xl border border-red-200 bg-white px-4 py-3 text-center text-sm font-semibold text-red-950 shadow-lg sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2"
+          className="tracking-toast-enter fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-2xl border border-border-strong bg-surface px-4 py-3 text-center text-sm font-semibold text-ink shadow-menu-card sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 motion-reduce:animate-none"
         >
           {toast}
         </div>
       ) : null}
 
-      <header>
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-red-900 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-        >
-          Zur Startseite
+      <header className="flex min-w-0 items-center justify-between gap-3 border-b border-border pb-4">
+        <Link href="/bestellen" className={`${PRIMARY_LINK_CLASS} text-sm`}>
+          ← Zur Speisekarte
         </Link>
+        <p className="shrink-0 text-xs font-medium tabular-nums text-ink-muted">
+          Nr. {data.orderNumber}
+        </p>
       </header>
 
       {pollError ? (
         <p
           role="status"
-          className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950 ring-1 ring-amber-200/80"
+          className="mt-4 rounded-xl bg-status-warning-bg px-3 py-2 text-sm text-status-warning-text ring-1 ring-status-warning-border"
         >
           Verbindung kurz unterbrochen. Wir zeigen den letzten bekannten Stand.
         </p>
       ) : null}
 
-      <h1 className="mt-2 font-serif text-xl font-medium leading-tight text-stone-950 sm:text-2xl">
-        Bestellung {data.orderNumber}
-      </h1>
-      {lastCheckedAt ? (
-        <p className="mt-1 text-xs text-stone-500">
-          Zuletzt geprüft: {formatLastChecked(lastCheckedAt)}
-        </p>
-      ) : null}
-
-      <section
-        className={
-          "mt-3 rounded-2xl border px-4 py-4 sm:px-5 " +
-          (data.status === "cancelled"
-            ? "border-red-200 bg-red-50/90"
-            : "border-red-900/15 bg-linear-to-br from-white to-[#f5efe6]")
-        }
-        aria-labelledby="tracking-status-heading"
-      >
-        <div className="flex gap-3 sm:gap-4">
-          <div
-            className={
-              "tracking-hero-icon-enter flex size-12 shrink-0 items-center justify-center rounded-xl sm:size-14 " +
-              (data.status === "cancelled"
-                ? "bg-red-100 text-red-900"
-                : celebratory
-                  ? "bg-red-900 text-amber-50 ring-2 ring-red-900/20"
-                  : "bg-red-900 text-amber-50")
-            }
-            key={`${data.status}-${statusVersion}`}
-          >
-            <TrackingStatusIcon status={data.status} className="size-7 sm:size-8" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h2
-              id="tracking-status-heading"
-              className="font-serif text-lg font-medium leading-snug text-stone-950 sm:text-xl"
-            >
-              {statusHeadline(data.status, fulfillment)}
-            </h2>
-            <p className="mt-1 text-sm leading-snug text-stone-700">
-              {statusSubtext(data.status, fulfillment)}
+      <div className="mt-6 lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start lg:gap-12 xl:gap-16">
+        <div className="min-w-0">
+          <section aria-labelledby="tracking-status-heading">
+            <p className="text-xs font-semibold uppercase tracking-eyebrow-tight text-ink-muted">
+              Live-Status
             </p>
+
+            <div
+              aria-live="polite"
+              aria-atomic="true"
+              className="mt-2 min-w-0"
+              key={`${data.status}-${statusVersion}`}
+            >
+              <h1
+                id="tracking-status-heading"
+                className="font-serif text-2xl font-medium leading-tight text-ink sm:text-3xl"
+              >
+                {headline}
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-ink-secondary sm:text-base">
+                {subtext}
+              </p>
+            </div>
+
             {data.status === "cancelled" && data.rejectionReason ? (
-              <p className="mt-2 text-sm text-red-900">
+              <p className="mt-3 text-sm text-status-danger-text">
                 Grund: {data.rejectionReason}
               </p>
             ) : null}
-            <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-700 sm:text-sm">
-              <div className="flex items-center gap-1.5">
-                <FulfillmentIcon className="size-4 shrink-0 text-red-900" aria-hidden />
-                <dt className="sr-only">Art</dt>
-                <dd className="font-medium">
-                  {fulfillment === "delivery" ? "Lieferung" : "Abholung"}
-                </dd>
+
+            <div
+              className={
+                "tracking-hero-icon-enter mt-5 flex gap-3 sm:gap-4 motion-reduce:animate-none " +
+                (data.status === "cancelled"
+                  ? "text-status-danger-text"
+                  : "text-brand-wine")
+              }
+              key={`icon-${data.status}-${statusVersion}`}
+            >
+              <div
+                className={
+                  "flex size-12 shrink-0 items-center justify-center rounded-xl sm:size-14 " +
+                  (data.status === "cancelled"
+                    ? "bg-status-danger-bg text-status-danger-text"
+                    : celebratory
+                      ? "bg-brand-wine text-brand-gold-soft ring-2 ring-brand-gold-border/40"
+                      : "bg-brand-wine text-brand-gold-soft")
+                }
+              >
+                <TrackingStatusIcon status={data.status} className="size-7 sm:size-8" />
               </div>
-              {requestedLabel ? (
-                <div className="flex items-center gap-1.5">
-                  <IconClock className="size-4 shrink-0 text-red-900" aria-hidden />
-                  <dt className="sr-only">Zeit</dt>
-                  <dd>{requestedLabel}</dd>
+              <dl className="flex min-w-0 flex-1 flex-col gap-2 text-sm text-ink-secondary">
+                <div className="flex items-center gap-2">
+                  <FulfillmentIcon className="size-4 shrink-0 text-brand-wine" aria-hidden />
+                  <dt className="sr-only">Art</dt>
+                  <dd className="font-medium text-ink">
+                    {fulfillment === "delivery" ? "Lieferung" : "Abholung"}
+                  </dd>
                 </div>
-              ) : null}
-              {data.estimatedMinutes &&
-              (data.status === "confirmed" || data.status === "preparing") ? (
-                <div className="flex items-center gap-1">
-                  <dt className="font-medium text-stone-800">Geschätzt:</dt>
-                  <dd>ca. {data.estimatedMinutes} Min.</dd>
+                {requestedLabel ? (
+                  <div className="flex items-center gap-2">
+                    <IconClock className="size-4 shrink-0 text-brand-wine" aria-hidden />
+                    <dt className="sr-only">Zeit</dt>
+                    <dd>{requestedLabel}</dd>
+                  </div>
+                ) : null}
+                {data.estimatedMinutes &&
+                (data.status === "confirmed" || data.status === "preparing") ? (
+                  <div>
+                    <dt className="sr-only">Geschätzte Dauer</dt>
+                    <dd>
+                      <span className="font-medium text-ink">Geschätzt:</span> ca.{" "}
+                      {data.estimatedMinutes} Min.
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            </div>
+
+            {lastCheckedAt ? (
+              <p className="mt-3 text-xs text-ink-subtle">
+                Zuletzt aktualisiert: {formatLastChecked(lastCheckedAt)}
+              </p>
+            ) : null}
+
+            {data.status !== "cancelled" ? (
+              <div className="mt-6 border-t border-border pt-6">
+                <HorizontalMilestoneStepper
+                  status={data.status}
+                  fulfillment={fulfillment}
+                  statusVersion={statusVersion}
+                />
+              </div>
+            ) : null}
+          </section>
+
+          <section
+            className="mt-10 divide-y divide-border border-t border-border pt-10 lg:mt-12"
+            aria-labelledby="tracking-fulfillment-heading"
+          >
+            <div className="pb-8">
+              <h2
+                id="tracking-fulfillment-heading"
+                className="font-serif text-xl font-medium text-ink"
+              >
+                {fulfillment === "delivery" ? "Lieferung" : "Abholung"}
+              </h2>
+              <dl className="mt-4 space-y-3 text-sm">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-ink-muted">Name</dt>
+                  <dd className="text-right font-medium text-ink">{data.customerName}</dd>
                 </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-ink-muted">Telefon</dt>
+                  <dd className="text-right font-medium tabular-nums text-ink">
+                    {data.customerPhone}
+                  </dd>
+                </div>
+                {deliveryAddress ? (
+                  <div className="flex justify-between gap-4">
+                    <dt className="shrink-0 text-ink-muted">Adresse</dt>
+                    <dd className="max-w-[14rem] text-right font-medium leading-snug text-ink sm:max-w-xs">
+                      {deliveryAddress}
+                    </dd>
+                  </div>
+                ) : null}
+                {requestedLabel ? (
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-ink-muted">Zeit</dt>
+                    <dd className="text-right font-medium text-ink">{requestedLabel}</dd>
+                  </div>
+                ) : null}
+                {data.customerNotes?.trim() ? (
+                  <div className="flex justify-between gap-4">
+                    <dt className="shrink-0 text-ink-muted">Deine Notiz</dt>
+                    <dd className="max-w-[14rem] text-right text-ink sm:max-w-xs">
+                      {data.customerNotes.trim()}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            </div>
+
+            <footer className="pt-8">
+              <p className="text-sm text-ink-secondary">
+                Fragen zur Bestellung? Wir helfen dir gern.
+              </p>
+              {tel ? (
+                <a
+                  href={tel}
+                  className={`${PRIMARY_BTN_CLASS} mt-4 font-serif text-lg`}
+                >
+                  Restaurant anrufen
+                </a>
               ) : null}
-            </dl>
-          </div>
+              <nav
+                className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6"
+                aria-label="Weitere Aktionen"
+              >
+                <Link href="/bestellen" className={PRIMARY_LINK_CLASS}>
+                  Weitere Bestellung
+                </Link>
+                <Link href="/" className={PRIMARY_LINK_CLASS}>
+                  Zur Startseite
+                </Link>
+              </nav>
+            </footer>
+          </section>
         </div>
 
-        {data.status !== "cancelled" ? (
-          <div className="mt-4 border-t border-red-900/10 pt-4">
-            <HorizontalMilestoneStepper
-              status={data.status}
-              fulfillment={fulfillment}
-              statusVersion={statusVersion}
-            />
-          </div>
-        ) : null}
-      </section>
-
-      <section className="mt-6 border-t border-stone-200 pt-6">
-        <h2 className="font-serif text-xl text-stone-950">Lieferung und Zahlung</h2>
-        <dl className="mt-4 space-y-3 text-sm">
-          <div className="flex justify-between gap-4">
-            <dt className="text-stone-600">Art</dt>
-            <dd className="text-right font-medium text-stone-900">
-              {fulfillment === "delivery" ? "Lieferung" : "Abholung"}
-            </dd>
-          </div>
-          {deliveryAddress ? (
-            <div className="flex justify-between gap-4">
-              <dt className="text-stone-600">Adresse</dt>
-              <dd className="max-w-[16rem] text-right font-medium text-stone-900">
-                {deliveryAddress}
-              </dd>
-            </div>
-          ) : null}
-          <div className="flex justify-between gap-4">
-            <dt className="text-stone-600">Zahlung</dt>
-            <dd className="text-right font-medium text-stone-900">
-              {data.paymentLabel}
-            </dd>
-          </div>
-          {data.customerNotes?.trim() ? (
-            <div className="flex justify-between gap-4">
-              <dt className="text-stone-600">Deine Notiz</dt>
-              <dd className="max-w-[16rem] text-right text-stone-900">
-                {data.customerNotes.trim()}
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-      </section>
-
-      <section className="mt-6 border-t border-stone-200 pt-6">
-        <h2 className="font-serif text-lg text-stone-950 sm:text-xl">Deine Gerichte</h2>
-        <ul className="mt-4 divide-y divide-stone-100 text-sm">
-          {data.items.map((item, idx) => (
-            <li key={`${item.name}-${idx}`} className="py-4 first:pt-0">
-              <div className="flex justify-between gap-3 font-medium text-stone-900">
-                <span>
-                  {item.quantity}× {item.name}
-                </span>
-                <span className="shrink-0 tabular-nums">
-                  {formatPriceCentsDe(item.unitPriceCents * item.quantity)}
-                </span>
-              </div>
-              {item.modifiers.map((m) => (
-                <p key={m.option} className="mt-1 text-stone-600">
-                  + {m.option}
-                  {m.priceCents > 0
-                    ? ` (${formatPriceCentsDe(m.priceCents)})`
-                    : ""}
-                </p>
-              ))}
-              {item.note ? (
-                <p className="mt-1 text-stone-600">Notiz: {item.note}</p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-        <dl className="mt-4 space-y-2 border-t border-stone-100 pt-4 text-sm">
-          <div className="flex justify-between text-stone-800">
-            <dt>Zwischensumme</dt>
-            <dd className="tabular-nums">{formatPriceCentsDe(data.subtotalCents)}</dd>
-          </div>
-          {data.deliveryFeeCents > 0 ? (
-            <div className="flex justify-between text-stone-800">
-              <dt>Liefergebühr</dt>
-              <dd className="tabular-nums">
-                {formatPriceCentsDe(data.deliveryFeeCents)}
-              </dd>
-            </div>
-          ) : null}
-          <div className="flex justify-between text-base font-semibold text-stone-950">
-            <dt>Gesamt</dt>
-            <dd className="tabular-nums">{formatPriceCentsDe(data.totalCents)}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <footer className="mt-8 border-t border-stone-200 pt-6 pb-6">
-        <p className="text-center text-sm text-stone-600">
-          Fragen zur Bestellung? Wir helfen dir gern.
-        </p>
-        {tel ? (
-          <a
-            href={tel}
-            className="mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl bg-red-900 px-4 font-serif text-lg font-semibold text-amber-50 transition hover:bg-red-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-          >
-            Anrufen: {data.restaurantPhone}
-          </a>
-        ) : null}
-        <nav
-          className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center sm:gap-6"
-          aria-label="Weitere Aktionen"
-        >
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-center font-medium text-red-900 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-          >
-            Zur Startseite
-          </Link>
-          <Link
-            href="/bestellen"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-center font-medium text-red-900 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-          >
-            Noch etwas bestellen
-          </Link>
-        </nav>
-      </footer>
-    </div>
+        <aside className="mt-10 min-w-0 border-t border-border pt-10 lg:mt-0 lg:border-t-0 lg:pt-0 lg:pl-0">
+          <OrderTrackingItemsSummary
+            items={data.items}
+            subtotalCents={data.subtotalCents}
+            deliveryFeeCents={data.deliveryFeeCents}
+            totalCents={data.totalCents}
+            paymentLabel={data.paymentLabel}
+            paymentMethod={data.paymentMethod}
+            paymentStatus={data.paymentStatus}
+          />
+        </aside>
+      </div>
+    </TrackingShell>
   );
 }
