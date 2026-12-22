@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   Fragment,
   type ReactNode,
@@ -80,9 +79,6 @@ type ExpiredTrackingPayload = {
 };
 
 const POLL_MS = 8000;
-
-const PRIMARY_LINK_CLASS =
-  "inline-flex min-h-11 min-w-[44px] items-center justify-center font-medium text-brand-wine underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine";
 
 const PRIMARY_BTN_CLASS =
   "flex min-h-11 w-full touch-manipulation items-center justify-center rounded-full bg-brand-wine px-4 font-semibold text-brand-gold-soft transition-colors hover:bg-brand-wine-hover active:bg-brand-wine-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine";
@@ -222,6 +218,8 @@ function TrackingPageActions({
   phoneDisplay?: string | null;
   className?: string;
 }) {
+  if (!tel) return null;
+
   return (
     <section
       className={`border-t border-border pt-8 pb-10 sm:pb-12 ${className}`}
@@ -230,27 +228,14 @@ function TrackingPageActions({
       <p className="text-center text-sm text-ink-secondary sm:text-left">
         Fragen zur Bestellung? Wir helfen dir gern.
       </p>
-      {tel ? (
-        <a
-          href={tel}
-          className={`${PRIMARY_BTN_CLASS} mt-4 max-w-md font-serif text-lg sm:mx-0`}
-        >
-          {phoneDisplay?.trim()
-            ? `Anrufen: ${phoneDisplay.trim()}`
-            : "Restaurant anrufen"}
-        </a>
-      ) : null}
-      <nav
-        className="mt-6 flex flex-col gap-3 sm:max-w-md sm:flex-row sm:flex-wrap sm:gap-6"
-        aria-label="Weitere Aktionen"
+      <a
+        href={tel}
+        className={`${PRIMARY_BTN_CLASS} mt-4 max-w-md font-serif text-lg sm:mx-0`}
       >
-        <Link href="/bestellen" className={`${PRIMARY_LINK_CLASS} w-full sm:w-auto`}>
-          Zur Speisekarte
-        </Link>
-        <Link href="/" className={`${PRIMARY_LINK_CLASS} w-full sm:w-auto`}>
-          Zur Startseite
-        </Link>
-      </nav>
+        {phoneDisplay?.trim()
+          ? `Anrufen: ${phoneDisplay.trim()}`
+          : "Restaurant anrufen"}
+      </a>
     </section>
   );
 }
@@ -434,10 +419,7 @@ export function OrderTrackingView({
 
   if (fatalError) {
     return (
-      <TrackingPageLayout
-        openStatus={openStatus}
-        actions={<TrackingPageActions tel={null} />}
-      >
+      <TrackingPageLayout openStatus={openStatus}>
         <p className="py-10 text-center text-brand-wine sm:py-16" role="alert">
           {fatalError}
         </p>
