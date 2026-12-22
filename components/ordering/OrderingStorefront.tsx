@@ -432,27 +432,6 @@ export function OrderingStorefront({
     setModifierSelection(initial);
   };
 
-  const adjustSimpleItemQty = useCallback((item: CatalogMenuItem, delta: number) => {
-    const key = lineKey(item.id, [], "");
-    setCart((prev) => {
-      const existing = prev.lines.find((l) => l.key === key);
-      if (!existing) return prev;
-      const nextQty = existing.quantity + delta;
-      if (nextQty <= 0) {
-        return {
-          ...prev,
-          lines: prev.lines.filter((l) => l.key !== key),
-        };
-      }
-      return {
-        ...prev,
-        lines: prev.lines.map((l) =>
-          l.key === key ? { ...l, quantity: nextQty } : l,
-        ),
-      };
-    });
-  }, []);
-
   const addSimpleItemToCart = useCallback((item: CatalogMenuItem) => {
     const key = lineKey(item.id, [], "");
     setCart((prev) => {
@@ -837,17 +816,13 @@ export function OrderingStorefront({
               <ul className="mt-4 max-lg:divide-y max-lg:divide-border max-lg:border-y max-lg:border-border lg:mt-5 lg:grid lg:grid-cols-1 lg:gap-4 xl:grid-cols-2 xl:gap-5 2xl:grid-cols-3 2xl:gap-5">
                 {cat.items.map((item) => {
                   const inCartQty = cartQtyByMenuItemId.get(item.id) ?? 0;
-                  const isSimpleInCart =
-                    inCartQty > 0 && item.modifierGroups.length === 0;
                   return (
                     <OrderingMenuItem
                       key={item.id}
                       item={item}
                       inCartQty={inCartQty}
-                      isSimpleInCart={isSimpleInCart}
                       onAddSimple={() => addSimpleItemToCart(item)}
                       onOpenCustomize={() => openCustomize(item)}
-                      onAdjustSimpleQty={(delta) => adjustSimpleItemQty(item, delta)}
                     />
                   );
                 })}
