@@ -308,8 +308,8 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
         : props.submitting
           ? "Wird gesendet…"
           : props.breakdown
-            ? `Zahlungspflichtig bestellen · ${formatPriceCentsDe(props.breakdown.displayTotalCents)}`
-            : "Zahlungspflichtig bestellen";
+            ? `Jetzt kaufen · ${formatPriceCentsDe(props.breakdown.displayTotalCents)}`
+            : "Jetzt kaufen";
 
   const progressPct = (step / ORDER_TOTAL_STEPS) * 100;
   const cartItemCount = props.cart.lines.reduce((s, l) => s + l.quantity, 0);

@@ -8,13 +8,13 @@ import type { CheckoutBreakdown } from "@/lib/ordering/pricing";
 
 export const ORDERING_TOUCH = "touch-manipulation";
 
-/** Stacked primary-over-back on narrow viewports; side-by-side from `sm`. */
+/** Stacked primary-over-back in narrow containers (phones, desktop cart sidebar); row from ~29rem container width. */
 export const ORDERING_CHECKOUT_FOOTER_ROW =
-  "flex flex-col-reverse items-stretch gap-2.5 sm:flex-row sm:items-center";
+  "@container flex w-full flex-col-reverse items-stretch gap-2.5 @min-[29rem]:flex-row @min-[29rem]:items-center";
 
-export const ORDERING_CHECKOUT_BACK_BTN_CLASS = `${ORDERING_TOUCH} inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 sm:w-auto sm:justify-start`;
+export const ORDERING_CHECKOUT_BACK_BTN_CLASS = `${ORDERING_TOUCH} inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-surface px-4 text-sm font-semibold text-ink @min-[29rem]:w-auto @min-[29rem]:justify-start`;
 
-export const ORDERING_CHECKOUT_PRIMARY_BTN_CLASS = `${ORDERING_TOUCH} min-h-12 w-full whitespace-nowrap rounded-full bg-red-900 px-3 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50 sm:min-w-0 sm:flex-1 lg:min-h-[3.25rem] lg:text-base xl:text-lg`;
+export const ORDERING_CHECKOUT_PRIMARY_BTN_CLASS = `${ORDERING_TOUCH} min-h-12 w-full whitespace-nowrap rounded-full bg-brand-wine px-3 py-3 text-sm font-semibold text-brand-gold-soft disabled:opacity-50 @min-[29rem]:min-w-0 @min-[29rem]:flex-1 lg:min-h-[3.25rem] lg:text-base xl:text-lg`;
 
 export const ORDERING_FIELD_CLASS =
   "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-sm outline-none transition-[border-color,box-shadow] focus:border-red-900 focus:ring-2 focus:ring-red-900/20 sm:text-sm";
