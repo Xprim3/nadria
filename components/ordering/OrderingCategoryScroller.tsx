@@ -102,7 +102,7 @@ export function OrderingCategoryScroller({
               onClick={() => onSelectCategory(cat.id)}
               className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine/45 lg:px-4 lg:py-2.5 xl:px-5 xl:py-3 xl:text-base ${
                 activeCategoryId === cat.id
-                  ? "border border-transparent bg-brand-gold text-ink shadow-sm"
+                  ? "border border-transparent bg-brand-wine text-brand-gold-soft shadow-sm"
                   : "border border-border bg-surface text-ink-secondary hover:border-border-strong"
               }`}
             >
