@@ -178,7 +178,6 @@
 
 /* clip (not hidden) avoids breaking position: sticky on descendants in WebKit. */
 html {
-  scroll-behavior: smooth;
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -221,6 +220,16 @@ body {
 .ordering-category-scroll::-webkit-scrollbar {
   display: none;
   height: 0;
+}
+
+.ordering-menu-item-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 110px;
+}
+
+.ordering-slide-sheet-panel {
+  max-height: 88vh;
+  max-height: 88dvh;
 }
 
 /* Desktop menu sticky toolbar: flush editorial bar, no card chrome. */

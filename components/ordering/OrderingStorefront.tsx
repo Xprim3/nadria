@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { isBodyScrollLockActive } from "@/components/ordering/body-scroll-lock";
 import type { CheckoutSheetEntry } from "@/components/ordering/OrderingCheckoutFlow";
 import { OrderingReservationCheckout } from "@/components/ordering/OrderingCheckoutFlow";
@@ -180,6 +188,7 @@ export function OrderingStorefront({
   const [cart, setCart] = useState<StoredCart>(() => emptyCart());
   const cartPersistGateRef = useRef(createCartPersistGate());
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [activeCategory, setActiveCategory] = useState<string>(
     data.categories[0]?.id ?? "",
   );
@@ -273,7 +282,7 @@ export function OrderingStorefront({
   }, []);
 
   const filteredCategories = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     return data.categories
       .map((cat) => ({
         ...cat,
@@ -287,7 +296,7 @@ export function OrderingStorefront({
         }),
       }))
       .filter((c) => c.items.length > 0);
-  }, [data.categories, search]);
+  }, [data.categories, deferredSearch]);
 
   const cartHasFulfillmentConflict = useMemo(() => {
     return cart.lines.some((line) => {
@@ -449,14 +458,22 @@ export function OrderingStorefront({
     }));
   }, []);
 
-  const openCustomize = (item: CatalogMenuItem) => {
+  const openCustomize = useCallback((item: CatalogMenuItem) => {
     setCustomizeItem(item);
     setCustomQty(1);
     setCustomNote("");
     const initial: Record<string, string[]> = {};
     for (const g of item.modifierGroups) initial[g.id] = [];
     setModifierSelection(initial);
-  };
+  }, []);
+
+  const handleOpenCustomize = useCallback(
+    (itemId: string) => {
+      const item = catalog.get(itemId);
+      if (item) openCustomize(item);
+    },
+    [catalog, openCustomize],
+  );
 
   const addSimpleItemToCart = useCallback((item: CatalogMenuItem) => {
     const key = lineKey(item.id, [], "");
@@ -480,6 +497,14 @@ export function OrderingStorefront({
       return { ...prev, lines: [...prev.lines, line] };
     });
   }, []);
+
+  const handleAddSimple = useCallback(
+    (itemId: string) => {
+      const item = catalog.get(itemId);
+      if (item) addSimpleItemToCart(item);
+    },
+    [catalog, addSimpleItemToCart],
+  );
 
   const toggleModifier = (groupId: string, optionId: string, max: number) => {
     setModifierSelection((prev) => {
@@ -602,9 +627,13 @@ export function OrderingStorefront({
   const categoryTabsRef = useRef<HTMLDivElement>(null);
   const categoryButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const stickyCategoryBarRef = useRef<HTMLDivElement>(null);
-  const scrollSpyLockUntilRef = useRef(0);
+  const scrollSpySuppressedRef = useRef(false);
   const scrollSpyRafRef = useRef<number | null>(null);
   const activeCategoryRef = useRef(activeCategory);
+  const categorySectionTopsRef = useRef<Map<string, number>>(new Map());
+  const menuListContainerRef = useRef<HTMLDivElement>(null);
+  const categoryOffsetsResizeRafRef = useRef<number | null>(null);
+  const pillScrollBehaviorRef = useRef<ScrollBehavior>("auto");
 
   const [categoryScrollOffset, setCategoryScrollOffset] = useState(64);
 
@@ -618,19 +647,58 @@ export function OrderingStorefront({
     setCategoryScrollOffset(Math.ceil(bar.offsetHeight + 12));
   }, []);
 
-  useEffect(() => {
+  const refreshCategorySectionTops = useCallback(() => {
+    const tops = new Map<string, number>();
+    for (const cat of filteredCategories) {
+      const el = document.getElementById(`cat-${cat.id}`);
+      if (el) {
+        tops.set(cat.id, el.getBoundingClientRect().top + window.scrollY);
+      }
+    }
+    categorySectionTopsRef.current = tops;
+  }, [filteredCategories]);
+
+  useLayoutEffect(() => {
     measureCategoryScrollOffset();
+    refreshCategorySectionTops();
     const bar = stickyCategoryBarRef.current;
     if (!bar) return;
 
-    const ro = new ResizeObserver(() => measureCategoryScrollOffset());
+    const onLayoutChange = () => {
+      measureCategoryScrollOffset();
+      refreshCategorySectionTops();
+    };
+
+    const ro = new ResizeObserver(onLayoutChange);
     ro.observe(bar);
-    window.addEventListener("resize", measureCategoryScrollOffset);
+    window.addEventListener("resize", onLayoutChange);
     return () => {
       ro.disconnect();
-      window.removeEventListener("resize", measureCategoryScrollOffset);
+      window.removeEventListener("resize", onLayoutChange);
     };
-  }, [measureCategoryScrollOffset]);
+  }, [measureCategoryScrollOffset, refreshCategorySectionTops]);
+
+  useLayoutEffect(() => {
+    const container = menuListContainerRef.current;
+    if (!container) return;
+
+    const scheduleRefreshCategoryTops = () => {
+      if (categoryOffsetsResizeRafRef.current !== null) return;
+      categoryOffsetsResizeRafRef.current = requestAnimationFrame(() => {
+        categoryOffsetsResizeRafRef.current = null;
+        refreshCategorySectionTops();
+      });
+    };
+
+    const ro = new ResizeObserver(scheduleRefreshCategoryTops);
+    ro.observe(container);
+    return () => {
+      ro.disconnect();
+      if (categoryOffsetsResizeRafRef.current !== null) {
+        cancelAnimationFrame(categoryOffsetsResizeRafRef.current);
+      }
+    };
+  }, [filteredCategories, refreshCategorySectionTops]);
 
   useEffect(() => {
     if (!isLgUp) {
@@ -645,26 +713,32 @@ export function OrderingStorefront({
     return () => window.removeEventListener("scroll", onScroll);
   }, [isLgUp]);
 
-  const centerCategoryPill = useCallback((categoryId: string) => {
-    const container = categoryTabsRef.current;
-    const btn = categoryButtonRefs.current[categoryId];
-    if (!container || !btn) return;
-    const targetLeft = btn.offsetLeft - (container.clientWidth - btn.offsetWidth) / 2;
-    container.scrollTo({
-      left: Math.max(0, targetLeft),
-      behavior: "smooth",
-    });
-  }, []);
+  const centerCategoryPill = useCallback(
+    (categoryId: string, behavior: ScrollBehavior = "auto") => {
+      const container = categoryTabsRef.current;
+      const btn = categoryButtonRefs.current[categoryId];
+      if (!container || !btn) return;
+      const targetLeft =
+        btn.offsetLeft - (container.clientWidth - btn.offsetWidth) / 2;
+      container.scrollTo({
+        left: Math.max(0, targetLeft),
+        behavior,
+      });
+    },
+    [],
+  );
 
   const updateActiveCategoryFromScroll = useCallback(() => {
     if (isBodyScrollLockActive()) return;
-    if (performance.now() < scrollSpyLockUntilRef.current) return;
+    if (scrollSpySuppressedRef.current) return;
 
     const categories = filteredCategories;
     if (categories.length === 0) return;
 
     const bar = stickyCategoryBarRef.current;
     const activationLine = (bar?.offsetHeight ?? 0) + 24;
+    const activationY = window.scrollY + activationLine;
+    const tops = categorySectionTopsRef.current;
 
     const atBottom =
       window.innerHeight + window.scrollY >=
@@ -676,9 +750,9 @@ export function OrderingStorefront({
     } else {
       let found = categories[0]!.id;
       for (const cat of categories) {
-        const el = document.getElementById(`cat-${cat.id}`);
-        if (!el) continue;
-        if (el.getBoundingClientRect().top <= activationLine) {
+        const sectionTop = tops.get(cat.id);
+        if (sectionTop === undefined) continue;
+        if (sectionTop <= activationY) {
           found = cat.id;
         } else {
           break;
@@ -713,28 +787,40 @@ export function OrderingStorefront({
   }, [updateActiveCategoryFromScroll]);
 
   useEffect(() => {
-    centerCategoryPill(activeCategory);
+    centerCategoryPill(activeCategory, pillScrollBehaviorRef.current);
+    pillScrollBehaviorRef.current = "auto";
   }, [activeCategory, centerCategoryPill]);
 
   const scrollToCategory = useCallback(
     (id: string) => {
-      scrollSpyLockUntilRef.current = performance.now() + 650;
+      scrollSpySuppressedRef.current = true;
+      pillScrollBehaviorRef.current = "smooth";
       activeCategoryRef.current = id;
       setActiveCategory(id);
-      centerCategoryPill(id);
 
       const sectionEl = document.getElementById(`cat-${id}`);
       if (!sectionEl) return;
 
       const bar = stickyCategoryBarRef.current;
       const offset = Math.ceil((bar?.offsetHeight ?? 0) + 12);
-      const top = Math.max(
-        0,
-        window.scrollY + sectionEl.getBoundingClientRect().top - offset,
-      );
+      const sectionTop =
+        sectionEl.getBoundingClientRect().top + window.scrollY;
+      categorySectionTopsRef.current.set(id, sectionTop);
+
+      const top = Math.max(0, sectionTop - offset);
       window.scrollTo({ top, behavior: "smooth" });
+
+      let released = false;
+      const releaseScrollSpy = () => {
+        if (released) return;
+        released = true;
+        scrollSpySuppressedRef.current = false;
+        window.removeEventListener("scrollend", releaseScrollSpy);
+      };
+      window.addEventListener("scrollend", releaseScrollSpy, { passive: true });
+      window.setTimeout(releaseScrollSpy, 1500);
     },
-    [centerCategoryPill],
+    [],
   );
 
   return (
@@ -818,7 +904,10 @@ export function OrderingStorefront({
             />
           </div>
 
-          <div className="space-y-10 pb-28 pt-4 lg:space-y-12 lg:pb-10 lg:pt-8">
+          <div
+            ref={menuListContainerRef}
+            className="space-y-10 pb-28 pt-4 lg:space-y-12 lg:pb-10 lg:pt-8"
+          >
           {filteredCategories.map((cat) => (
             <section
               key={cat.id}
@@ -847,8 +936,8 @@ export function OrderingStorefront({
                       key={item.id}
                       item={item}
                       inCartQty={inCartQty}
-                      onAddSimple={() => addSimpleItemToCart(item)}
-                      onOpenCustomize={() => openCustomize(item)}
+                      onAddSimple={handleAddSimple}
+                      onOpenCustomize={handleOpenCustomize}
                     />
                   );
                 })}
@@ -928,7 +1017,7 @@ export function OrderingStorefront({
         </div>
       ) : null}
 
-      <div className="safe-area-pb fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 backdrop-blur lg:hidden">
+      <div className="safe-area-pb fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background p-3 lg:hidden">
         <button
           type="button"
           onClick={() => openCheckoutSheet("order")}

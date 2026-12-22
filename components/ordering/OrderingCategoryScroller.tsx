@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type MutableRefObject,
   type RefObject,
@@ -39,32 +40,46 @@ export function OrderingCategoryScroller({
   onSelectCategory,
 }: OrderingCategoryScrollerProps) {
   const [hints, setHints] = useState({ left: false, right: false });
+  const hintsRafRef = useRef<number | null>(null);
 
   const refreshHints = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
-    setHints({
-      left: el.scrollLeft > 6,
-      right: max - el.scrollLeft > 6,
+    const left = el.scrollLeft > 6;
+    const right = max - el.scrollLeft > 6;
+    setHints((prev) => {
+      if (prev.left === left && prev.right === right) return prev;
+      return { left, right };
     });
   }, [scrollRef]);
+
+  const scheduleRefreshHints = useCallback(() => {
+    if (hintsRafRef.current !== null) return;
+    hintsRafRef.current = requestAnimationFrame(() => {
+      hintsRafRef.current = null;
+      refreshHints();
+    });
+  }, [refreshHints]);
 
   useEffect(() => {
     refreshHints();
     const el = scrollRef.current;
     if (!el) return;
 
-    el.addEventListener("scroll", refreshHints, { passive: true });
-    const ro = new ResizeObserver(refreshHints);
+    el.addEventListener("scroll", scheduleRefreshHints, { passive: true });
+    const ro = new ResizeObserver(scheduleRefreshHints);
     ro.observe(el);
-    window.addEventListener("resize", refreshHints);
+    window.addEventListener("resize", scheduleRefreshHints);
     return () => {
-      el.removeEventListener("scroll", refreshHints);
+      el.removeEventListener("scroll", scheduleRefreshHints);
       ro.disconnect();
-      window.removeEventListener("resize", refreshHints);
+      window.removeEventListener("resize", scheduleRefreshHints);
+      if (hintsRafRef.current !== null) {
+        cancelAnimationFrame(hintsRafRef.current);
+      }
     };
-  }, [categories, refreshHints, scrollRef]);
+  }, [categories, refreshHints, scheduleRefreshHints, scrollRef]);
 
   const scrollBy = (direction: -1 | 1) => {
     const el = scrollRef.current;
