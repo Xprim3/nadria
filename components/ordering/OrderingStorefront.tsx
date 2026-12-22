@@ -20,7 +20,6 @@ import { IconBack } from "@/components/ordering/ordering-icons";
 import { OrderingPauseNotice } from "@/components/ordering/ordering-pause-notice";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
-  CART_STORAGE_KEY,
   emptyCart,
   lineKey,
   type StoredCart,
@@ -29,6 +28,12 @@ import {
 import type { OrderingStorefrontPayload } from "@/lib/data/ordering-storefront";
 import { formatPriceCentsDe } from "@/lib/format";
 import { saveActiveOrder } from "@/lib/ordering/active-order-storage";
+import {
+  clearStoredCart,
+  createCartPersistGate,
+  readStoredCart,
+  writeStoredCart,
+} from "@/lib/ordering/cart-storage";
 import { computeCheckoutBreakdown } from "@/lib/ordering/pricing";
 import type { CatalogMenuItem } from "@/lib/ordering/catalog";
 import { generateTimeSlots } from "@/lib/ordering/slots";
@@ -45,17 +50,6 @@ const ORDERING_TOUCH = "touch-manipulation";
 
 const ORDERING_FIELD_CLASS =
   "mt-1 w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-base text-ink shadow-sm outline-none transition-[border-color,box-shadow] focus:border-brand-wine focus:ring-2 focus:ring-brand-wine/20 sm:text-sm";
-
-function loadCart(): StoredCart {
-  if (typeof window === "undefined") return emptyCart();
-  try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
-    if (!raw) return emptyCart();
-    return JSON.parse(raw) as StoredCart;
-  } catch {
-    return emptyCart();
-  }
-}
 
 function itemMap(payload: OrderingStorefrontPayload) {
   const map = new Map<string, CatalogMenuItem & { categoryName: string }>();
@@ -184,6 +178,7 @@ export function OrderingStorefront({
   const catalog = useMemo(() => catalogMap(data), [data]);
 
   const [cart, setCart] = useState<StoredCart>(() => emptyCart());
+  const cartPersistGateRef = useRef(createCartPersistGate());
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>(
     data.categories[0]?.id ?? "",
@@ -228,15 +223,46 @@ export function OrderingStorefront({
   const [honeypot, setHoneypot] = useState("");
 
   useEffect(() => {
-    const stored = loadCart();
-    const fulfillment = resolveFulfillment(stored.fulfillment, data.settings);
-    queueMicrotask(() => setCart({ ...stored, fulfillment }));
-    queueMicrotask(() => setCheckoutPaymentMode("cash"));
+    const stored = readStoredCart();
+    cartPersistGateRef.current.completeStorageHydration();
+    queueMicrotask(() => {
+      if (stored === null) {
+        setCart(emptyCart(resolveFulfillment("pickup", data.settings)));
+      } else {
+        const fulfillment = resolveFulfillment(stored.fulfillment, data.settings);
+        setCart({ ...stored, fulfillment });
+      }
+      setCheckoutPaymentMode("cash");
+    });
   }, [data.settings]);
 
   useEffect(() => {
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    if (!cartPersistGateRef.current.shouldPersistToStorage()) return;
+    writeStoredCart(cart);
   }, [cart]);
+
+  useEffect(() => {
+    const clearIfStorageExpired = () => {
+      const stored = readStoredCart();
+      if (stored !== null) return;
+      setCart((prev) => {
+        if (prev.lines.length === 0) return prev;
+        return emptyCart(resolveFulfillment(prev.fulfillment, data.settings));
+      });
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "visible") return;
+      clearIfStorageExpired();
+    };
+
+    window.addEventListener("focus", clearIfStorageExpired);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("focus", clearIfStorageExpired);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [data.settings]);
 
   const setFulfillment = (fulfillment: FulfillmentType) => {
     setCart((prev) => ({ ...prev, fulfillment }));
@@ -403,7 +429,7 @@ export function OrderingStorefront({
 
   const completeOrderRedirect = useCallback(
     (input: { publicToken: string; orderNumber: string }) => {
-      localStorage.removeItem(CART_STORAGE_KEY);
+      clearStoredCart();
       saveActiveOrder({
         token: input.publicToken,
         orderNumber: input.orderNumber,
@@ -558,7 +584,7 @@ export function OrderingStorefront({
         setSubmitError(json.error ?? "Bestellung fehlgeschlagen.");
         return;
       }
-      localStorage.removeItem(CART_STORAGE_KEY);
+      clearStoredCart();
       if (json.publicToken && json.orderNumber) {
         saveActiveOrder({
           token: json.publicToken,
