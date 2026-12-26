@@ -17,7 +17,7 @@ const SELECT_CHEVRON = cn(
 
 const UNDERLINE_CONTROL = cn(
   "w-full min-h-11 border-0 border-b border-luxury-gold/55 bg-transparent pb-2.5 pt-2",
-  "font-serif text-sm text-luxury-cream placeholder:text-stone-400/85",
+  "font-serif text-base text-luxury-cream placeholder:text-stone-400/85 sm:text-sm",
   "outline-none transition-colors focus:border-luxury-gold",
 );
 
@@ -255,7 +255,7 @@ export function PublicInlineReservationForm({
               rows={5}
               className={cn(
                 "w-full resize-y rounded-sm border border-luxury-gold/45 bg-black/25 px-3 py-3",
-                "font-serif text-sm text-luxury-cream placeholder:text-stone-400/85",
+                "font-serif text-base text-luxury-cream placeholder:text-stone-400/85 sm:text-sm",
                 "outline-none transition-colors focus:border-luxury-gold",
               )}
               placeholder="Hinweis zur Reservierung (optional)"
@@ -296,7 +296,7 @@ export function PublicInlineReservationForm({
               className={cn(
                 ORDERING_TOUCH,
                 "mt-auto w-full min-h-12 border border-luxury-gold/40 bg-luxury-gold-fill px-6 py-3.5",
-                "font-serif text-sm font-semibold tracking-wide text-stone-950 uppercase",
+                "font-serif text-base font-semibold tracking-wide text-stone-950 uppercase sm:text-sm",
                 "transition hover:brightness-105 active:brightness-95 disabled:opacity-55",
               )}
             >

@@ -39,7 +39,7 @@ export const luxuryPhoneLinkClass = (onLight: boolean) =>
 
 /** Shared button chrome without size/padding/type scale (avoid `cn()` + Tailwind order conflicts). */
 export const luxuryBtnCore = cn(
-  "inline-flex items-center justify-center gap-3.5 border font-luxury-sans font-medium transition-colors duration-200",
+  "inline-flex touch-manipulation items-center justify-center gap-3.5 border font-luxury-sans font-medium transition-colors duration-200",
   "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze",
   "motion-reduce:transition-none",
 );
