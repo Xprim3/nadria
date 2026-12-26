@@ -8,6 +8,7 @@ import {
   luxuryHeroItalicClass,
   luxuryHeroLeadClass,
 } from "@/components/public/luxury/styles";
+import { BRAND_LOGO_SVG_SRC } from "@/lib/brand-logo";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import { cn } from "@/lib/cn";
 import Link from "next/link";
@@ -62,6 +63,16 @@ export function HeroSection({
 
       <div className="relative z-10 flex flex-1 flex-col">
         <div className="flex flex-1 flex-col items-center justify-end px-4 pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-[calc(var(--site-header-h,5.25rem)+1.75rem)] text-center min-[360px]:px-5 min-[360px]:pb-9 min-[360px]:pt-[calc(var(--site-header-h,5.25rem)+2.25rem)] sm:justify-center sm:px-8 sm:pb-10 sm:pt-[calc(var(--site-header-h,5.25rem)+2.5rem)] lg:items-center lg:justify-center lg:pb-9">
+          <div className="flex w-full flex-1 items-center justify-center px-2 pb-3 sm:hidden">
+            <Image
+              src={BRAND_LOGO_SVG_SRC}
+              alt="Logo der Pizzeria Adria"
+              width={1181}
+              height={1181}
+              unoptimized
+              className="h-[min(11.5rem,46vw,28svh)] w-[min(11.5rem,46vw,28svh)] object-contain drop-shadow-[0_10px_28px_rgba(12,8,5,0.55)]"
+            />
+          </div>
           <div className="flex w-full min-w-0 max-w-[68.75rem] flex-col items-center max-sm:items-start max-sm:text-left">
             <h1 id="hero-title" className={luxuryHeroH1Class}>
               <span className="sr-only">{restaurant.name}. </span>
