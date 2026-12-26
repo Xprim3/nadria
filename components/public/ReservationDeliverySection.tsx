@@ -277,7 +277,7 @@ export function ReservationDeliverySection({
         </PublicSectionContainer>
       </section>
 
-      <section className="relative scroll-mt-header overflow-hidden border-b border-stone-900/15 py-12 text-white sm:py-16 lg:py-20">
+      <section className="relative scroll-mt-header overflow-hidden border-b border-stone-900/15 py-12 text-white [overflow-anchor:none] sm:py-16 lg:py-20">
         <div className="pointer-events-none absolute inset-0 z-0" aria-hidden>
           <Image
             src={RESERVATION_SECTION_PHOTO_SRC}
