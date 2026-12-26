@@ -101,7 +101,7 @@ export default async function Home() {
 
   return (
     <div className="flex min-h-svh flex-col" id="top">
-      <HomeScrollRestoration />
+      <HomeScrollRestoration nonce={nonce} />
       <script
         type="application/ld+json"
         nonce={nonce}
