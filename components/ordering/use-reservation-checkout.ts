@@ -1,12 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import type { OrderingStorefrontPayload } from "@/lib/data/ordering-storefront";
 import type { HoursRow } from "@/lib/ordering/hours";
 import {
   generateReservationTimeSlots,
   listReservationDateOptions,
 } from "@/lib/reservations/reservation-slots";
+import type { InlineReservationScrollAnchor } from "@/lib/public/inline-reservation-scroll";
+import { restoreInlineReservationScrollAnchor } from "@/lib/public/inline-reservation-scroll";
 import type { PublicReservationSummary } from "@/lib/reservations/types";
 
 export const RESERVATION_STEP_TITLES = [
@@ -26,6 +36,8 @@ export type UseReservationCheckoutParams = {
   active?: boolean;
   /** When true, reset once on mount (inline homepage form). */
   initializeOnMount?: boolean;
+  /** Scroll position to restore when inline confirmation is shown (set in form onSubmit). */
+  inlineScrollAnchorRef?: RefObject<InlineReservationScrollAnchor | null>;
 };
 
 export function useReservationCheckout(params: UseReservationCheckoutParams) {
@@ -76,6 +88,24 @@ export function useReservationCheckout(params: UseReservationCheckoutParams) {
     sheetWasActiveRef.current = true;
     queueMicrotask(() => resetForm());
   }, [params.active, params.initializeOnMount, resetForm]);
+
+  useLayoutEffect(() => {
+    if (!params.initializeOnMount || reservationResult === null) return;
+    const anchor = params.inlineScrollAnchorRef?.current;
+    if (!anchor) return;
+
+    const timers: number[] = [];
+    const restore = () => restoreInlineReservationScrollAnchor(anchor);
+
+    restore();
+    timers.push(window.setTimeout(restore, 0));
+    timers.push(window.setTimeout(restore, 50));
+    timers.push(window.setTimeout(restore, 120));
+
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+    };
+  }, [params.initializeOnMount, params.inlineScrollAnchorRef, reservationResult]);
 
   const reservationDateOptions = useMemo(
     () => listReservationDateOptions(params.hours, new Date()),
@@ -162,16 +192,23 @@ export function useReservationCheckout(params: UseReservationCheckoutParams) {
               ? body.message
               : "Reservierung konnte nicht gesendet werden.";
         setReservationError(errMsg);
+        if (params.inlineScrollAnchorRef) params.inlineScrollAnchorRef.current = null;
         return;
       }
       if (!body || !("reservationNumber" in body)) {
         setReservationError("Unerwartete Antwort vom Server.");
+        if (params.inlineScrollAnchorRef) params.inlineScrollAnchorRef.current = null;
         return;
       }
-      setReservationResult(body);
-      goToStep(3, 1);
+      if (params.initializeOnMount) {
+        setReservationResult(body);
+      } else {
+        setReservationResult(body);
+        goToStep(3, 1);
+      }
     } catch {
       setReservationError("Netzwerkfehler. Bitte versuche es erneut.");
+      if (params.inlineScrollAnchorRef) params.inlineScrollAnchorRef.current = null;
     } finally {
       setReservationSubmitting(false);
     }
@@ -184,6 +221,7 @@ export function useReservationCheckout(params: UseReservationCheckoutParams) {
     params.customerEmail,
     reservationNotes,
     goToStep,
+    params.initializeOnMount,
   ]);
 
   const handleBack = useCallback(() => {

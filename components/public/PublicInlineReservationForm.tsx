@@ -5,7 +5,13 @@ import { useReservationCheckout } from "@/components/ordering/use-reservation-ch
 import { ReservationStepConfirm } from "@/components/ordering/reservation-flow-sections";
 import type { OrderingReservationRestaurant } from "@/lib/data/ordering-storefront";
 import type { HoursRow } from "@/lib/ordering/hours";
+import {
+  captureInlineReservationScrollAnchor,
+  restoreInlineReservationScrollAnchor,
+  scheduleInlineReservationScrollRestore,
+} from "@/lib/public/inline-reservation-scroll";
 import { RESERVATION_FORM_ID } from "@/lib/public/reservation-request";
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
 
 const ORDERING_TOUCH = "touch-manipulation";
@@ -51,6 +57,10 @@ export function PublicInlineReservationForm({
   setCustomerEmail: (v: string) => void;
   className?: string;
 }) {
+  const inlineScrollAnchorRef = useRef<ReturnType<
+    typeof captureInlineReservationScrollAnchor
+  > | null>(null);
+
   const checkout = useReservationCheckout({
     hours,
     slotIntervalMinutes,
@@ -59,6 +69,7 @@ export function PublicInlineReservationForm({
     customerPhone,
     customerEmail,
     initializeOnMount: true,
+    inlineScrollAnchorRef,
   });
 
   const {
@@ -83,8 +94,45 @@ export function PublicInlineReservationForm({
     restaurantAddressLine,
   } = checkout;
 
+  const confirmPanelMinHeightRef = useRef<number | null>(null);
+
+  const rememberScrollAnchor = () => {
+    if (reservationSubmitting || reservationResult) return;
+    inlineScrollAnchorRef.current = captureInlineReservationScrollAnchor();
+  };
+
+  useEffect(() => {
+    let timer: number | undefined;
+    const onScroll = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => rememberScrollAnchor(), 80);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    rememberScrollAnchor();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [reservationSubmitting, reservationResult]);
+
+  useEffect(() => {
+    if (!reservationResult) return;
+    const anchor = inlineScrollAnchorRef.current;
+    if (!anchor) return;
+    const restore = () => restoreInlineReservationScrollAnchor(anchor);
+    restore();
+    const timers = [0, 50, 150, 400, 700].map((ms) => window.setTimeout(restore, ms));
+    const stopId = window.setTimeout(() => {
+      inlineScrollAnchorRef.current = null;
+    }, 900);
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+      window.clearTimeout(stopId);
+    };
+  }, [reservationResult]);
+
   const panelClass = cn(
-    "scroll-mt-header outline-none",
+    "scroll-mt-header [overflow-anchor:none] outline-none",
     "rounded-sm border border-luxury-gold/35 text-luxury-cream",
     "bg-[rgba(28,18,12,0.78)] shadow-[0_28px_64px_rgba(0,0,0,0.38)] backdrop-blur-[6px]",
     "ring-1 ring-luxury-gold/15 focus-visible:ring-2 focus-visible:ring-luxury-gold/50",
@@ -97,6 +145,11 @@ export function PublicInlineReservationForm({
         id={RESERVATION_FORM_ID}
         tabIndex={-1}
         className={cn(panelClass, "px-6 py-10 sm:px-10 sm:py-12")}
+        style={
+          confirmPanelMinHeightRef.current
+            ? { minHeight: confirmPanelMinHeightRef.current }
+            : undefined
+        }
       >
         <ReservationStepConfirm
           reservation={reservationResult}
@@ -104,7 +157,10 @@ export function PublicInlineReservationForm({
           addressLine={restaurantAddressLine}
           telHref={telHref}
           phone={restaurant.phone}
-          onDone={resetForm}
+          onDone={() => {
+            confirmPanelMinHeightRef.current = null;
+            resetForm();
+          }}
           tone="dark"
         />
       </div>
@@ -118,6 +174,11 @@ export function PublicInlineReservationForm({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
+        const panel = event.currentTarget;
+        confirmPanelMinHeightRef.current = panel.offsetHeight;
+        if (!inlineScrollAnchorRef.current) rememberScrollAnchor();
+        const anchor = inlineScrollAnchorRef.current;
+        if (anchor) scheduleInlineReservationScrollRestore(anchor);
         handleCombinedSubmit();
       }}
       className={cn(panelClass, "px-6 py-10 sm:px-10 sm:py-12")}
@@ -267,7 +328,10 @@ export function PublicInlineReservationForm({
               <input
                 type="checkbox"
                 checked={legalAccepted}
-                onChange={(e) => setLegalAccepted(e.target.checked)}
+                onChange={(e) => {
+                  setLegalAccepted(e.target.checked);
+                  rememberScrollAnchor();
+                }}
                 className="mt-0.5 size-4 shrink-0 rounded border border-luxury-gold/60 bg-transparent accent-luxury-gold"
               />
               <span>
