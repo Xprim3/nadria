@@ -1,5 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Geist, Geist_Mono, Great_Vibes } from "next/font/google";
+import {
+  Cormorant_Garamond,
+  Geist,
+  Geist_Mono,
+  Great_Vibes,
+  Jost,
+  Marcellus,
+} from "next/font/google";
 import { getSiteUrl } from "@/lib/seo";
 import { connection } from "next/server";
 import "./globals.css";
@@ -9,6 +16,28 @@ export const dynamic = "force-dynamic";
 const display = Cormorant_Garamond({
   variable: "--font-cormorant",
   subsets: ["latin", "latin-ext"],
+  display: "swap",
+});
+
+const cormorantItalic = Cormorant_Garamond({
+  variable: "--font-cormorant-italic",
+  subsets: ["latin", "latin-ext"],
+  weight: "400",
+  style: "italic",
+  display: "swap",
+});
+
+const marcellus = Marcellus({
+  variable: "--font-marcellus",
+  subsets: ["latin", "latin-ext"],
+  weight: "400",
+  display: "swap",
+});
+
+const jost = Jost({
+  variable: "--font-jost",
+  subsets: ["latin", "latin-ext"],
+  weight: ["300", "400", "500", "600"],
   display: "swap",
 });
 
@@ -113,7 +142,7 @@ export default async function RootLayout({
     <html
       lang="de"
       data-scroll-behavior="smooth"
-      className={`${geistSans.variable} ${geistMono.variable} ${display.variable} ${welcomeScript.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${display.variable} ${cormorantItalic.variable} ${marcellus.variable} ${jost.variable} ${welcomeScript.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         {children}

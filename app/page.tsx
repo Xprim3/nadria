@@ -106,10 +106,13 @@ export default async function Home() {
         nonce={nonce}
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(ldJson) }}
       />
-      <SiteHeader restaurantName={restaurant.name} />
-      <div className="relative">
-        <HeroSection restaurant={restaurant} gallery={data.gallery} />
-      </div>
+      <SiteHeader restaurantName={restaurant.name} orderingEnabled={orderingEnabled} />
+      <HeroSection
+        restaurant={restaurant}
+        gallery={data.gallery}
+        hours={data.hours}
+        orderingEnabled={orderingEnabled}
+      />
       {restaurant.show_notices ? <NoticesStrip notices={data.notices} /> : null}
       <main className="flex-1">
         <StorySection restaurant={restaurant} />

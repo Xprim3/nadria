@@ -1,81 +1,145 @@
-import { BrandMark } from "@/components/public/BrandMark";
-import { heroLeadClass, heroScriptClass } from "@/components/public/ui";
+import Image from "@/components/AppImage";
 import {
-  HeroImageCarousel,
-  type HeroSlide,
-} from "@/components/public/HeroImageCarousel";
-import type { PublicSitePayload } from "@/lib/data/public-site";
+  IconArrowRight,
+  IconChevronDown,
+} from "@/components/public/luxury/IconArrowRight";
+import { LuxuryReserveButton } from "@/components/public/luxury/LuxuryReserveButton";
+import {
+  luxuryBtnGoldClass,
+  luxuryEyebrowClass,
+  luxuryHeroH1Class,
+  luxuryHeroItalicClass,
+  luxuryHeroLeadClass,
+  luxuryWrapClass,
+} from "@/components/public/luxury/styles";
+import type { HoursRow, PublicSitePayload } from "@/lib/data/public-site";
+import { formatHeroOpeningHoursSummary } from "@/lib/public/opening-hours-summary";
+import { cn } from "@/lib/cn";
+import Link from "next/link";
 
-function toHeroSlides(
+const HERO_FALLBACK_SRC = "/images/about4.jpeg";
+const HERO_FALLBACK_ALT =
+  "Gastraum der Pizzeria Adria mit gedeckten Tischen und großen Fenstern";
+
+function pickHeroImageUrl(
   gallery: PublicSitePayload["gallery"],
-): HeroSlide[] {
-  return gallery
-    .filter(
-      (g): g is typeof g & { imageUrl: string } =>
-        Boolean(g.imageUrl) && g.storage_path.startsWith("hero/"),
-    )
-    .map((g) => ({
-      id: g.id,
-      src: g.imageUrl,
-      alt: (g.caption && g.caption.trim()) || "Restaurant",
-    }));
+): { src: string; alt: string } {
+  const heroSlide = gallery.find(
+    (g) => g.imageUrl && g.storage_path.startsWith("hero/"),
+  );
+  if (heroSlide?.imageUrl) {
+    return {
+      src: heroSlide.imageUrl,
+      alt: (heroSlide.caption && heroSlide.caption.trim()) || HERO_FALLBACK_ALT,
+    };
+  }
+  return { src: HERO_FALLBACK_SRC, alt: HERO_FALLBACK_ALT };
+}
+
+function formatAddress(restaurant: PublicSitePayload["restaurant"]) {
+  const line = restaurant.address_line?.trim();
+  const postal = restaurant.postal_code?.trim();
+  const city = restaurant.city?.trim();
+  if (line && postal && city) return `${line}, ${postal} ${city}`;
+  if (line && city) return `${line}, ${city}`;
+  return "Koblenzer Str. 1F, 54293 Trier";
 }
 
 export function HeroSection({
   restaurant,
   gallery,
+  hours,
+  orderingEnabled = true,
 }: {
   restaurant: PublicSitePayload["restaurant"];
   gallery: PublicSitePayload["gallery"];
+  hours: HoursRow[];
+  orderingEnabled?: boolean;
 }) {
-  const heroSubtitle =
-    restaurant.tagline?.trim() || "Authentische italienische Küche in Trier-Quint";
+  const { src, alt } = pickHeroImageUrl(gallery);
+  const hoursSummary = formatHeroOpeningHoursSummary(hours);
+  const address = formatAddress(restaurant);
+  const orderHref = orderingEnabled ? "/bestellen" : "https://skanom.com/adriatrier";
 
   return (
     <section
       id="hero"
-      className="relative min-h-svh overflow-hidden"
-      aria-labelledby="hero-welcome"
+      className="relative isolate flex min-h-[max(680px,100svh)] flex-col overflow-hidden bg-luxury-dark text-luxury-cream"
+      aria-labelledby="hero-title"
     >
-      <HeroImageCarousel slides={toHeroSlides(gallery)} />
-      {/* Must sit above images (z-0). Stronger top→bottom + bottom vignette. */}
-      <div
-        className="pointer-events-none absolute inset-0 z-1"
-        style={{
-          backgroundImage:
-            "linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.14) 25%, rgba(0,0,0,0.3) 55%, rgba(9,9,11,0.52) 82%, rgba(0,0,0,0.66) 100%)",
-        }}
-        aria-hidden
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        priority
+        fetchPriority="high"
+        sizes="100vw"
+        className="absolute inset-0 z-0 h-full w-full object-cover object-[50%_55%] saturate-90 sepia-[0.12]"
       />
-      <div
-        className="pointer-events-none absolute inset-0 z-1 bg-linear-to-t from-black/42 via-black/6 to-transparent to-58%"
-        aria-hidden
-      />
-      {/* Blur in lower area only; separate layer so it stacks above base scrim */}
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-2 h-[min(70vh,68%)] max-h-[900px] mask-[linear-gradient(to_top,black_0%,black_30%,rgba(0,0,0,0.5)_55%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_top,black_0%,black_30%,rgba(0,0,0,0.5)_55%,transparent_100%)]"
-        aria-hidden
-      >
-        <div className="absolute inset-0 bg-linear-to-t from-stone-950/48 via-stone-950/14 to-transparent backdrop-blur-sm sm:backdrop-blur-md" />
-      </div>
+      <div className="luxury-hero-scrim pointer-events-none absolute inset-0 z-[1]" aria-hidden />
 
-      <div className="relative z-10 flex min-h-svh flex-col">
-        <div className="flex flex-1 flex-col items-center justify-center px-4 pb-20 pt-[calc(var(--site-header-h,5.25rem)+1rem)] text-center sm:px-6 sm:pb-24 sm:pt-[calc(var(--site-header-h,5.25rem)+1.25rem)] md:pb-28 lg:pb-32">
-          <div className="mb-5 flex w-full max-w-full justify-center sm:mb-6 md:mb-7 lg:mb-8">
-            <BrandMark
-              className="h-auto w-full max-w-[min(16rem,78vw)] object-contain drop-shadow-[0_18px_40px_rgba(0,0,0,0.18)] min-[400px]:max-w-[min(18rem,76vw)] sm:max-w-88 md:max-w-md lg:max-w-lg xl:max-w-136"
-              priority
-            />
-          </div>
-
-          <div className="flex w-full max-w-[min(42rem,92vw)] flex-col items-center gap-2.5 min-[400px]:gap-3 sm:max-w-3xl sm:gap-4">
-            <h1 id="hero-welcome" className={heroScriptClass}>
-              <span className="sr-only">{restaurant.name}. </span>
-              <span>Willkommen</span>
-            </h1>
-            <p className={heroLeadClass}>
-              {heroSubtitle}
+      <div className="relative z-10 flex flex-1 flex-col">
+        <div className="flex flex-1 flex-col items-center justify-center px-5 pb-9 pt-[calc(var(--site-header-h,5.25rem)+2.5rem)] text-center sm:px-8 sm:pb-10 lg:items-center lg:justify-center lg:pb-9">
+          <div className="flex w-full max-w-[68.75rem] flex-col items-center max-sm:items-start max-sm:text-left">
+            <p className={cn(luxuryEyebrowClass, "mb-5 sm:mb-7")}>
+              Pizzeria Adria, Trier-Quint seit 2008
             </p>
+            <h1 id="hero-title" className={luxuryHeroH1Class}>
+              <span className="sr-only">{restaurant.name}. </span>
+              Traditionelle
+              <span className={luxuryHeroItalicClass}>italienische</span>
+              Küche
+            </h1>
+            <p className={cn(luxuryHeroLeadClass, "mt-6 mb-8 sm:mt-8 sm:mb-8 max-sm:max-w-[21.25rem]")}>
+              Ein herzlicher Ort für italienisches Essen, gemeinsame Momente und ehrliche
+              Gastfreundschaft.
+            </p>
+            <div className="flex w-full max-w-xl flex-wrap items-center justify-center gap-3.5 max-sm:flex-col max-sm:items-stretch">
+              <Link
+                href={orderHref}
+                {...(orderingEnabled
+                  ? {}
+                  : { target: "_blank", rel: "external noopener noreferrer" })}
+                className={cn(luxuryBtnGoldClass, "min-h-[3.375rem] px-7 max-sm:w-full")}
+              >
+                Online bestellen
+                <IconArrowRight className="h-[1.0625rem] w-[1.0625rem]" />
+              </Link>
+              <LuxuryReserveButton className="min-h-[3.375rem] px-7 max-sm:w-full" />
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-luxury-cream/24">
+          <div
+            className={cn(
+              luxuryWrapClass,
+              "flex min-h-[4.75rem] flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 font-luxury-sans text-[0.8125rem] tracking-[0.04em]",
+              "max-sm:grid max-sm:min-h-0 max-sm:grid-cols-[1fr_auto] max-sm:gap-y-1",
+            )}
+          >
+            <a
+              href="#contact"
+              className="luxury-hero-focus inline-flex min-h-11 items-center hover:text-luxury-gold max-sm:col-start-1 max-sm:row-start-1"
+            >
+              {address}
+            </a>
+            {hoursSummary ? (
+              <a
+                href="#contact"
+                className="luxury-hero-focus inline-flex min-h-11 items-center hover:text-luxury-gold max-sm:col-span-2 max-sm:row-start-2 max-sm:text-xs"
+              >
+                {hoursSummary}
+              </a>
+            ) : null}
+            <a
+              href="#about"
+              className="luxury-hero-focus inline-flex min-h-11 items-center gap-3 uppercase tracking-[0.16em] text-[0.6875rem] hover:text-luxury-gold max-sm:col-start-2 max-sm:row-start-1 max-sm:min-w-8 max-sm:justify-end max-sm:gap-0 max-sm:[&_span]:sr-only"
+              aria-label="Mehr entdecken"
+            >
+              <span>Mehr entdecken</span>
+              <IconChevronDown className="h-4 w-4 text-luxury-gold" />
+            </a>
           </div>
         </div>
       </div>
