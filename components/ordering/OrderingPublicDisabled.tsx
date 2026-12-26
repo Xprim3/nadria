@@ -25,11 +25,15 @@ function PhoneIcon({ className }: { className?: string }) {
 export function OrderingPublicDisabled({
   telHref,
   phoneDisplay,
+  pauseMessage,
 }: {
   telHref: string | null;
   phoneDisplay: string | null;
+  /** Shown when ordering is disabled; falls back to default copy when empty. */
+  pauseMessage?: string | null;
 }) {
   const showCall = Boolean(telHref && phoneDisplay);
+  const bodyCopy = pauseMessage?.trim() || ORDERING_DISABLED_COPY;
 
   return (
     <div className="flex min-h-svh flex-col items-center justify-center bg-background px-4 py-16 text-center text-foreground">
@@ -40,7 +44,7 @@ export function OrderingPublicDisabled({
         Derzeit nicht verfügbar
       </h1>
       <p className="mt-4 max-w-md text-base leading-relaxed text-ink-muted">
-        {ORDERING_DISABLED_COPY}
+        {bodyCopy}
       </p>
       <div className="mt-8 flex w-full max-w-sm flex-col items-stretch gap-3">
         {showCall ? (
