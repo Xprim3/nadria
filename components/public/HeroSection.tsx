@@ -1,5 +1,4 @@
 import Image from "@/components/AppImage";
-import { IconArrowRight } from "@/components/public/luxury/IconArrowRight";
 import { IconDelivery } from "@/components/public/luxury/IconDelivery";
 import { IconTable } from "@/components/public/luxury/IconTable";
 import { LuxuryReserveButton } from "@/components/public/luxury/LuxuryReserveButton";
@@ -84,7 +83,6 @@ export function HeroSection({
               >
                 <IconDelivery className="h-[1.0625rem] w-[1.0625rem] shrink-0" />
                 Online bestellen
-                <IconArrowRight className="h-[1.0625rem] w-[1.0625rem] shrink-0" />
               </Link>
               <LuxuryReserveButton>
                 <IconTable className="h-[1.0625rem] w-[1.0625rem] shrink-0" />
