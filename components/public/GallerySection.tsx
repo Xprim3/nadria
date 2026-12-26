@@ -63,8 +63,25 @@ function orderGalleryItems(items: PublicSitePayload["gallery"]): GalleryItem[] |
   return [...staticSorted, ...sliderSorted];
 }
 
+const LIGHTBOX_TRANSITION_MS = 300;
+
 const lightboxIconButtonClass =
   "inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-luxury-gold/40 bg-luxury-dark/75 text-luxury-cream backdrop-blur-md shadow-lg transition-colors hover:border-luxury-gold hover:bg-luxury-dark/90 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze";
+
+const lightboxBackdropMotionClass =
+  "motion-reduce:transition-none transition-opacity duration-300 ease-out";
+
+const lightboxPanelMotionClass =
+  "motion-reduce:transition-none motion-reduce:transform-none transition-[transform,opacity] duration-300 ease-out";
+
+function prefersReducedMotion() {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function lightboxExitDelayMs() {
+  return prefersReducedMotion() ? 0 : LIGHTBOX_TRANSITION_MS + 40;
+}
 
 function IconChevronLeft() {
   return (
@@ -131,6 +148,80 @@ function GalleryLightbox({
   const item = items[index];
   const total = items.length;
   const touchStartX = useRef<number | null>(null);
+  const [visible, setVisible] = useState(false);
+  const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const exitRequestedRef = useRef(false);
+
+  const finishClose = useCallback(() => {
+    if (exitTimerRef.current) {
+      clearTimeout(exitTimerRef.current);
+      exitTimerRef.current = null;
+    }
+    exitRequestedRef.current = false;
+    onClose();
+  }, [onClose]);
+
+  const requestClose = useCallback(() => {
+    if (exitRequestedRef.current) return;
+    exitRequestedRef.current = true;
+    setVisible(false);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (prefersReducedMotion()) {
+      queueMicrotask(() => {
+        if (!cancelled) setVisible(true);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setVisible(false);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (!cancelled) setVisible(true);
+        });
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (visible || !exitRequestedRef.current) return;
+
+    if (lightboxExitDelayMs() === 0) {
+      queueMicrotask(() => finishClose());
+      return;
+    }
+
+    exitTimerRef.current = setTimeout(() => {
+      finishClose();
+    }, lightboxExitDelayMs());
+
+    return () => {
+      if (exitTimerRef.current) {
+        clearTimeout(exitTimerRef.current);
+        exitTimerRef.current = null;
+      }
+    };
+  }, [visible, finishClose]);
+
+  useEffect(
+    () => () => {
+      if (exitTimerRef.current) {
+        clearTimeout(exitTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const goPrev = useCallback(() => {
     if (total < 2) return;
@@ -183,7 +274,7 @@ function GalleryLightbox({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        requestClose();
         return;
       }
       if (event.key === "ArrowLeft") {
@@ -199,20 +290,29 @@ function GalleryLightbox({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [goNext, goPrev, onClose]);
+  }, [goNext, goPrev, requestClose]);
 
   if (!item) return null;
 
   const caption = item.caption?.trim();
 
+  const backdropVisibleClass = visible ? "opacity-100" : "opacity-0";
+  const panelVisibleClass = visible
+    ? "scale-100 opacity-100"
+    : "scale-[0.96] opacity-0";
+
   return (
     <div
-      className="fixed inset-0 z-[100] flex h-dvh items-center justify-center overscroll-contain touch-none bg-luxury-dark/95 p-4 backdrop-blur-sm sm:p-6"
+      className={cn(
+        "fixed inset-0 z-[100] flex h-dvh items-center justify-center overscroll-contain touch-none bg-luxury-dark/95 p-4 backdrop-blur-sm sm:p-6",
+        lightboxBackdropMotionClass,
+        backdropVisibleClass,
+      )}
       role="dialog"
       aria-modal="true"
       aria-label="Galerie Vollansicht"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
       onTouchStart={(event) => {
         touchStartX.current = event.touches[0]?.clientX ?? null;
@@ -229,7 +329,7 @@ function GalleryLightbox({
     >
       <button
         type="button"
-        onClick={onClose}
+        onClick={requestClose}
         className={cn(
           lightboxIconButtonClass,
           "absolute top-[max(1rem,env(safe-area-inset-top))] right-2.5 sm:right-4",
@@ -239,7 +339,13 @@ function GalleryLightbox({
         <IconClose />
       </button>
 
-      <div className="flex max-h-[min(85dvh,52rem)] w-full max-w-5xl flex-col items-center gap-4">
+      <div
+        className={cn(
+          "flex max-h-[min(85dvh,52rem)] w-full max-w-5xl flex-col items-center gap-4",
+          lightboxPanelMotionClass,
+          panelVisibleClass,
+        )}
+      >
         <div className="relative h-[min(70dvh,42rem)] w-full">
           <Image
             src={item.imageUrl}
