@@ -19,6 +19,10 @@ const lieferandoUrl =
   "https://www.lieferando.de/en/menu/ristorante-pizzeria-adria-trier";
 const fallbackTelHref = "tel:+496519664588";
 
+/** Full-bleed food photo behind the centered reservation form (Unsplash bruschetta). */
+const RESERVATION_SECTION_PHOTO_SRC =
+  "https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?auto=format&fit=crop&w=2200&q=80";
+
 function displayPhoneFromTel(tel: string) {
   const raw = tel
     .replace(/^tel:\s*/i, "")
@@ -274,19 +278,32 @@ export function ReservationDeliverySection({
         </PublicSectionContainer>
       </section>
 
-      <section className={sectionSurfaceClass.serviceWineBrown}>
+      <section className="relative isolate scroll-mt-header overflow-hidden border-b border-stone-900/20 py-16 text-white sm:py-24">
         <Image
-          src="https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?auto=format&fit=crop&w=2200&q=80"
+          src={RESERVATION_SECTION_PHOTO_SRC}
           alt=""
           fill
-          className="-z-30 object-cover opacity-30"
+          priority={false}
+          className="-z-30 object-cover object-center"
           sizes="100vw"
         />
         <div
-          className="pointer-events-none absolute inset-0 -z-20 bg-[linear-gradient(120deg,rgba(36,25,16,0.94)_0%,rgba(68,42,18,0.82)_48%,rgba(92,48,16,0.7)_100%)]"
+          className="pointer-events-none absolute inset-0 -z-20 bg-stone-950/30"
           aria-hidden
         />
-        <PublicSectionContainer className="flex justify-center py-4 sm:py-8">
+        <div
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_85%_70%_at_50%_42%,rgba(36,25,16,0.08)_0%,rgba(36,25,16,0.62)_72%,rgba(12,10,9,0.88)_100%)]"
+          aria-hidden
+        />
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 -z-[5] h-32 bg-linear-to-b from-stone-950/55 to-transparent"
+          aria-hidden
+        />
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-[5] h-36 bg-linear-to-t from-stone-950/65 to-transparent"
+          aria-hidden
+        />
+        <PublicSectionContainer className="relative flex justify-center py-2 sm:py-6">
           <PublicInlineReservationForm
             className="w-full max-w-3xl lg:max-w-4xl"
             hours={hours}

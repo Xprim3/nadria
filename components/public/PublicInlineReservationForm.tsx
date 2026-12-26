@@ -85,8 +85,9 @@ export function PublicInlineReservationForm({
 
   const panelClass = cn(
     "scroll-mt-header outline-none",
-    "rounded-sm border border-luxury-gold/30 bg-black/50 text-luxury-cream shadow-[0_32px_80px_rgba(0,0,0,0.55)] backdrop-blur-md",
-    "ring-1 ring-white/5 focus-visible:ring-2 focus-visible:ring-luxury-gold/50",
+    "rounded-sm border border-luxury-gold/35 text-luxury-cream",
+    "bg-[color-mix(in_srgb,var(--brand-wine-brown)_78%,transparent)] shadow-[0_32px_80px_rgba(0,0,0,0.45)] backdrop-blur-[10px]",
+    "ring-1 ring-luxury-gold/15 focus-visible:ring-2 focus-visible:ring-luxury-gold/50",
     className,
   );
 
