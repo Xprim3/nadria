@@ -15,17 +15,15 @@ import {
   AdminTable,
   type AdminTableColumn,
 } from "@/components/admin/AdminUi";
+import { IconCalendar } from "@/components/admin/icons";
 import { AdminBadge } from "@/components/admin/ui/AdminBadge";
+import { formatAdminReservationWhen } from "@/lib/admin/admin-reservation-display";
 import type { AdminReservationRow } from "@/lib/reservations/admin-reservations";
 import type { ReservationStatus } from "@/lib/reservations/types";
 
 type ApiResponse = { reservations: AdminReservationRow[]; pendingCount: number };
 
 type FilterId = "all" | "pending" | "confirmed" | "past";
-
-function formatTime(time: string) {
-  return time.slice(0, 5);
-}
 
 export function ReservationsBoard() {
   const [rows, setRows] = useState<AdminReservationRow[]>([]);
@@ -189,39 +187,53 @@ export function ReservationsBoard() {
 }
 
 function ReservationSummary({ r }: { r: AdminReservationRow }) {
+  const whenLabel = formatAdminReservationWhen(
+    r.reservation_date,
+    r.reservation_time,
+  );
+
   return (
-    <div>
-      <p className="font-semibold text-ink admin-tabular">{r.reservation_number}</p>
-      <p className="mt-1 text-lg font-semibold text-ink admin-tabular">
-        {r.reservation_date} · {formatTime(r.reservation_time)}
+    <div className="min-w-0 space-y-3">
+      <p className="text-admin-caption font-medium uppercase tracking-wide text-ink-muted admin-tabular">
+        {r.reservation_number}
       </p>
-      <p className="mt-2 text-admin-body text-ink">
-        <span className="font-medium">{r.customer_name}</span>
-        <br />
-        <a
-          href={`tel:${r.customer_phone}`}
-          className="text-admin-accent underline-offset-2 hover:underline admin-tabular"
-        >
-          {r.customer_phone}
-        </a>
-        {r.customer_email ? (
-          <>
-            <br />
+
+      <p className="flex min-w-0 items-start gap-2 text-base font-semibold leading-snug text-ink sm:text-lg">
+        <IconCalendar
+          className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted"
+          aria-hidden
+        />
+        <span className="min-w-0 break-words">{whenLabel}</span>
+      </p>
+
+      <div className="space-y-1.5 border-t border-border pt-3">
+        <p className="text-admin-body font-semibold text-ink">{r.customer_name}</p>
+        <ul className="space-y-1 text-admin-body">
+          <li>
             <a
-              href={`mailto:${r.customer_email}`}
-              className="text-admin-accent underline-offset-2 hover:underline"
+              href={`tel:${r.customer_phone}`}
+              className="inline-block max-w-full break-all text-admin-accent underline-offset-2 hover:underline admin-tabular"
             >
-              {r.customer_email}
+              {r.customer_phone}
             </a>
-          </>
-        ) : null}
-      </p>
+          </li>
+          {r.customer_email ? (
+            <li>
+              <a
+                href={`mailto:${r.customer_email}`}
+                className="inline-block max-w-full break-all text-admin-accent underline-offset-2 hover:underline"
+              >
+                {r.customer_email}
+              </a>
+            </li>
+          ) : null}
+        </ul>
+      </div>
+
       {r.notes ? (
-        <div className="mt-2">
-          <AdminNoteBlock>
-            <span className="font-medium text-ink">Note:</span> {r.notes}
-          </AdminNoteBlock>
-        </div>
+        <AdminNoteBlock>
+          <span className="font-medium text-ink">Note:</span> {r.notes}
+        </AdminNoteBlock>
       ) : null}
     </div>
   );
