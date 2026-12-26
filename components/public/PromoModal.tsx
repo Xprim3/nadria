@@ -204,7 +204,7 @@ function prefersReducedMotion() {
 const CARD_SHELL_CLASS =
   "promo-poster-card rounded-2xl ring-1 ring-inset ring-white/80";
 const PROMO_ARROW_CLASS =
-  "promo-poster-arrow absolute top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-stone-950/80 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100";
+  "promo-poster-arrow absolute top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/70 bg-stone-950/80 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100";
 const CARD_MEDIA_CLASS = "overflow-hidden rounded-2xl";
 
 function PosterImage({
@@ -741,7 +741,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     >
       <button
         type="button"
-        className={`absolute inset-0 bg-stone-950/55 backdrop-blur-[2px] transition-opacity duration-200 ease-out ${
+        className={`absolute inset-0 touch-manipulation bg-stone-950/55 backdrop-blur-[2px] transition-opacity duration-200 ease-out ${
           visible ? "opacity-100" : "opacity-0"
         }`}
         aria-label="Schließen"
@@ -755,7 +755,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
         onPointerCancel={onCloseIconPointerCancel}
         onClick={onCloseIconClick}
         onKeyDown={onCloseIconKeyDown}
-        className="absolute top-4 right-4 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-stone-950 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100 sm:top-6 sm:right-6"
+        className="absolute top-4 right-4 z-30 flex h-10 w-10 touch-manipulation items-center justify-center rounded-full border border-white/70 bg-stone-950 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100 sm:top-6 sm:right-6"
         aria-label="Schließen"
       >
         <svg
@@ -902,7 +902,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
               <button
                 key={poster.id}
                 type="button"
-                className="flex h-11 w-11 items-center justify-center"
+                className="flex h-11 w-11 touch-manipulation items-center justify-center"
                 aria-label={`Aktion ${posterIndex + 1} von ${posters.length}`}
                 aria-current={posterIndex === index ? "true" : undefined}
                 aria-controls={scrollerId}

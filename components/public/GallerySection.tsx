@@ -64,7 +64,7 @@ function orderGalleryItems(items: PublicSitePayload["gallery"]): GalleryItem[] |
 }
 
 const lightboxIconButtonClass =
-  "inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-luxury-gold/40 bg-luxury-dark/75 text-luxury-cream backdrop-blur-md shadow-lg transition-colors hover:border-luxury-gold hover:bg-luxury-dark/90 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze";
+  "inline-flex h-11 w-11 touch-manipulation sm:h-12 sm:w-12 items-center justify-center rounded-full border border-luxury-gold/40 bg-luxury-dark/75 text-luxury-cream backdrop-blur-md shadow-lg transition-colors hover:border-luxury-gold hover:bg-luxury-dark/90 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze";
 
 function IconChevronLeft() {
   return (
@@ -390,7 +390,7 @@ export function GallerySection({
                 >
                   <button
                     type="button"
-                    className="group relative block h-full w-full text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze"
+                    className="group relative block h-full w-full touch-manipulation text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze"
                     aria-label={
                       caption
                         ? `${caption}, Vollbild öffnen`
