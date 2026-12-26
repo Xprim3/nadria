@@ -63,20 +63,58 @@ function orderGalleryItems(items: PublicSitePayload["gallery"]): GalleryItem[] |
   return [...staticSorted, ...sliderSorted];
 }
 
-function formatCounter(index: number, total: number) {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(index + 1)} / ${pad(total)}`;
+const lightboxIconButtonClass =
+  "inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-luxury-gold/40 bg-luxury-dark/75 text-luxury-cream backdrop-blur-md shadow-lg transition-colors hover:border-luxury-gold hover:bg-luxury-dark/90 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze";
+
+function IconChevronLeft() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-5 w-5"
+      aria-hidden
+    >
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+  );
 }
 
-function scrollTrackToIndex(track: HTMLElement, index: number) {
-  const slide = track.children[index] as HTMLElement | undefined;
-  if (!slide) return;
-  const targetLeft =
-    slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2;
-  track.scrollTo({
-    left: Math.max(0, targetLeft),
-    behavior: "smooth",
-  });
+function IconChevronRight() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-5 w-5"
+      aria-hidden
+    >
+      <path d="M9 18l6-6-6-6" />
+    </svg>
+  );
+}
+
+function IconClose() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-5 w-5"
+      aria-hidden
+    >
+      <path d="M18 6L6 18M6 6l12 12" />
+    </svg>
+  );
 }
 
 function GalleryLightbox({
@@ -192,35 +230,14 @@ function GalleryLightbox({
       <button
         type="button"
         onClick={onClose}
-        className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 inline-flex h-11 w-11 items-center justify-center border border-luxury-cream/25 bg-luxury-dark/80 text-luxury-cream transition-colors hover:border-luxury-gold/50 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze"
+        className={cn(
+          lightboxIconButtonClass,
+          "absolute top-[max(1rem,env(safe-area-inset-top))] right-2.5 sm:right-4",
+        )}
         aria-label="Schließen"
       >
-        <span className="text-2xl leading-none" aria-hidden>
-          ×
-        </span>
+        <IconClose />
       </button>
-
-      {total > 1 ? (
-        <button
-          type="button"
-          onClick={goPrev}
-          className="absolute top-1/2 left-3 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-luxury-cream/25 bg-luxury-dark/80 text-2xl text-luxury-cream transition-colors hover:border-luxury-gold/50 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze sm:left-5"
-          aria-label="Vorheriges Bild"
-        >
-          ‹
-        </button>
-      ) : null}
-
-      {total > 1 ? (
-        <button
-          type="button"
-          onClick={goNext}
-          className="absolute top-1/2 right-3 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-luxury-cream/25 bg-luxury-dark/80 text-2xl text-luxury-cream transition-colors hover:border-luxury-gold/50 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze sm:right-5"
-          aria-label="Nächstes Bild"
-        >
-          ›
-        </button>
-      ) : null}
 
       <div className="flex max-h-[min(85dvh,52rem)] w-full max-w-5xl flex-col items-center gap-4">
         <div className="relative h-[min(70dvh,42rem)] w-full">
@@ -232,6 +249,32 @@ function GalleryLightbox({
             sizes="(min-width: 1024px) 64rem, 100vw"
             priority
           />
+          {total > 1 ? (
+            <button
+              type="button"
+              onClick={goPrev}
+              className={cn(
+                lightboxIconButtonClass,
+                "absolute top-1/2 left-2.5 z-10 -translate-y-1/2 sm:left-4",
+              )}
+              aria-label="Vorheriges Bild"
+            >
+              <IconChevronLeft />
+            </button>
+          ) : null}
+          {total > 1 ? (
+            <button
+              type="button"
+              onClick={goNext}
+              className={cn(
+                lightboxIconButtonClass,
+                "absolute top-1/2 right-2.5 z-10 -translate-y-1/2 sm:right-4",
+              )}
+              aria-label="Nächstes Bild"
+            >
+              <IconChevronRight />
+            </button>
+          ) : null}
         </div>
         <div className="flex w-full max-w-3xl flex-col items-center gap-2 px-2 text-center">
           {caption ? (
@@ -262,78 +305,14 @@ export function GallerySection({
   items: PublicSitePayload["gallery"];
 }) {
   const displayItems = useMemo(() => orderGalleryItems(items), [items]);
-  const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const isClient = useIsClient();
 
-  const trackRef = useRef<HTMLDivElement>(null);
-  const thumbStripRef = useRef<HTMLDivElement>(null);
-  const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const slidePointerRef = useRef({ x: 0, y: 0, dragging: false });
-
-  const total = displayItems?.length ?? 0;
-  const currentIndex =
-    total > 0 ? ((activeIndex % total) + total) % total : 0;
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track || !displayItems || displayItems.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        let best: { index: number; ratio: number } | null = null;
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const idx = Number((entry.target as HTMLElement).dataset.slideIndex);
-          if (Number.isNaN(idx)) continue;
-          if (!best || entry.intersectionRatio > best.ratio) {
-            best = { index: idx, ratio: entry.intersectionRatio };
-          }
-        }
-        if (best && best.ratio >= 0.45) {
-          setActiveIndex(() => best.index);
-        }
-      },
-      { root: track, threshold: [0.45, 0.55, 0.65, 0.75] },
-    );
-
-    Array.from(track.children).forEach((child) => observer.observe(child));
-    return () => observer.disconnect();
-  }, [displayItems]);
-
-  useEffect(() => {
-    const strip = thumbStripRef.current;
-    const thumb = thumbRefs.current[currentIndex];
-    if (!strip || !thumb) return;
-    const targetLeft =
-      thumb.offsetLeft - (strip.clientWidth - thumb.offsetWidth) / 2;
-    strip.scrollTo({
-      left: Math.max(0, targetLeft),
-      behavior: "smooth",
-    });
-  }, [currentIndex]);
 
   if (!displayItems) {
     return null;
   }
-
-  const activeItem = displayItems[currentIndex];
-  const activeCaption = activeItem?.caption?.trim();
-
-  const goToSlide = (index: number) => {
-    const track = trackRef.current;
-    if (!track) return;
-    scrollTrackToIndex(track, index);
-    setActiveIndex(index);
-  };
-
-  const showPrev = () => {
-    goToSlide((currentIndex - 1 + total) % total);
-  };
-
-  const showNext = () => {
-    goToSlide((currentIndex + 1) % total);
-  };
 
   const openLightboxAt = (index: number) => {
     setLightboxIndex(index);
@@ -390,7 +369,6 @@ export function GallerySection({
 
         <div className="mt-10 sm:mt-12 lg:mt-14">
           <div
-            ref={trackRef}
             className={cn(
               "flex snap-x snap-mandatory scroll-smooth gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
               "max-sm:-mx-[max(0px,calc((100vw-100%)/2))] max-sm:px-[max(0px,calc((100vw-100%)/2))]",
@@ -449,89 +427,6 @@ export function GallerySection({
               );
             })}
           </div>
-
-          <div className="mt-5 flex flex-col gap-4 border-t border-luxury-bronze/30 pt-5 sm:mt-6 sm:flex-row sm:items-center sm:justify-between sm:pt-6">
-            <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-6">
-              <p className="shrink-0 font-luxury-sans text-sm tracking-[0.18em] text-luxury-gold uppercase">
-                {formatCounter(currentIndex, total)}
-              </p>
-              {activeCaption ? (
-                <p className="hidden truncate font-luxury-serif text-lg text-luxury-cream lg:block">
-                  {activeCaption}
-                </p>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => openLightboxAt(currentIndex)}
-                className="w-fit font-luxury-sans text-[0.6875rem] font-medium tracking-[0.22em] text-luxury-cream/70 uppercase underline-offset-4 transition-colors hover:text-luxury-gold hover:underline"
-              >
-                Vollbild
-              </button>
-            </div>
-            {total > 1 ? (
-              <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                <button
-                  type="button"
-                  onClick={showPrev}
-                  className="inline-flex h-11 w-11 items-center justify-center border border-luxury-cream/25 bg-transparent text-2xl text-luxury-cream transition-colors hover:border-luxury-gold hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze"
-                  aria-label="Vorheriges Gericht"
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  onClick={showNext}
-                  className="inline-flex h-11 w-11 items-center justify-center border border-luxury-cream/25 bg-transparent text-2xl text-luxury-cream transition-colors hover:border-luxury-gold hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze"
-                  aria-label="Nächstes Gericht"
-                >
-                  ›
-                </button>
-              </div>
-            ) : null}
-          </div>
-
-          {total > 1 ? (
-            <div
-              ref={thumbStripRef}
-              className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-5 sm:gap-2.5"
-            >
-              {displayItems.map((item, index) => {
-                const isActive = index === currentIndex;
-                const thumbCaption = item.caption?.trim();
-                return (
-                  <button
-                    key={item.id}
-                    ref={(el) => {
-                      thumbRefs.current[index] = el;
-                    }}
-                    type="button"
-                    onClick={() => goToSlide(index)}
-                    className={cn(
-                      "relative h-14 w-20 shrink-0 overflow-hidden rounded-none bg-[#2c1d13] transition-opacity sm:h-20 sm:w-28",
-                      "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-luxury-bronze",
-                      isActive
-                        ? "opacity-100 ring-2 ring-luxury-gold"
-                        : "opacity-55 hover:opacity-90",
-                    )}
-                    aria-label={
-                      thumbCaption
-                        ? `${thumbCaption} anzeigen`
-                        : `Bild ${index + 1} anzeigen`
-                    }
-                    aria-current={isActive ? "true" : undefined}
-                  >
-                    <Image
-                      src={item.imageUrl}
-                      alt=""
-                      fill
-                      className="object-cover"
-                      sizes="7rem"
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
         </div>
       </div>
 
