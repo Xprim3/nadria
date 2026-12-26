@@ -20,8 +20,8 @@ export function AdminInput({
   const fieldClass = [
     inputClass,
     error ? fieldErrorClass : "",
-    leading ? "ps-10" : "",
-    trailing ? "pe-10" : "",
+    leading ? "ps-9" : "",
+    trailing ? "pe-9" : "",
     className,
   ]
     .filter(Boolean)
@@ -42,7 +42,7 @@ export function AdminInput({
   return (
     <div className="relative">
       {leading ? (
-        <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-ink-muted">
+        <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-2.5 text-ink-muted">
           {leading}
         </span>
       ) : null}
@@ -54,7 +54,7 @@ export function AdminInput({
         {...props}
       />
       {trailing ? (
-        <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-3 text-ink-muted">
+        <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-ink-muted">
           {trailing}
         </span>
       ) : null}

@@ -24,7 +24,7 @@ export function AdminTabs({
   ariaLabel?: string;
 }) {
   const listClass = scrollable
-    ? "admin-filter-scroll -mx-1 flex gap-2 px-1 pb-0.5"
+    ? "admin-filter-scroll flex items-center gap-2 py-1"
     : "flex flex-wrap gap-2";
 
   return (
@@ -43,10 +43,10 @@ export function AdminTabs({
             aria-selected={active}
             onClick={() => onChange(tab.id)}
             className={[
-              "inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-pill px-3 text-admin-body font-semibold touch-manipulation admin-focus-ring sm:min-h-[38px] sm:px-4",
+              "inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-pill border px-3 text-admin-body font-semibold transition-colors touch-manipulation focus-visible:outline-none focus-visible:border-admin-accent sm:min-h-[38px] sm:px-4",
               active
-                ? "bg-admin-accent text-surface"
-                : "bg-surface text-ink-muted ring-1 ring-border hover:bg-surface-muted",
+                ? "border-transparent bg-admin-accent text-surface"
+                : "border-border bg-surface text-ink-muted hover:bg-surface-muted",
             ]
               .filter(Boolean)
               .join(" ")}
