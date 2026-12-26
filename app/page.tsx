@@ -109,7 +109,6 @@ export default async function Home() {
       <HeroSection
         restaurant={restaurant}
         gallery={data.gallery}
-        hours={data.hours}
         orderingEnabled={orderingEnabled}
       />
       {restaurant.show_notices ? <NoticesStrip notices={data.notices} /> : null}
