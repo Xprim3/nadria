@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "@/components/AppImage";
-import { OrderingReservationCheckout } from "@/components/ordering/OrderingCheckoutFlow";
+import { PublicInlineReservationForm } from "@/components/public/PublicInlineReservationForm";
 import {
   PublicCta,
   PublicEyebrow,
@@ -13,8 +13,7 @@ import {
 } from "@/components/public/ui";
 import type { OrderingReservationRestaurant } from "@/lib/data/ordering-storefront";
 import type { HoursRow } from "@/lib/ordering/hours";
-import { OPEN_RESERVATION_EVENT } from "@/lib/public/reservation-request";
-import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 
 const lieferandoUrl =
   "https://www.lieferando.de/en/menu/ristorante-pizzeria-adria-trier";
@@ -134,14 +133,6 @@ export function ReservationDeliverySection({
   const phoneLink = telHref ?? fallbackTelHref;
   const phoneText = displayPhoneFromTel(phoneLink);
   const restaurantMenuExternal = /^https?:\/\//i.test(restaurantMenuHref);
-
-  const [reservationOpen, setReservationOpen] = useState(false);
-
-  useEffect(() => {
-    const onOpen = () => setReservationOpen(true);
-    window.addEventListener(OPEN_RESERVATION_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_RESERVATION_EVENT, onOpen);
-  }, []);
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -328,15 +319,18 @@ export function ReservationDeliverySection({
               <PublicSectionLead onDark className="mt-5 max-w-xl">
                 Reserviere deinen Tisch bequem online mit Datum, Uhrzeit und Personen. Alternativ erreichst du uns jederzeit telefonisch.
               </PublicSectionLead>
-              <PublicCta
-                as="button"
-                type="button"
-                variant="wine"
-                className="mt-7"
-                onClick={() => setReservationOpen(true)}
-              >
-                Tisch reservieren
-              </PublicCta>
+              <PublicInlineReservationForm
+                hours={hours}
+                slotIntervalMinutes={slotIntervalMinutes}
+                restaurant={restaurant}
+                telHref={telHref}
+                customerName={customerName}
+                setCustomerName={setCustomerName}
+                customerPhone={customerPhone}
+                setCustomerPhone={setCustomerPhone}
+                customerEmail={customerEmail}
+                setCustomerEmail={setCustomerEmail}
+              />
               <div className="mt-8 grid gap-6 sm:grid-cols-2">
                 <div>
                   <p className="font-serif text-2xl font-medium text-white">Bitte angeben</p>
@@ -375,21 +369,6 @@ export function ReservationDeliverySection({
         </PublicSectionContainer>
       </section>
       </div>
-
-      <OrderingReservationCheckout
-        open={reservationOpen}
-        onRequestClose={() => setReservationOpen(false)}
-        hours={hours}
-        slotIntervalMinutes={slotIntervalMinutes}
-        restaurant={restaurant}
-        telHref={telHref}
-        customerName={customerName}
-        setCustomerName={setCustomerName}
-        customerPhone={customerPhone}
-        setCustomerPhone={setCustomerPhone}
-        customerEmail={customerEmail}
-        setCustomerEmail={setCustomerEmail}
-      />
     </>
   );
 }
