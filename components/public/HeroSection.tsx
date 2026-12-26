@@ -1,8 +1,9 @@
 import Image from "@/components/AppImage";
 import { IconArrowRight } from "@/components/public/luxury/IconArrowRight";
+import { IconDelivery } from "@/components/public/luxury/IconDelivery";
+import { IconTable } from "@/components/public/luxury/IconTable";
 import { LuxuryReserveButton } from "@/components/public/luxury/LuxuryReserveButton";
 import {
-  luxuryEyebrowClass,
   luxuryHeroGoldBtnClass,
   luxuryHeroH1Class,
   luxuryHeroItalicClass,
@@ -63,9 +64,6 @@ export function HeroSection({
       <div className="relative z-10 flex flex-1 flex-col">
         <div className="flex flex-1 flex-col items-center justify-end px-4 pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-[calc(var(--site-header-h,5.25rem)+1.75rem)] text-center min-[360px]:px-5 min-[360px]:pb-9 min-[360px]:pt-[calc(var(--site-header-h,5.25rem)+2.25rem)] sm:justify-center sm:px-8 sm:pb-10 sm:pt-[calc(var(--site-header-h,5.25rem)+2.5rem)] lg:items-center lg:justify-center lg:pb-9">
           <div className="flex w-full min-w-0 max-w-[68.75rem] flex-col items-center max-sm:items-start max-sm:text-left">
-            <p className={cn(luxuryEyebrowClass, "mb-5 sm:mb-7")}>
-              Pizzeria Adria, Trier-Quint seit 2008
-            </p>
             <h1 id="hero-title" className={luxuryHeroH1Class}>
               <span className="sr-only">{restaurant.name}. </span>
               Traditionelle
@@ -84,10 +82,14 @@ export function HeroSection({
                   : { target: "_blank", rel: "external noopener noreferrer" })}
                 className={luxuryHeroGoldBtnClass}
               >
+                <IconDelivery className="h-[1.0625rem] w-[1.0625rem] shrink-0" />
                 Online bestellen
-                <IconArrowRight className="h-[1.0625rem] w-[1.0625rem]" />
+                <IconArrowRight className="h-[1.0625rem] w-[1.0625rem] shrink-0" />
               </Link>
-              <LuxuryReserveButton />
+              <LuxuryReserveButton>
+                <IconTable className="h-[1.0625rem] w-[1.0625rem] shrink-0" />
+                Tisch reservieren
+              </LuxuryReserveButton>
             </div>
           </div>
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "@/components/AppImage";
-import { OrderingReservationCheckout } from "@/components/ordering/OrderingCheckoutFlow";
+import { PublicInlineReservationForm } from "@/components/public/PublicInlineReservationForm";
 import {
   PublicCta,
   PublicEyebrow,
@@ -13,12 +13,14 @@ import {
 } from "@/components/public/ui";
 import type { OrderingReservationRestaurant } from "@/lib/data/ordering-storefront";
 import type { HoursRow } from "@/lib/ordering/hours";
-import { OPEN_RESERVATION_EVENT } from "@/lib/public/reservation-request";
-import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 
 const lieferandoUrl =
   "https://www.lieferando.de/en/menu/ristorante-pizzeria-adria-trier";
 const fallbackTelHref = "tel:+496519664588";
+
+/** Pizza on marble (Unsplash 1574071318508, stored locally; remote Unsplash URLs 400 here). */
+const RESERVATION_SECTION_PHOTO_SRC = "/images/reservation-luxury-marble.jpeg";
 
 function displayPhoneFromTel(tel: string) {
   const raw = tel
@@ -37,14 +39,6 @@ function IconMenu(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} {...props}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M6 3v9M10 3v9M6 7h4M14 3v18M18 3c1.657 0 3 1.567 3 3.5S19.657 10 18 10V3Z" />
-    </svg>
-  );
-}
-
-function IconTable(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} {...props}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4 10h16M6 10l-1.5 9M18 10l1.5 9M8 10V6.5A2.5 2.5 0 0 1 10.5 4h3A2.5 2.5 0 0 1 16 6.5V10M9 19h6" />
     </svg>
   );
 }
@@ -135,14 +129,6 @@ export function ReservationDeliverySection({
   const phoneText = displayPhoneFromTel(phoneLink);
   const restaurantMenuExternal = /^https?:\/\//i.test(restaurantMenuHref);
 
-  const [reservationOpen, setReservationOpen] = useState(false);
-
-  useEffect(() => {
-    const onOpen = () => setReservationOpen(true);
-    window.addEventListener(OPEN_RESERVATION_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_RESERVATION_EVENT, onOpen);
-  }, []);
-
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
@@ -152,13 +138,6 @@ export function ReservationDeliverySection({
     "Hausgemachte Pasta",
     "Antipasti",
     "Desserts",
-  ] as const;
-
-  const reservationBullets = [
-    "Gewünschtes Datum und Uhrzeit",
-    "Anzahl der Gäste",
-    "Name und Rückrufnummer",
-    "Sonderwünsche oder größere Gruppe",
   ] as const;
 
   const orderingHighlights = [
@@ -298,98 +277,39 @@ export function ReservationDeliverySection({
         </PublicSectionContainer>
       </section>
 
-      <section className={sectionSurfaceClass.serviceWineBrown}>
-        <Image
-          src="https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?auto=format&fit=crop&w=2200&q=80"
-          alt=""
-          fill
-          className="-z-30 object-cover opacity-30"
-          sizes="100vw"
-        />
+      <section className="relative scroll-mt-header overflow-hidden border-b border-stone-900/15 py-12 text-white sm:py-16 lg:py-20">
+        <div className="pointer-events-none absolute inset-0 z-0" aria-hidden>
+          <Image
+            src={RESERVATION_SECTION_PHOTO_SRC}
+            alt=""
+            fill
+            unoptimized
+            priority
+            className="object-cover object-center"
+            sizes="100vw"
+          />
+        </div>
         <div
-          className="pointer-events-none absolute inset-0 -z-20 bg-[linear-gradient(120deg,rgba(36,25,16,0.94)_0%,rgba(68,42,18,0.82)_48%,rgba(92,48,16,0.7)_100%)]"
+          className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(180deg,rgba(0,0,0,0.28)_0%,transparent_22%,transparent_78%,rgba(0,0,0,0.32)_100%)]"
           aria-hidden
         />
-        <PublicSectionContainer>
-            <SplitBlock
-              visual={
-                <SectionVisual
-                  src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1400&q=80"
-                  alt="Gedeckter Tisch im Restaurant"
-                  label="Reservierung"
-                  Icon={IconTable}
-                />
-              }
-            >
-              <PublicEyebrow tone="onDark">Reservierung</PublicEyebrow>
-              <PublicSubsectionTitle className="mt-4">
-                Tisch reservieren
-              </PublicSubsectionTitle>
-              <PublicSectionLead onDark className="mt-5 max-w-xl">
-                Reserviere deinen Tisch bequem online mit Datum, Uhrzeit und Personen. Alternativ erreichst du uns jederzeit telefonisch.
-              </PublicSectionLead>
-              <PublicCta
-                as="button"
-                type="button"
-                variant="wine"
-                className="mt-7"
-                onClick={() => setReservationOpen(true)}
-              >
-                Tisch reservieren
-              </PublicCta>
-              <div className="mt-8 grid gap-6 sm:grid-cols-2">
-                <div>
-                  <p className="font-serif text-2xl font-medium text-white">Bitte angeben</p>
-                  <ul className="mt-4 grid gap-3 text-sm leading-relaxed text-stone-200">
-                    {reservationBullets.map((item) => (
-                      <li key={item} className="flex gap-3">
-                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" aria-hidden />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <p className="font-serif text-2xl font-medium text-white">Gut zu wissen</p>
-                  <p className="mt-3 text-sm leading-relaxed text-stone-300">
-                    Für Wochenenden und größere Gruppen empfehlen wir eine frühe Reservierung. Für Anfragen am selben Tag ist ein Anruf am zuverlässigsten.
-                  </p>
-                </div>
-              </div>
-              <div className="mt-8">
-                <p className={eyebrowClass("onDarkSubtle", "kicker")}>
-                  Telefonisch reservieren
-                </p>
-                <a
-                  href={phoneLink}
-                  className="mt-3 inline-flex items-center gap-2 font-serif text-2xl font-medium text-white underline-offset-4 transition hover:text-amber-100 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-100/70"
-                >
-                  <IconPhone className="h-5 w-5 shrink-0 text-amber-100" aria-hidden />
-                  {phoneText}
-                </a>
-                <p className="mt-2 text-sm text-stone-300">
-                  Lieber persönlich? Ruf uns für deine Reservierung an.
-                </p>
-              </div>
-            </SplitBlock>
+        <PublicSectionContainer className="relative z-[2] flex justify-center py-4 sm:py-8">
+          <PublicInlineReservationForm
+            className="w-full max-w-xl sm:max-w-2xl lg:max-w-3xl"
+            hours={hours}
+            slotIntervalMinutes={slotIntervalMinutes}
+            restaurant={restaurant}
+            telHref={telHref}
+            customerName={customerName}
+            setCustomerName={setCustomerName}
+            customerPhone={customerPhone}
+            setCustomerPhone={setCustomerPhone}
+            customerEmail={customerEmail}
+            setCustomerEmail={setCustomerEmail}
+          />
         </PublicSectionContainer>
       </section>
       </div>
-
-      <OrderingReservationCheckout
-        open={reservationOpen}
-        onRequestClose={() => setReservationOpen(false)}
-        hours={hours}
-        slotIntervalMinutes={slotIntervalMinutes}
-        restaurant={restaurant}
-        telHref={telHref}
-        customerName={customerName}
-        setCustomerName={setCustomerName}
-        customerPhone={customerPhone}
-        setCustomerPhone={setCustomerPhone}
-        customerEmail={customerEmail}
-        setCustomerEmail={setCustomerEmail}
-      />
     </>
   );
 }
