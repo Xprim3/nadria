@@ -2,39 +2,281 @@
 
 import Image from "@/components/AppImage";
 import {
-  PublicSection,
-  PublicSectionContainer,
-  PublicSectionTitle,
-} from "@/components/public/ui";
-import { useEffect, useRef, useState } from "react";
+  luxuryEyebrowClass,
+  luxuryWrapClass,
+} from "@/components/public/luxury/styles";
+import { cn } from "@/lib/cn";
 import type { PublicSitePayload } from "@/lib/data/public-site";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-const FEATURED_AUTO_MS = 5000;
-const FEATURED_MANUAL_PAUSE_MS = 7000;
+type GalleryItem = {
+  id: string;
+  imageUrl: string;
+  caption: string | null;
+  sortOrder: number;
+  storagePath: string;
+};
 
-const DESKTOP_TILE_LABELS = ["Antipasti", "Salate", "Pizza", "Fisch"];
+const MOSAIC_COL_CLASS = [
+  "lg:col-span-7",
+  "lg:col-span-5",
+  "lg:col-span-5",
+  "lg:col-span-7",
+] as const;
 
-function NoImagePlaceholder({ label = "Kein Bild" }: { label?: string }) {
+function sortByOrder(a: GalleryItem, b: GalleryItem) {
+  return a.sortOrder - b.sortOrder;
+}
+
+function partitionGallery(items: PublicSitePayload["gallery"]) {
+  const withUrl: GalleryItem[] = items
+    .filter(
+      (item): item is typeof item & { imageUrl: string } =>
+        Boolean(item.imageUrl),
+    )
+    .map((item) => ({
+      id: item.id,
+      imageUrl: item.imageUrl,
+      caption: item.caption,
+      sortOrder: item.sort_order,
+      storagePath: item.storage_path,
+    }));
+
+  const nonHero = withUrl.filter(
+    (item) => !item.storagePath.startsWith("hero/"),
+  );
+
+  if (nonHero.length === 0) {
+    return null;
+  }
+
+  const staticSorted = nonHero
+    .filter((item) => item.storagePath.startsWith("static/"))
+    .sort(sortByOrder);
+
+  const otherSorted = nonHero
+    .filter((item) => !item.storagePath.startsWith("static/"))
+    .sort(sortByOrder);
+
+  if (staticSorted.length > 0) {
+    return {
+      mosaicItems: staticSorted.slice(0, 4),
+      showcaseItems: otherSorted,
+    };
+  }
+
+  return {
+    mosaicItems: otherSorted.slice(0, 4),
+    showcaseItems: otherSorted.slice(4),
+  };
+}
+
+function GalleryLightbox({
+  items,
+  index,
+  onClose,
+  onIndexChange,
+}: {
+  items: GalleryItem[];
+  index: number;
+  onClose: () => void;
+  onIndexChange: (next: number) => void;
+}) {
+  const item = items[index];
+  const total = items.length;
+  const hasPrev = total > 1;
+  const hasNext = total > 1;
+
+  const goPrev = useCallback(() => {
+    onIndexChange((index - 1 + total) % total);
+  }, [index, onIndexChange, total]);
+
+  const goNext = useCallback(() => {
+    onIndexChange((index + 1) % total);
+  }, [index, onIndexChange, total]);
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key === "ArrowLeft" && hasPrev) {
+        event.preventDefault();
+        goPrev();
+        return;
+      }
+      if (event.key === "ArrowRight" && hasNext) {
+        event.preventDefault();
+        goNext();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [goNext, goPrev, hasNext, hasPrev, onClose]);
+
+  if (!item) return null;
+
+  const caption = item.caption?.trim();
+
   return (
-    <div className="flex h-full min-h-64 flex-col items-center justify-center gap-3 bg-stone-100 px-6 text-center text-stone-500 sm:min-h-0">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-dashed border-stone-300 bg-white/70">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.5}
-          className="h-7 w-7"
-          aria-hidden
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-luxury-dark/95 p-4 backdrop-blur-sm sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Galerie Vollansicht"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        className="absolute top-4 right-4 inline-flex h-11 w-11 items-center justify-center border border-luxury-cream/25 bg-luxury-dark/80 text-luxury-cream transition-colors hover:border-luxury-gold/50 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze"
+        aria-label="Schließen"
+      >
+        <span className="text-2xl leading-none" aria-hidden>
+          ×
+        </span>
+      </button>
+
+      {hasPrev ? (
+        <button
+          type="button"
+          onClick={goPrev}
+          className="absolute top-1/2 left-3 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-luxury-cream/25 bg-luxury-dark/80 text-2xl text-luxury-cream transition-colors hover:border-luxury-gold/50 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze sm:left-5"
+          aria-label="Vorheriges Bild"
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M4 16l4.5-4.5a2 2 0 0 1 2.8 0L16 16m-2-2 1.5-1.5a2 2 0 0 1 2.8 0L20 14.2M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11Zm4.75 1.75h.01"
+          ‹
+        </button>
+      ) : null}
+
+      {hasNext ? (
+        <button
+          type="button"
+          onClick={goNext}
+          className="absolute top-1/2 right-3 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-luxury-cream/25 bg-luxury-dark/80 text-2xl text-luxury-cream transition-colors hover:border-luxury-gold/50 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze sm:right-5"
+          aria-label="Nächstes Bild"
+        >
+          ›
+        </button>
+      ) : null}
+
+      <div className="flex max-h-[min(85vh,52rem)] w-full max-w-5xl flex-col items-center gap-4">
+        <div className="relative h-[min(70vh,42rem)] w-full">
+          <Image
+            src={item.imageUrl}
+            alt={caption || "Galerie"}
+            fill
+            className="object-contain"
+            sizes="(min-width: 1024px) 64rem, 100vw"
+            priority
           />
-        </svg>
+        </div>
+        <div className="flex w-full max-w-3xl flex-col items-center gap-2 px-2 text-center">
+          {caption ? (
+            <p className="font-luxury-serif text-xl text-luxury-cream sm:text-2xl">
+              {caption}
+            </p>
+          ) : null}
+          <p className="font-luxury-sans text-sm tracking-[0.14em] text-luxury-cream/70 uppercase">
+            {index + 1} / {total}
+          </p>
+        </div>
       </div>
-      <p className="text-sm font-semibold uppercase tracking-[0.2em]">{label}</p>
     </div>
+  );
+}
+
+function MosaicTile({
+  item,
+  index,
+  onOpen,
+}: {
+  item: GalleryItem;
+  index: number;
+  onOpen: () => void;
+}) {
+  const caption = item.caption?.trim();
+  const colClass = MOSAIC_COL_CLASS[index] ?? "lg:col-span-6";
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        "group relative w-full overflow-hidden rounded-none bg-[#2c1d13] text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze",
+        "h-[280px] min-[390px]:h-[300px] sm:h-[340px] lg:h-[480px]",
+        colClass,
+      )}
+    >
+      <Image
+        src={item.imageUrl}
+        alt={caption || "Galerie"}
+        fill
+        className="object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+        sizes="(min-width: 1024px) 55vw, (min-width: 640px) 50vw, 100vw"
+      />
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-luxury-dark/90 via-luxury-dark/25 to-transparent"
+        aria-hidden
+      />
+      <div className="pointer-events-none absolute right-0 bottom-0 left-0 p-4 sm:p-5 lg:p-6">
+        <p className="text-[11px] font-medium tracking-[0.2em] text-luxury-gold uppercase">
+          Aus unserer Küche
+        </p>
+        {caption ? (
+          <p className="mt-2 font-luxury-serif text-2xl leading-tight text-luxury-cream lg:text-3xl">
+            {caption}
+          </p>
+        ) : null}
+      </div>
+    </button>
+  );
+}
+
+function ShowcaseTile({
+  item,
+  onOpen,
+}: {
+  item: GalleryItem;
+  onOpen: () => void;
+}) {
+  const caption = item.caption?.trim();
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="group relative aspect-[4/3] w-full overflow-hidden rounded-none bg-[#2c1d13] text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze"
+    >
+      <Image
+        src={item.imageUrl}
+        alt={caption || "Galerie"}
+        fill
+        className="object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+        sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+      />
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-luxury-dark/85 via-luxury-dark/15 to-transparent"
+        aria-hidden
+      />
+      {caption ? (
+        <p className="pointer-events-none absolute right-0 bottom-0 left-0 p-3 font-luxury-serif text-base leading-snug text-luxury-cream sm:p-4 sm:text-lg">
+          {caption}
+        </p>
+      ) : null}
+    </button>
   );
 }
 
@@ -43,212 +285,96 @@ export function GallerySection({
 }: {
   items: PublicSitePayload["gallery"];
 }) {
-  const galleryItems =
-    items
-      .filter((item): item is typeof item & { imageUrl: string } =>
-        Boolean(item.imageUrl),
-      )
-      .map((item) => ({
-        id: item.id,
-        imageUrl: item.imageUrl,
-        caption: item.caption || "Galeriebild",
-        sortOrder: item.sort_order,
-        storagePath: item.storage_path,
-      })) || [];
-
-  const staticItems = galleryItems.filter((item) =>
-    item.storagePath.startsWith("static/"),
-  );
-  const sliderItems = galleryItems.filter(
-    (item) =>
-      !item.storagePath.startsWith("static/") &&
-      !item.storagePath.startsWith("hero/"),
-  );
-  const sliderDisplayItems = sliderItems;
-  const staticDisplayItems = (() => {
-    const usedIds = new Set<string>();
-    return [1, 2, 3, 4].map((slot) => {
-      const exactSlot = staticItems.find(
-        (item) => item.sortOrder === slot && !usedIds.has(item.id),
-      );
-      if (exactSlot) {
-        usedIds.add(exactSlot.id);
-        return exactSlot;
-      }
-      const nextUnused = staticItems.find((item) => !usedIds.has(item.id));
-      if (nextUnused) {
-        usedIds.add(nextUnused.id);
-        return nextUnused;
-      }
-      return null;
-    });
-  })();
-  const totalCount = sliderDisplayItems.length;
-  const [featuredIndex, setFeaturedIndex] = useState(0);
-  const autoResumeAtRef = useRef(0);
-  const normalizedFeaturedIndex = totalCount > 0 ? featuredIndex % totalCount : 0;
-
-  const pauseAutoSlider = () => {
-    autoResumeAtRef.current = Date.now() + FEATURED_MANUAL_PAUSE_MS;
-  };
-
-  useEffect(() => {
-    if (totalCount < 2) return;
-
-    let id: ReturnType<typeof setInterval> | null = null;
-
-    const start = () => {
-      if (id) clearInterval(id);
-      id = setInterval(() => {
-        if (Date.now() < autoResumeAtRef.current) return;
-        setFeaturedIndex((current) => (current + 1) % totalCount);
-      }, FEATURED_AUTO_MS);
+  const partitioned = useMemo(() => partitionGallery(items), [items]);
+  const { mosaicItems, showcaseItems, lightboxItems } = useMemo(() => {
+    if (!partitioned) {
+      return {
+        mosaicItems: [] as GalleryItem[],
+        showcaseItems: [] as GalleryItem[],
+        lightboxItems: [] as GalleryItem[],
+      };
+    }
+    const mosaic = partitioned.mosaicItems;
+    const showcase = partitioned.showcaseItems;
+    return {
+      mosaicItems: mosaic,
+      showcaseItems: showcase,
+      lightboxItems: [...mosaic, ...showcase],
     };
+  }, [partitioned]);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-    const onVis = () => {
-      if (document.hidden) {
-        if (id) {
-          clearInterval(id);
-          id = null;
-        }
-      } else {
-        start();
-      }
-    };
+  if (!partitioned) {
+    return null;
+  }
 
-    start();
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      if (id) clearInterval(id);
-      document.removeEventListener("visibilitychange", onVis);
-    };
-  }, [totalCount]);
-
-  const showPrevious = () => {
-    if (totalCount < 2) return;
-    pauseAutoSlider();
-    setFeaturedIndex((current) => (current - 1 + totalCount) % totalCount);
-  };
-
-  const showNext = () => {
-    if (totalCount < 2) return;
-    pauseAutoSlider();
-    setFeaturedIndex((current) => (current + 1) % totalCount);
+  const openAt = (globalIndex: number) => {
+    setLightboxIndex(globalIndex);
   };
 
   return (
-    <PublicSection id="gallery" surface="gallery">
-      <PublicSectionContainer>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <PublicSectionTitle as="h2" size="gallery" className="max-w-2xl">
-              Ein Eindruck aus unserer Küche.
-            </PublicSectionTitle>
+    <section
+      id="gallery"
+      className="scroll-mt-header overflow-hidden border-b border-luxury-bronze/30 bg-luxury-dark py-18 text-luxury-cream sm:py-24"
+      aria-labelledby="gallery-title"
+    >
+      <div className={luxuryWrapClass}>
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+          <div className="min-w-0">
+            <p className={cn(luxuryEyebrowClass, "mb-4 sm:mb-5")}>Galerie</p>
+            <h2
+              id="gallery-title"
+              className="max-w-2xl font-luxury-serif text-section-gallery leading-[1.04] font-normal tracking-tight text-luxury-cream"
+            >
+              Ein Eindruck aus unserer{" "}
+              <span className="font-luxury-display text-luxury-gold italic">
+                Küche
+              </span>
+            </h2>
           </div>
-          <p className="max-w-md text-sm leading-relaxed text-stone-600 sm:text-base">
-            Frischer Teig, warme Teller, italienische Klassiker und Momente zum Teilen.
+          <p className="max-w-md font-luxury-sans text-sm leading-relaxed text-luxury-cream/75 sm:text-base">
+            Frischer Teig, warme Teller, italienische Klassiker und Momente zum
+            Teilen.
           </p>
         </div>
 
-        <ul
-          className="-mx-4 mt-10 flex snap-x snap-mandatory scroll-smooth gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-12 sm:grid-rows-[13rem_13rem] sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-rows-[15rem_15rem] [&::-webkit-scrollbar]:hidden"
-          onPointerDown={pauseAutoSlider}
-          onScroll={pauseAutoSlider}
-          onTouchStart={pauseAutoSlider}
-          onWheel={pauseAutoSlider}
-        >
-          {[sliderDisplayItems[0] ?? null, ...staticDisplayItems].map((g, index) => {
-            const desktopLabel =
-              index === 0 || !g
-                ? null
-                : g.caption || DESKTOP_TILE_LABELS[index - 1];
-            return (
-              <li
-                key={`${index}-${g?.id ?? "empty"}`}
-                className={
-                  "group relative min-w-[82vw] shrink-0 snap-center overflow-hidden rounded-3xl bg-amber-100 ring-1 ring-amber-200/80 sm:min-w-0 " +
-                  (index === 0
-                    ? "sm:col-span-6 sm:row-span-2"
-                    : index === 1
-                      ? "sm:col-span-3"
-                      : index === 2
-                        ? "sm:col-span-3"
-                        : "sm:col-span-3")
-                }
-              >
-                <div
-                  className={
-                    index === 0
-                      ? "relative aspect-4/5 sm:h-full sm:aspect-auto"
-                      : "relative aspect-4/5 sm:h-full sm:aspect-auto"
-                  }
-                >
-                  {index === 0 ? (
-                    g ? (
-                    <>
-                      {sliderDisplayItems.map((item, itemIndex) => (
-                        <Image
-                          key={item.id}
-                          src={item.imageUrl}
-                          alt={item.caption}
-                          fill
-                          className={
-                            "object-cover transition-[opacity,transform] duration-700 ease-out " +
-                            (itemIndex === normalizedFeaturedIndex
-                              ? "opacity-100"
-                              : "opacity-0")
-                          }
-                          sizes="(min-width: 640px) 50vw, 82vw"
-                        />
-                      ))}
-                    </>
-                    ) : (
-                      <NoImagePlaceholder label="Kein Slider-Bild" />
-                    )
-                  ) : g ? (
-                    <Image
-                      src={g.imageUrl}
-                      alt={g.caption}
-                      fill
-                      className="object-cover transition duration-700 ease-out group-hover:scale-[1.04]"
-                      sizes="(min-width: 640px) 25vw, 100vw"
-                    />
-                  ) : (
-                    <NoImagePlaceholder />
-                  )}
-                  {index === 0 && totalCount > 1 ? (
-                    <>
-                      <button
-                        type="button"
-                        className="absolute top-1/2 left-4 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/60 bg-red-800/80 text-3xl leading-none text-white shadow-[0_12px_32px_rgba(127,29,29,0.22)] backdrop-blur-md transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 sm:flex lg:left-5"
-                        aria-label="Vorheriges Galeriebild anzeigen"
-                        onClick={showPrevious}
-                      >
-                        ‹
-                      </button>
-                      <button
-                        type="button"
-                        className="absolute top-1/2 right-4 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/60 bg-red-800/80 text-3xl leading-none text-white shadow-[0_12px_32px_rgba(127,29,29,0.22)] backdrop-blur-md transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 sm:flex lg:right-5"
-                        aria-label="Nächstes Galeriebild anzeigen"
-                        onClick={showNext}
-                      >
-                        ›
-                      </button>
-                    </>
-                  ) : null}
-                  {index > 0 && desktopLabel ? (
-                    <div className="pointer-events-none absolute inset-0 hidden items-center justify-center bg-red-950/32 sm:flex">
-                      <p className="px-4 text-center font-serif text-2xl leading-none text-white drop-shadow-[0_3px_16px_rgba(0,0,0,0.75)] lg:text-3xl">
-                        {desktopLabel}
-                      </p>
-                    </div>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </PublicSectionContainer>
-    </PublicSection>
+        <div className="mt-10 grid grid-cols-1 gap-3 sm:mt-12 sm:grid-cols-2 lg:mt-14 lg:grid-cols-12">
+          {mosaicItems.map((item, index) => (
+            <MosaicTile
+              key={item.id}
+              item={item}
+              index={index}
+              onOpen={() => openAt(index)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {showcaseItems.length > 0 ? (
+        <div className={cn(luxuryWrapClass, "mt-12 sm:mt-14 lg:mt-16")}>
+          <p className="mb-5 font-luxury-sans text-[0.6875rem] font-medium tracking-[0.28em] text-luxury-gold uppercase sm:mb-6">
+            Weitere Spezialitäten
+          </p>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {showcaseItems.map((item, index) => (
+              <ShowcaseTile
+                key={item.id}
+                item={item}
+                onOpen={() => openAt(mosaicItems.length + index)}
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {lightboxIndex !== null ? (
+        <GalleryLightbox
+          items={lightboxItems}
+          index={lightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+          onIndexChange={setLightboxIndex}
+        />
+      ) : null}
+    </section>
   );
 }
