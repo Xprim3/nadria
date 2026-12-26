@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { OrderingStorefrontPayload } from "@/lib/data/ordering-storefront";
 import type { HoursRow } from "@/lib/ordering/hours";
 import {
@@ -32,6 +32,7 @@ export function useReservationCheckout(params: UseReservationCheckoutParams) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const sheetWasActiveRef = useRef(false);
   const mountedInitRef = useRef(false);
+  const inlineConfirmScrollYRef = useRef<number | null>(null);
 
   const [step, setStep] = useState(1);
   const [slideDir, setSlideDir] = useState<1 | -1>(1);
@@ -76,6 +77,14 @@ export function useReservationCheckout(params: UseReservationCheckoutParams) {
     sheetWasActiveRef.current = true;
     queueMicrotask(() => resetForm());
   }, [params.active, params.initializeOnMount, resetForm]);
+
+  useLayoutEffect(() => {
+    if (!params.initializeOnMount || reservationResult === null) return;
+    if (inlineConfirmScrollYRef.current === null) return;
+    const y = inlineConfirmScrollYRef.current;
+    inlineConfirmScrollYRef.current = null;
+    window.scrollTo({ top: y, left: 0, behavior: "instant" });
+  }, [params.initializeOnMount, reservationResult]);
 
   const reservationDateOptions = useMemo(
     () => listReservationDateOptions(params.hours, new Date()),
@@ -168,8 +177,13 @@ export function useReservationCheckout(params: UseReservationCheckoutParams) {
         setReservationError("Unerwartete Antwort vom Server.");
         return;
       }
-      setReservationResult(body);
-      goToStep(3, 1);
+      if (params.initializeOnMount) {
+        inlineConfirmScrollYRef.current = window.scrollY;
+        setReservationResult(body);
+      } else {
+        setReservationResult(body);
+        goToStep(3, 1);
+      }
     } catch {
       setReservationError("Netzwerkfehler. Bitte versuche es erneut.");
     } finally {
@@ -184,6 +198,7 @@ export function useReservationCheckout(params: UseReservationCheckoutParams) {
     params.customerEmail,
     reservationNotes,
     goToStep,
+    params.initializeOnMount,
   ]);
 
   const handleBack = useCallback(() => {
