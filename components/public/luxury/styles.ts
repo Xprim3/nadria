@@ -38,26 +38,52 @@ export const luxuryPhoneLinkClass = (onLight: boolean) =>
     "hidden normal-case tracking-[0.04em] xl:inline-flex",
   );
 
-export const luxuryBtnBase = cn(
-  "inline-flex min-h-[46px] items-center justify-center gap-3.5 border px-5 py-2.5 font-luxury-sans text-[0.8125rem] font-medium tracking-[0.06em] transition-colors duration-200",
+/** Shared button chrome without size/padding/type scale (avoid `cn()` + Tailwind order conflicts). */
+export const luxuryBtnCore = cn(
+  "inline-flex items-center justify-center gap-3.5 border font-luxury-sans font-medium transition-colors duration-200",
   "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze",
   "motion-reduce:transition-none",
 );
 
-export const luxuryBtnGoldClass = cn(
-  luxuryBtnBase,
+export const luxuryBtnGoldSurface = cn(
   "border-luxury-gold-fill bg-luxury-gold-fill text-luxury-dark hover:border-[#efd3a5] hover:bg-[#efd3a5]",
+);
+
+export const luxuryBtnOutlineSurface = cn(
+  "border-luxury-cream/80 bg-[rgba(25,15,9,0.28)] text-luxury-cream hover:border-luxury-cream hover:bg-luxury-cream hover:text-luxury-dark",
+);
+
+export const luxuryBtnGoldClass = cn(
+  luxuryBtnCore,
+  luxuryBtnGoldSurface,
+  "min-h-[46px] px-5 py-2.5 text-[0.8125rem] tracking-[0.06em]",
 );
 
 /** Compact header CTA: stays on one line from 320px without crowding the menu control. */
 export const luxuryHeaderOrderBtnClass = cn(
-  luxuryBtnGoldClass,
-  "min-h-11 shrink-0 whitespace-nowrap px-2.5 text-[0.625rem] tracking-[0.04em] min-[360px]:px-3 min-[360px]:text-[0.6875rem] sm:min-h-[2.875rem] sm:px-4 sm:text-[0.8125rem]",
+  luxuryBtnCore,
+  luxuryBtnGoldSurface,
+  "min-h-11 shrink-0 whitespace-nowrap px-2.5 py-2 text-[0.6875rem] tracking-[0.04em] min-[360px]:px-3 min-[360px]:text-xs sm:min-h-[2.875rem] sm:px-5 sm:text-[0.8125rem]",
 );
 
 export const luxuryBtnOutlineClass = cn(
-  luxuryBtnBase,
-  "border-luxury-cream/80 bg-[rgba(25,15,9,0.28)] text-luxury-cream hover:border-luxury-cream hover:bg-luxury-cream hover:text-luxury-dark",
+  luxuryBtnCore,
+  luxuryBtnOutlineSurface,
+  "min-h-[46px] px-5 py-2.5 text-[0.8125rem] tracking-[0.06em]",
+);
+
+/** Hero primary CTA (`Online bestellen`): full width stacked on mobile. */
+export const luxuryHeroGoldBtnClass = cn(
+  luxuryBtnCore,
+  luxuryBtnGoldSurface,
+  "min-h-[3.125rem] px-7 py-2.5 text-[0.8125rem] tracking-[0.06em] max-sm:w-full sm:min-h-[3.375rem]",
+);
+
+/** Hero outline CTA (`Tisch reservieren`): full width stacked on mobile. */
+export const luxuryHeroOutlineBtnClass = cn(
+  luxuryBtnCore,
+  luxuryBtnOutlineSurface,
+  "min-h-[3.125rem] px-7 py-2.5 text-[0.8125rem] tracking-[0.06em] max-sm:w-full sm:min-h-[3.375rem]",
 );
 
 export const luxuryEyebrowClass = cn(
@@ -66,11 +92,11 @@ export const luxuryEyebrowClass = cn(
 );
 
 export const luxuryHeroH1Class = cn(
-  "w-full max-w-full text-balance font-luxury-serif text-[clamp(1.875rem,8.8vw,7.75rem)] font-normal uppercase leading-[0.98] tracking-[0.008em] text-luxury-cream min-[390px]:tracking-[0.012em] sm:tracking-[0.015em]",
+  "w-full max-w-full text-balance font-luxury-serif text-[clamp(2.125rem,10.5vw,7.75rem)] font-normal uppercase leading-[1.02] tracking-[0.01em] text-luxury-cream sm:leading-[0.98] sm:tracking-[0.015em]",
 );
 
 export const luxuryHeroItalicClass = cn(
-  "mt-1.5 block font-luxury-display text-[clamp(1.375rem,6.8vw,3.5rem)] italic normal-case leading-[0.95] tracking-[-0.015em] text-luxury-gold sm:mt-2 lg:text-[1.12em]",
+  "mt-1.5 mb-1.5 block font-luxury-display text-[1.12em] italic normal-case leading-[0.95] tracking-[-0.015em] text-luxury-gold sm:my-2",
 );
 
 export const luxuryHeroLeadClass = cn(

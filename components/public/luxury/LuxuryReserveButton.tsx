@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { luxuryBtnOutlineClass } from "@/components/public/luxury/styles";
+import { luxuryHeroOutlineBtnClass } from "@/components/public/luxury/styles";
 import { requestReservationModal } from "@/lib/public/reservation-request";
 import { cn } from "@/lib/cn";
 
@@ -15,7 +15,7 @@ export function LuxuryReserveButton({
   return (
     <button
       type="button"
-      className={cn(luxuryBtnOutlineClass, className)}
+      className={cn(luxuryHeroOutlineBtnClass, className)}
       onClick={() => requestReservationModal()}
     >
       {children}

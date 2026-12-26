@@ -236,7 +236,7 @@ export function SiteHeader({
   const headerShell = cn(
     "fixed top-0 right-0 left-0 z-50 pt-[env(safe-area-inset-top,0px)] text-luxury-cream transition-[background-color,border-color] duration-300 ease-out motion-reduce:transition-none",
     overHero
-      ? "border-b border-luxury-cream/24 bg-luxury-dark lg:bg-transparent"
+      ? "border-b border-luxury-cream/24 bg-transparent"
       : "border-b border-luxury-gold/30 bg-luxury-dark/95 backdrop-blur-sm",
   );
 
