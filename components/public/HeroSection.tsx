@@ -73,7 +73,7 @@ export function HeroSection({
               className="h-[min(11.5rem,46vw,28svh)] w-[min(11.5rem,46vw,28svh)] object-contain drop-shadow-[0_10px_28px_rgba(12,8,5,0.55)]"
             />
           </div>
-          <div className="flex w-full min-w-0 max-w-[68.75rem] flex-col items-center max-sm:items-start max-sm:text-left">
+          <div className="flex w-full min-w-0 max-w-[68.75rem] flex-col items-center text-center">
             <h1 id="hero-title" className={luxuryHeroH1Class}>
               <span className="sr-only">{restaurant.name}. </span>
               Traditionelle
