@@ -62,7 +62,7 @@ export function HeroSection({
       <div className="luxury-hero-scrim pointer-events-none absolute inset-0 z-[1]" aria-hidden />
 
       <div className="relative z-10 flex flex-1 flex-col">
-        <div className="flex flex-1 flex-col items-center justify-end px-4 pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-[calc(var(--site-header-h,5.25rem)+1.75rem)] text-center min-[360px]:px-5 min-[360px]:pb-9 min-[360px]:pt-[calc(var(--site-header-h,5.25rem)+2.25rem)] sm:justify-center sm:px-8 sm:pb-10 sm:pt-[calc(var(--site-header-h,5.25rem)+2.5rem)] lg:items-center lg:justify-center lg:pb-9">
+        <div className="flex flex-1 flex-col items-center justify-end px-4 pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-[calc(var(--site-header-h,5.25rem)+1.75rem)] text-center min-[360px]:px-5 min-[360px]:pb-9 min-[360px]:pt-[calc(var(--site-header-h,5.25rem)+2.25rem)] sm:justify-center sm:px-8 sm:pb-10 sm:pt-[calc(var(--site-header-h,5.25rem)+2.5rem)] lg:items-center lg:justify-center lg:pb-9 xl:flex-row xl:justify-between xl:gap-10 xl:text-left">
           <div className="flex w-full flex-1 items-center justify-center px-2 pb-3 sm:hidden">
             <Image
               src={BRAND_LOGO_SVG_SRC}
@@ -73,7 +73,7 @@ export function HeroSection({
               className="h-[min(11.5rem,46vw,28svh)] w-[min(11.5rem,46vw,28svh)] object-contain drop-shadow-[0_10px_28px_rgba(12,8,5,0.55)]"
             />
           </div>
-          <div className="hero-copy-mobile-lift flex w-full min-w-0 max-w-[68.75rem] flex-col items-center text-center">
+          <div className="hero-copy-mobile-lift flex w-full min-w-0 max-w-[68.75rem] flex-col items-center text-center xl:max-w-none xl:flex-1 xl:items-start xl:text-left">
             <h1 id="hero-title" className={luxuryHeroH1Class}>
               <span className="sr-only">{restaurant.name}. </span>
               Traditionelle
@@ -84,7 +84,7 @@ export function HeroSection({
               Ein herzlicher Ort für italienisches Essen, gemeinsame Momente und ehrliche
               Gastfreundschaft.
             </p>
-            <div className="flex w-full max-w-xl flex-wrap items-center justify-center gap-3.5 max-sm:flex-col max-sm:items-stretch">
+            <div className="flex w-full max-w-xl flex-wrap items-center justify-center gap-3.5 max-sm:flex-col max-sm:items-stretch xl:justify-start">
               <Link
                 href={orderHref}
                 {...(orderingEnabled
@@ -100,6 +100,16 @@ export function HeroSection({
                 Tisch reservieren
               </LuxuryReserveButton>
             </div>
+          </div>
+          <div className="hidden shrink-0 items-center justify-center self-stretch xl:flex">
+            <Image
+              src={BRAND_LOGO_SVG_SRC}
+              alt="Logo der Pizzeria Adria"
+              width={1181}
+              height={1181}
+              unoptimized
+              className="h-[min(15rem,18.5vw,38svh)] w-[min(15rem,18.5vw,38svh)] object-contain drop-shadow-[0_10px_28px_rgba(12,8,5,0.55)]"
+            />
           </div>
         </div>
       </div>
