@@ -71,7 +71,7 @@ function MobileMenuDrawer({
 
   return createPortal(
     <div
-      className="md:hidden"
+      className="lg:hidden"
       style={{
         position: "fixed",
         inset: 0,
@@ -230,7 +230,7 @@ export function SiteHeader({
   }, [menuOpen]);
 
   const overHero = !solidBar;
-  const orderTone = overHero ? "site-hero" : "site-light";
+  const orderTone = "site-hero" as const;
 
   const headerShell = cn(
     "fixed top-0 right-0 left-0 z-50 pt-[env(safe-area-inset-top,0px)] text-luxury-cream transition-[background-color,border-color] duration-300 ease-out motion-reduce:transition-none",
