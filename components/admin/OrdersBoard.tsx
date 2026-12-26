@@ -3,29 +3,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  playAdminChime,
-  playAdminConfirmChime,
-} from "@/components/admin/admin-chime";
-import {
   ADMIN_ORDER_DESKTOP_ROW_GRID,
   AdminOrderCard,
   AdminPrintReceipt,
 } from "@/components/admin/AdminOrderCard";
 import { AdminOrderDetailModal } from "@/components/admin/AdminOrderDetailModal";
 import {
-  AdminButton,
   AdminEmptyState,
   AdminFilterTabs,
   AdminPageHeader,
 } from "@/components/admin/AdminUi";
 import { IconDelivery, IconExternal, IconPickup } from "@/components/admin/icons";
 import { adminButtonClass } from "@/components/admin/ui/AdminButton";
-import {
-  createPendingChimeState,
-  fetchAdminOrders,
-  patchAdminOrder,
-  processNewPendingForChime,
-} from "@/lib/admin/admin-orders-poll";
+import { fetchAdminOrders, patchAdminOrder } from "@/lib/admin/admin-orders-poll";
 import {
   orderForPrintAfterAccept,
   shouldPromptPrintAfterSuccessfulPatch,
@@ -41,14 +31,20 @@ import { buildAdminOrderActiveDisplayNumberById } from "@/lib/admin/admin-order-
 type FilterId = "all" | "pending" | "active" | "completed";
 type FulfillmentFilter = "all" | "pickup" | "delivery";
 
+function scrollFilterIntoView(button: HTMLButtonElement) {
+  button.scrollIntoView({
+    behavior: "smooth",
+    inline: "center",
+    block: "nearest",
+  });
+}
+
 export function OrdersBoard() {
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
-  const [soundOn, setSoundOn] = useState(false);
   const [filter, setFilter] = useState<FilterId>("all");
   const [fulfillment, setFulfillment] = useState<FulfillmentFilter>("all");
   const [scheduledOnly, setScheduledOnly] = useState(false);
-  const chimeState = useRef(createPendingChimeState());
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
   const [printSessionKey, setPrintSessionKey] = useState(0);
   const printSessionKeyRef = useRef(0);
@@ -65,14 +61,8 @@ export function OrdersBoard() {
     if (!result.ok) return null;
     setOrders(result.data.orders);
     setPendingCount(result.data.pendingCount);
-    processNewPendingForChime(
-      result.data.orders,
-      chimeState.current,
-      soundOn,
-      playAdminChime,
-    );
     return result.data.orders;
-  }, [soundOn]);
+  }, []);
 
   useEffect(() => {
     const tick = () => void load();
@@ -150,31 +140,6 @@ export function OrdersBoard() {
     }
   };
 
-  const exportCsv = () => {
-    const header =
-      "order_number,status,fulfillment,customer_name,phone,total_cents,payment_method,created_at";
-    const lines = orders.map((o) =>
-      [
-        o.order_number,
-        o.status,
-        o.fulfillment_type,
-        JSON.stringify(o.customer_name),
-        o.customer_phone,
-        o.total_cents,
-        o.payment_method,
-        o.created_at,
-      ].join(","),
-    );
-    const csv = [header, ...lines].join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   const detailOrder = useMemo(
     () => orders.find((order) => order.id === detailOrderId) ?? null,
     [detailOrderId, orders],
@@ -203,21 +168,6 @@ export function OrdersBoard() {
           <IconExternal className="h-4 w-4" />
           Open Live POS
         </Link>
-        <AdminButton
-          variant="secondary"
-          onClick={() =>
-            setSoundOn((v) => {
-              const next = !v;
-              if (next) void playAdminConfirmChime();
-              return next;
-            })
-          }
-        >
-          Sound {soundOn ? "On" : "Off"}
-        </AdminButton>
-        <AdminButton variant="secondary" onClick={exportCsv}>
-          Export CSV
-        </AdminButton>
       </AdminPageHeader>
 
       {pendingCount > 0 ? (
@@ -230,30 +180,16 @@ export function OrdersBoard() {
       ) : null}
       </div>
 
-      <div className="flex gap-2 md:hidden">
+      <div className="md:hidden">
         <Link
           href="/admin/pos"
           target="_blank"
           rel="noopener noreferrer"
-          className={adminButtonClass("primary", "min-w-0 flex-1")}
+          className={adminButtonClass("primary", "w-full")}
         >
           <IconExternal className="h-4 w-4" />
           Open Live POS
         </Link>
-        <AdminButton
-          variant="secondary"
-          size="sm"
-          className="shrink-0"
-          onClick={() =>
-            setSoundOn((v) => {
-              const next = !v;
-              if (next) void playAdminConfirmChime();
-              return next;
-            })
-          }
-        >
-          {soundOn ? "Sound on" : "Sound"}
-        </AdminButton>
       </div>
 
       <div className="grid grid-cols-2 gap-2 md:hidden">
@@ -306,7 +242,10 @@ export function OrdersBoard() {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setFilter(tab.id)}
+                onClick={(event) => {
+                  setFilter(tab.id);
+                  scrollFilterIntoView(event.currentTarget);
+                }}
                 className={[
                   "inline-flex shrink-0 items-center gap-1 rounded-pill px-3 py-1.5 text-xs font-semibold touch-manipulation sm:gap-1.5 sm:text-sm",
                   active
@@ -332,7 +271,10 @@ export function OrdersBoard() {
           <button
             type="button"
             aria-pressed={scheduledOnly}
-            onClick={() => setScheduledOnly((value) => !value)}
+            onClick={(event) => {
+              setScheduledOnly((value) => !value);
+              scrollFilterIntoView(event.currentTarget);
+            }}
             className={[
               "inline-flex shrink-0 items-center gap-1 rounded-pill px-3 py-1.5 text-xs font-semibold touch-manipulation sm:gap-1.5 sm:text-sm",
               scheduledOnly

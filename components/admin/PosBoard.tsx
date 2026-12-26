@@ -10,11 +10,9 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import {
-  AdminOrderCard,
-  AdminPrintReceipt,
-} from "@/components/admin/AdminOrderCard";
-import { AdminOrderDetailModal } from "@/components/admin/AdminOrderDetailModal";
+import { AdminPrintReceipt } from "@/components/admin/AdminOrderCard";
+import { PosOrderDrawer } from "@/components/admin/PosOrderDrawer";
+import { PosOrderTicket } from "@/components/admin/PosOrderTicket";
 import {
   playAdminChime,
   playAdminConfirmChime,
@@ -68,7 +66,6 @@ import {
   readPosSoundEnabled,
   writePosSoundEnabled,
 } from "@/lib/admin/pos-sound";
-import { buildAdminOrderActiveDisplayNumberById } from "@/lib/admin/admin-order-sequential";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 
 const POLL_MS = 6000;
@@ -114,10 +111,10 @@ export function PosBoard() {
   const [conflictNotice, setConflictNotice] = useState<string | null>(null);
   const [mobileFilter, setMobileFilter] = useState<PosMobileFilter>("all_active");
   const [completedOpen, setCompletedOpen] = useState(false);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
   const [printSessionKey, setPrintSessionKey] = useState(0);
   const printSessionKeyRef = useRef(0);
-  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
 
   const openOrderPrint = useCallback((order: AdminOrderRow) => {
     printSessionKeyRef.current += 1;
@@ -218,16 +215,6 @@ export function PosBoard() {
 
   const buckets = useMemo(() => groupOrdersForPos(orders), [orders]);
 
-  const activeDisplayNumberById = useMemo(
-    () => buildAdminOrderActiveDisplayNumberById(orders),
-    [orders],
-  );
-
-  const detailOrder = useMemo(
-    () => orders.find((order) => order.id === detailOrderId) ?? null,
-    [detailOrderId, orders],
-  );
-
   useEffect(() => {
     if (!alertsOn || buckets.pending.length === 0) {
       return;
@@ -263,6 +250,17 @@ export function PosBoard() {
     () => filterPosOrdersForMobile(buckets, mobileFilter),
     [buckets, mobileFilter],
   );
+
+  const selectedOrder = useMemo(
+    () => orders.find((order) => order.id === selectedOrderId) ?? null,
+    [orders, selectedOrderId],
+  );
+
+  useEffect(() => {
+    if (selectedOrderId && !orders.some((order) => order.id === selectedOrderId)) {
+      setSelectedOrderId(null);
+    }
+  }, [orders, selectedOrderId]);
 
   const patch = async (id: string, body: Record<string, unknown>) => {
     const result = await patchAdminOrder(id, body);
@@ -485,18 +483,16 @@ export function PosBoard() {
                 description="New tickets appear here as customers check out."
               />
             ) : (
-              <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <ul className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-2">
                 {mobileOrders.map((o) => (
-                  <AdminOrderCard
-                    key={o.id}
-                    order={o}
-                    displayNumber={activeDisplayNumberById.get(o.id) ?? null}
-                    onPatch={patch}
-                    onPrint={openOrderPrint}
-                    onOpenDetail={() => setDetailOrderId(o.id)}
-                    placedDisplay="elapsed"
-                    nowMs={nowMs}
-                  />
+                  <li key={o.id} className="min-w-0">
+                    <PosOrderTicket
+                      order={o}
+                      nowMs={nowMs}
+                      selected={selectedOrderId === o.id}
+                      onOpen={setSelectedOrderId}
+                    />
+                  </li>
                 ))}
               </ul>
             )}
@@ -510,10 +506,8 @@ export function PosBoard() {
               highlight={buckets.pending.length > 0}
               emptyTitle="No pending orders"
               orders={buckets.pending}
-              activeDisplayNumberById={activeDisplayNumberById}
-              onPatch={patch}
-              onPrint={openOrderPrint}
-              onOpenDetail={setDetailOrderId}
+              selectedOrderId={selectedOrderId}
+              onOpen={setSelectedOrderId}
               nowMs={nowMs}
             />
             <PosColumn
@@ -522,10 +516,8 @@ export function PosBoard() {
               count={buckets.inKitchen.length}
               emptyTitle="Kitchen clear"
               orders={buckets.inKitchen}
-              activeDisplayNumberById={activeDisplayNumberById}
-              onPatch={patch}
-              onPrint={openOrderPrint}
-              onOpenDetail={setDetailOrderId}
+              selectedOrderId={selectedOrderId}
+              onOpen={setSelectedOrderId}
               nowMs={nowMs}
             />
             <PosColumn
@@ -534,10 +526,8 @@ export function PosBoard() {
               count={buckets.readyDelivery.length}
               emptyTitle="Nothing waiting handoff"
               orders={buckets.readyDelivery}
-              activeDisplayNumberById={activeDisplayNumberById}
-              onPatch={patch}
-              onPrint={openOrderPrint}
-              onOpenDetail={setDetailOrderId}
+              selectedOrderId={selectedOrderId}
+              onOpen={setSelectedOrderId}
               nowMs={nowMs}
             />
           </div>
@@ -554,18 +544,16 @@ export function PosBoard() {
                   description="Finished tickets for today show up here."
                 />
               ) : (
-                <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <ul className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
                   {buckets.completedCancelledToday.map((o) => (
-                    <AdminOrderCard
-                      key={o.id}
-                      order={o}
-                      displayNumber={activeDisplayNumberById.get(o.id) ?? null}
-                      onPatch={patch}
-                      onPrint={openOrderPrint}
-                      onOpenDetail={() => setDetailOrderId(o.id)}
-                      placedDisplay="elapsed"
-                      nowMs={nowMs}
-                    />
+                    <li key={o.id} className="min-w-0">
+                      <PosOrderTicket
+                        order={o}
+                        nowMs={nowMs}
+                        selected={selectedOrderId === o.id}
+                        onOpen={setSelectedOrderId}
+                      />
+                    </li>
                   ))}
                 </ul>
               )}
@@ -574,22 +562,17 @@ export function PosBoard() {
         </div>
       </main>
 
+      <PosOrderDrawer
+        order={selectedOrder}
+        nowMs={nowMs}
+        onClose={() => setSelectedOrderId(null)}
+        onPatch={patch}
+        onPrint={openOrderPrint}
+      />
+
       {printOrder ? (
         <AdminPrintReceipt order={printOrder} printSessionKey={printSessionKey} />
       ) : null}
-
-      <AdminOrderDetailModal
-        order={detailOrder}
-        open={detailOrderId != null}
-        onClose={() => setDetailOrderId(null)}
-        onPatch={patch}
-        onPrint={openOrderPrint}
-        placedDisplay="elapsed"
-        nowMs={nowMs}
-        displayNumber={
-          detailOrder ? (activeDisplayNumberById.get(detailOrder.id) ?? null) : undefined
-        }
-      />
     </div>
   );
 }
@@ -652,10 +635,8 @@ function PosColumn({
   highlight,
   emptyTitle,
   orders,
-  activeDisplayNumberById,
-  onPatch,
-  onPrint,
-  onOpenDetail,
+  selectedOrderId,
+  onOpen,
   nowMs,
 }: {
   title: string;
@@ -664,10 +645,8 @@ function PosColumn({
   highlight?: boolean;
   emptyTitle: string;
   orders: AdminOrderRow[];
-  activeDisplayNumberById: Map<string, number>;
-  onPatch: (id: string, body: Record<string, unknown>) => Promise<void>;
-  onPrint: (o: AdminOrderRow) => void;
-  onOpenDetail: (id: string) => void;
+  selectedOrderId: string | null;
+  onOpen: (orderId: string) => void;
   nowMs: number;
 }) {
   return (
@@ -683,18 +662,16 @@ function PosColumn({
           {emptyTitle}
         </p>
       ) : (
-        <ul className="flex min-w-0 flex-col gap-4">
+        <ul className="flex min-w-0 flex-col gap-2">
           {orders.map((o) => (
-            <AdminOrderCard
-              key={o.id}
-              order={o}
-              displayNumber={activeDisplayNumberById.get(o.id) ?? null}
-              onPatch={onPatch}
-              onPrint={onPrint}
-              onOpenDetail={() => onOpenDetail(o.id)}
-              placedDisplay="elapsed"
-              nowMs={nowMs}
-            />
+            <li key={o.id} className="min-w-0">
+              <PosOrderTicket
+                order={o}
+                nowMs={nowMs}
+                selected={selectedOrderId === o.id}
+                onOpen={onOpen}
+              />
+            </li>
           ))}
         </ul>
       )}
