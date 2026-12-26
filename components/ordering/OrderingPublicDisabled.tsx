@@ -32,34 +32,34 @@ export function OrderingPublicDisabled({
   const showCall = Boolean(telHref && phoneDisplay);
 
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center bg-[#faf7f2] px-4 py-16 text-center text-stone-900">
-      <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-800">
+    <div className="flex min-h-svh flex-col items-center justify-center bg-background px-4 py-16 text-center text-foreground">
+      <p className="text-xs font-semibold uppercase tracking-[0.28em] text-brand-gold-ink">
         Online-Bestellung
       </p>
-      <h1 className="mt-4 font-serif text-3xl font-medium text-stone-950 sm:text-4xl">
+      <h1 className="mt-4 font-serif text-3xl font-medium text-ink sm:text-4xl">
         Derzeit nicht verfügbar
       </h1>
-      <p className="mt-4 max-w-md text-base leading-relaxed text-stone-600">
+      <p className="mt-4 max-w-md text-base leading-relaxed text-ink-muted">
         {ORDERING_DISABLED_COPY}
       </p>
       <div className="mt-8 flex w-full max-w-sm flex-col items-stretch gap-3">
         {showCall ? (
           <a
             href={telHref!}
-            className="inline-flex min-h-[48px] touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl bg-[#6e1919] px-5 py-3.5 text-center font-semibold text-white shadow-sm transition hover:bg-[#581313] active:bg-[#4e1010] sm:flex-row sm:gap-3 sm:py-3"
+            className="inline-flex min-h-[48px] touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl bg-brand-wine-hover px-5 py-3.5 text-center font-semibold text-surface shadow-sm transition hover:bg-brand-wine-deep active:bg-brand-wine-deep sm:flex-row sm:gap-3 sm:py-3"
           >
             <span className="inline-flex items-center gap-2 text-base">
               <PhoneIcon className="h-5 w-5 shrink-0" />
               Jetzt anrufen
             </span>
-            <span className="text-sm font-medium tabular-nums text-amber-50/95 sm:text-base">
+            <span className="text-sm font-medium tabular-nums text-brand-gold-soft sm:text-base">
               {phoneDisplay}
             </span>
           </a>
         ) : null}
         <Link
           href="/"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-2xl border border-stone-300 bg-white px-5 py-3 text-sm font-semibold text-stone-800 transition hover:bg-stone-50"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-2xl border border-border-strong bg-surface px-5 py-3 text-sm font-semibold text-ink transition hover:bg-surface-muted"
         >
           Zur Startseite
         </Link>

@@ -1,21 +1,40 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import {
-  AdminButton,
   AdminModal,
   AdminModalActions,
-  AdminNoteBlock,
   AdminOrderStatusPill,
-  AdminSection,
 } from "@/components/admin/AdminUi";
-import { inputClass } from "@/components/admin/ui/form-classes";
+import { AdminField } from "@/components/admin/ui/AdminField";
+import { AdminTextarea } from "@/components/admin/ui/AdminTextarea";
+import { AdminOrderWorkflowActions } from "@/components/admin/AdminOrderWorkflowActions";
+import {
+  IconCalendar,
+  IconCard,
+  IconCash,
+  IconClock,
+  IconDelivery,
+  IconMapPin,
+  IconPayPal,
+  IconPickup,
+} from "@/components/admin/icons";
 import { formatPriceCents } from "@/lib/format";
 import {
-  formatElapsedSince,
-  formatOrderPlacedBerlin,
-} from "@/lib/admin/order-time";
+  adminOrderPrepTimeLabel,
+  adminOrderRefundPillLabel,
+  formatAdminOrderBoardDateTime,
+} from "@/lib/admin/admin-order-display";
+import { adminOrderFulfillmentDisplayTheme } from "@/lib/admin/admin-order-fulfillment-theme";
+import { formatAdminOrderQueueDisplayLabel } from "@/lib/admin/admin-order-sequential";
 import { formatAdminDeliveryAddress } from "@/lib/ordering/format-admin-delivery";
 import { startAdminReceiptPrintSession } from "@/lib/admin/admin-receipt-print-session";
 import {
@@ -28,91 +47,194 @@ import {
   orderItemLineTotalCents,
   orderItemUnitTotalCents,
   receiptDeliveryAddressBlock,
-  receiptFulfillmentHeadline,
-  receiptFulfillmentLabel,
-  receiptPaymentLabel,
-  receiptRequestedTimeLabel,
-  receiptStatusLabel,
+  receiptFulfillmentTimeLine,
+  receiptPaymentBannerHeadline,
 } from "@/lib/admin/admin-print-receipt";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 import type { OrderStatus } from "@/lib/ordering/types";
 
 export type OrderPlacedDisplay = "datetime" | "elapsed";
 
-function OrderCardHeader({
-  orderNumber,
-  placed,
+export const ADMIN_ORDER_DESKTOP_ROW_GRID =
+  "xl:grid xl:grid-cols-[155px_165px_125px_minmax(190px,1fr)_230px] xl:items-center xl:gap-3";
+
+function AdminOrderCompactTicket({
+  sequentialLabel,
+  fulfillmentLabel,
+  FulfillmentIcon,
+  headlineClass,
   status,
+  boardDateTimeLabel,
+  prepLabel,
+  totalCents,
+  paymentMethod,
+  refundPillLabel,
+  priceClassName,
 }: {
-  orderNumber: string;
-  placed: string;
+  sequentialLabel: string | null;
+  fulfillmentLabel: string;
+  FulfillmentIcon: ComponentType<{ className?: string }>;
+  headlineClass: string;
   status: OrderStatus;
+  boardDateTimeLabel: string;
+  prepLabel: string | null;
+  totalCents: number;
+  paymentMethod: string;
+  refundPillLabel: string | null;
+  priceClassName: string;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-base font-semibold leading-tight tabular-nums text-[#1c1917] sm:text-lg">
-          {orderNumber}
+    <div className="min-w-0 space-y-2">
+      <div className="flex items-start justify-between gap-2">
+        <p
+          className={[
+            "flex min-w-0 items-center gap-1.5 text-sm font-bold",
+            headlineClass,
+          ].join(" ")}
+        >
+          {sequentialLabel ? (
+            <span className="shrink-0 tabular-nums">{sequentialLabel}</span>
+          ) : null}
+          <FulfillmentIcon className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="truncate">{fulfillmentLabel}</span>
         </p>
-        <p className="mt-1 text-xs tabular-nums text-[#57534e]">{placed}</p>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <AdminOrderStatusPill status={status} />
+          <AdminWebSourcePill />
+        </div>
       </div>
-      <AdminOrderStatusPill status={status} />
+      <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+        <span className="inline-flex min-w-0 items-center gap-1 tabular-nums">
+          <IconCalendar className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span className="truncate">{boardDateTimeLabel}</span>
+        </span>
+        {prepLabel ? (
+          <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
+            <IconClock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            {prepLabel}
+          </span>
+        ) : null}
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <p className={priceClassName}>{formatPriceCents(totalCents)}</p>
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          <AdminPaymentMethodPill method={paymentMethod} />
+          {refundPillLabel ? <AdminRefundPill label={refundPillLabel} /> : null}
+        </div>
+      </div>
     </div>
   );
 }
 
-function OrderCardActions({
-  pending,
-  children,
+function AdminWebSourcePill() {
+  return (
+    <span className="inline-flex shrink-0 rounded-pill bg-surface px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted ring-1 ring-border">
+      WEB
+    </span>
+  );
+}
+
+function paymentMethodShortLabel(method: string): string {
+  if (method === "cash") return "Cash";
+  if (method === "card") return "Card";
+  if (method === "paypal") return "PayPal";
+  return method;
+}
+
+export function AdminPaymentMethodPill({ method }: { method: string }) {
+  const label = paymentMethodShortLabel(method);
+  const Icon =
+    method === "card"
+      ? IconCard
+      : method === "paypal"
+        ? IconPayPal
+        : IconCash;
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 rounded-pill bg-surface px-2 py-0.5 text-[11px] font-medium text-ink ring-1 ring-border">
+      <Icon className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+      <span className="truncate">{label}</span>
+    </span>
+  );
+}
+
+function AdminRefundPill({ label }: { label: string }) {
+  return (
+    <span className="inline-flex rounded-pill bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
+      {label}
+    </span>
+  );
+}
+
+function AdminOrderTotalPaymentStack({
+  totalCents,
+  refundPillLabel,
+  paymentMethod,
+  priceClassName,
 }: {
-  pending: boolean;
-  children: ReactNode;
+  totalCents: number;
+  refundPillLabel: string | null;
+  paymentMethod: string;
+  priceClassName: string;
 }) {
   return (
-    <div
-      className={[
-        "grid gap-2 border-t border-[#e7e5e4] pt-3 lg:flex lg:flex-wrap lg:justify-end",
-        pending
-          ? "grid-cols-2 min-[420px]:grid-cols-3"
-          : "grid-cols-1 min-[420px]:grid-cols-2",
-      ].join(" ")}
-    >
-      {children}
+    <div className="flex min-w-0 flex-col items-start gap-1">
+      <p className={priceClassName}>{formatPriceCents(totalCents)}</p>
+      <div className="flex flex-wrap items-center gap-1">
+        <AdminPaymentMethodPill method={paymentMethod} />
+        {refundPillLabel ? <AdminRefundPill label={refundPillLabel} /> : null}
+      </div>
     </div>
   );
+}
+
+function isTicketActivationKey(event: KeyboardEvent) {
+  return event.key === "Enter" || event.key === " ";
 }
 
 export function AdminOrderCard({
   order: o,
   onPatch,
   onPrint,
+  onOpenDetail,
   placedDisplay = "datetime",
   nowMs,
+  variant = "card",
+  displayNumber,
 }: {
   order: AdminOrderRow;
   onPatch: (id: string, body: Record<string, unknown>) => Promise<void>;
   onPrint: (o: AdminOrderRow) => void;
+  onOpenDetail?: () => void;
   placedDisplay?: OrderPlacedDisplay;
   nowMs?: number;
+  variant?: "card" | "row";
+  displayNumber?: number | null;
 }) {
+  const fulfillmentLabel = o.fulfillment_type === "pickup" ? "Pickup" : "Delivery";
+  const FulfillmentIcon = o.fulfillment_type === "delivery" ? IconDelivery : IconPickup;
+  const displayTheme = adminOrderFulfillmentDisplayTheme(
+    o.fulfillment_type,
+    o.status as OrderStatus,
+  );
+  const queueLabel = formatAdminOrderQueueDisplayLabel(displayNumber);
+  const stampSource =
+    o.requested_time_type !== "asap" && o.requested_for ? o.requested_for : o.created_at;
+  const boardDateTimeLabel = formatAdminOrderBoardDateTime(stampSource);
+  const prepLabel = adminOrderPrepTimeLabel(o, nowMs);
+
+  const deliveryLine =
+    o.fulfillment_type === "delivery" ? formatAdminDeliveryAddress(o) : null;
+  const refundPillLabel = adminOrderRefundPillLabel(o);
+  const isPending = o.status === "pending";
+
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
 
-  const placed =
-    placedDisplay === "elapsed"
-      ? formatElapsedSince(o.created_at, nowMs)
-      : formatOrderPlacedBerlin(o.created_at);
-  const fulfillmentLabel = o.fulfillment_type === "pickup" ? "Pickup" : "Delivery";
-  const timeLabel =
-    o.requested_time_type === "asap"
-      ? "ASAP"
-      : o.requested_for
-        ? new Date(o.requested_for).toLocaleString("en-GB", {
-            timeZone: "Europe/Berlin",
-            dateStyle: "short",
-            timeStyle: "short",
-          })
-        : "Scheduled";
+  void placedDisplay;
+
+  const openDetail = () => {
+    onOpenDetail?.();
+  };
 
   const submitReject = () => {
     const trimmed = rejectReason.trim();
@@ -122,194 +244,232 @@ export function AdminOrderCard({
     setRejectReason("");
   };
 
-  const deliveryLine =
-    o.fulfillment_type === "delivery"
-      ? formatAdminDeliveryAddress(o)
-      : null;
-  const paymentLabel = o.payment_method === "cash" ? "Cash" : "Card";
-  const isPending = o.status === "pending";
+  const openableFocusClass = onOpenDetail
+    ? "cursor-pointer hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent"
+    : "";
+
+  const compactTicket = (
+    <AdminOrderCompactTicket
+      sequentialLabel={queueLabel}
+      fulfillmentLabel={fulfillmentLabel}
+      FulfillmentIcon={FulfillmentIcon}
+      headlineClass={displayTheme.headlineClass}
+      status={o.status as OrderStatus}
+      boardDateTimeLabel={boardDateTimeLabel}
+      prepLabel={prepLabel}
+      totalCents={o.total_cents}
+      paymentMethod={o.payment_method}
+      refundPillLabel={refundPillLabel}
+      priceClassName="text-base font-bold tabular-nums text-ink"
+    />
+  );
+
+  const workflowBar = (
+    <AdminOrderWorkflowActions
+      order={o}
+      onPatch={onPatch}
+      onPrint={onPrint}
+      onReject={() => setRejectOpen(true)}
+      size="sm"
+      layout="actionBar"
+      className="min-w-0"
+    />
+  );
+
+  const rejectModal = (
+    <AdminModal
+      open={rejectOpen}
+      title="Reject order"
+      description="Tell the customer why this order cannot be fulfilled."
+      onClose={() => {
+        setRejectOpen(false);
+        setRejectReason("");
+      }}
+      footer={
+        <AdminModalActions
+          onCancel={() => {
+            setRejectOpen(false);
+            setRejectReason("");
+          }}
+          onConfirm={submitReject}
+          confirmLabel="Reject order"
+          confirmVariant="danger"
+          confirmDisabled={!rejectReason.trim()}
+        />
+      }
+    >
+      <AdminField label="Reason" id={`reject-reason-${o.id}`}>
+        <AdminTextarea
+          id={`reject-reason-${o.id}`}
+          className="min-h-[100px]"
+          value={rejectReason}
+          onChange={(e) => setRejectReason(e.target.value)}
+          placeholder="Example: We are closed for delivery tonight."
+        />
+      </AdminField>
+    </AdminModal>
+  );
+
+  const articleProps = onOpenDetail
+    ? {
+        role: "button" as const,
+        tabIndex: 0,
+        onClick: openDetail,
+        onKeyDown: (event: KeyboardEvent) => {
+          if (isTicketActivationKey(event)) {
+            event.preventDefault();
+            openDetail();
+          }
+        },
+        "aria-label": `View order ${o.order_number}`,
+      }
+    : {};
+
+  if (variant === "row") {
+    return (
+      <li
+        className={[
+          "flex min-w-0 border-b border-border last:border-b-0",
+          isPending ? "bg-status-warning-bg/30" : "bg-surface",
+        ].join(" ")}
+      >
+        <span
+          className={["w-[3px] shrink-0", displayTheme.accentBarClass].join(" ")}
+          aria-hidden
+        />
+        <div className="min-w-0 flex-1">
+          <article
+            className={["touch-manipulation transition-colors", openableFocusClass].join(
+              " ",
+            )}
+            {...articleProps}
+          >
+            <div className="min-w-0 p-3 xl:hidden">{compactTicket}</div>
+
+            <div
+              className={[
+                "hidden min-w-[940px] xl:grid",
+                ADMIN_ORDER_DESKTOP_ROW_GRID,
+                "px-4 py-3",
+              ].join(" ")}
+            >
+              <div className="min-w-0 space-y-1">
+                <p
+                  className={[
+                    "flex items-center gap-1.5 text-sm font-bold",
+                    displayTheme.headlineClass,
+                  ].join(" ")}
+                >
+                  {queueLabel ? (
+                    <span className="shrink-0 tabular-nums">{queueLabel}</span>
+                  ) : null}
+                  <FulfillmentIcon className="h-4 w-4 shrink-0" aria-hidden />
+                  <span className="truncate">{fulfillmentLabel}</span>
+                </p>
+                {prepLabel ? (
+                  <p className="flex items-center gap-1.5 text-xs text-ink-muted">
+                    <IconClock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                    <span className="tabular-nums">{prepLabel}</span>
+                  </p>
+                ) : null}
+                <p className="flex items-center gap-1.5 text-xs tabular-nums text-ink-muted">
+                  <IconCalendar className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  {boardDateTimeLabel}
+                </p>
+              </div>
+
+              <div className="min-w-0 space-y-1.5">
+                <AdminOrderStatusPill status={o.status as OrderStatus} />
+                <p className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <AdminWebSourcePill />
+                  <span className="truncate text-xs font-medium tabular-nums text-ink-muted">
+                    {o.order_number}
+                  </span>
+                </p>
+              </div>
+
+              <AdminOrderTotalPaymentStack
+                totalCents={o.total_cents}
+                refundPillLabel={refundPillLabel}
+                paymentMethod={o.payment_method}
+                priceClassName="text-sm font-bold tabular-nums text-ink"
+              />
+
+              <div className="min-w-0 space-y-0.5 text-sm">
+                <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="font-semibold text-ink">{o.customer_name}</span>
+                  <span className="text-xs font-medium tabular-nums text-admin-accent">
+                    {o.customer_phone}
+                  </span>
+                </p>
+                {deliveryLine ? (
+                  <p className="flex items-center gap-1.5 text-xs leading-snug text-ink-muted">
+                    <IconMapPin className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{deliveryLine}</span>
+                  </p>
+                ) : null}
+                {o.customer_notes ? (
+                  <p className="line-clamp-2 text-xs text-ink-muted">
+                    <span className="font-medium text-ink">Note:</span> {o.customer_notes}
+                  </p>
+                ) : null}
+              </div>
+
+              <TicketQuickActions className="justify-self-end">
+                {workflowBar}
+              </TicketQuickActions>
+            </div>
+          </article>
+        </div>
+        {rejectModal}
+      </li>
+    );
+  }
 
   return (
-    <li className="min-w-0">
-      <AdminSection className="@container h-full min-w-0">
-        <div className="min-w-0 space-y-4">
-          <OrderCardHeader
-            orderNumber={o.order_number}
-            placed={placed}
-            status={o.status as OrderStatus}
-          />
-
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm @[26rem]:grid-cols-4">
-            <div className="min-w-0">
-              <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
-                Fulfillment
-              </dt>
-              <dd className="mt-0.5 font-semibold text-[#1c1917]">
-                {fulfillmentLabel}
-              </dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
-                Time
-              </dt>
-              <dd className="mt-0.5 font-medium tabular-nums text-[#1c1917]">
-                {timeLabel}
-              </dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
-                Payment
-              </dt>
-              <dd className="mt-0.5 font-medium text-[#1c1917]">{paymentLabel}</dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
-                Total
-              </dt>
-              <dd className="mt-0.5 text-base font-semibold tabular-nums text-[#1c1917]">
-                {formatPriceCents(o.total_cents)}
-              </dd>
-            </div>
-          </dl>
-
-          <div className="space-y-1 border-t border-[#e7e5e4] pt-3">
-            <p className="text-sm font-semibold text-[#1c1917]">{o.customer_name}</p>
-            <a
-              href={`tel:${o.customer_phone}`}
-              className="inline-flex min-h-[44px] max-w-full items-center py-1.5 font-medium tabular-nums text-[#6e1919] underline-offset-2 hover:underline"
-            >
-              {o.customer_phone}
-            </a>
-            {deliveryLine ? (
-              <p className="text-sm leading-snug text-[#57534e]">{deliveryLine}</p>
-            ) : null}
-          </div>
-
-          <ul className="space-y-2 border-t border-[#e7e5e4] pt-3 text-sm text-[#1c1917]">
-            {o.items.map((item) => (
-              <li key={item.id} className="flex gap-2.5">
-                <span className="w-9 shrink-0 font-medium tabular-nums">
-                  {item.quantity}×
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium leading-snug">{item.name_snapshot}</p>
-                  {item.modifiers.length > 0 ? (
-                    <p className="mt-0.5 text-[#57534e]">
-                      {item.modifiers
-                        .map((m) => `+ ${m.option_name_snapshot}`)
-                        .join(" · ")}
-                    </p>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          {o.customer_notes ? (
-            <AdminNoteBlock>
-              <span className="font-medium text-[#1c1917]">Note:</span>{" "}
-              {o.customer_notes}
-            </AdminNoteBlock>
-          ) : null}
-
-          <OrderCardActions pending={isPending}>
-            {isPending ? (
-              <>
-                <AdminButton
-                  variant="primary"
-                  className="col-span-2 w-full min-[420px]:col-span-1 lg:w-auto"
-                  onClick={() => onPatch(o.id, { action: "accept" })}
-                >
-                  Accept Order
-                </AdminButton>
-                <AdminButton
-                  variant="danger"
-                  className="w-full lg:w-auto"
-                  onClick={() => setRejectOpen(true)}
-                >
-                  Reject
-                </AdminButton>
-                <AdminButton
-                  variant="secondary"
-                  className="w-full lg:w-auto"
-                  onClick={() => onPrint(o)}
-                >
-                  Print Receipt
-                </AdminButton>
-              </>
-            ) : null}
-            {o.status === "confirmed" ? (
-              <AdminButton
-                variant="primary"
-                className="w-full min-[420px]:col-span-2 lg:w-auto"
-                onClick={() => onPatch(o.id, { action: "advance", target: "preparing" })}
-              >
-                Preparing
-              </AdminButton>
-            ) : null}
-            {o.status === "preparing" ? (
-              <AdminButton
-                variant="primary"
-                className="w-full min-[420px]:col-span-2 lg:w-auto"
-                onClick={() => onPatch(o.id, { action: "advance", target: "ready" })}
-              >
-                {o.fulfillment_type === "delivery" ? "Out for delivery" : "Ready"}
-              </AdminButton>
-            ) : null}
-            {o.status === "ready" || o.status === "out_for_delivery" ? (
-              <AdminButton
-                variant="primary"
-                className="w-full min-[420px]:col-span-2 lg:w-auto"
-                onClick={() => onPatch(o.id, { action: "advance", target: "complete" })}
-              >
-                Completed
-              </AdminButton>
-            ) : null}
-            {!isPending ? (
-              <AdminButton
-                variant="secondary"
-                className="w-full lg:w-auto"
-                onClick={() => onPrint(o)}
-              >
-                Print Receipt
-              </AdminButton>
-            ) : null}
-          </OrderCardActions>
-        </div>
-      </AdminSection>
-
-      <AdminModal
-        open={rejectOpen}
-        title="Reject order"
-        description="Tell the customer why this order cannot be fulfilled."
-        onClose={() => {
-          setRejectOpen(false);
-          setRejectReason("");
-        }}
-        footer={
-          <AdminModalActions
-            onCancel={() => {
-              setRejectOpen(false);
-              setRejectReason("");
-            }}
-            onConfirm={submitReject}
-            confirmLabel="Reject order"
-            confirmVariant="danger"
-            confirmDisabled={!rejectReason.trim()}
-          />
-        }
+    <li
+      className={[
+        "flex min-w-0 overflow-hidden rounded-xl border border-border bg-surface shadow-sm",
+        isPending ? "border-status-warning-border bg-status-warning-bg/40" : "",
+      ].join(" ")}
+    >
+      <span
+        className={["w-[3px] shrink-0", displayTheme.accentBarClass].join(" ")}
+        aria-hidden
+      />
+      <article
+        className={[
+          "min-w-0 flex-1 p-3.5 sm:p-4 touch-manipulation transition-colors",
+          openableFocusClass,
+        ].join(" ")}
+        {...articleProps}
       >
-        <label className="block text-sm font-medium text-[#1c1917]">
-          Reason
-          <textarea
-            className={`${inputClass} mt-1.5 min-h-[100px]`}
-            value={rejectReason}
-            onChange={(e) => setRejectReason(e.target.value)}
-            placeholder="Example: We are closed for delivery tonight."
-          />
-        </label>
-      </AdminModal>
+        {compactTicket}
+      </article>
+      {rejectModal}
     </li>
+  );
+}
+
+function TicketQuickActions({
+  children,
+  className,
+  onClick,
+}: {
+  children: ReactNode;
+  className?: string;
+  onClick?: (event: { stopPropagation: () => void }) => void;
+}) {
+  return (
+    <div
+      className={className}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick?.(event);
+      }}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -337,69 +497,65 @@ export function AdminPrintReceipt({
     return startAdminReceiptPrintSession();
   }, [printSessionKey]);
 
-  const fulfillmentHeadline = receiptFulfillmentHeadline(order.fulfillment_type);
+  const paymentBannerHeadline = receiptPaymentBannerHeadline(
+    order.payment_method,
+    order.payment_status,
+  );
+  const fulfillmentTimeLine = receiptFulfillmentTimeLine(order);
   const deliveryAddress = receiptDeliveryAddressBlock(order);
-  const etaLabel =
-    order.estimated_minutes != null && order.estimated_minutes > 0
-      ? `Estimated: ~${order.estimated_minutes} min`
-      : null;
 
   const receiptPortal = (
     <div id={ADMIN_PRINT_RECEIPT_PORTAL_ID} className="hidden print:block">
       <div id={ADMIN_PRINT_RECEIPT_HOST_ID}>
         <article
           id={A4_ORDER_RECEIPT_PRINT_ROOT_ID}
-          className="w-full bg-white p-6 text-[#1c1917]"
+          className="w-full bg-surface p-6 text-ink"
         >
-          <header className="border-b-2 border-[#1c1917] pb-4">
+          <header className="border-b-2 border-ink pb-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="text-lg font-bold tracking-tight">{RECEIPT_RESTAURANT.name}</p>
-                <p className="mt-1 text-sm text-[#44403c]">{RECEIPT_RESTAURANT.addressLine}</p>
-                <p className="text-sm text-[#44403c]">{RECEIPT_RESTAURANT.cityLine}</p>
-                <p className="mt-1 text-sm tabular-nums text-[#44403c]">
+                <p className="mt-1 text-sm text-ink-secondary">{RECEIPT_RESTAURANT.addressLine}</p>
+                <p className="text-sm text-ink-secondary">{RECEIPT_RESTAURANT.cityLine}</p>
+                <p className="mt-1 text-sm tabular-nums text-ink-secondary">
                   {RECEIPT_RESTAURANT.phone}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#57534e]">
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                   Order
                 </p>
                 <p className="text-2xl font-bold tabular-nums">{order.order_number}</p>
-                <p className="mt-2 text-sm tabular-nums text-[#44403c]">
+                <p className="mt-2 text-sm tabular-nums text-ink-secondary">
                   {formatReceiptDateTimeBerlin(order.created_at)}
-                </p>
-                <p className="mt-2 inline-block rounded border border-[#1c1917] px-2 py-0.5 text-xs font-semibold uppercase">
-                  {receiptStatusLabel(order.status)}
                 </p>
               </div>
             </div>
             <div
-              className="receipt-fulfillment-banner mt-4 rounded-lg border-2 border-[#1c1917] bg-[#fafaf9] px-4 py-3 text-center print:break-inside-avoid print:bg-white"
+              className="receipt-payment-banner mt-4 rounded-lg border-2 border-ink bg-surface-muted px-4 py-3 text-center print:break-inside-avoid print:bg-surface"
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#57534e]">
-                Fulfillment
+              <p className="text-2xl font-black uppercase tracking-tight">
+                {paymentBannerHeadline}
               </p>
-              <p className="text-2xl font-black tracking-tight">{fulfillmentHeadline}</p>
-              <p className="mt-1 text-sm text-[#44403c]">
-                {receiptFulfillmentLabel(order.fulfillment_type)} ·{" "}
-                {receiptRequestedTimeLabel(order)}
-                {etaLabel ? ` · ${etaLabel}` : ""}
+              <p className="mt-1 text-base font-semibold text-ink-secondary">
+                {fulfillmentTimeLine}
               </p>
             </div>
           </header>
 
-          <section className="receipt-section mt-5 border-b border-[#d6d3d1] pb-5 print:mt-2 print:pb-2 print:break-inside-avoid">
-            <h2 className="text-xs font-bold uppercase tracking-wide text-[#57534e]">
+          <section className="receipt-section mt-5 border-b border-border-strong pb-5 print:mt-2 print:pb-2 print:break-inside-avoid">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-ink-muted">
               Customer & delivery
             </h2>
             <p className="mt-2 text-base font-semibold">{order.customer_name}</p>
             <p className="text-sm tabular-nums">{order.customer_phone}</p>
             {order.customer_email ? (
-              <p className="text-sm text-[#44403c]">{order.customer_email}</p>
+              <p className="text-sm text-ink-secondary">{order.customer_email}</p>
             ) : null}
             {deliveryAddress ? (
-              <p className="mt-2 text-sm leading-snug">{deliveryAddress}</p>
+              <p className="receipt-delivery-address mt-2 text-base font-medium leading-snug">
+                {deliveryAddress}
+              </p>
             ) : null}
             {order.delivery_floor_notes ? (
               <p className="mt-2 text-sm">
@@ -408,11 +564,11 @@ export function AdminPrintReceipt({
               </p>
             ) : null}
             {order.customer_notes ? (
-              <div className="receipt-order-notes mt-3 rounded border border-[#ca8a04] bg-[#fef9c3] px-3 py-2 text-sm print:break-inside-avoid print:border-2 print:border-black print:bg-white print:text-black">
-                <p className="text-xs font-bold uppercase text-[#854d0e] print:text-black">
+              <div className="receipt-order-notes mt-3 rounded border border-status-warning-border bg-status-warning-bg px-3 py-2 text-sm print:break-inside-avoid print:border-2 print:border-black print:bg-surface print:text-black">
+                <p className="text-xs font-bold uppercase text-status-warning-text print:text-black">
                   Order notes
                 </p>
-                <p className="mt-1 font-medium leading-snug text-[#1c1917]">
+                <p className="mt-1 font-medium leading-snug text-ink">
                   {order.customer_notes}
                 </p>
               </div>
@@ -420,10 +576,10 @@ export function AdminPrintReceipt({
           </section>
 
           <section className="receipt-section mt-5 print:mt-2">
-            <h2 className="text-xs font-bold uppercase tracking-wide text-[#57534e]">Items</h2>
+            <h2 className="text-xs font-bold uppercase tracking-wide text-ink-muted">Items</h2>
             <table className="receipt-items-table mt-3 w-full border-collapse text-sm print:mt-1 print:text-xs">
               <thead>
-                <tr className="border-b border-[#1c1917] text-left text-xs uppercase text-[#57534e]">
+                <tr className="border-b border-ink text-left text-xs uppercase text-ink-muted">
                   <th className="pb-2 pr-2 w-12">Qty</th>
                   <th className="pb-2 pr-2">Item</th>
                   <th className="pb-2 pr-2 text-right w-24">Unit</th>
@@ -434,7 +590,7 @@ export function AdminPrintReceipt({
                 {order.items.map((item) => (
                   <tr
                     key={item.id}
-                    className="border-b border-[#e7e5e4] align-top print:break-inside-avoid"
+                    className="border-b border-border align-top print:break-inside-avoid"
                   >
                     <td className="py-2 pr-2 font-semibold tabular-nums print:py-0.5">
                       {item.quantity}
@@ -442,7 +598,7 @@ export function AdminPrintReceipt({
                     <td className="py-2 pr-2 print:py-0.5">
                       <p className="font-medium leading-snug">{item.name_snapshot}</p>
                       {item.modifiers.length > 0 ? (
-                        <ul className="mt-1 space-y-0.5 text-xs text-[#44403c]">
+                        <ul className="mt-1 space-y-0.5 text-xs text-ink-secondary">
                           {item.modifiers.map((m) => (
                             <li key={`${m.group_name_snapshot}:${m.option_name_snapshot}`}>
                               {formatModifierLine(m)}
@@ -451,7 +607,7 @@ export function AdminPrintReceipt({
                         </ul>
                       ) : null}
                       {item.item_notes ? (
-                        <p className="mt-1 text-xs italic text-[#57534e]">Note: {item.item_notes}</p>
+                        <p className="mt-1 text-xs italic text-ink-muted">Note: {item.item_notes}</p>
                       ) : null}
                     </td>
                     <td className="py-2 pr-2 text-right tabular-nums print:py-0.5">
@@ -469,32 +625,28 @@ export function AdminPrintReceipt({
           <section className="receipt-section receipt-totals mt-5 max-w-sm ml-auto print:mt-2 print:break-inside-avoid">
             <dl className="space-y-1.5 text-sm">
               <div className="flex justify-between gap-4">
-                <dt className="text-[#57534e]">Subtotal</dt>
+                <dt className="text-ink-muted">Subtotal</dt>
                 <dd className="tabular-nums font-medium">
                   {formatPriceCents(order.subtotal_cents)}
                 </dd>
               </div>
               {order.fulfillment_type === "delivery" ? (
                 <div className="flex justify-between gap-4">
-                  <dt className="text-[#57534e]">Delivery fee</dt>
+                  <dt className="text-ink-muted">Delivery fee</dt>
                   <dd className="tabular-nums font-medium">
                     {formatPriceCents(order.delivery_fee_cents)}
                   </dd>
                 </div>
               ) : null}
-              <div className="flex justify-between gap-4 border-t border-[#1c1917] pt-2 text-base">
+              <div className="flex justify-between gap-4 border-t border-ink pt-2 text-base">
                 <dt className="font-bold">Total</dt>
                 <dd className="font-bold tabular-nums">{formatPriceCents(order.total_cents)}</dd>
-              </div>
-              <div className="flex justify-between gap-4 pt-1">
-                <dt className="text-[#57534e]">Payment</dt>
-                <dd className="font-medium">{receiptPaymentLabel(order.payment_method)}</dd>
               </div>
             </dl>
           </section>
 
           {order.rejection_reason ? (
-            <p className="mt-4 text-sm text-[#57534e] print:break-inside-avoid">
+            <p className="mt-4 text-sm text-ink-muted print:break-inside-avoid">
               <span className="font-semibold">Rejection reason: </span>
               {order.rejection_reason}
             </p>

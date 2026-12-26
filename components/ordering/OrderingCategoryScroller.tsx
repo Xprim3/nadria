@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type MutableRefObject,
   type RefObject,
@@ -15,10 +16,10 @@ import {
 const ORDERING_TOUCH = "touch-manipulation";
 
 const CHEVRON_BTN = [
-  "h-10 w-10 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-sm",
-  "lg:border-stone-200/80 lg:bg-[#faf7f2] lg:shadow-none lg:hover:border-stone-300 lg:hover:bg-[#f3efe6]",
-  "transition-colors hover:border-stone-300 hover:bg-stone-50",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 motion-reduce:transition-none",
+  "h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink-secondary shadow-sm",
+  "lg:border-border lg:bg-background lg:shadow-none lg:hover:border-border-strong lg:hover:bg-surface-subtle",
+  "transition-colors hover:border-border-strong hover:bg-surface-muted",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine/45 motion-reduce:transition-none",
   "xl:h-11 xl:w-11",
   ORDERING_TOUCH,
 ].join(" ");
@@ -39,32 +40,46 @@ export function OrderingCategoryScroller({
   onSelectCategory,
 }: OrderingCategoryScrollerProps) {
   const [hints, setHints] = useState({ left: false, right: false });
+  const hintsRafRef = useRef<number | null>(null);
 
   const refreshHints = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
-    setHints({
-      left: el.scrollLeft > 6,
-      right: max - el.scrollLeft > 6,
+    const left = el.scrollLeft > 6;
+    const right = max - el.scrollLeft > 6;
+    setHints((prev) => {
+      if (prev.left === left && prev.right === right) return prev;
+      return { left, right };
     });
   }, [scrollRef]);
+
+  const scheduleRefreshHints = useCallback(() => {
+    if (hintsRafRef.current !== null) return;
+    hintsRafRef.current = requestAnimationFrame(() => {
+      hintsRafRef.current = null;
+      refreshHints();
+    });
+  }, [refreshHints]);
 
   useEffect(() => {
     refreshHints();
     const el = scrollRef.current;
     if (!el) return;
 
-    el.addEventListener("scroll", refreshHints, { passive: true });
-    const ro = new ResizeObserver(refreshHints);
+    el.addEventListener("scroll", scheduleRefreshHints, { passive: true });
+    const ro = new ResizeObserver(scheduleRefreshHints);
     ro.observe(el);
-    window.addEventListener("resize", refreshHints);
+    window.addEventListener("resize", scheduleRefreshHints);
     return () => {
-      el.removeEventListener("scroll", refreshHints);
+      el.removeEventListener("scroll", scheduleRefreshHints);
       ro.disconnect();
-      window.removeEventListener("resize", refreshHints);
+      window.removeEventListener("resize", scheduleRefreshHints);
+      if (hintsRafRef.current !== null) {
+        cancelAnimationFrame(hintsRafRef.current);
+      }
     };
-  }, [categories, refreshHints, scrollRef]);
+  }, [categories, refreshHints, scheduleRefreshHints, scrollRef]);
 
   const scrollBy = (direction: -1 | 1) => {
     const el = scrollRef.current;
@@ -100,10 +115,10 @@ export function OrderingCategoryScroller({
               }}
               type="button"
               onClick={() => onSelectCategory(cat.id)}
-              className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/45 lg:px-4 lg:py-2.5 lg:text-[15px] xl:px-5 xl:py-3 xl:text-base ${
+              className={`${ORDERING_TOUCH} shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine/45 lg:px-4 lg:py-2.5 xl:px-5 xl:py-3 xl:text-base ${
                 activeCategoryId === cat.id
-                  ? "border border-transparent bg-amber-200 text-stone-950 shadow-sm"
-                  : "border border-stone-200 bg-white text-stone-700 hover:border-stone-300"
+                  ? "border border-transparent bg-brand-wine text-brand-gold-soft shadow-sm"
+                  : "border border-border bg-surface text-ink-secondary hover:border-border-strong"
               }`}
             >
               {cat.name}

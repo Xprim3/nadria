@@ -9,7 +9,7 @@ export function AdminInsetDividers({
 }) {
   return (
     <div
-      className={["-mx-4 divide-y divide-[#e7e5e4] sm:-mx-5", className]
+      className={["-mx-4 divide-y divide-border sm:-mx-5", className]
         .filter(Boolean)
         .join(" ")}
     >
@@ -41,16 +41,16 @@ export function AdminExpandableRow({
         .filter(Boolean)
         .join(" ")}
     >
-      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 py-3 touch-manipulation">
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 py-3 touch-manipulation admin-focus-ring">
         <div className="min-w-0 flex-1">{summary}</div>
         <div className="flex shrink-0 items-center gap-2">
           {meta}
-          <span className="text-xs font-semibold uppercase tracking-wide text-[#6e1919] group-open:hidden">
+          <span className="text-admin-caption font-semibold uppercase tracking-wide text-admin-accent group-open:hidden">
             Edit
           </span>
         </div>
       </summary>
-      <div className="border-t border-[#e7e5e4] pb-5 pt-4">{children}</div>
+      <div className="border-t border-border pb-5 pt-4">{children}</div>
     </details>
   );
 }

@@ -11,6 +11,7 @@ import { insertReservation } from "@/lib/reservations/create-reservation";
 import { ReservationValidationError } from "@/lib/reservations/errors";
 import { parseCreateReservationBody } from "@/lib/reservations/parse-reservation-body";
 import { validateCreateReservationInput } from "@/lib/reservations/validate-reservation";
+import { verifySameOriginRequest } from "@/lib/security/same-origin";
 
 function clientIp(request: Request) {
   const fwd = request.headers.get("x-forwarded-for");
@@ -19,6 +20,10 @@ function clientIp(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!verifySameOriginRequest(request)) {
+    return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 403 });
+  }
+
   let raw: unknown;
   try {
     raw = await request.json();

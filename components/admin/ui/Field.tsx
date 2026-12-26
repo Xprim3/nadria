@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { labelClass } from "@/components/admin/ui/form-classes";
+import { AdminField } from "@/components/admin/ui/AdminField";
 
+/** @deprecated Use AdminField */
 export function Field({
   label,
   children,
@@ -11,12 +12,8 @@ export function Field({
   hint?: string;
 }) {
   return (
-    <label className={labelClass}>
-      <span>{label}</span>
-      <div className="mt-1.5">{children}</div>
-      {hint ? (
-        <span className="mt-1.5 block text-xs text-[#57534e]">{hint}</span>
-      ) : null}
-    </label>
+    <AdminField label={label} hint={hint}>
+      {children}
+    </AdminField>
   );
 }

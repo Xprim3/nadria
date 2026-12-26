@@ -8,9 +8,9 @@ describe("sanitizeAdminRedirect", () => {
   });
 
   it("blocks open redirects", () => {
-    assert.equal(sanitizeAdminRedirect("//evil.com"), "/admin");
-    assert.equal(sanitizeAdminRedirect("/admin\\evil"), "/admin");
-    assert.equal(sanitizeAdminRedirect("https://evil.com"), "/admin");
-    assert.equal(sanitizeAdminRedirect("/admin/login?x=1"), "/admin");
+    assert.equal(sanitizeAdminRedirect("//evil.com"), "/admin/orders");
+    assert.equal(sanitizeAdminRedirect("/admin\\evil"), "/admin/orders");
+    assert.equal(sanitizeAdminRedirect("https://evil.com"), "/admin/orders");
+    assert.equal(sanitizeAdminRedirect("/admin/login?x=1"), "/admin/orders");
   });
 });

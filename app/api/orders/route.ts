@@ -11,6 +11,7 @@ import {
 } from "@/lib/ordering/public-ordering-gate";
 import { checkOrderPostRateLimit } from "@/lib/ordering/rate-limit";
 import { validatePlaceOrderInput } from "@/lib/ordering/validate-order";
+import { verifySameOriginRequest } from "@/lib/security/same-origin";
 
 function clientIp(request: Request) {
   const fwd = request.headers.get("x-forwarded-for");
@@ -19,6 +20,10 @@ function clientIp(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!verifySameOriginRequest(request)) {
+    return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 403 });
+  }
+
   let raw: unknown;
   try {
     raw = await request.json();

@@ -1,6 +1,11 @@
 "use client";
 
 import Image from "@/components/AppImage";
+import {
+  PublicSection,
+  PublicSectionContainer,
+  PublicSectionTitle,
+} from "@/components/public/ui";
 import { useEffect, useRef, useState } from "react";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 
@@ -132,16 +137,13 @@ export function GallerySection({
   };
 
   return (
-    <section
-      id="gallery"
-      className="scroll-mt-[max(0.75rem,calc(var(--site-header-h,5.25rem)+0.5rem))] overflow-hidden border-b border-amber-200/70 bg-[#fff8f3] py-18 text-stone-950 sm:py-24"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <PublicSection id="gallery" surface="gallery">
+      <PublicSectionContainer>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="max-w-2xl font-serif text-[clamp(2rem,4vw+0.75rem,3.8rem)] font-medium leading-[1.04] tracking-tight">
+            <PublicSectionTitle as="h2" size="gallery" className="max-w-2xl">
               Ein Eindruck aus unserer Küche.
-            </h2>
+            </PublicSectionTitle>
           </div>
           <p className="max-w-md text-sm leading-relaxed text-stone-600 sm:text-base">
             Frischer Teig, warme Teller, italienische Klassiker und Momente zum Teilen.
@@ -246,7 +248,7 @@ export function GallerySection({
             );
           })}
         </ul>
-      </div>
-    </section>
+      </PublicSectionContainer>
+    </PublicSection>
   );
 }

@@ -4,9 +4,7 @@ export type AdminStatItem = {
   label: string;
   value: ReactNode;
   hint?: string;
-  /** Span full width on the 2-column mobile grid (split stats). */
   wideOnMobile?: boolean;
-  /** Hide visible heading on mobile; value rows carry their own labels (split stats). */
   mobileValueOnly?: boolean;
 };
 
@@ -24,22 +22,22 @@ export function AdminStatSplitValue({
   return (
     <>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 sm:hidden">
-        <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
+        <dt className="text-admin-caption font-medium uppercase tracking-wide text-ink-muted">
           {leftLabel}
         </dt>
-        <dd className="text-right text-base font-semibold tabular-nums text-[#1c1917]">
+        <dd className="text-end text-admin-body font-semibold text-ink admin-tabular">
           {left}
         </dd>
-        <dt className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
+        <dt className="text-admin-caption font-medium uppercase tracking-wide text-ink-muted">
           {rightLabel}
         </dt>
-        <dd className="text-right text-base font-semibold tabular-nums text-[#1c1917]">
+        <dd className="text-end text-admin-body font-semibold text-ink admin-tabular">
           {right}
         </dd>
       </dl>
-      <span className="hidden whitespace-nowrap text-base font-semibold tabular-nums text-[#1c1917] sm:inline lg:text-lg xl:text-2xl">
+      <span className="hidden whitespace-nowrap text-admin-body font-semibold text-ink admin-tabular sm:inline lg:text-lg xl:text-2xl">
         {left}{" "}
-        <span className="font-normal text-[#57534e]" aria-hidden>
+        <span className="font-normal text-ink-muted" aria-hidden>
           /
         </span>{" "}
         {right}
@@ -58,13 +56,13 @@ export function AdminStatStrip({ items }: { items: AdminStatItem[] }) {
 
   return (
     <div
-      className={`grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[#e7e5e4] bg-[#e7e5e4] ${desktopCols}`}
+      className={`grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border bg-border ${desktopCols}`}
     >
       {items.map((item) => (
         <div
           key={item.label}
           className={[
-            "min-w-0 bg-white px-3 sm:px-5",
+            "min-w-0 bg-surface px-3 sm:px-5",
             item.mobileValueOnly ? "py-2.5 sm:py-4" : "py-3.5 sm:py-4",
             item.wideOnMobile ? "col-span-2 lg:col-span-1" : "",
           ]
@@ -72,24 +70,24 @@ export function AdminStatStrip({ items }: { items: AdminStatItem[] }) {
             .join(" ")}
         >
           {item.mobileValueOnly ? (
-            <p className="hidden text-xs font-medium uppercase tracking-wide text-[#57534e] sm:block">
+            <p className="hidden text-admin-caption font-medium uppercase tracking-wide text-ink-muted sm:block">
               {item.label}
             </p>
           ) : (
-            <p className="text-xs font-medium uppercase tracking-wide text-[#57534e]">
+            <p className="text-admin-caption font-medium uppercase tracking-wide text-ink-muted">
               {item.label}
             </p>
           )}
           <div
             className={[
-              "text-xl font-semibold tabular-nums text-[#1c1917] sm:text-2xl",
+              "text-xl font-semibold text-ink admin-tabular sm:text-2xl",
               item.mobileValueOnly ? "mt-0 sm:mt-1" : "mt-1",
             ].join(" ")}
           >
             {item.value}
           </div>
           {item.hint ? (
-            <p className="mt-1 text-xs leading-relaxed text-[#57534e]">
+            <p className="mt-1 text-admin-caption leading-relaxed text-ink-muted">
               {item.hint}
             </p>
           ) : null}

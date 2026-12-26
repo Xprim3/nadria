@@ -15,6 +15,9 @@ import {
 } from "@/components/ordering/ordering-quantity-buttons";
 import {
   CheckoutPriceSummary,
+  ORDERING_CHECKOUT_BACK_BTN_CLASS,
+  ORDERING_CHECKOUT_FOOTER_ROW,
+  ORDERING_CHECKOUT_PRIMARY_BTN_CLASS,
   ORDERING_FIELD_CLASS,
   ORDERING_TOUCH,
   ORDER_STEP_TITLES,
@@ -45,7 +48,12 @@ import type { OpenStatusResult } from "@/lib/open-status";
 import type { CatalogMenuItem } from "@/lib/ordering/catalog";
 import { findActiveDeliveryZoneForPostal } from "@/lib/ordering/delivery-zone-postal";
 import type { CheckoutBreakdown } from "@/lib/ordering/pricing";
-import type { FulfillmentType, PaymentMethod } from "@/lib/ordering/types";
+import { PayPalCheckoutButtons } from "@/components/ordering/PayPalCheckoutButtons";
+import type {
+  CheckoutPaymentMode,
+  FulfillmentType,
+  PlaceOrderInput,
+} from "@/lib/ordering/types";
 
 export type OrderingOrderCheckoutProps = {
   open: boolean;
@@ -85,8 +93,14 @@ export type OrderingOrderCheckoutProps = {
   requestedForIso: string;
   setRequestedForIso: (v: string) => void;
   timeSlots: { iso: string; label: string }[];
-  paymentMethod: PaymentMethod;
-  setPaymentMethod: (v: PaymentMethod) => void;
+  checkoutPaymentMode: CheckoutPaymentMode;
+  setCheckoutPaymentMode: (v: CheckoutPaymentMode) => void;
+  paypalClientId: string | null;
+  cspNonce?: string;
+  buildPlaceOrderBody: () => PlaceOrderInput;
+  onPayPalPaid: (input: { publicToken: string; orderNumber: string }) => void;
+  onPayPalInlineError: (message: string) => void;
+  validateBeforePayPal: () => string | null;
   pickupEtaMinutes: number;
   deliveryEtaMinutes: number;
   globalMinOrderCents: number;
@@ -228,6 +242,10 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
     goToStep(step - 1, -1);
   };
 
+  const isCashSelected = props.checkoutPaymentMode === "cash";
+  const onlineAvailable = Boolean(props.paypalClientId?.trim());
+  const isOnlineSelected = props.checkoutPaymentMode === "online" && onlineAvailable;
+
   const handlePrimaryAction = () => {
     if (step === 1) {
       if (props.cart.lines.length === 0 || !canOrder) return;
@@ -260,6 +278,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
       setFieldErrors({ legal: "Bitte bestätige die AGB und Datenschutzerklärung." });
       return;
     }
+    if (isOnlineSelected) return;
     props.onSubmit();
   };
 
@@ -275,6 +294,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
       props.cart.fulfillment === "delivery" &&
       !props.deliveryEnabled) ||
     (step === 5 &&
+      !isOnlineSelected &&
       (props.submitting ||
         !props.breakdown?.checkoutReady ||
         props.cartHasFulfillmentConflict ||
@@ -283,11 +303,13 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
   const primaryLabel =
     step < 5
       ? "Weiter"
-      : props.submitting
-        ? "Wird gesendet…"
-        : props.breakdown
-          ? `Zahlungspflichtig bestellen · ${formatPriceCentsDe(props.breakdown.displayTotalCents)}`
-          : "Zahlungspflichtig bestellen";
+      : isOnlineSelected
+        ? "Online bezahlen"
+        : props.submitting
+          ? "Wird gesendet…"
+          : props.breakdown
+            ? `Jetzt kaufen · ${formatPriceCentsDe(props.breakdown.displayTotalCents)}`
+            : "Jetzt kaufen";
 
   const progressPct = (step / ORDER_TOTAL_STEPS) * 100;
   const cartItemCount = props.cart.lines.reduce((s, l) => s + l.quantity, 0);
@@ -296,31 +318,11 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
     step > 1 ||
     (variant === "sidebar" && props.cart.lines.length > 0);
 
-  const primaryButtonClass = `min-h-12 flex-1 rounded-full bg-red-900 px-3 py-3 text-sm font-semibold leading-tight text-amber-50 disabled:opacity-50 lg:min-h-[3.25rem] lg:text-base xl:text-lg ${ORDERING_TOUCH}`;
-
-  const isCashSelected =
-    props.paymentMethod === "cash_pickup" ||
-    props.paymentMethod === "cash_delivery";
-
-  const setCashPayment = () => {
-    props.setPaymentMethod(
-      props.cart.fulfillment === "pickup" ? "cash_pickup" : "cash_delivery",
-    );
-  };
-  const setCardPayment = () => {
-    props.setPaymentMethod(
-      props.cart.fulfillment === "pickup" ? "card_pickup" : "card_delivery",
-    );
-  };
-
   const cashSubtitle =
     props.cart.fulfillment === "pickup"
-      ? "Bar bezahlen bei Abholung"
-      : "Bar bezahlen bei Lieferung";
-  const cardSubtitle =
-    props.cart.fulfillment === "pickup"
-      ? "Mit Karte bezahlen bei Abholung"
-      : "Mit Karte am Gerät bei Lieferung";
+      ? "Bei Abholung"
+      : "Bei Lieferung";
+  const onlineSubtitle = "PayPal oder Kredit- / Debitkarte";
 
   const header = (
     <div
@@ -401,24 +403,28 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
   const sidebarStep1Summary =
     variant === "sidebar" && step === 1 && props.breakdown && props.cart.lines.length > 0;
 
+  const hidePrimaryOnOnlinePay = step === 5 && isOnlineSelected;
+
   const footer = hideFooterOnEmptyDesktop ? null : step > 1 ? (
-      <div className="flex items-center gap-2.5">
+      <div className={ORDERING_CHECKOUT_FOOTER_ROW}>
         <button
           type="button"
           onClick={handleBack}
-          className={`${ORDERING_TOUCH} inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800`}
+          className={ORDERING_CHECKOUT_BACK_BTN_CLASS}
         >
           <IconBack className="h-4 w-4" />
           Zurück
         </button>
-        <button
-          type="button"
-          disabled={primaryDisabled}
-          onClick={handlePrimaryAction}
-          className={primaryButtonClass}
-        >
-          {primaryLabel}
-        </button>
+        {hidePrimaryOnOnlinePay ? null : (
+          <button
+            type="button"
+            disabled={primaryDisabled}
+            onClick={handlePrimaryAction}
+            className={ORDERING_CHECKOUT_PRIMARY_BTN_CLASS}
+          >
+            {primaryLabel}
+          </button>
+        )}
       </div>
     ) : sidebarStep1Summary ? (
       <div className="space-y-3">
@@ -790,18 +796,20 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
           <div className="space-y-3">
             <SelectableRow
               selected={isCashSelected}
-              onSelect={setCashPayment}
+              onSelect={() => props.setCheckoutPaymentMode("cash")}
               icon={<IconCash className="h-5 w-5" />}
               title="Barzahlung"
               subtitle={cashSubtitle}
             />
-            <SelectableRow
-              selected={!isCashSelected}
-              onSelect={setCardPayment}
-              icon={<IconCardTerminal className="h-5 w-5" />}
-              title="Kartenzahlung"
-              subtitle={cardSubtitle}
-            />
+            {onlineAvailable ? (
+              <SelectableRow
+                selected={isOnlineSelected}
+                onSelect={() => props.setCheckoutPaymentMode("online")}
+                icon={<IconCardTerminal className="h-5 w-5" />}
+                title="Online bezahlen (PayPal / Kreditkarte)"
+                subtitle={onlineSubtitle}
+              />
+            ) : null}
           </div>
 
           {props.breakdown ? (
@@ -834,6 +842,22 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
           </label>
           {fieldErrors.legal ? (
             <p className="text-sm font-medium text-red-800">{fieldErrors.legal}</p>
+          ) : null}
+          {isOnlineSelected && props.paypalClientId ? (
+            <PayPalCheckoutButtons
+              paypalClientId={props.paypalClientId}
+              cspNonce={props.cspNonce}
+              disabled={
+                !legalAccepted ||
+                props.submitting ||
+                !props.breakdown?.checkoutReady ||
+                props.cartHasFulfillmentConflict
+              }
+              buildPlaceOrderBody={props.buildPlaceOrderBody}
+              validateBeforeCreate={props.validateBeforePayPal}
+              onPaid={props.onPayPalPaid}
+              onInlineError={props.onPayPalInlineError}
+            />
           ) : null}
           {props.submitError ? (
             <p className="text-sm font-medium text-red-800">{props.submitError}</p>

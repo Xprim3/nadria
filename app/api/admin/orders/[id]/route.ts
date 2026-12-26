@@ -14,6 +14,7 @@ import {
 } from "@/lib/api/parse-json-object";
 import { defaultAcceptEstimatedMinutes } from "@/lib/ordering/accept-estimated-minutes";
 import { isUuid } from "@/lib/validate-uuid";
+import { advanceOrderStatusWithPayment } from "@/lib/ordering/advance-order-status";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -52,12 +53,14 @@ export async function PATCH(request: Request, { params }: Params) {
     fulfillment_type: string;
     default_pickup_minutes: number | null;
     default_delivery_minutes: number | null;
+    payment_status: string | null;
   }>(
     await sql`
       select
         o.id,
         o.status,
         o.fulfillment_type,
+        o.payment_status,
         os.default_pickup_minutes,
         os.default_delivery_minutes
       from customer_order o
@@ -94,13 +97,13 @@ export async function PATCH(request: Request, { params }: Params) {
       }
       minutes = parsed;
     }
-    if (!canTransition(current, "confirmed")) {
+    if (!canTransition(current, "preparing")) {
       return NextResponse.json({ error: "Cannot accept this order." }, { status: 409 });
     }
     const updated = firstRow<{ id: string }>(
       await sql`
         update customer_order
-        set status = 'confirmed',
+        set status = 'preparing',
           estimated_minutes = ${minutes},
           rejection_reason = null
         where id = ${id} and status = ${current}
@@ -110,7 +113,7 @@ export async function PATCH(request: Request, { params }: Params) {
     if (!updated) {
       return NextResponse.json({ error: "Order already updated." }, { status: 409 });
     }
-    return NextResponse.json({ ok: true, status: "confirmed" });
+    return NextResponse.json({ ok: true, status: "preparing" });
   }
 
   if (body.action === "reject") {
@@ -144,14 +147,12 @@ export async function PATCH(request: Request, { params }: Params) {
     if (!next || !canTransition(current, next)) {
       return NextResponse.json({ error: "Invalid transition." }, { status: 409 });
     }
-    const updated = firstRow<{ id: string }>(
-      await sql`
-        update customer_order
-        set status = ${next}
-        where id = ${id} and status = ${current}
-        returning id
-      `,
-    );
+    const updated = await advanceOrderStatusWithPayment(sql, {
+      orderId: id,
+      currentStatus: current,
+      nextStatus: next,
+      paymentStatus: existing.payment_status,
+    });
     if (!updated) {
       return NextResponse.json({ error: "Order already updated." }, { status: 409 });
     }

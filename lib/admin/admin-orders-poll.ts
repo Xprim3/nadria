@@ -1,4 +1,5 @@
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
+import { adminPendingCountsTowardAlert } from "@/lib/ordering/payment-status";
 
 export type AdminOrdersApiResponse = {
   orders: AdminOrderRow[];
@@ -27,21 +28,42 @@ export function createPendingChimeState(): PendingChimeState {
   return { seenPendingIds: new Set(), bootstrapped: false };
 }
 
+export function detectNewPendingOrders(
+  orders: AdminOrderRow[],
+  state: PendingChimeState,
+): AdminOrderRow[] {
+  const newlyArrived: AdminOrderRow[] = [];
+  for (const order of orders) {
+    if (
+      !adminPendingCountsTowardAlert({
+        status: order.status,
+        payment_method: order.payment_method,
+        payment_status: order.payment_status ?? null,
+      })
+    ) {
+      continue;
+    }
+    if (state.seenPendingIds.has(order.id)) continue;
+    state.seenPendingIds.add(order.id);
+    if (state.bootstrapped) {
+      newlyArrived.push(order);
+    }
+  }
+  state.bootstrapped = true;
+  return newlyArrived;
+}
+
 export function processNewPendingForChime(
   orders: AdminOrderRow[],
   state: PendingChimeState,
   soundOn: boolean,
   playChime: () => void | Promise<void>,
-): void {
-  for (const order of orders) {
-    if (order.status !== "pending") continue;
-    if (state.seenPendingIds.has(order.id)) continue;
-    state.seenPendingIds.add(order.id);
-    if (state.bootstrapped && soundOn) {
-      void playChime();
-    }
+): AdminOrderRow[] {
+  const newlyArrived = detectNewPendingOrders(orders, state);
+  if (soundOn && newlyArrived.length > 0) {
+    void playChime();
   }
-  state.bootstrapped = true;
+  return newlyArrived;
 }
 
 export async function patchAdminOrder(

@@ -1,4 +1,10 @@
 import { AboutAmbientSlider } from "@/components/public/AboutAmbientSlider";
+import {
+  PublicEyebrow,
+  PublicSection,
+  PublicSectionContainer,
+  PublicSectionTitle,
+} from "@/components/public/ui";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 
 const STORY_HIGHLIGHTS = [
@@ -29,16 +35,16 @@ export function StorySection({
   const hasStory = storyParagraphs.length > 0;
 
   return (
-    <section
+    <PublicSection
       id="about"
-      className="relative isolate scroll-mt-[max(0.75rem,calc(var(--site-header-h,5.25rem)+0.5rem))] overflow-hidden border-t border-stone-200/80 bg-[#fff8f3] py-18 sm:py-24 lg:py-28"
+      surface="story"
       aria-labelledby="about-title"
     >
       <div
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_16%_14%,rgba(146,64,14,0.11),transparent_30%),linear-gradient(to_bottom,rgba(245,236,231,0.58),transparent_52%)]"
         aria-hidden
       />
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <PublicSectionContainer>
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-16">
           <div className="min-w-0 lg:col-span-6">
             <AboutAmbientSlider
@@ -48,15 +54,17 @@ export function StorySection({
           </div>
 
           <div className="min-w-0 lg:col-span-6">
-            <p className="text-xs font-semibold tracking-[0.26em] text-amber-900/75 uppercase">
+            <PublicEyebrow tone="onCreamMuted" tracking="md">
               Unsere Geschichte
-            </p>
-            <h2
+            </PublicEyebrow>
+            <PublicSectionTitle
+              as="h2"
               id="about-title"
-              className="mt-4 max-w-2xl font-serif text-[clamp(2rem,3.5vw+0.9rem,3.6rem)] font-medium leading-[1.05] tracking-tight text-stone-950"
+              size="story"
+              className="mt-4 max-w-2xl"
             >
               Ein herzlicher Ort für italienisches Essen, gemeinsame Momente und ehrliche Gastfreundschaft.
-            </h2>
+            </PublicSectionTitle>
             {hasStory ? (
               storyParagraphs.map((paragraph, index) => (
                 <p
@@ -109,7 +117,7 @@ export function StorySection({
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </PublicSectionContainer>
+    </PublicSection>
   );
 }

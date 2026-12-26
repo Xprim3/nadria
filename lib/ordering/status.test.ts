@@ -1,15 +1,27 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  adminStatusLabel,
   canTransition,
   customerStatusLabel,
   nextStatusForFulfillment,
 } from "@/lib/ordering/status";
 
 describe("order status transitions", () => {
-  it("allows pending to confirmed", () => {
+  it("allows pending to preparing on accept", () => {
+    assert.equal(canTransition("pending", "preparing"), true);
     assert.equal(canTransition("pending", "confirmed"), true);
-    assert.equal(canTransition("pending", "preparing"), false);
+  });
+
+  it("allows legacy confirmed to skip preparing", () => {
+    assert.equal(canTransition("confirmed", "ready"), true);
+    assert.equal(canTransition("confirmed", "out_for_delivery"), true);
+    assert.equal(canTransition("confirmed", "preparing"), true);
+  });
+
+  it("allows one-step finish from preparing to completed", () => {
+    assert.equal(canTransition("preparing", "completed"), true);
+    assert.equal(canTransition("confirmed", "completed"), true);
   });
 
   it("maps customer labels in German", () => {
@@ -25,5 +37,10 @@ describe("order status transitions", () => {
   it("picks delivery ready state", () => {
     assert.equal(nextStatusForFulfillment("delivery", "ready"), "out_for_delivery");
     assert.equal(nextStatusForFulfillment("pickup", "ready"), "ready");
+  });
+
+  it("maps legacy confirmed to Preparing for admin UI", () => {
+    assert.equal(adminStatusLabel("confirmed"), "Preparing");
+    assert.equal(adminStatusLabel("pending"), "Pending");
   });
 });

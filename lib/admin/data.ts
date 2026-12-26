@@ -4,7 +4,13 @@ import { resolveAdminSessionUser } from "@/lib/auth/admin-session";
 import { auth } from "@/lib/auth/server";
 import { firstRow, requireSql, rowsAsArray } from "@/lib/db";
 import { normalizeNoticeKind } from "@/lib/notice";
+import { loadGoogleReviewSettingsInput } from "@/lib/data/google-review-settings";
+import {
+  resolveGoogleReviewSummary,
+  type ResolvedGoogleReviewSummary,
+} from "@/lib/public/google-reviews";
 import { getGalleryImageUrl, getMenuImageUrl } from "@/lib/storage/public-urls";
+import { countPendingOrdersForAdminAlert } from "@/lib/ordering/admin-pending-count";
 
 export type Restaurant = {
   id: string;
@@ -455,6 +461,41 @@ export async function getReviews() {
   return rowsAsArray<Review>(rows);
 }
 
+export type GoogleReviewAdminSettings = {
+  summary: ResolvedGoogleReviewSummary;
+  google_rating: string;
+  google_review_count: string;
+  google_listing_url: string;
+  google_write_review_url: string;
+};
+
+export async function getGoogleReviewAdminSettings(): Promise<GoogleReviewAdminSettings> {
+  const restaurant = await getRestaurant();
+  const sql = requireSql();
+  const input = await loadGoogleReviewSettingsInput(sql, restaurant.id);
+  const summary = resolveGoogleReviewSummary({
+    ...input,
+    maps_url: restaurant.maps_url,
+  });
+
+  const ratingDb = input.google_rating;
+  const countDb = input.google_review_count;
+
+  return {
+    summary,
+    google_rating:
+      ratingDb === null || ratingDb === undefined || ratingDb === ""
+        ? String(summary.rating)
+        : String(ratingDb).replace(",", "."),
+    google_review_count:
+      countDb === null || countDb === undefined
+        ? String(summary.reviewCount)
+        : String(countDb),
+    google_listing_url: input.google_listing_url?.trim() ?? "",
+    google_write_review_url: input.google_write_review_url?.trim() ?? "",
+  };
+}
+
 export async function getDashboardData() {
   const { user } = await getAdminClient();
   const restaurant = await getRestaurant();
@@ -493,14 +534,7 @@ export async function getDashboardData() {
     })(),
     (async () => {
       const [pendingOrders, pendingReservations, todayRow] = await Promise.all([
-        firstRow<{ c: number }>(
-          await sql`
-            select count(*)::int as c
-            from customer_order
-            where restaurant_id = ${restaurant.id}
-              and status = 'pending'
-          `,
-        ),
+        countPendingOrdersForAdminAlert(sql, restaurant.id),
         firstRow<{ c: number }>(
           await sql`
             select count(*)::int as c
@@ -523,7 +557,7 @@ export async function getDashboardData() {
         ),
       ]);
       return {
-        pendingOrders: pendingOrders?.c ?? 0,
+        pendingOrders,
         pendingReservations: pendingReservations?.c ?? 0,
         todayOrders: todayRow?.order_count ?? 0,
         todayRevenueCents: todayRow?.revenue_cents ?? 0,
@@ -534,6 +568,42 @@ export async function getDashboardData() {
   const activeNotices = notices.filter((notice) => notice.is_active).length;
   const missingHours = Math.max(0, 7 - hours.hours.length);
   const activeDeliveryZones = zones.filter((z) => z.is_active).length;
+
+  const [recentOrders, recentReservations] = await Promise.all([
+    rowsAsArray<{
+      id: string;
+      order_number: string;
+      status: string;
+      customer_name: string;
+      total_cents: number;
+      created_at: string;
+    }>(
+      await sql`
+        select id, order_number, status, customer_name, total_cents, created_at
+        from customer_order
+        where restaurant_id = ${restaurant.id}
+        order by created_at desc
+        limit 8
+      `,
+    ),
+    rowsAsArray<{
+      id: string;
+      reservation_number: string;
+      status: string;
+      customer_name: string;
+      reservation_date: string;
+      reservation_time: string;
+      party_size: number;
+    }>(
+      await sql`
+        select id, reservation_number, status, customer_name, reservation_date, reservation_time, party_size
+        from table_reservation
+        where restaurant_id = ${restaurant.id}
+        order by created_at desc
+        limit 8
+      `,
+    ),
+  ]);
 
   return {
     restaurant,
@@ -548,6 +618,16 @@ export async function getDashboardData() {
       activeDeliveryZones,
       ...opsCounts,
     },
+    recentOrders,
+    recentReservations,
     databaseReady: Boolean(process.env.DATABASE_URL),
   };
 }
+
+export type DashboardRecentOrder = Awaited<
+  ReturnType<typeof getDashboardData>
+>["recentOrders"][number];
+
+export type DashboardRecentReservation = Awaited<
+  ReturnType<typeof getDashboardData>
+>["recentReservations"][number];

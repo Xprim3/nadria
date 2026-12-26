@@ -1,6 +1,7 @@
 import {
   createReview,
   deleteReview,
+  updateGoogleReviewSettings,
   updateReview,
 } from "@/app/admin/actions";
 import {
@@ -16,13 +17,16 @@ import {
   textareaClass,
 } from "@/components/admin/AdminUi";
 import { SubmitButton } from "@/components/admin/SubmitButton";
-import { getReviews } from "@/lib/admin/data";
+import { getGoogleReviewAdminSettings, getReviews } from "@/lib/admin/data";
 
 export const metadata = { title: "Reviews" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminReviewsPage() {
-  const reviews = await getReviews();
+  const [reviews, googleSettings] = await Promise.all([
+    getReviews(),
+    getGoogleReviewAdminSettings(),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -30,6 +34,69 @@ export default async function AdminReviewsPage() {
         title="Reviews"
         description="Add, edit, sort, and hide client reviews shown on the homepage."
       />
+
+      <AdminPanel
+        title="Google rating summary"
+        description="Numbers and links for the Google badge and buttons on the public Reviews section."
+      >
+        <form action={updateGoogleReviewSettings} className="space-y-4">
+          <div className={adminFormGrid}>
+            <Field
+              label="Average rating on Google"
+              hint="Shown on the homepage badge (0 to 5, e.g. 4.8)."
+            >
+              <input
+                className={inputClass}
+                name="google_rating"
+                inputMode="decimal"
+                required
+                defaultValue={googleSettings.google_rating}
+              />
+            </Field>
+            <Field
+              label="Total Google review count"
+              hint="Whole number, e.g. 376."
+            >
+              <input
+                className={inputClass}
+                name="google_review_count"
+                inputMode="numeric"
+                required
+                defaultValue={googleSettings.google_review_count}
+              />
+            </Field>
+            <div className="md:col-span-2">
+              <Field
+                label="Google listing URL"
+                hint="Read reviews link. Leave empty to use the restaurant Maps URL from Settings, then the site default."
+              >
+                <input
+                  className={inputClass}
+                  name="google_listing_url"
+                  type="url"
+                  defaultValue={googleSettings.google_listing_url}
+                  placeholder={googleSettings.summary.listingUrl}
+                />
+              </Field>
+            </div>
+            <div className="md:col-span-2">
+              <Field
+                label="Google write-a-review URL"
+                hint="Optional. Falls back to the listing URL when empty."
+              >
+                <input
+                  className={inputClass}
+                  name="google_write_review_url"
+                  type="url"
+                  defaultValue={googleSettings.google_write_review_url}
+                  placeholder={googleSettings.summary.writeReviewUrl}
+                />
+              </Field>
+            </div>
+          </div>
+          <SubmitButton>Save Google summary</SubmitButton>
+        </form>
+      </AdminPanel>
 
       <AdminPanel title="Add review">
         <form action={createReview} className="space-y-4">

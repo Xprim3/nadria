@@ -1,6 +1,5 @@
 const ALLOWED_AUTH_PATHS = new Set([
   "get-session",
-  "sign-in/email",
   "sign-out",
   "ok",
   "error",
@@ -51,7 +50,6 @@ export function isAuthProxyPathAllowed(subpath: string, method: string) {
     if (path === "sign-out") {
       return method === "POST" || method === "GET";
     }
-    if (path === "sign-in/email") return method === "POST";
     return method === "GET" || method === "POST";
   }
 

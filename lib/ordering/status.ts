@@ -52,9 +52,9 @@ export function adminStatusGroup(status: OrderStatus): AdminStatusGroup {
 export function adminStatusLabel(status: OrderStatus): string {
   switch (status) {
     case "pending":
-      return "New";
+      return "Pending";
     case "confirmed":
-      return "Confirmed";
+      return "Preparing";
     case "preparing":
       return "Preparing";
     case "ready":
@@ -76,9 +76,9 @@ const allowedTransitions: Record<
   OrderStatus,
   readonly OrderStatus[]
 > = {
-  pending: ["confirmed", "cancelled"],
-  confirmed: ["preparing", "cancelled"],
-  preparing: ["ready", "out_for_delivery", "cancelled"],
+  pending: ["preparing", "confirmed", "cancelled"],
+  confirmed: ["preparing", "ready", "out_for_delivery", "completed", "cancelled"],
+  preparing: ["ready", "out_for_delivery", "completed", "cancelled"],
   ready: ["completed", "cancelled"],
   out_for_delivery: ["completed", "cancelled"],
   completed: [],

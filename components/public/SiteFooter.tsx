@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PublicEyebrow } from "@/components/public/ui";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
 
@@ -63,18 +64,18 @@ export function SiteFooter({
             >
               {brandName}
             </Link>
-            <p className="mt-3 text-xs font-semibold uppercase tracking-[0.26em] text-amber-200">
+            <PublicEyebrow tone="onFooter" tracking="md" className="mt-3">
               {brandTagline}
-            </p>
+            </PublicEyebrow>
             <p className="mt-6 max-w-md text-sm leading-relaxed text-stone-300">
               {footerDescription}
             </p>
           </div>
 
           <nav aria-label="Footer navigation">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-amber-200">
+            <PublicEyebrow tone="onFooter" tracking="tight">
               Entdecken
-            </p>
+            </PublicEyebrow>
             <ul className="mt-5 grid gap-3 text-sm text-stone-300">
               {footerNav.map((item) => (
                 <li key={item.href}>
@@ -90,9 +91,9 @@ export function SiteFooter({
           </nav>
 
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-amber-200">
+            <PublicEyebrow tone="onFooter" tracking="tight">
               Kontakt
-            </p>
+            </PublicEyebrow>
             <div className="mt-5 space-y-3 text-sm leading-relaxed text-stone-300">
               <p>{address}</p>
               <p>
@@ -115,9 +116,9 @@ export function SiteFooter({
 
             {socialLinks.length > 0 ? (
               <div className="mt-7">
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-amber-200">
+                <PublicEyebrow tone="onFooter" tracking="tight">
                   Folgen
-                </p>
+                </PublicEyebrow>
                 <div className="mt-4 flex flex-wrap gap-3">
                   {socialLinks.map((link) => (
                     <a
@@ -137,20 +138,7 @@ export function SiteFooter({
         </div>
 
         <div className="mt-12 flex flex-col gap-5 border-t border-white/10 pt-6 text-sm text-stone-400 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <p>© {new Date().getFullYear()} {brandName}. Alle Rechte vorbehalten.</p>
-            <p className="text-xs text-stone-500">
-              Entwickelt von{" "}
-              <a
-                href="https://www.denisjanuzi.dev/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline-offset-4 transition hover:text-stone-200 hover:underline"
-              >
-                Denis Januzi
-              </a>
-            </p>
-          </div>
+          <p>© {new Date().getFullYear()} {brandName}. Alle Rechte vorbehalten.</p>
           <nav
             className="flex flex-wrap gap-x-6 gap-y-2"
             aria-label="Legal"
@@ -163,9 +151,6 @@ export function SiteFooter({
             </Link>
             <Link className="transition hover:text-white" href="/agb">
               AGB
-            </Link>
-            <Link className="transition hover:text-stone-200" href="/admin" prefetch={false}>
-              Adminbereich
             </Link>
           </nav>
         </div>

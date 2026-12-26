@@ -3,17 +3,201 @@
 :root {
   --background: #faf7f2;
   --foreground: #1c1917;
+  --surface-cream: #fff8f3;
+  --brand-wine: #8f0f14;
+  --brand-wine-hover: #7a0d11;
+  --brand-wine-deep: #5c1014;
+  --brand-wine-brown: #241910;
+
+  /* Public menu warm gold (category pills, item numbers, brand header) */
+  --brand-gold: #fde68a;
+  --brand-gold-soft: #fffbeb;
+  --brand-gold-border: #fcd34d;
+  --brand-gold-ink: #78350f;
+
+  /* Admin ink (WCAG AA on --surface / --surface-subtle) */
+  --ink: var(--foreground);
+  --ink-secondary: #44403c;
+  --ink-muted: #57534e;
+  --ink-subtle: #78716c;
+
+  /* Admin surfaces & borders */
+  --surface: #ffffff;
+  --surface-subtle: var(--surface-cream);
+  --surface-muted: #f5f5f4;
+  --border: #e7e5e4;
+  --border-strong: #d6d3d1;
+
+  /* Admin accent & focus */
+  --admin-accent: var(--brand-wine);
+  --admin-accent-hover: var(--brand-wine-hover);
+  --admin-accent-deep: var(--brand-wine-deep);
+  --admin-accent-soft: #fdf2f2;
+  --admin-accent-soft-strong: #f5e6e6;
+  --focus-ring: var(--brand-wine);
+
+  /* Semantic status (bg / text / border) */
+  --status-success-bg: #d1fae5;
+  --status-success-text: #065f46;
+  --status-success-border: #6ee7b7;
+  --status-warning-bg: #fef3c7;
+  --status-warning-text: #78350f;
+  --status-warning-border: #fcd34d;
+  --status-danger-bg: #ffe4e6;
+  --status-danger-text: #9f1239;
+  --status-danger-border: #fda4af;
+  --status-danger-solid: #9f1239;
+  --status-danger-solid-hover: #881337;
+  --status-info-bg: #e0f2fe;
+  --status-info-text: #075985;
+  --status-info-border: #7dd3fc;
+  --status-neutral-bg: #f5f5f4;
+  --status-neutral-text: #44403c;
+  --status-neutral-border: #e7e5e4;
+
+  /* Order POS fulfillment (Pickup vs Delivery at a glance) */
+  --fulfillment-pickup-accent: #0284c7;
+  --fulfillment-pickup-label: #0369a1;
+  --fulfillment-pickup-header: #0369a1;
+  --fulfillment-pickup-header-fg: #f0f9ff;
+  --fulfillment-delivery-accent: #059669;
+  --fulfillment-delivery-label: #047857;
+  --fulfillment-delivery-header: #047857;
+  --fulfillment-delivery-header-fg: #ecfdf5;
+
+  /* Admin radius */
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-pill: 9999px;
+
   /* Fallback until the header measures itself (used for hero offset & scroll) */
   --site-header-h: 5.25rem;
+
+  /* Luxury editorial homepage (Section 1+) */
+  --luxury-dark: #21150e;
+  --luxury-gold: #e8c58e;
+  --luxury-gold-fill: #d8ad70;
+  --luxury-bronze: #79501f;
+  --luxury-cream: #fff7eb;
+  --luxury-ivory: #faf5ee;
+  --luxury-ink: #302116;
+  --luxury-muted: #594536;
+  --luxury-line: #dfd0c1;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface-cream: var(--surface-cream);
+  --color-brand-wine: var(--brand-wine);
+  --color-brand-wine-hover: var(--brand-wine-hover);
+  --color-brand-wine-deep: var(--brand-wine-deep);
+  --color-brand-wine-brown: var(--brand-wine-brown);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-gold-soft: var(--brand-gold-soft);
+  --color-brand-gold-border: var(--brand-gold-border);
+  --color-brand-gold-ink: var(--brand-gold-ink);
+
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
   --font-hero-script: var(--font-welcome), cursive, serif;
+  --font-luxury-serif: var(--font-marcellus), ui-serif, Georgia, serif;
+  --font-luxury-display: var(--font-cormorant-italic), var(--font-cormorant), ui-serif, Georgia, serif;
+  --font-luxury-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
+
+  --color-luxury-dark: var(--luxury-dark);
+  --color-luxury-gold: var(--luxury-gold);
+  --color-luxury-gold-fill: var(--luxury-gold-fill);
+  --color-luxury-bronze: var(--luxury-bronze);
+  --color-luxury-cream: var(--luxury-cream);
+  --color-luxury-ivory: var(--luxury-ivory);
+  --color-luxury-ink: var(--luxury-ink);
+  --color-luxury-muted: var(--luxury-muted);
+  --color-luxury-line: var(--luxury-line);
+
+  /* Public homepage typographic scale */
+  --text-hero-script: clamp(2.35rem, 7vw + 0.75rem, 4.65rem);
+  --text-hero-lead: clamp(1.05rem, 1.6vw + 0.72rem, 1.75rem);
+  --text-section: clamp(2.15rem, 4vw + 0.75rem, 3.8rem);
+  --text-section-story: clamp(2rem, 3.5vw + 0.9rem, 3.6rem);
+  --text-section-gallery: clamp(2rem, 4vw + 0.75rem, 3.8rem);
+  --text-section-reviews: clamp(2.1rem, 3.6vw + 0.8rem, 4.1rem);
+  --text-section-notice: clamp(1.9rem, 2.6vw + 0.8rem, 3.2rem);
+  --text-promo: clamp(1.9rem, 2.6vw + 0.85rem, 3.4rem);
+
+  --tracking-eyebrow-visual: 0.2em;
+  --tracking-eyebrow-tight: 0.24em;
+  --tracking-eyebrow-quote: 0.22em;
+  --tracking-eyebrow-md: 0.26em;
+  --tracking-eyebrow: 0.28em;
+  --tracking-eyebrow-wide: 0.35em;
+  --tracking-eyebrow-feature: 0.32em;
+  --tracking-kicker-sm: 0.18em;
+  --tracking-nav-drawer: 0.16em;
+  --tracking-nav-drawer-lg: 0.2em;
+  --tracking-footer: 0.26em;
+
+  --shadow-brand-cta: 0 14px 32px rgba(143, 15, 20, 0.28);
+  --shadow-cta-dark: 0 14px 32px rgba(0, 0, 0, 0.18);
+  --shadow-menu-card: 0 1px 3px rgba(28, 25, 23, 0.05);
+  --shadow-menu-card-hover: 0 6px 22px rgba(28, 25, 23, 0.08);
+  --shadow-menu-toolbar: 0 1px 0 rgba(28, 25, 23, 0.06);
+
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-admin-accent: var(--admin-accent);
+  --color-admin-accent-hover: var(--admin-accent-hover);
+  --color-admin-accent-deep: var(--admin-accent-deep);
+  --color-admin-accent-soft: var(--admin-accent-soft);
+  --color-admin-accent-soft-strong: var(--admin-accent-soft-strong);
+  --color-focus-ring: var(--focus-ring);
+  --color-status-success-bg: var(--status-success-bg);
+  --color-status-success-text: var(--status-success-text);
+  --color-status-success-border: var(--status-success-border);
+  --color-status-warning-bg: var(--status-warning-bg);
+  --color-status-warning-text: var(--status-warning-text);
+  --color-status-warning-border: var(--status-warning-border);
+  --color-status-danger-bg: var(--status-danger-bg);
+  --color-status-danger-text: var(--status-danger-text);
+  --color-status-danger-border: var(--status-danger-border);
+  --color-status-danger-solid: var(--status-danger-solid);
+  --color-status-danger-solid-hover: var(--status-danger-solid-hover);
+  --color-status-info-bg: var(--status-info-bg);
+  --color-status-info-text: var(--status-info-text);
+  --color-status-info-border: var(--status-info-border);
+  --color-status-neutral-bg: var(--status-neutral-bg);
+  --color-status-neutral-text: var(--status-neutral-text);
+  --color-status-neutral-border: var(--status-neutral-border);
+  --color-fulfillment-pickup-accent: var(--fulfillment-pickup-accent);
+  --color-fulfillment-pickup-label: var(--fulfillment-pickup-label);
+  --color-fulfillment-pickup-header: var(--fulfillment-pickup-header);
+  --color-fulfillment-pickup-header-fg: var(--fulfillment-pickup-header-fg);
+  --color-fulfillment-delivery-accent: var(--fulfillment-delivery-accent);
+  --color-fulfillment-delivery-label: var(--fulfillment-delivery-label);
+  --color-fulfillment-delivery-header: var(--fulfillment-delivery-header);
+  --color-fulfillment-delivery-header-fg: var(--fulfillment-delivery-header-fg);
+
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
+  --radius-pill: var(--radius-pill);
+
+  /* Admin typography scale (emits text-admin-* utilities) */
+  --text-admin-caption: 0.75rem;
+  --text-admin-body: 0.875rem;
+  --text-admin-title: 1.25rem;
+  --text-admin-display: clamp(1.5rem, 2vw + 1rem, 2rem);
+}
+
+@utility scroll-mt-header {
+  scroll-margin-top: max(0.75rem, calc(var(--site-header-h, 5.25rem) + 0.5rem));
 }
 
 /* clip (not hidden) avoids breaking position: sticky on descendants in WebKit. */
@@ -22,6 +206,12 @@ html {
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
@@ -63,6 +253,11 @@ body {
   height: 0;
 }
 
+.ordering-slide-sheet-panel {
+  max-height: 88vh;
+  max-height: 88dvh;
+}
+
 /* Desktop menu sticky toolbar: flush editorial bar, no card chrome. */
 @media (min-width: 1024px) {
   .ordering-menu-toolbar {
@@ -90,8 +285,8 @@ body {
     left: 0;
     background: linear-gradient(
       to right,
-      #faf7f2 0%,
-      rgba(250, 247, 242, 0.96) 50%,
+      var(--background) 0%,
+      color-mix(in srgb, var(--background) 96%, transparent) 50%,
       transparent 100%
     );
   }
@@ -100,8 +295,8 @@ body {
     right: 0;
     background: linear-gradient(
       to left,
-      #faf7f2 0%,
-      rgba(250, 247, 242, 0.96) 50%,
+      var(--background) 0%,
+      color-mix(in srgb, var(--background) 96%, transparent) 50%,
       transparent 100%
     );
   }
@@ -109,8 +304,8 @@ body {
   .ordering-menu-toolbar-scrolled .ordering-category-nav-fade-left::before {
     background: linear-gradient(
       to right,
-      rgba(250, 247, 242, 0.98) 0%,
-      rgba(250, 247, 242, 0.88) 50%,
+      color-mix(in srgb, var(--background) 98%, transparent) 0%,
+      color-mix(in srgb, var(--background) 88%, transparent) 50%,
       transparent 100%
     );
   }
@@ -118,11 +313,15 @@ body {
   .ordering-menu-toolbar-scrolled .ordering-category-nav-fade-right::after {
     background: linear-gradient(
       to left,
-      rgba(250, 247, 242, 0.98) 0%,
-      rgba(250, 247, 242, 0.88) 50%,
+      color-mix(in srgb, var(--background) 98%, transparent) 0%,
+      color-mix(in srgb, var(--background) 88%, transparent) 50%,
       transparent 100%
     );
   }
+}
+
+.admin-modal-scroll {
+  -webkit-overflow-scrolling: touch;
 }
 
 .admin-filter-scroll {
@@ -136,6 +335,38 @@ body {
 .admin-filter-scroll::-webkit-scrollbar {
   display: none;
   height: 0;
+}
+
+.admin-type-display {
+  font-family: var(--font-serif);
+  font-size: var(--text-admin-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.admin-type-body {
+  font-size: var(--text-admin-body);
+  line-height: 1.5;
+}
+
+.admin-type-caption {
+  font-size: var(--text-admin-caption);
+  line-height: 1.4;
+}
+
+.admin-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-focus-ring {
+  outline: none;
+}
+
+.admin-focus-ring:focus-visible {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus-ring);
 }
 
 /* Promo carousel arrows: desktop with a fine pointer only. */
@@ -189,10 +420,10 @@ body {
 @keyframes tracking-step-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(127, 29, 29, 0.35);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-gold-border) 55%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(127, 29, 29, 0);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand-gold-border) 0%, transparent);
   }
 }
 
@@ -238,10 +469,42 @@ body {
   }
 }
 
+/* Luxury homepage hero vignette (matches approved mockup scrim) */
+.luxury-hero-scrim {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(24, 14, 8, 0.76) 0%,
+      rgba(24, 14, 8, 0.48) 18%,
+      rgba(24, 14, 8, 0.55) 45%,
+      rgba(24, 14, 8, 0.72) 75%,
+      rgba(24, 14, 8, 0.92) 100%
+    ),
+    radial-gradient(ellipse at center, transparent 25%, rgba(20, 10, 5, 0.4) 100%);
+}
+
+@media (max-width: 640px) {
+  .luxury-hero-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(24, 14, 8, 0.78) 0%,
+      rgba(24, 14, 8, 0.52) 20%,
+      rgba(24, 14, 8, 0.58) 50%,
+      rgba(24, 14, 8, 0.8) 78%,
+      rgba(24, 14, 8, 0.94) 100%
+    );
+  }
+}
+
+.luxury-hero-focus:focus-visible {
+  outline: 3px solid var(--luxury-cream);
+  outline-offset: 4px;
+}
+
 /* Admin POS / Orders A4 receipt print (body[data-admin-receipt-print] set while receipt portal is mounted) */
 @page {
   size: A4 portrait;
-  margin: 12mm;
+  margin: 16mm 14mm 14mm;
 }
 
 @media print {
@@ -269,7 +532,7 @@ body {
     overflow: visible !important;
     max-height: none !important;
     width: 100% !important;
-    max-width: 186mm !important;
+    max-width: 180mm !important;
     margin: 0 auto !important;
     padding: 0 !important;
     background: #ffffff !important;
@@ -278,9 +541,19 @@ body {
     box-shadow: none !important;
   }
 
-  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-fulfillment-banner {
+  body[data-admin-receipt-print="true"] #a4-order-receipt {
+    padding: 3mm 2mm !important;
+    box-sizing: border-box !important;
+  }
+
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-payment-banner {
     background: #ffffff !important;
     color: #000000 !important;
+  }
+
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-delivery-address {
+    font-size: 0.95rem !important;
+    line-height: 1.35 !important;
   }
 
   body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-order-notes,
@@ -304,9 +577,9 @@ body {
     padding-bottom: 0.35rem !important;
   }
 
-  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-fulfillment-banner {
+  body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-payment-banner {
     margin-top: 0.35rem !important;
-    padding: 0.35rem 0.5rem !important;
+    padding: 0.5rem 0.65rem !important;
   }
 
   body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-items-table th,

@@ -19,20 +19,20 @@ export function AdminToggle({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center disabled:opacity-50"
+      className="inline-flex min-h-9 min-w-10 items-center justify-center admin-focus-ring disabled:opacity-50 touch-manipulation sm:min-h-[44px] sm:min-w-[44px]"
     >
       <span
         className={[
-          "relative inline-flex h-7 w-12 shrink-0 rounded-full border transition-colors",
+          "relative inline-flex h-6 w-10 shrink-0 rounded-pill border transition-colors sm:h-7 sm:w-12",
           checked
-            ? "border-[#6e1919] bg-[#6e1919]"
-            : "border-[#d6d3d1] bg-[#e7e5e4]",
+            ? "border-admin-accent bg-admin-accent"
+            : "border-border-strong bg-border",
         ].join(" ")}
       >
         <span
           className={[
-            "absolute top-0.5 left-0.5 block h-6 w-6 rounded-full bg-white shadow transition-transform",
-            checked ? "translate-x-5" : "translate-x-0",
+            "absolute top-0.5 left-0.5 block h-5 w-5 rounded-full bg-surface shadow transition-transform sm:h-6 sm:w-6",
+            checked ? "translate-x-4 sm:translate-x-5" : "translate-x-0",
           ].join(" ")}
         />
       </span>

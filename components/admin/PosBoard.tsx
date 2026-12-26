@@ -14,6 +14,7 @@ import {
   AdminOrderCard,
   AdminPrintReceipt,
 } from "@/components/admin/AdminOrderCard";
+import { AdminOrderDetailModal } from "@/components/admin/AdminOrderDetailModal";
 import {
   playAdminChime,
   playAdminConfirmChime,
@@ -24,9 +25,9 @@ import {
 } from "@/components/admin/AdminUi";
 import {
   IconArrowsExpand,
+  IconBellAlert,
   IconDashboard,
   IconRefresh,
-  IconSpeakerWave,
 } from "@/components/admin/icons";
 import { AdminFilterTabs } from "@/components/admin/ui/AdminFilterTabs";
 import { adminButtonClass } from "@/components/admin/ui/AdminButton";
@@ -36,6 +37,22 @@ import {
   patchAdminOrder,
   processNewPendingForChime,
 } from "@/lib/admin/admin-orders-poll";
+import {
+  getPosNotificationPermissionSnapshot,
+  notifyPosNewPendingOrders,
+  requestPosNotificationPermission,
+  subscribePosNotificationPermission,
+  type PosNotificationPermission,
+} from "@/lib/admin/pos-notifications";
+import {
+  POS_PENDING_REMINDER_MS,
+  shouldPlayPendingReminderChime,
+  shouldSkipReminderBecausePollJustChimed,
+} from "@/lib/admin/pos-pending-reminder";
+import {
+  formatPosDocumentTitle,
+  POS_BASE_DOCUMENT_TITLE,
+} from "@/lib/admin/pos-tab-title";
 import {
   orderForPrintAfterAccept,
   shouldPromptPrintAfterSuccessfulPatch,
@@ -51,6 +68,7 @@ import {
   readPosSoundEnabled,
   writePosSoundEnabled,
 } from "@/lib/admin/pos-sound";
+import { buildAdminOrderActiveDisplayNumberById } from "@/lib/admin/admin-order-sequential";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 
 const POLL_MS = 6000;
@@ -89,7 +107,7 @@ function useFullscreenEnabled() {
 export function PosBoard() {
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
-  const soundOn = usePosSoundEnabled();
+  const alertsOn = usePosSoundEnabled();
   const fullscreenEnabled = useFullscreenEnabled();
   const [lastSynced, setLastSynced] = useState<Date | null>(null);
   const [pollError, setPollError] = useState(false);
@@ -99,6 +117,7 @@ export function PosBoard() {
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
   const [printSessionKey, setPrintSessionKey] = useState(0);
   const printSessionKeyRef = useRef(0);
+  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
 
   const openOrderPrint = useCallback((order: AdminOrderRow) => {
     printSessionKeyRef.current += 1;
@@ -109,7 +128,14 @@ export function PosBoard() {
   const [fullscreen, setFullscreen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const chimeState = useRef(createPendingChimeState());
-  const pollPaused = useRef(false);
+  const inFlight = useRef(false);
+  const lastChimePlayedAtRef = useRef<number | null>(null);
+  const notificationPermission = useSyncExternalStore(
+    subscribePosNotificationPermission,
+    getPosNotificationPermissionSnapshot,
+    (): PosNotificationPermission => "unsupported",
+  );
+  const notificationsSupported = notificationPermission !== "unsupported";
 
   useEffect(() => {
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -122,46 +148,116 @@ export function PosBoard() {
     return () => window.clearInterval(id);
   }, []);
 
+  const noteChimePlayed = useCallback(() => {
+    lastChimePlayedAtRef.current = Date.now();
+  }, []);
+
   const load = useCallback(async () => {
-    const result = await fetchAdminOrders();
-    if (!result.ok) {
-      setPollError(true);
+    if (inFlight.current) {
       return null;
     }
-    setPollError(false);
-    setOrders(result.data.orders);
-    setPendingCount(result.data.pendingCount);
-    setLastSynced(new Date());
-    processNewPendingForChime(
-      result.data.orders,
-      chimeState.current,
-      soundOn,
-      playAdminChime,
-    );
-    return result.data.orders;
-  }, [soundOn]);
+    inFlight.current = true;
+    try {
+      const result = await fetchAdminOrders();
+      if (!result.ok) {
+        setPollError(true);
+        return null;
+      }
+      setPollError(false);
+      setOrders(result.data.orders);
+      setPendingCount(result.data.pendingCount);
+      setLastSynced(new Date());
+      const newlyArrived = processNewPendingForChime(
+        result.data.orders,
+        chimeState.current,
+        alertsOn,
+        () => {
+          noteChimePlayed();
+          void playAdminChime();
+        },
+      );
+      if (newlyArrived.length > 0) {
+        notifyPosNewPendingOrders(newlyArrived, { alertsEnabled: alertsOn });
+      }
+      return result.data.orders;
+    } finally {
+      inFlight.current = false;
+    }
+  }, [alertsOn, noteChimePlayed]);
 
   useEffect(() => {
     const tick = () => {
-      if (pollPaused.current) return;
       void load();
     };
     const onVisibility = () => {
-      pollPaused.current = document.visibilityState === "hidden";
-      if (!pollPaused.current) void load();
+      if (document.visibilityState === "visible") {
+        void load();
+      }
+    };
+    const onFocus = () => {
+      void load();
     };
     document.addEventListener("visibilitychange", onVisibility);
-    pollPaused.current = document.visibilityState === "hidden";
+    window.addEventListener("focus", onFocus);
     const boot = window.setTimeout(tick, 0);
     const id = window.setInterval(tick, POLL_MS);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onFocus);
       window.clearTimeout(boot);
       window.clearInterval(id);
     };
   }, [load]);
 
+  useEffect(() => {
+    document.title = formatPosDocumentTitle(pendingCount);
+    return () => {
+      document.title = POS_BASE_DOCUMENT_TITLE;
+    };
+  }, [pendingCount]);
+
   const buckets = useMemo(() => groupOrdersForPos(orders), [orders]);
+
+  const activeDisplayNumberById = useMemo(
+    () => buildAdminOrderActiveDisplayNumberById(orders),
+    [orders],
+  );
+
+  const detailOrder = useMemo(
+    () => orders.find((order) => order.id === detailOrderId) ?? null,
+    [detailOrderId, orders],
+  );
+
+  useEffect(() => {
+    if (!alertsOn || buckets.pending.length === 0) {
+      return;
+    }
+    const tickReminder = () => {
+      const nowMs = Date.now();
+      if (
+        shouldSkipReminderBecausePollJustChimed({
+          nowMs,
+          lastChimePlayedAtMs: lastChimePlayedAtRef.current,
+        })
+      ) {
+        return;
+      }
+      if (
+        !shouldPlayPendingReminderChime({
+          soundOn: alertsOn,
+          pendingCount: buckets.pending.length,
+          nowMs,
+          lastChimePlayedAtMs: lastChimePlayedAtRef.current,
+        })
+      ) {
+        return;
+      }
+      noteChimePlayed();
+      void playAdminChime();
+    };
+    const id = window.setInterval(tickReminder, POS_PENDING_REMINDER_MS);
+    return () => window.clearInterval(id);
+  }, [alertsOn, buckets.pending.length, noteChimePlayed]);
 
   const mobileOrders = useMemo(
     () => filterPosOrdersForMobile(buckets, mobileFilter),
@@ -192,12 +288,25 @@ export function PosBoard() {
     }
   };
 
-  const toggleSound = () => {
-    const next = !soundOn;
+  const toggleAlerts = () => {
+    const next = !alertsOn;
     writePosSoundEnabled(window.localStorage, next);
     notifyPosSoundChange();
-    if (next) void playAdminConfirmChime();
+    if (!next) {
+      return;
+    }
+    void playAdminConfirmChime();
+    if (notificationsSupported && notificationPermission === "default") {
+      void requestPosNotificationPermission();
+    }
   };
+
+  const alertsTooltip =
+    alertsOn && notificationPermission === "denied"
+      ? "Browser blocked desktop popups. Sound alerts stay on. Enable notifications for this site in browser settings."
+      : undefined;
+
+  const alertsDesktopLabel = alertsOn ? "Alerts On" : "Alerts Off";
 
   const toggleFullscreen = async () => {
     if (!document.fullscreenEnabled) return;
@@ -240,6 +349,8 @@ export function PosBoard() {
         })
       : null;
 
+  const mobileGridClass = fullscreenEnabled ? "grid-cols-4" : "grid-cols-3";
+
   return (
     <div className="flex min-h-svh min-w-0 flex-col bg-[#f8f7f5] text-[#1c1917]">
       <header className="sticky top-0 z-30 border-b border-[#e7e5e4] bg-[#f8f7f5]/95 backdrop-blur-sm">
@@ -258,18 +369,14 @@ export function PosBoard() {
                 </span>
               ) : null}
             </div>
-            <div
-              className={[
-                "grid gap-1",
-                fullscreenEnabled ? "grid-cols-4" : "grid-cols-3",
-              ].join(" ")}
-            >
+            <div className={["grid gap-1", mobileGridClass].join(" ")}>
               <PosCompactTool
-                label={soundOn ? "Sound on" : "Sound off"}
-                caption={soundOn ? "On" : "Off"}
-                onClick={toggleSound}
+                active={alertsOn}
+                label={alertsTooltip ?? `${alertsDesktopLabel}. Turn order sound and desktop alerts on or off.`}
+                caption="Alerts"
+                onClick={toggleAlerts}
               >
-                <IconSpeakerWave className="h-4 w-4" />
+                <IconBellAlert className="h-4 w-4" />
               </PosCompactTool>
               <PosCompactTool
                 label="Refresh orders"
@@ -320,8 +427,12 @@ export function PosBoard() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <AdminButton variant="secondary" onClick={toggleSound}>
-                Sound {soundOn ? "On" : "Off"}
+              <AdminButton
+                variant={alertsOn ? "primary" : "secondary"}
+                title={alertsTooltip}
+                onClick={toggleAlerts}
+              >
+                {alertsDesktopLabel}
               </AdminButton>
               <AdminButton variant="secondary" onClick={() => void load()}>
                 Refresh
@@ -379,8 +490,10 @@ export function PosBoard() {
                   <AdminOrderCard
                     key={o.id}
                     order={o}
+                    displayNumber={activeDisplayNumberById.get(o.id) ?? null}
                     onPatch={patch}
                     onPrint={openOrderPrint}
+                    onOpenDetail={() => setDetailOrderId(o.id)}
                     placedDisplay="elapsed"
                     nowMs={nowMs}
                   />
@@ -397,8 +510,10 @@ export function PosBoard() {
               highlight={buckets.pending.length > 0}
               emptyTitle="No pending orders"
               orders={buckets.pending}
+              activeDisplayNumberById={activeDisplayNumberById}
               onPatch={patch}
               onPrint={openOrderPrint}
+              onOpenDetail={setDetailOrderId}
               nowMs={nowMs}
             />
             <PosColumn
@@ -407,8 +522,10 @@ export function PosBoard() {
               count={buckets.inKitchen.length}
               emptyTitle="Kitchen clear"
               orders={buckets.inKitchen}
+              activeDisplayNumberById={activeDisplayNumberById}
               onPatch={patch}
               onPrint={openOrderPrint}
+              onOpenDetail={setDetailOrderId}
               nowMs={nowMs}
             />
             <PosColumn
@@ -417,8 +534,10 @@ export function PosBoard() {
               count={buckets.readyDelivery.length}
               emptyTitle="Nothing waiting handoff"
               orders={buckets.readyDelivery}
+              activeDisplayNumberById={activeDisplayNumberById}
               onPatch={patch}
               onPrint={openOrderPrint}
+              onOpenDetail={setDetailOrderId}
               nowMs={nowMs}
             />
           </div>
@@ -440,8 +559,10 @@ export function PosBoard() {
                     <AdminOrderCard
                       key={o.id}
                       order={o}
+                      displayNumber={activeDisplayNumberById.get(o.id) ?? null}
                       onPatch={patch}
                       onPrint={openOrderPrint}
+                      onOpenDetail={() => setDetailOrderId(o.id)}
                       placedDisplay="elapsed"
                       nowMs={nowMs}
                     />
@@ -456,6 +577,19 @@ export function PosBoard() {
       {printOrder ? (
         <AdminPrintReceipt order={printOrder} printSessionKey={printSessionKey} />
       ) : null}
+
+      <AdminOrderDetailModal
+        order={detailOrder}
+        open={detailOrderId != null}
+        onClose={() => setDetailOrderId(null)}
+        onPatch={patch}
+        onPrint={openOrderPrint}
+        placedDisplay="elapsed"
+        nowMs={nowMs}
+        displayNumber={
+          detailOrder ? (activeDisplayNumberById.get(detailOrder.id) ?? null) : undefined
+        }
+      />
     </div>
   );
 }
@@ -482,19 +616,26 @@ function PosCompactTool({
   caption,
   onClick,
   children,
+  disabled,
+  active,
 }: {
   label: string;
   caption: string;
   onClick: () => void;
   children: ReactNode;
+  disabled?: boolean;
+  active?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-label={label}
+      title={label}
+      aria-pressed={active}
+      disabled={disabled}
       onClick={onClick}
       className={adminButtonClass(
-        "secondary",
+        active ? "primary" : "secondary",
         "min-h-[44px] flex-col gap-0.5 px-1 py-1.5 text-[10px] font-semibold leading-tight",
       )}
     >
@@ -511,8 +652,10 @@ function PosColumn({
   highlight,
   emptyTitle,
   orders,
+  activeDisplayNumberById,
   onPatch,
   onPrint,
+  onOpenDetail,
   nowMs,
 }: {
   title: string;
@@ -521,8 +664,10 @@ function PosColumn({
   highlight?: boolean;
   emptyTitle: string;
   orders: AdminOrderRow[];
+  activeDisplayNumberById: Map<string, number>;
   onPatch: (id: string, body: Record<string, unknown>) => Promise<void>;
   onPrint: (o: AdminOrderRow) => void;
+  onOpenDetail: (id: string) => void;
   nowMs: number;
 }) {
   return (
@@ -543,8 +688,10 @@ function PosColumn({
             <AdminOrderCard
               key={o.id}
               order={o}
+              displayNumber={activeDisplayNumberById.get(o.id) ?? null}
               onPatch={onPatch}
               onPrint={onPrint}
+              onOpenDetail={() => onOpenDetail(o.id)}
               placedDisplay="elapsed"
               nowMs={nowMs}
             />

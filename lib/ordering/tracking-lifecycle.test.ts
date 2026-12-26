@@ -38,6 +38,11 @@ describe("tracking lifecycle (3 milestones)", () => {
     assert.equal(milestoneState(2, "preparing", "delivery"), "upcoming");
   });
 
+  it("treats preparing after direct accept as confirmed milestone done", () => {
+    assert.equal(milestoneState(0, "preparing", "pickup"), "done");
+    assert.equal(milestoneState(1, "preparing", "pickup"), "current");
+  });
+
   it("keeps delivery ready on milestone 2", () => {
     assert.equal(milestoneState(1, "ready", "delivery"), "current");
     assert.equal(milestoneState(2, "ready", "delivery"), "upcoming");
