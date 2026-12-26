@@ -137,13 +137,6 @@ export function ReservationDeliverySection({
     "Desserts",
   ] as const;
 
-  const reservationBullets = [
-    "Gewünschtes Datum und Uhrzeit",
-    "Anzahl der Gäste",
-    "Name und Rückrufnummer",
-    "Sonderwünsche oder größere Gruppe",
-  ] as const;
-
   const orderingHighlights = [
     "Direkt online bestellen für Abholung im Restaurant oder Lieferung",
     "Aktuelle Verfügbarkeit und Zeiten direkt im Bestellmenü",
@@ -293,65 +286,20 @@ export function ReservationDeliverySection({
           className="pointer-events-none absolute inset-0 -z-20 bg-[linear-gradient(120deg,rgba(36,25,16,0.94)_0%,rgba(68,42,18,0.82)_48%,rgba(92,48,16,0.7)_100%)]"
           aria-hidden
         />
-        <PublicSectionContainer>
-          <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-14 xl:gap-20">
-            <div className="min-w-0">
-              <PublicEyebrow tone="onDark">Reservierung</PublicEyebrow>
-              <PublicSubsectionTitle className="mt-4">
-                Tisch reservieren
-              </PublicSubsectionTitle>
-              <PublicSectionLead onDark className="mt-5 max-w-xl">
-                Reserviere deinen Tisch bequem online mit Datum, Uhrzeit und Personen. Alternativ erreichst du uns jederzeit telefonisch.
-              </PublicSectionLead>
-              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-1">
-                <div>
-                  <p className="font-serif text-2xl font-medium text-white">Bitte angeben</p>
-                  <ul className="mt-4 grid gap-3 text-sm leading-relaxed text-stone-200">
-                    {reservationBullets.map((item) => (
-                      <li key={item} className="flex gap-3">
-                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" aria-hidden />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <p className="font-serif text-2xl font-medium text-white">Gut zu wissen</p>
-                  <p className="mt-3 text-sm leading-relaxed text-stone-300">
-                    Für Wochenenden und größere Gruppen empfehlen wir eine frühe Reservierung. Für Anfragen am selben Tag ist ein Anruf am zuverlässigsten.
-                  </p>
-                </div>
-              </div>
-              <div className="mt-8">
-                <p className={eyebrowClass("onDarkSubtle", "kicker")}>
-                  Telefonisch reservieren
-                </p>
-                <a
-                  href={phoneLink}
-                  className="mt-3 inline-flex items-center gap-2 font-serif text-2xl font-medium text-white underline-offset-4 transition hover:text-amber-100 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-100/70"
-                >
-                  <IconPhone className="h-5 w-5 shrink-0 text-amber-100" aria-hidden />
-                  {phoneText}
-                </a>
-                <p className="mt-2 text-sm text-stone-300">
-                  Lieber persönlich? Ruf uns für deine Reservierung an.
-                </p>
-              </div>
-            </div>
-            <PublicInlineReservationForm
-              className="lg:sticky lg:top-[calc(var(--site-header-h,5.25rem)+1rem)]"
-              hours={hours}
-              slotIntervalMinutes={slotIntervalMinutes}
-              restaurant={restaurant}
-              telHref={telHref}
-              customerName={customerName}
-              setCustomerName={setCustomerName}
-              customerPhone={customerPhone}
-              setCustomerPhone={setCustomerPhone}
-              customerEmail={customerEmail}
-              setCustomerEmail={setCustomerEmail}
-            />
-          </div>
+        <PublicSectionContainer className="flex justify-center py-4 sm:py-8">
+          <PublicInlineReservationForm
+            className="w-full max-w-3xl lg:max-w-4xl"
+            hours={hours}
+            slotIntervalMinutes={slotIntervalMinutes}
+            restaurant={restaurant}
+            telHref={telHref}
+            customerName={customerName}
+            setCustomerName={setCustomerName}
+            customerPhone={customerPhone}
+            setCustomerPhone={setCustomerPhone}
+            customerEmail={customerEmail}
+            setCustomerEmail={setCustomerEmail}
+          />
         </PublicSectionContainer>
       </section>
       </div>

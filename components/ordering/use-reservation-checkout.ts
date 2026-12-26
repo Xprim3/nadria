@@ -216,6 +216,19 @@ export function useReservationCheckout(params: UseReservationCheckoutParams) {
     submitReservation,
   ]);
 
+  const validateReservationAll = useCallback((): Record<string, string> => {
+    return { ...validateReservationStep1(), ...validateReservationStep2() };
+  }, [validateReservationStep1, validateReservationStep2]);
+
+  const handleCombinedSubmit = useCallback(() => {
+    const errors = validateReservationAll();
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+    void submitReservation();
+  }, [validateReservationAll, submitReservation]);
+
   const totalSteps = RESERVATION_STEP_TITLES.length;
   const stepTitle = RESERVATION_STEP_TITLES[step - 1];
   const primaryDisabled = step === 2 && reservationSubmitting;
@@ -260,6 +273,7 @@ export function useReservationCheckout(params: UseReservationCheckoutParams) {
     reservationTimeOptions,
     handleBack,
     handlePrimaryAction,
+    handleCombinedSubmit,
     resetForm,
     totalSteps,
     stepTitle,
