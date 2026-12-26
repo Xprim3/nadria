@@ -1,8 +1,14 @@
 import Image from "@/components/AppImage";
-import { BRAND_LOGO_SRC } from "@/lib/brand-logo";
+import {
+  BRAND_LOGO_DIMENSION,
+  BRAND_LOGO_SRC,
+  brandLogoClipClass,
+} from "@/lib/brand-logo";
+import { cn } from "@/lib/cn";
 
 /**
- * Brand PNG in /public. `unoptimized` keeps alpha clean (no sharp pipeline flattening the plate).
+ * Brand PNG in /public. `unoptimized` keeps the badge sharp (no flattening in the image pipeline).
+ * Parent link should set `aria-label`; this image stays decorative (`alt=""`).
  */
 export function BrandMark({
   className,
@@ -16,10 +22,10 @@ export function BrandMark({
     <Image
       src={BRAND_LOGO_SRC}
       alt=""
-      width={800}
-      height={500}
+      width={BRAND_LOGO_DIMENSION}
+      height={BRAND_LOGO_DIMENSION}
       unoptimized
-      className={className}
+      className={cn(brandLogoClipClass, className)}
       priority={priority}
     />
   );

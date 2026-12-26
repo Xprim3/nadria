@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/public/BrandMark";
 import { PublicEyebrow } from "@/components/public/ui";
+import { brandLogoSizeClass } from "@/lib/brand-logo";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
 
@@ -59,9 +61,10 @@ export function SiteFooter({
           <div>
             <Link
               href="#top"
-              className="inline-block font-serif text-4xl font-medium leading-none tracking-tight text-white transition hover:text-amber-100"
+              className="luxury-hero-focus inline-block transition hover:opacity-90"
+              aria-label={brandName}
             >
-              {brandName}
+              <BrandMark className={brandLogoSizeClass.footer} />
             </Link>
             <PublicEyebrow tone="onFooter" tracking="md" className="mt-3">
               {brandTagline}

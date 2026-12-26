@@ -11,16 +11,15 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { ActiveOrderHeaderButton } from "@/components/ordering/ActiveOrderHeaderButton";
+import { BrandMark } from "@/components/public/BrandMark";
 import {
-  luxuryBrandLeadClass,
-  luxuryBrandSubClass,
   luxuryHeaderOrderBtnClass,
   luxuryNav,
   luxuryNavLinkClass,
   luxuryPhoneLinkClass,
   luxuryWrapClass,
 } from "@/components/public/luxury/styles";
-import { getHeaderBrand } from "@/lib/brand-name";
+import { brandLogoSizeClass, BRAND_HOME_LINK_LABEL } from "@/lib/brand-logo";
 import { cn } from "@/lib/cn";
 
 const PHONE_DISPLAY = "0651 966 45 88";
@@ -48,14 +47,12 @@ function MobileMenuDrawer({
   open,
   onClose,
   panelId,
-  brandLead,
-  brandSub,
+  homeLinkLabel,
 }: {
   open: boolean;
   onClose: () => void;
   panelId: string;
-  brandLead: string;
-  brandSub: string;
+  homeLinkLabel: string;
 }) {
   const nav = luxuryNav;
   const canUseDom = useSyncExternalStore(
@@ -107,12 +104,14 @@ function MobileMenuDrawer({
         }}
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-luxury-gold/25 px-5 py-3 pr-[max(1.25rem,env(safe-area-inset-right,1.25rem))] pl-[max(1.25rem,env(safe-area-inset-left,1.25rem))] sm:gap-3">
-          <div className="min-w-0 flex-1 pr-1">
-            <p className={cn(luxuryBrandLeadClass(true), "text-[1.875rem] sm:text-[2.25rem]")}>
-              {brandLead}
-            </p>
-            <p className={cn(luxuryBrandSubClass(true), "mt-1.5")}>{brandSub}</p>
-          </div>
+          <a
+            href="#top"
+            className="luxury-hero-focus inline-flex min-w-0 flex-1 touch-manipulation pr-1"
+            aria-label={homeLinkLabel}
+            onClick={onClose}
+          >
+            <BrandMark className={brandLogoSizeClass.drawer} />
+          </a>
           <button
             type="button"
             className="luxury-hero-focus inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 touch-manipulation items-center justify-center self-center border border-luxury-cream/50 bg-luxury-dark text-luxury-cream transition active:bg-luxury-cream/10 hover:bg-luxury-cream/10"
@@ -154,7 +153,7 @@ export function SiteHeader({
   restaurantName: string;
   orderingEnabled?: boolean;
 }) {
-  const { lead: brandLead, sub: brandSub } = getHeaderBrand();
+  const homeLinkLabel = restaurantName?.trim() || BRAND_HOME_LINK_LABEL;
   const [menuOpen, setMenuOpen] = useState(false);
   const [solidBar, setSolidBar] = useState(false);
   const panelId = useId();
@@ -257,11 +256,10 @@ export function SiteHeader({
           <div className="flex min-h-[4.25rem] min-w-0 items-center justify-between gap-2 min-[360px]:min-h-[4.5rem] min-[360px]:gap-2.5 sm:min-h-[5rem] sm:gap-3 lg:min-h-[6.5rem]">
             <a
               href="#top"
-              className="luxury-hero-focus flex min-w-0 max-w-[46%] shrink flex-col touch-manipulation min-[360px]:max-w-[50%] sm:max-w-none"
-              aria-label={restaurantName}
+              className="luxury-hero-focus flex min-w-0 shrink touch-manipulation"
+              aria-label={homeLinkLabel}
             >
-              <span className={luxuryBrandLeadClass(!overHero)}>{brandLead}</span>
-              <span className={luxuryBrandSubClass(!overHero)}>{brandSub}</span>
+              <BrandMark className={brandLogoSizeClass.header} />
             </a>
 
             <nav
@@ -318,8 +316,7 @@ export function SiteHeader({
         open={menuOpen}
         onClose={closeMenu}
         panelId={panelId}
-        brandLead={brandLead}
-        brandSub={brandSub}
+        homeLinkLabel={homeLinkLabel}
       />
     </>
   );

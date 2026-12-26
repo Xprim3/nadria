@@ -1,4 +1,5 @@
 import Image from "@/components/AppImage";
+import { BrandMark } from "@/components/public/BrandMark";
 import { IconArrowRight } from "@/components/public/luxury/IconArrowRight";
 import { LuxuryReserveButton } from "@/components/public/luxury/LuxuryReserveButton";
 import {
@@ -9,6 +10,7 @@ import {
   luxuryHeroLeadClass,
 } from "@/components/public/luxury/styles";
 import type { PublicSitePayload } from "@/lib/data/public-site";
+import { brandLogoSizeClass } from "@/lib/brand-logo";
 import { cn } from "@/lib/cn";
 import Link from "next/link";
 
@@ -66,6 +68,13 @@ export function HeroSection({
             <p className={cn(luxuryEyebrowClass, "mb-5 sm:mb-7")}>
               Pizzeria Adria, Trier-Quint seit 2008
             </p>
+            <BrandMark
+              priority
+              className={cn(
+                brandLogoSizeClass.hero,
+                "mb-5 drop-shadow-2xl sm:mb-7 max-sm:self-center",
+              )}
+            />
             <h1 id="hero-title" className={luxuryHeroH1Class}>
               <span className="sr-only">{restaurant.name}. </span>
               Traditionelle
