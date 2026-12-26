@@ -233,7 +233,13 @@ body {
       [type="file"]
     ),
   .ordering-ui select,
-  .ordering-ui textarea {
+  .ordering-ui textarea,
+  #reservation-form
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+      [type="file"]
+    ),
+  #reservation-form select,
+  #reservation-form textarea {
     font-size: 1rem;
   }
 }

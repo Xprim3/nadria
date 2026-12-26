@@ -77,7 +77,7 @@ export const heroLeadClass = cn(
 );
 
 export const publicCtaBaseClass = cn(
-  "inline-flex w-full items-center justify-center rounded-full px-6 py-3.5 text-base font-semibold",
+  "inline-flex w-full touch-manipulation items-center justify-center rounded-full px-6 py-3.5 text-base font-semibold",
   "transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100 sm:w-auto",
 );
 
