@@ -1,5 +1,6 @@
 import { loadRestaurantLegal } from "@/lib/data/public-site";
 import { loadPublicSeo } from "@/lib/data/public-seo";
+import { defaultAgbBodyForPage } from "@/lib/public/default-agb-content";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -12,13 +13,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const PLACEHOLDER =
-  "Die Allgemeinen Geschäftsbedingungen für Online-Bestellungen werden hier veröffentlicht, sobald sie im Adminbereich hinterlegt sind.";
-
 export default async function AgbPage() {
   const legal = await loadRestaurantLegal();
   const name = legal?.name ?? "Restaurant";
-  const body = legal?.agb_content?.trim() || PLACEHOLDER;
+  const body = legal?.agb_content?.trim() || defaultAgbBodyForPage();
 
   return (
     <div className="min-h-svh bg-[#faf7f2]">
