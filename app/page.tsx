@@ -3,7 +3,6 @@ import { ContactSection } from "@/components/public/ContactSection";
 import { FeaturedSection } from "@/components/public/FeaturedSection";
 import { GallerySection } from "@/components/public/GallerySection";
 import { HeroSection } from "@/components/public/HeroSection";
-import { MobileCtaBar } from "@/components/public/MobileCtaBar";
 import { NoticesStrip } from "@/components/public/NoticesStrip";
 import { PromoModal } from "@/components/public/PromoModal";
 import { PublicSetupFallback } from "@/components/public/PublicSetupFallback";
@@ -100,7 +99,7 @@ export default async function Home() {
   };
 
   return (
-    <div className="flex min-h-svh flex-col pb-20 sm:pb-0" id="top">
+    <div className="flex min-h-svh flex-col" id="top">
       <script
         type="application/ld+json"
         nonce={nonce}
@@ -110,7 +109,6 @@ export default async function Home() {
       <HeroSection
         restaurant={restaurant}
         gallery={data.gallery}
-        hours={data.hours}
         orderingEnabled={orderingEnabled}
       />
       {restaurant.show_notices ? <NoticesStrip notices={data.notices} /> : null}
@@ -144,11 +142,6 @@ export default async function Home() {
         restaurant={restaurant}
         telHref={data.telHref}
         mailtoHref={data.mailtoHref}
-      />
-      <MobileCtaBar
-        telHref={data.telHref}
-        directionsUrl={data.directionsUrl}
-        orderingEnabled={orderingEnabled}
       />
       <BackToTopButton />
       <PromoModal posters={data.promoPosters} />
