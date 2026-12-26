@@ -19,9 +19,8 @@ const lieferandoUrl =
   "https://www.lieferando.de/en/menu/ristorante-pizzeria-adria-trier";
 const fallbackTelHref = "tel:+496519664588";
 
-/** Full-bleed food photo behind the centered reservation form (Unsplash bruschetta). */
-const RESERVATION_SECTION_PHOTO_SRC =
-  "https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?auto=format&fit=crop&w=2200&q=80";
+/** Pizza on marble (Unsplash 1574071318508, stored locally; remote Unsplash URLs 400 here). */
+const RESERVATION_SECTION_PHOTO_SRC = "/images/reservation-luxury-marble.jpeg";
 
 function displayPhoneFromTel(tel: string) {
   const raw = tel
@@ -278,34 +277,25 @@ export function ReservationDeliverySection({
         </PublicSectionContainer>
       </section>
 
-      <section className="relative isolate scroll-mt-header overflow-hidden border-b border-stone-900/20 py-16 text-white sm:py-24">
-        <Image
-          src={RESERVATION_SECTION_PHOTO_SRC}
-          alt=""
-          fill
-          priority={false}
-          className="-z-30 object-cover object-center"
-          sizes="100vw"
-        />
+      <section className="relative scroll-mt-header overflow-hidden border-b border-stone-900/15 py-12 text-white sm:py-16 lg:py-20">
+        <div className="pointer-events-none absolute inset-0 z-0" aria-hidden>
+          <Image
+            src={RESERVATION_SECTION_PHOTO_SRC}
+            alt=""
+            fill
+            unoptimized
+            priority
+            className="object-cover object-center"
+            sizes="100vw"
+          />
+        </div>
         <div
-          className="pointer-events-none absolute inset-0 -z-20 bg-stone-950/30"
+          className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(180deg,rgba(0,0,0,0.28)_0%,transparent_22%,transparent_78%,rgba(0,0,0,0.32)_100%)]"
           aria-hidden
         />
-        <div
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_85%_70%_at_50%_42%,rgba(36,25,16,0.08)_0%,rgba(36,25,16,0.62)_72%,rgba(12,10,9,0.88)_100%)]"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 -z-[5] h-32 bg-linear-to-b from-stone-950/55 to-transparent"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 -z-[5] h-36 bg-linear-to-t from-stone-950/65 to-transparent"
-          aria-hidden
-        />
-        <PublicSectionContainer className="relative flex justify-center py-2 sm:py-6">
+        <PublicSectionContainer className="relative z-[2] flex justify-center py-4 sm:py-8">
           <PublicInlineReservationForm
-            className="w-full max-w-3xl lg:max-w-4xl"
+            className="w-full max-w-xl sm:max-w-2xl lg:max-w-3xl"
             hours={hours}
             slotIntervalMinutes={slotIntervalMinutes}
             restaurant={restaurant}
