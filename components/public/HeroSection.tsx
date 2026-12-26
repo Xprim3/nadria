@@ -16,6 +16,9 @@ import Link from "next/link";
 const HERO_FALLBACK_SRC = "/images/about4.jpeg";
 const HERO_FALLBACK_ALT =
   "Gastraum der Pizzeria Adria mit gedeckten Tischen und großen Fenstern";
+const DESKTOP_HERO_DISH_SRC = "/images/menu/fish.jpeg";
+const DESKTOP_HERO_DISH_ALT =
+  "Fischgericht der Pizzeria Adria mit Zitrone, Tomaten und Petersilie";
 
 function pickHeroImageUrl(
   gallery: PublicSitePayload["gallery"],
@@ -57,7 +60,16 @@ export function HeroSection({
         priority
         fetchPriority="high"
         sizes="100vw"
-        className="absolute inset-0 z-0 h-full w-full object-cover object-[50%_55%] saturate-90 sepia-[0.12]"
+        className="absolute inset-0 z-0 h-full w-full object-cover object-[50%_55%] saturate-90 sepia-[0.12] xl:hidden"
+      />
+      <Image
+        src={DESKTOP_HERO_DISH_SRC}
+        alt={DESKTOP_HERO_DISH_ALT}
+        fill
+        priority
+        fetchPriority="high"
+        sizes="100vw"
+        className="absolute inset-0 z-0 hidden h-full w-full object-cover object-[58%_42%] xl:block"
       />
       <div className="luxury-hero-scrim pointer-events-none absolute inset-0 z-[1]" aria-hidden />
 
@@ -108,7 +120,7 @@ export function HeroSection({
               width={1181}
               height={1181}
               unoptimized
-              className="h-[min(15rem,18.5vw,38svh)] w-[min(15rem,18.5vw,38svh)] object-contain drop-shadow-[0_10px_28px_rgba(12,8,5,0.55)]"
+              className="h-[min(15.75rem,19.5vw,40svh)] w-[min(15.75rem,19.5vw,40svh)] object-contain drop-shadow-[0_10px_28px_rgba(12,8,5,0.55)]"
             />
           </div>
         </div>
