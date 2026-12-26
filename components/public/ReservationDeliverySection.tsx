@@ -13,7 +13,8 @@ import {
 } from "@/components/public/ui";
 import type { OrderingReservationRestaurant } from "@/lib/data/ordering-storefront";
 import type { HoursRow } from "@/lib/ordering/hours";
-import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { OPEN_RESERVATION_EVENT } from "@/lib/public/reservation-request";
+import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 
 const lieferandoUrl =
   "https://www.lieferando.de/en/menu/ristorante-pizzeria-adria-trier";
@@ -135,6 +136,13 @@ export function ReservationDeliverySection({
   const restaurantMenuExternal = /^https?:\/\//i.test(restaurantMenuHref);
 
   const [reservationOpen, setReservationOpen] = useState(false);
+
+  useEffect(() => {
+    const onOpen = () => setReservationOpen(true);
+    window.addEventListener(OPEN_RESERVATION_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_RESERVATION_EVENT, onOpen);
+  }, []);
+
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");

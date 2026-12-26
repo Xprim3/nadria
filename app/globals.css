@@ -72,6 +72,17 @@
 
   /* Fallback until the header measures itself (used for hero offset & scroll) */
   --site-header-h: 5.25rem;
+
+  /* Luxury editorial homepage (Section 1+) */
+  --luxury-dark: #21150e;
+  --luxury-gold: #e8c58e;
+  --luxury-gold-fill: #d8ad70;
+  --luxury-bronze: #79501f;
+  --luxury-cream: #fff7eb;
+  --luxury-ivory: #faf5ee;
+  --luxury-ink: #302116;
+  --luxury-muted: #594536;
+  --luxury-line: #dfd0c1;
 }
 
 @theme inline {
@@ -91,6 +102,19 @@
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
   --font-hero-script: var(--font-welcome), cursive, serif;
+  --font-luxury-serif: var(--font-marcellus), ui-serif, Georgia, serif;
+  --font-luxury-display: var(--font-cormorant-italic), var(--font-cormorant), ui-serif, Georgia, serif;
+  --font-luxury-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
+
+  --color-luxury-dark: var(--luxury-dark);
+  --color-luxury-gold: var(--luxury-gold);
+  --color-luxury-gold-fill: var(--luxury-gold-fill);
+  --color-luxury-bronze: var(--luxury-bronze);
+  --color-luxury-cream: var(--luxury-cream);
+  --color-luxury-ivory: var(--luxury-ivory);
+  --color-luxury-ink: var(--luxury-ink);
+  --color-luxury-muted: var(--luxury-muted);
+  --color-luxury-line: var(--luxury-line);
 
   /* Public homepage typographic scale */
   --text-hero-script: clamp(2.35rem, 7vw + 0.75rem, 4.65rem);
@@ -443,6 +467,38 @@ body {
   .tracking-toast-enter {
     animation: none;
   }
+}
+
+/* Luxury homepage hero vignette (matches approved mockup scrim) */
+.luxury-hero-scrim {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(24, 14, 8, 0.76) 0%,
+      rgba(24, 14, 8, 0.48) 18%,
+      rgba(24, 14, 8, 0.55) 45%,
+      rgba(24, 14, 8, 0.72) 75%,
+      rgba(24, 14, 8, 0.92) 100%
+    ),
+    radial-gradient(ellipse at center, transparent 25%, rgba(20, 10, 5, 0.4) 100%);
+}
+
+@media (max-width: 640px) {
+  .luxury-hero-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(24, 14, 8, 0.78) 0%,
+      rgba(24, 14, 8, 0.52) 20%,
+      rgba(24, 14, 8, 0.58) 50%,
+      rgba(24, 14, 8, 0.8) 78%,
+      rgba(24, 14, 8, 0.94) 100%
+    );
+  }
+}
+
+.luxury-hero-focus:focus-visible {
+  outline: 3px solid var(--luxury-cream);
+  outline-offset: 4px;
 }
 
 /* Admin POS / Orders A4 receipt print (body[data-admin-receipt-print] set while receipt portal is mounted) */
