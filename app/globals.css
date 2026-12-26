@@ -490,6 +490,15 @@ body {
     radial-gradient(ellipse at center, transparent 25%, rgba(20, 10, 5, 0.4) 100%);
 }
 
+/* Lift homepage hero copy on mobile only when the logo gap has room. */
+@media (max-width: 430px) and (min-height: 780px),
+  (max-width: 520px) and (min-height: 812px),
+  (max-width: 639px) and (min-height: 844px) {
+  .hero-copy-mobile-lift {
+    translate: 0 -1rem;
+  }
+}
+
 @media (max-width: 640px) {
   .luxury-hero-scrim {
     background: linear-gradient(
