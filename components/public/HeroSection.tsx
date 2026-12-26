@@ -5,8 +5,8 @@ import {
 } from "@/components/public/luxury/IconArrowRight";
 import { LuxuryReserveButton } from "@/components/public/luxury/LuxuryReserveButton";
 import {
-  luxuryBtnGoldClass,
   luxuryEyebrowClass,
+  luxuryHeroGoldBtnClass,
   luxuryHeroH1Class,
   luxuryHeroItalicClass,
   luxuryHeroLeadClass,
@@ -79,8 +79,8 @@ export function HeroSection({
       <div className="luxury-hero-scrim pointer-events-none absolute inset-0 z-[1]" aria-hidden />
 
       <div className="relative z-10 flex flex-1 flex-col">
-        <div className="flex flex-1 flex-col items-center justify-center px-5 pb-9 pt-[calc(var(--site-header-h,5.25rem)+2.5rem)] text-center sm:px-8 sm:pb-10 lg:items-center lg:justify-center lg:pb-9">
-          <div className="flex w-full max-w-[68.75rem] flex-col items-center max-sm:items-start max-sm:text-left">
+        <div className="flex flex-1 flex-col items-center justify-end px-4 pb-8 pt-[calc(var(--site-header-h,5.25rem)+1.75rem)] text-center min-[360px]:px-5 min-[360px]:pb-9 min-[360px]:pt-[calc(var(--site-header-h,5.25rem)+2.25rem)] sm:justify-center sm:px-8 sm:pb-10 sm:pt-[calc(var(--site-header-h,5.25rem)+2.5rem)] lg:items-center lg:justify-center lg:pb-9">
+          <div className="flex w-full min-w-0 max-w-[68.75rem] flex-col items-center max-sm:items-start max-sm:text-left">
             <p className={cn(luxuryEyebrowClass, "mb-5 sm:mb-7")}>
               Pizzeria Adria, Trier-Quint seit 2008
             </p>
@@ -100,21 +100,21 @@ export function HeroSection({
                 {...(orderingEnabled
                   ? {}
                   : { target: "_blank", rel: "external noopener noreferrer" })}
-                className={cn(luxuryBtnGoldClass, "min-h-[3.375rem] px-7 max-sm:w-full")}
+                className={luxuryHeroGoldBtnClass}
               >
                 Online bestellen
                 <IconArrowRight className="h-[1.0625rem] w-[1.0625rem]" />
               </Link>
-              <LuxuryReserveButton className="min-h-[3.375rem] px-7 max-sm:w-full" />
+              <LuxuryReserveButton />
             </div>
           </div>
         </div>
 
-        <div className="border-t border-luxury-cream/24">
+        <div className="border-t border-luxury-cream/24 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]">
           <div
             className={cn(
               luxuryWrapClass,
-              "flex min-h-[4.75rem] flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 font-luxury-sans text-[0.8125rem] tracking-[0.04em]",
+              "flex min-h-[4.75rem] flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 font-luxury-sans text-[0.75rem] tracking-[0.04em] min-[360px]:text-[0.8125rem]",
               "max-sm:grid max-sm:min-h-0 max-sm:grid-cols-[1fr_auto] max-sm:gap-y-1",
             )}
           >

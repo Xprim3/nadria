@@ -14,9 +14,10 @@ import { ActiveOrderHeaderButton } from "@/components/ordering/ActiveOrderHeader
 import {
   luxuryBrandLeadClass,
   luxuryBrandSubClass,
-  luxuryBtnGoldClass,
+  luxuryHeaderOrderBtnClass,
   luxuryNav,
   luxuryNavLinkClass,
+  luxuryPhoneLinkClass,
   luxuryWrapClass,
 } from "@/components/public/luxury/styles";
 import { getHeaderBrand } from "@/lib/brand-name";
@@ -235,7 +236,7 @@ export function SiteHeader({
   const headerShell = cn(
     "fixed top-0 right-0 left-0 z-50 pt-[env(safe-area-inset-top,0px)] text-luxury-cream transition-[background-color,border-color] duration-300 ease-out motion-reduce:transition-none",
     overHero
-      ? "border-b border-luxury-cream/24 bg-luxury-dark lg:bg-transparent"
+      ? "border-b border-luxury-cream/24 bg-transparent"
       : "border-b border-luxury-gold/30 bg-luxury-dark/95 backdrop-blur-sm",
   );
 
@@ -251,12 +252,12 @@ export function SiteHeader({
 
   return (
     <>
-      <header ref={headerRef} className={headerShell}>
-        <div className={luxuryWrapClass}>
-          <div className="flex min-h-[4.75rem] items-center justify-between gap-3 sm:min-h-[5.5rem] lg:min-h-[6.5rem]">
+      <header ref={headerRef} className={cn(headerShell, "overflow-x-clip")}>
+        <div className={cn(luxuryWrapClass, "min-w-0")}>
+          <div className="flex min-h-[4.25rem] min-w-0 items-center justify-between gap-2 min-[360px]:min-h-[4.5rem] min-[360px]:gap-2.5 sm:min-h-[5rem] sm:gap-3 lg:min-h-[6.5rem]">
             <a
               href="#top"
-              className="luxury-hero-focus flex min-w-0 shrink-0 flex-col touch-manipulation"
+              className="luxury-hero-focus flex min-w-0 max-w-[46%] shrink flex-col touch-manipulation min-[360px]:max-w-[50%] sm:max-w-none"
               aria-label={restaurantName}
             >
               <span className={luxuryBrandLeadClass(!overHero)}>{brandLead}</span>
@@ -264,24 +265,22 @@ export function SiteHeader({
             </a>
 
             <nav
-              className="hidden items-center gap-8 lg:flex"
+              className="hidden min-w-0 items-center gap-6 xl:gap-8 lg:flex"
               aria-label="Hauptnavigation"
             >
               {luxuryNav.map((item) => (
-                <a key={item.href} href={item.href} className={luxuryNavLinkClass(!overHero)}>
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className={cn(luxuryNavLinkClass(!overHero), "inline-flex shrink-0")}
+                >
                   {item.label}
                 </a>
               ))}
             </nav>
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <a
-                href={PHONE_HREF}
-                className={cn(
-                  luxuryNavLinkClass(!overHero),
-                  "hidden normal-case tracking-[0.04em] xl:inline-flex",
-                )}
-              >
+            <div className="flex min-w-0 shrink-0 items-center gap-1 min-[360px]:gap-1.5 sm:gap-2">
+              <a href={PHONE_HREF} className={luxuryPhoneLinkClass(!overHero)}>
                 {PHONE_DISPLAY}
               </a>
               <div className="hidden items-center gap-2 lg:flex">
@@ -292,30 +291,24 @@ export function SiteHeader({
                 {...(orderingEnabled
                   ? {}
                   : { target: "_blank", rel: "external noopener noreferrer" })}
-                className={cn(
-                  luxuryBtnGoldClass,
-                  "min-h-11 px-3 text-xs sm:min-h-[2.875rem] sm:px-4 sm:text-[0.8125rem]",
-                )}
+                className={luxuryHeaderOrderBtnClass}
               >
                 Online bestellen
               </Link>
-              <div className="flex min-w-0 items-center gap-1.5 lg:hidden">
-                <ActiveOrderHeaderButton tone={orderTone} compact className="min-w-0" />
-                <button
-                  type="button"
-                  className={menuButtonClass}
-                  aria-expanded={menuOpen}
-                  aria-controls={panelId}
-                  aria-label={menuOpen ? "Menü schließen" : "Menü öffnen"}
-                  onClick={() => setMenuOpen((o) => !o)}
-                >
-                  {menuOpen ? (
-                    <IconClose className="h-6 w-6" />
-                  ) : (
-                    <IconMenu className="h-6 w-6" />
-                  )}
-                </button>
-              </div>
+              <button
+                type="button"
+                className={menuButtonClass}
+                aria-expanded={menuOpen}
+                aria-controls={panelId}
+                aria-label={menuOpen ? "Menü schließen" : "Menü öffnen"}
+                onClick={() => setMenuOpen((o) => !o)}
+              >
+                {menuOpen ? (
+                  <IconClose className="h-6 w-6" />
+                ) : (
+                  <IconMenu className="h-6 w-6" />
+                )}
+              </button>
             </div>
           </div>
         </div>
