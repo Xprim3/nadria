@@ -5,6 +5,7 @@ import type { PublicReservationSummary } from "@/lib/reservations/types";
 import {
   ORDERING_QTY_MINUS_BTN,
   ORDERING_QTY_PLUS_BTN,
+  ORDERING_QTY_STEPPER_BASE,
 } from "@/components/ordering/ordering-quantity-buttons";
 import type {
   ReservationDateOption,
@@ -19,11 +20,52 @@ export type ReservationFormTone = "light" | "dark";
 export const RESERVATION_FIELD_CLASS =
   "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-sm outline-none transition-[border-color,box-shadow] focus:border-red-900 focus:ring-2 focus:ring-red-900/20 sm:text-sm";
 
-const RESERVATION_FIELD_CLASS_ON_DARK =
-  "mt-1 w-full rounded-xl border border-white/20 bg-black/30 px-3 py-2 text-base text-white shadow-sm outline-none transition-[border-color,box-shadow] focus:border-amber-200 focus:ring-2 focus:ring-amber-200/25 sm:text-sm";
+const RESERVATION_FIELD_CLASS_ON_DARK = cn(
+  "mt-1.5 w-full min-h-12 rounded-2xl border-2 border-brand-gold-border/55",
+  "bg-brand-gold-soft/14 px-4 py-3 text-base font-medium text-brand-gold-soft",
+  "shadow-[inset_0_1px_0_rgba(255,251,235,0.14)]",
+  "outline-none transition-[border-color,box-shadow,background-color] duration-200",
+  "focus:border-brand-gold focus:bg-brand-gold-soft/22 focus:ring-4 focus:ring-brand-gold-border/35",
+  "disabled:cursor-not-allowed disabled:border-white/20 disabled:bg-black/20 disabled:text-stone-500",
+  "placeholder:text-stone-400 sm:text-[0.9375rem]",
+);
+
+const RESERVATION_SELECT_CHEVRON_ON_DARK = cn(
+  "appearance-none bg-[length:1.125rem_1.125rem] bg-[position:right_1rem_center] bg-no-repeat pr-12",
+  "bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22none%22%20stroke%3D%22%23fcd34d%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m4%206%206%206%206-6%22%2F%3E%3C%2Fsvg%3E')]",
+);
+
+const RESERVATION_PARTY_SHELL_ON_DARK = cn(
+  "mt-1.5 rounded-2xl border-2 border-brand-gold-border/55 bg-brand-gold-soft/14 px-4 py-3.5",
+  "shadow-[inset_0_1px_0_rgba(255,251,235,0.14)]",
+);
+
+const RESERVATION_QTY_MINUS_ON_DARK = cn(
+  ORDERING_QTY_STEPPER_BASE,
+  "h-11 w-11 border-2 border-brand-gold-border/60 bg-brand-gold-soft/18 text-lg text-brand-gold-soft",
+  "hover:border-brand-gold hover:bg-brand-gold-soft/28 active:bg-brand-gold-soft/22",
+  "disabled:cursor-not-allowed disabled:border-white/15 disabled:bg-black/20 disabled:text-stone-500",
+);
+
+const RESERVATION_QTY_PLUS_ON_DARK = cn(
+  ORDERING_QTY_STEPPER_BASE,
+  "h-11 w-11 border-2 border-transparent bg-brand-wine text-lg text-brand-gold-soft shadow-sm",
+  "hover:bg-brand-wine-hover active:bg-brand-wine-deep",
+  "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-black/25 disabled:text-stone-500",
+);
 
 export function reservationFieldClass(tone: ReservationFormTone = "light") {
   return tone === "dark" ? RESERVATION_FIELD_CLASS_ON_DARK : RESERVATION_FIELD_CLASS;
+}
+
+function reservationSelectClass(tone: ReservationFormTone) {
+  return tone === "dark"
+    ? cn(reservationFieldClass(tone), RESERVATION_SELECT_CHEVRON_ON_DARK)
+    : reservationFieldClass(tone);
+}
+
+function reservationLabelClass(tone: ReservationFormTone) {
+  return cn("block", tone === "dark" ? "text-sm font-semibold text-amber-100" : undefined);
 }
 
 function reservationErrorClass(tone: ReservationFormTone) {
@@ -38,10 +80,10 @@ function reservationLinkClass(tone: ReservationFormTone) {
     : "text-red-900 underline";
 }
 
-function IconPersonSmall() {
+function IconPersonSmall({ onDark = false }: { onDark?: boolean }) {
   return (
     <svg
-      className="h-4 w-4 text-stone-500"
+      className={cn("h-4 w-4", onDark ? "text-luxury-gold" : "text-stone-500")}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -78,43 +120,49 @@ export function ReservationStepDateTime({
   tone?: ReservationFormTone;
 }) {
   const fieldClass = reservationFieldClass(tone);
+  const selectClass = reservationSelectClass(tone);
+  const minusBtnClass = tone === "dark" ? RESERVATION_QTY_MINUS_ON_DARK : ORDERING_QTY_MINUS_BTN;
+  const plusBtnClass = tone === "dark" ? RESERVATION_QTY_PLUS_ON_DARK : ORDERING_QTY_PLUS_BTN;
   const partyLabelClass =
     tone === "dark"
-      ? "flex min-w-0 items-center gap-2 text-base font-medium text-white"
+      ? "flex min-w-0 items-center gap-2 text-base font-semibold text-amber-100"
       : "flex min-w-0 items-center gap-2 text-base font-medium text-stone-900";
   const countClass =
     tone === "dark"
-      ? "min-w-7 text-center text-base font-semibold tabular-nums text-white"
+      ? "min-w-9 text-center text-lg font-semibold tabular-nums text-brand-gold-soft"
       : "min-w-7 text-center text-base font-semibold tabular-nums text-stone-900";
 
   return (
     <div className={cn("space-y-5 pb-2 text-sm", tone === "dark" && "text-stone-200")}>
       <div>
-        <div className="flex items-center justify-between gap-4 py-1">
-          <span className={partyLabelClass}>
-            <IconPersonSmall />
-            Personen
-          </span>
-          <div className="flex shrink-0 items-center gap-3">
-            <button
-              type="button"
-              disabled={partySize <= 1}
-              onClick={() => setPartySize(Math.max(1, partySize - 1))}
-              className={ORDERING_QTY_MINUS_BTN}
-              aria-label="Weniger Personen"
-            >
-              −
-            </button>
-            <span className={countClass}>{partySize}</span>
-            <button
-              type="button"
-              disabled={partySize >= 20}
-              onClick={() => setPartySize(Math.min(20, partySize + 1))}
-              className={ORDERING_QTY_PLUS_BTN}
-              aria-label="Mehr Personen"
-            >
-              +
-            </button>
+        <p className={reservationLabelClass(tone)}>Personen *</p>
+        <div className={cn(tone === "dark" && RESERVATION_PARTY_SHELL_ON_DARK)}>
+          <div className="flex items-center justify-between gap-4">
+            <span className={partyLabelClass}>
+              <IconPersonSmall onDark={tone === "dark"} />
+              Personen
+            </span>
+            <div className="flex shrink-0 items-center gap-3.5">
+              <button
+                type="button"
+                disabled={partySize <= 1}
+                onClick={() => setPartySize(Math.max(1, partySize - 1))}
+                className={minusBtnClass}
+                aria-label="Weniger Personen"
+              >
+                −
+              </button>
+              <span className={countClass}>{partySize}</span>
+              <button
+                type="button"
+                disabled={partySize >= 20}
+                onClick={() => setPartySize(Math.min(20, partySize + 1))}
+                className={plusBtnClass}
+                aria-label="Mehr Personen"
+              >
+                +
+              </button>
+            </div>
           </div>
         </div>
         {fieldErrors.partySize ? (
@@ -122,7 +170,7 @@ export function ReservationStepDateTime({
         ) : null}
       </div>
 
-      <label className="block">
+      <label className={reservationLabelClass(tone)}>
         Datum *
         <select
           value={reservationDate}
@@ -130,7 +178,7 @@ export function ReservationStepDateTime({
             setReservationDate(e.target.value);
             setReservationTime("");
           }}
-          className={fieldClass}
+          className={selectClass}
         >
           <option value="">Datum wählen</option>
           {dateOptions.map((d) => (
@@ -144,12 +192,12 @@ export function ReservationStepDateTime({
         ) : null}
       </label>
 
-      <label className="block">
+      <label className={reservationLabelClass(tone)}>
         Uhrzeit *
         <select
           value={reservationTime}
           onChange={(e) => setReservationTime(e.target.value)}
-          className={fieldClass}
+          className={selectClass}
           disabled={!reservationDate}
         >
           <option value="">
@@ -201,8 +249,13 @@ export function ReservationStepContact({
   const fieldClass = reservationFieldClass(tone);
 
   return (
-    <div className={cn("space-y-3 pb-2 text-sm", tone === "dark" && "text-stone-200")}>
-      <label className="block">
+    <div
+      className={cn(
+        "space-y-3 pb-2 text-sm",
+        tone === "dark" && "space-y-4 text-stone-200",
+      )}
+    >
+      <label className={reservationLabelClass(tone)}>
         Name *
         <input
           value={customerName}
@@ -214,7 +267,7 @@ export function ReservationStepContact({
           <p className={reservationErrorClass(tone)}>{fieldErrors.name}</p>
         ) : null}
       </label>
-      <label className="block">
+      <label className={reservationLabelClass(tone)}>
         Telefon *
         <input
           value={customerPhone}
@@ -227,7 +280,7 @@ export function ReservationStepContact({
           <p className={reservationErrorClass(tone)}>{fieldErrors.phone}</p>
         ) : null}
       </label>
-      <label className="block">
+      <label className={reservationLabelClass(tone)}>
         E-Mail (optional)
         <input
           type="email"
@@ -240,7 +293,7 @@ export function ReservationStepContact({
           <p className={reservationErrorClass(tone)}>{fieldErrors.email}</p>
         ) : null}
       </label>
-      <label className="block">
+      <label className={reservationLabelClass(tone)}>
         Hinweis (optional)
         <textarea
           value={notes}
@@ -260,7 +313,12 @@ export function ReservationStepContact({
           type="checkbox"
           checked={legalAccepted}
           onChange={(e) => setLegalAccepted(e.target.checked)}
-          className="mt-0.5 shrink-0"
+          className={cn(
+            "mt-0.5 size-4 shrink-0 rounded border",
+            tone === "dark"
+              ? "border-brand-gold-border/70 bg-brand-gold-soft/10 accent-brand-gold"
+              : undefined,
+          )}
         />
         <span>
           Ich akzeptiere die{" "}
@@ -311,7 +369,7 @@ export function ReservationStepConfirm({
 
   const summaryClass =
     tone === "dark"
-      ? "space-y-2 rounded-xl border border-white/15 bg-black/25 px-4 py-3"
+      ? "space-y-2 rounded-2xl border-2 border-brand-gold-border/45 bg-brand-gold-soft/12 px-4 py-3"
       : "space-y-2 rounded-xl border border-stone-200 bg-white px-4 py-3";
   const dtClass = tone === "dark" ? "text-stone-300" : "text-stone-600";
   const ddClass = tone === "dark" ? "font-medium text-white" : "font-medium text-stone-950";
