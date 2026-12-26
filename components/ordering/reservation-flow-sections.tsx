@@ -10,11 +10,33 @@ import type {
   ReservationDateOption,
   ReservationTimeOption,
 } from "@/lib/reservations/reservation-slots";
+import { cn } from "@/lib/cn";
 
 const ORDERING_TOUCH = "touch-manipulation";
 
+export type ReservationFormTone = "light" | "dark";
+
 export const RESERVATION_FIELD_CLASS =
   "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-sm outline-none transition-[border-color,box-shadow] focus:border-red-900 focus:ring-2 focus:ring-red-900/20 sm:text-sm";
+
+const RESERVATION_FIELD_CLASS_ON_DARK =
+  "mt-1 w-full rounded-xl border border-white/20 bg-black/30 px-3 py-2 text-base text-white shadow-sm outline-none transition-[border-color,box-shadow] focus:border-amber-200 focus:ring-2 focus:ring-amber-200/25 sm:text-sm";
+
+export function reservationFieldClass(tone: ReservationFormTone = "light") {
+  return tone === "dark" ? RESERVATION_FIELD_CLASS_ON_DARK : RESERVATION_FIELD_CLASS;
+}
+
+function reservationErrorClass(tone: ReservationFormTone) {
+  return tone === "dark"
+    ? "mt-1 text-xs font-medium text-amber-200"
+    : "mt-1 text-xs font-medium text-red-800";
+}
+
+function reservationLinkClass(tone: ReservationFormTone) {
+  return tone === "dark"
+    ? "text-amber-100 underline underline-offset-2"
+    : "text-red-900 underline";
+}
 
 function IconPersonSmall() {
   return (
@@ -42,6 +64,7 @@ export function ReservationStepDateTime({
   dateOptions,
   timeOptions,
   fieldErrors,
+  tone = "light",
 }: {
   partySize: number;
   setPartySize: (n: number) => void;
@@ -52,12 +75,23 @@ export function ReservationStepDateTime({
   dateOptions: ReservationDateOption[];
   timeOptions: ReservationTimeOption[];
   fieldErrors: Record<string, string>;
+  tone?: ReservationFormTone;
 }) {
+  const fieldClass = reservationFieldClass(tone);
+  const partyLabelClass =
+    tone === "dark"
+      ? "flex min-w-0 items-center gap-2 text-base font-medium text-white"
+      : "flex min-w-0 items-center gap-2 text-base font-medium text-stone-900";
+  const countClass =
+    tone === "dark"
+      ? "min-w-7 text-center text-base font-semibold tabular-nums text-white"
+      : "min-w-7 text-center text-base font-semibold tabular-nums text-stone-900";
+
   return (
-    <div className="space-y-5 pb-2 text-sm">
+    <div className={cn("space-y-5 pb-2 text-sm", tone === "dark" && "text-stone-200")}>
       <div>
         <div className="flex items-center justify-between gap-4 py-1">
-          <span className="flex min-w-0 items-center gap-2 text-base font-medium text-stone-900">
+          <span className={partyLabelClass}>
             <IconPersonSmall />
             Personen
           </span>
@@ -71,9 +105,7 @@ export function ReservationStepDateTime({
             >
               −
             </button>
-            <span className="min-w-7 text-center text-base font-semibold tabular-nums text-stone-900">
-              {partySize}
-            </span>
+            <span className={countClass}>{partySize}</span>
             <button
               type="button"
               disabled={partySize >= 20}
@@ -86,7 +118,7 @@ export function ReservationStepDateTime({
           </div>
         </div>
         {fieldErrors.partySize ? (
-          <p className="mt-1 text-xs font-medium text-red-800">{fieldErrors.partySize}</p>
+          <p className={reservationErrorClass(tone)}>{fieldErrors.partySize}</p>
         ) : null}
       </div>
 
@@ -98,7 +130,7 @@ export function ReservationStepDateTime({
             setReservationDate(e.target.value);
             setReservationTime("");
           }}
-          className={RESERVATION_FIELD_CLASS}
+          className={fieldClass}
         >
           <option value="">Datum wählen</option>
           {dateOptions.map((d) => (
@@ -108,7 +140,7 @@ export function ReservationStepDateTime({
           ))}
         </select>
         {fieldErrors.date ? (
-          <p className="mt-1 text-xs font-medium text-red-800">{fieldErrors.date}</p>
+          <p className={reservationErrorClass(tone)}>{fieldErrors.date}</p>
         ) : null}
       </label>
 
@@ -117,7 +149,7 @@ export function ReservationStepDateTime({
         <select
           value={reservationTime}
           onChange={(e) => setReservationTime(e.target.value)}
-          className={RESERVATION_FIELD_CLASS}
+          className={fieldClass}
           disabled={!reservationDate}
         >
           <option value="">
@@ -130,7 +162,7 @@ export function ReservationStepDateTime({
           ))}
         </select>
         {fieldErrors.time ? (
-          <p className="mt-1 text-xs font-medium text-red-800">{fieldErrors.time}</p>
+          <p className={reservationErrorClass(tone)}>{fieldErrors.time}</p>
         ) : null}
       </label>
     </div>
@@ -150,6 +182,7 @@ export function ReservationStepContact({
   setLegalAccepted,
   fieldErrors,
   submitError,
+  tone = "light",
 }: {
   customerName: string;
   setCustomerName: (v: string) => void;
@@ -163,19 +196,22 @@ export function ReservationStepContact({
   setLegalAccepted: (v: boolean) => void;
   fieldErrors: Record<string, string>;
   submitError: string | null;
+  tone?: ReservationFormTone;
 }) {
+  const fieldClass = reservationFieldClass(tone);
+
   return (
-    <div className="space-y-3 pb-2 text-sm">
+    <div className={cn("space-y-3 pb-2 text-sm", tone === "dark" && "text-stone-200")}>
       <label className="block">
         Name *
         <input
           value={customerName}
           onChange={(e) => setCustomerName(e.target.value)}
-          className={RESERVATION_FIELD_CLASS}
+          className={fieldClass}
           autoComplete="name"
         />
         {fieldErrors.name ? (
-          <p className="mt-1 text-xs font-medium text-red-800">{fieldErrors.name}</p>
+          <p className={reservationErrorClass(tone)}>{fieldErrors.name}</p>
         ) : null}
       </label>
       <label className="block">
@@ -183,12 +219,12 @@ export function ReservationStepContact({
         <input
           value={customerPhone}
           onChange={(e) => setCustomerPhone(e.target.value)}
-          className={RESERVATION_FIELD_CLASS}
+          className={fieldClass}
           autoComplete="tel"
           inputMode="tel"
         />
         {fieldErrors.phone ? (
-          <p className="mt-1 text-xs font-medium text-red-800">{fieldErrors.phone}</p>
+          <p className={reservationErrorClass(tone)}>{fieldErrors.phone}</p>
         ) : null}
       </label>
       <label className="block">
@@ -197,11 +233,11 @@ export function ReservationStepContact({
           type="email"
           value={customerEmail}
           onChange={(e) => setCustomerEmail(e.target.value)}
-          className={RESERVATION_FIELD_CLASS}
+          className={fieldClass}
           autoComplete="email"
         />
         {fieldErrors.email ? (
-          <p className="mt-1 text-xs font-medium text-red-800">{fieldErrors.email}</p>
+          <p className={reservationErrorClass(tone)}>{fieldErrors.email}</p>
         ) : null}
       </label>
       <label className="block">
@@ -210,11 +246,16 @@ export function ReservationStepContact({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
-          className={RESERVATION_FIELD_CLASS}
+          className={fieldClass}
           placeholder="z. B. Kinderstuhl, Fensterplatz"
         />
       </label>
-      <label className="flex items-start gap-2 text-xs leading-relaxed text-stone-700">
+      <label
+        className={cn(
+          "flex items-start gap-2 text-xs leading-relaxed",
+          tone === "dark" ? "text-stone-200" : "text-stone-700",
+        )}
+      >
         <input
           type="checkbox"
           checked={legalAccepted}
@@ -223,21 +264,21 @@ export function ReservationStepContact({
         />
         <span>
           Ich akzeptiere die{" "}
-          <Link href="/agb" className="text-red-900 underline">
+          <Link href="/agb" className={reservationLinkClass(tone)}>
             AGB
           </Link>{" "}
           und die{" "}
-          <Link href="/privacy" className="text-red-900 underline">
+          <Link href="/privacy" className={reservationLinkClass(tone)}>
             Datenschutzerklärung
           </Link>
           .
         </span>
       </label>
       {fieldErrors.legal ? (
-        <p className="text-sm font-medium text-red-800">{fieldErrors.legal}</p>
+        <p className={reservationErrorClass(tone)}>{fieldErrors.legal}</p>
       ) : null}
       {submitError ? (
-        <p className="text-sm font-medium text-red-800">{submitError}</p>
+        <p className={reservationErrorClass(tone)}>{submitError}</p>
       ) : null}
     </div>
   );
@@ -250,6 +291,7 @@ export function ReservationStepConfirm({
   telHref,
   phone,
   onDone,
+  tone = "light",
 }: {
   reservation: PublicReservationSummary;
   restaurantName: string;
@@ -257,6 +299,7 @@ export function ReservationStepConfirm({
   telHref: string | null;
   phone: string | null;
   onDone: () => void;
+  tone?: ReservationFormTone;
 }) {
   const dateLabel = new Intl.DateTimeFormat("de-DE", {
     timeZone: "Europe/Berlin",
@@ -266,40 +309,61 @@ export function ReservationStepConfirm({
     year: "numeric",
   }).format(new Date(`${reservation.reservationDate}T12:00:00`));
 
+  const summaryClass =
+    tone === "dark"
+      ? "space-y-2 rounded-xl border border-white/15 bg-black/25 px-4 py-3"
+      : "space-y-2 rounded-xl border border-stone-200 bg-white px-4 py-3";
+  const dtClass = tone === "dark" ? "text-stone-300" : "text-stone-600";
+  const ddClass = tone === "dark" ? "font-medium text-white" : "font-medium text-stone-950";
+
   return (
-    <div className="space-y-4 pb-2 text-sm text-stone-800">
-      <p className="text-base font-semibold text-stone-950">Anfrage eingegangen</p>
+    <div
+      className={cn(
+        "space-y-4 pb-2 text-sm",
+        tone === "dark" ? "text-stone-200" : "text-stone-800",
+      )}
+    >
+      <p className={cn("text-base font-semibold", tone === "dark" ? "text-white" : "text-stone-950")}>
+        Anfrage eingegangen
+      </p>
       <p>
         Vielen Dank, {reservation.customerName}. Wir prüfen deine Reservierung und melden uns
         bei Bedarf telefonisch.
       </p>
-      <dl className="space-y-2 rounded-xl border border-stone-200 bg-white px-4 py-3">
+      <dl className={summaryClass}>
         <div className="flex justify-between gap-3">
-          <dt className="text-stone-600">Nummer</dt>
-          <dd className="font-medium text-stone-950">{reservation.reservationNumber}</dd>
+          <dt className={dtClass}>Nummer</dt>
+          <dd className={ddClass}>{reservation.reservationNumber}</dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-stone-600">Datum</dt>
-          <dd className="text-right font-medium">{dateLabel}</dd>
+          <dt className={dtClass}>Datum</dt>
+          <dd className={cn("text-right font-medium", tone === "dark" && "text-white")}>
+            {dateLabel}
+          </dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-stone-600">Uhrzeit</dt>
-          <dd className="font-medium">{reservation.reservationTime.slice(0, 5)} Uhr</dd>
+          <dt className={dtClass}>Uhrzeit</dt>
+          <dd className={ddClass}>{reservation.reservationTime.slice(0, 5)} Uhr</dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-stone-600">Personen</dt>
-          <dd className="font-medium">{reservation.partySize}</dd>
+          <dt className={dtClass}>Personen</dt>
+          <dd className={ddClass}>{reservation.partySize}</dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-stone-600">Status</dt>
-          <dd className="font-medium">Anfrage eingegangen</dd>
+          <dt className={dtClass}>Status</dt>
+          <dd className={ddClass}>Anfrage eingegangen</dd>
         </div>
       </dl>
-      <div className="text-stone-700">
-        <p className="font-medium text-stone-900">{restaurantName}</p>
+      <div className={tone === "dark" ? "text-stone-200" : "text-stone-700"}>
+        <p className={cn("font-medium", tone === "dark" ? "text-white" : "text-stone-900")}>
+          {restaurantName}
+        </p>
         {addressLine ? <p className="mt-1">{addressLine}</p> : null}
         {telHref && phone ? (
-          <a href={telHref} className="mt-2 inline-block font-medium text-red-900 underline">
+          <a
+            href={telHref}
+            className={cn("mt-2 inline-block font-medium underline", reservationLinkClass(tone))}
+          >
             {phone}
           </a>
         ) : null}
@@ -307,7 +371,7 @@ export function ReservationStepConfirm({
       <button
         type="button"
         onClick={onDone}
-        className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-red-900 px-4 py-3 text-sm font-semibold text-amber-50`}
+        className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-brand-wine px-4 py-3 text-sm font-semibold text-brand-gold-soft`}
       >
         Fertig
       </button>

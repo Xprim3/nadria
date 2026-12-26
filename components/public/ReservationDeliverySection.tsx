@@ -40,14 +40,6 @@ function IconMenu(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-function IconTable(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} {...props}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4 10h16M6 10l-1.5 9M18 10l1.5 9M8 10V6.5A2.5 2.5 0 0 1 10.5 4h3A2.5 2.5 0 0 1 16 6.5V10M9 19h6" />
-    </svg>
-  );
-}
-
 function IconDelivery(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} {...props}>
@@ -302,16 +294,8 @@ export function ReservationDeliverySection({
           aria-hidden
         />
         <PublicSectionContainer>
-            <SplitBlock
-              visual={
-                <SectionVisual
-                  src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1400&q=80"
-                  alt="Gedeckter Tisch im Restaurant"
-                  label="Reservierung"
-                  Icon={IconTable}
-                />
-              }
-            >
+          <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-14 xl:gap-20">
+            <div className="min-w-0">
               <PublicEyebrow tone="onDark">Reservierung</PublicEyebrow>
               <PublicSubsectionTitle className="mt-4">
                 Tisch reservieren
@@ -319,19 +303,7 @@ export function ReservationDeliverySection({
               <PublicSectionLead onDark className="mt-5 max-w-xl">
                 Reserviere deinen Tisch bequem online mit Datum, Uhrzeit und Personen. Alternativ erreichst du uns jederzeit telefonisch.
               </PublicSectionLead>
-              <PublicInlineReservationForm
-                hours={hours}
-                slotIntervalMinutes={slotIntervalMinutes}
-                restaurant={restaurant}
-                telHref={telHref}
-                customerName={customerName}
-                setCustomerName={setCustomerName}
-                customerPhone={customerPhone}
-                setCustomerPhone={setCustomerPhone}
-                customerEmail={customerEmail}
-                setCustomerEmail={setCustomerEmail}
-              />
-              <div className="mt-8 grid gap-6 sm:grid-cols-2">
+              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-1">
                 <div>
                   <p className="font-serif text-2xl font-medium text-white">Bitte angeben</p>
                   <ul className="mt-4 grid gap-3 text-sm leading-relaxed text-stone-200">
@@ -365,7 +337,21 @@ export function ReservationDeliverySection({
                   Lieber persönlich? Ruf uns für deine Reservierung an.
                 </p>
               </div>
-            </SplitBlock>
+            </div>
+            <PublicInlineReservationForm
+              className="lg:sticky lg:top-[calc(var(--site-header-h,5.25rem)+1rem)]"
+              hours={hours}
+              slotIntervalMinutes={slotIntervalMinutes}
+              restaurant={restaurant}
+              telHref={telHref}
+              customerName={customerName}
+              setCustomerName={setCustomerName}
+              customerPhone={customerPhone}
+              setCustomerPhone={setCustomerPhone}
+              customerEmail={customerEmail}
+              setCustomerEmail={setCustomerEmail}
+            />
+          </div>
         </PublicSectionContainer>
       </section>
       </div>

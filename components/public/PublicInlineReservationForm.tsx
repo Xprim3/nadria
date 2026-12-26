@@ -2,7 +2,6 @@
 
 import { IconBack } from "@/components/ordering/ordering-icons";
 import {
-  ORDERING_CHECKOUT_BACK_BTN_CLASS,
   ORDERING_CHECKOUT_FOOTER_ROW,
   ORDERING_CHECKOUT_PRIMARY_BTN_CLASS,
   ORDERING_TOUCH,
@@ -19,6 +18,12 @@ import type { HoursRow } from "@/lib/ordering/hours";
 import { RESERVATION_FORM_ID } from "@/lib/public/reservation-request";
 import { cn } from "@/lib/cn";
 
+const PUBLIC_RESERVATION_BACK_BTN = cn(
+  ORDERING_TOUCH,
+  "inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-black/20 px-4 text-sm font-semibold text-white",
+  "@min-[29rem]:w-auto @min-[29rem]:justify-start",
+);
+
 export function PublicInlineReservationForm({
   hours,
   slotIntervalMinutes,
@@ -30,6 +35,7 @@ export function PublicInlineReservationForm({
   setCustomerPhone,
   customerEmail,
   setCustomerEmail,
+  className,
 }: {
   hours: HoursRow[];
   slotIntervalMinutes: number;
@@ -41,6 +47,7 @@ export function PublicInlineReservationForm({
   setCustomerPhone: (v: string) => void;
   customerEmail: string;
   setCustomerEmail: (v: string) => void;
+  className?: string;
 }) {
   const checkout = useReservationCheckout({
     hours,
@@ -84,31 +91,33 @@ export function PublicInlineReservationForm({
   } = checkout;
 
   const titleId = "public-reservation-form-title";
+  const formTone = "dark" as const;
 
   return (
     <div
       id={RESERVATION_FORM_ID}
       tabIndex={-1}
       className={cn(
-        "scroll-mt-header mt-8 rounded-[1.75rem] bg-[#faf7f2] text-stone-950",
-        "ring-1 ring-white/20 shadow-[0_24px_64px_rgba(0,0,0,0.35)]",
-        "outline-none focus-visible:ring-2 focus-visible:ring-amber-200/80",
+        "scroll-mt-header outline-none",
+        "rounded-[1.75rem] border border-white/15 bg-black/30 text-white shadow-[0_24px_64px_rgba(0,0,0,0.45)] backdrop-blur-md",
+        "ring-1 ring-white/10 focus-visible:ring-2 focus-visible:ring-amber-200/60",
+        className,
       )}
       aria-labelledby={titleId}
     >
-      <div className="border-b border-stone-200/80 px-5 py-5 sm:px-7 sm:py-6">
-        <p className="text-xs font-medium text-stone-500">
+      <div className="border-b border-white/15 px-5 py-5 sm:px-7 sm:py-6">
+        <p className="text-xs font-medium text-stone-300">
           Schritt {step} von {totalSteps}
         </p>
         <h3
           id={titleId}
-          className="mt-1 font-serif text-xl font-medium text-stone-950 sm:text-2xl"
+          className="mt-1 font-serif text-xl font-medium text-white sm:text-2xl"
         >
           {stepTitle}
         </h3>
-        <div className="mt-3 h-1 overflow-hidden rounded-full bg-stone-200">
+        <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/15">
           <div
-            className="h-full rounded-full bg-red-900 transition-[width] duration-200 ease-out motion-reduce:transition-none"
+            className="h-full rounded-full bg-brand-wine transition-[width] duration-200 ease-out motion-reduce:transition-none"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -130,6 +139,7 @@ export function PublicInlineReservationForm({
               dateOptions={reservationDateOptions}
               timeOptions={reservationTimeOptions}
               fieldErrors={fieldErrors}
+              tone={formTone}
             />
           ) : null}
 
@@ -147,6 +157,7 @@ export function PublicInlineReservationForm({
               setLegalAccepted={setLegalAccepted}
               fieldErrors={fieldErrors}
               submitError={reservationError}
+              tone={formTone}
             />
           ) : null}
 
@@ -158,19 +169,20 @@ export function PublicInlineReservationForm({
               telHref={telHref}
               phone={restaurant.phone}
               onDone={resetForm}
+              tone={formTone}
             />
           ) : null}
         </StepPanel>
       </div>
 
       {showFooter ? (
-        <div className="border-t border-stone-200/80 px-5 py-4 sm:px-7 sm:pb-6">
+        <div className="border-t border-white/15 px-5 py-4 sm:px-7 sm:pb-6">
           {step > 1 ? (
             <div className={ORDERING_CHECKOUT_FOOTER_ROW}>
               <button
                 type="button"
                 onClick={handleBack}
-                className={ORDERING_CHECKOUT_BACK_BTN_CLASS}
+                className={PUBLIC_RESERVATION_BACK_BTN}
               >
                 <IconBack className="h-4 w-4" />
                 Zurück
@@ -189,7 +201,7 @@ export function PublicInlineReservationForm({
               type="button"
               disabled={primaryDisabled}
               onClick={handlePrimaryAction}
-              className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-red-900 px-4 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50`}
+              className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-brand-wine px-4 py-3 text-sm font-semibold text-brand-gold-soft disabled:opacity-50`}
             >
               {primaryLabel}
             </button>
