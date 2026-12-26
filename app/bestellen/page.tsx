@@ -39,6 +39,7 @@ export default async function BestellenPage() {
         <OrderingPublicDisabled
           telHref={data.telHref}
           phoneDisplay={phoneDisplay}
+          pauseMessage={data.settings.pause_message}
         />
       </>
     );
