@@ -6,7 +6,6 @@ import {
   PublicCta,
   PublicEyebrow,
   PublicSectionContainer,
-  PublicSectionHeader,
   PublicSectionLead,
   PublicSubsectionTitle,
   eyebrowClass,
@@ -187,16 +186,6 @@ export function ReservationDeliverySection({
           aria-hidden
         />
         <PublicSectionContainer>
-          <PublicSectionHeader
-            className="mb-14 sm:mb-16"
-            eyebrow="Speisekarte, Lieferung & Reservierung"
-            eyebrowTone="onDark"
-            title="Einfach planen, entspannt genießen."
-            titleInverse
-            description="Öffne die Restaurant-Speisekarte, bestelle zur Abholung oder Lieferung, oder reserviere deinen Tisch."
-            leadOnDark
-          />
-
             <SplitBlock
               visual={
                 <SectionVisual

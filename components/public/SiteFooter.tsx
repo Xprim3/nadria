@@ -137,20 +137,7 @@ export function SiteFooter({
         </div>
 
         <div className="mt-12 flex flex-col gap-5 border-t border-white/10 pt-6 text-sm text-stone-400 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <p>© {new Date().getFullYear()} {brandName}. Alle Rechte vorbehalten.</p>
-            <p className="text-xs text-stone-500">
-              Entwickelt von{" "}
-              <a
-                href="https://www.denisjanuzi.dev/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline-offset-4 transition hover:text-stone-200 hover:underline"
-              >
-                Denis Januzi
-              </a>
-            </p>
-          </div>
+          <p>© {new Date().getFullYear()} {brandName}. Alle Rechte vorbehalten.</p>
           <nav
             className="flex flex-wrap gap-x-6 gap-y-2"
             aria-label="Legal"
@@ -163,9 +150,6 @@ export function SiteFooter({
             </Link>
             <Link className="transition hover:text-white" href="/agb">
               AGB
-            </Link>
-            <Link className="transition hover:text-stone-200" href="/admin" prefetch={false}>
-              Adminbereich
             </Link>
           </nav>
         </div>

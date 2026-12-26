@@ -65,7 +65,7 @@ export function PublicSubsectionTitle({
   className?: string;
   children: ReactNode;
 }) {
-  return <h3 className={cn(subsectionTitleClass, className)}>{children}</h3>;
+  return <h2 className={cn(subsectionTitleClass, className)}>{children}</h2>;
 }
 
 export function PublicSectionLead({
