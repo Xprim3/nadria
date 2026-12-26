@@ -2,8 +2,7 @@ import { cn } from "@/lib/cn";
 
 export const luxuryNav = [
   { href: "#about", label: "Über uns" },
-  { href: "#featured", label: "Unsere Küche" },
-  { href: "#gallery", label: "Atmosphäre" },
+  { href: "#gallery", label: "Galerie" },
   { href: "#reviews", label: "Bewertungen" },
   { href: "#contact", label: "Kontakt" },
 ] as const;

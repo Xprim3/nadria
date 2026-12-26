@@ -19,8 +19,8 @@ export function SiteFooter({
   const footerNav = [
     { href: "#about", label: "Über uns" },
     { href: "#gallery", label: "Galerie" },
-    { href: "#reservations", label: "Service" },
-    { href: "#contact", label: "Öffnungszeiten & Standort" },
+    { href: "#reviews", label: "Bewertungen" },
+    { href: "#contact", label: "Kontakt" },
   ] as const;
   const addressParts = [
     restaurant.address_line,

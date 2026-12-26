@@ -10,10 +10,8 @@ import {
   luxuryHeroH1Class,
   luxuryHeroItalicClass,
   luxuryHeroLeadClass,
-  luxuryWrapClass,
 } from "@/components/public/luxury/styles";
-import type { HoursRow, PublicSitePayload } from "@/lib/data/public-site";
-import { formatHeroOpeningHoursSummary } from "@/lib/public/opening-hours-summary";
+import type { PublicSitePayload } from "@/lib/data/public-site";
 import { cn } from "@/lib/cn";
 import Link from "next/link";
 
@@ -36,29 +34,16 @@ function pickHeroImageUrl(
   return { src: HERO_FALLBACK_SRC, alt: HERO_FALLBACK_ALT };
 }
 
-function formatAddress(restaurant: PublicSitePayload["restaurant"]) {
-  const line = restaurant.address_line?.trim();
-  const postal = restaurant.postal_code?.trim();
-  const city = restaurant.city?.trim();
-  if (line && postal && city) return `${line}, ${postal} ${city}`;
-  if (line && city) return `${line}, ${city}`;
-  return "Koblenzer Str. 1F, 54293 Trier";
-}
-
 export function HeroSection({
   restaurant,
   gallery,
-  hours,
   orderingEnabled = true,
 }: {
   restaurant: PublicSitePayload["restaurant"];
   gallery: PublicSitePayload["gallery"];
-  hours: HoursRow[];
   orderingEnabled?: boolean;
 }) {
   const { src, alt } = pickHeroImageUrl(gallery);
-  const hoursSummary = formatHeroOpeningHoursSummary(hours);
-  const address = formatAddress(restaurant);
   const orderHref = orderingEnabled ? "/bestellen" : "https://skanom.com/adriatrier";
 
   return (
@@ -110,37 +95,14 @@ export function HeroSection({
           </div>
         </div>
 
-        <div className="border-t border-luxury-cream/24 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]">
-          <div
-            className={cn(
-              luxuryWrapClass,
-              "flex min-h-[4.75rem] flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 font-luxury-sans text-[0.75rem] tracking-[0.04em] min-[360px]:text-[0.8125rem]",
-              "max-sm:grid max-sm:min-h-0 max-sm:grid-cols-[1fr_auto] max-sm:gap-y-1",
-            )}
+        <div className="flex justify-center pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] pt-2">
+          <a
+            href="#about"
+            aria-label="Nach unten scrollen"
+            className="luxury-hero-focus inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-luxury-gold transition-colors hover:text-luxury-cream"
           >
-            <a
-              href="#contact"
-              className="luxury-hero-focus inline-flex min-h-11 items-center hover:text-luxury-gold max-sm:col-start-1 max-sm:row-start-1"
-            >
-              {address}
-            </a>
-            {hoursSummary ? (
-              <a
-                href="#contact"
-                className="luxury-hero-focus inline-flex min-h-11 items-center hover:text-luxury-gold max-sm:col-span-2 max-sm:row-start-2 max-sm:text-xs"
-              >
-                {hoursSummary}
-              </a>
-            ) : null}
-            <a
-              href="#about"
-              className="luxury-hero-focus inline-flex min-h-11 items-center gap-3 uppercase tracking-[0.16em] text-[0.6875rem] hover:text-luxury-gold max-sm:col-start-2 max-sm:row-start-1 max-sm:min-w-8 max-sm:justify-end max-sm:gap-0 max-sm:[&_span]:sr-only"
-              aria-label="Mehr entdecken"
-            >
-              <span>Mehr entdecken</span>
-              <IconChevronDown className="h-4 w-4 text-luxury-gold" />
-            </a>
-          </div>
+            <IconChevronDown className="luxury-scroll-arrow-bounce h-6 w-6" />
+          </a>
         </div>
       </div>
     </section>
