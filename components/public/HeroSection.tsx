@@ -113,14 +113,14 @@ export function HeroSection({
               </LuxuryReserveButton>
             </div>
           </div>
-          <div className="hidden shrink-0 items-center justify-center self-stretch xl:flex">
+          <div className="hidden shrink-0 items-end justify-center self-stretch pb-6 xl:flex">
             <Image
               src={BRAND_LOGO_SVG_SRC}
               alt="Logo der Pizzeria Adria"
               width={1181}
               height={1181}
               unoptimized
-              className="h-[min(15.75rem,19.5vw,40svh)] w-[min(15.75rem,19.5vw,40svh)] object-contain drop-shadow-[0_10px_28px_rgba(12,8,5,0.55)]"
+              className="h-[min(26rem,32vw,50svh)] w-[min(26rem,32vw,50svh)] object-contain drop-shadow-[0_10px_28px_rgba(12,8,5,0.55)]"
             />
           </div>
         </div>
