@@ -1,10 +1,7 @@
 "use client";
 
 import Image from "@/components/AppImage";
-import {
-  luxuryEyebrowClass,
-  luxuryWrapClass,
-} from "@/components/public/luxury/styles";
+import { luxuryWrapClass } from "@/components/public/luxury/styles";
 import { cn } from "@/lib/cn";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import {
@@ -350,7 +347,6 @@ export function GallerySection({
       <div className={luxuryWrapClass}>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
           <div className="min-w-0">
-            <p className={cn(luxuryEyebrowClass, "mb-4 sm:mb-5")}>Galerie</p>
             <h2
               id="gallery-title"
               className="max-w-2xl font-luxury-serif text-section-gallery leading-[1.04] font-normal tracking-tight text-luxury-cream"
