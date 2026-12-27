@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  galleryDishesForHomepage,
+  menuCategoryCards,
+} from "@/lib/public/homepage-showcase";
+
+test("galleryDishesForHomepage dedupes captions and skips hero assets", () => {
+  const dishes = galleryDishesForHomepage([
+    {
+      id: "1",
+      caption: "Pizza Speziale",
+      sort_order: 1,
+      storage_path: "hero/main.jpg",
+      imageUrl: "/hero.jpg",
+      is_active: true,
+      created_at: "",
+      updated_at: "",
+    },
+    {
+      id: "2",
+      caption: "Pizza Speziale",
+      sort_order: 2,
+      storage_path: "static/a.jpg",
+      imageUrl: "/a.jpg",
+      is_active: true,
+      created_at: "",
+      updated_at: "",
+    },
+    {
+      id: "3",
+      caption: "Gambas al Aglio",
+      sort_order: 3,
+      storage_path: "static/b.jpg",
+      imageUrl: "/b.jpg",
+      is_active: true,
+      created_at: "",
+      updated_at: "",
+    },
+  ]);
+
+  assert.equal(dishes.length, 2);
+  assert.equal(dishes[0]?.title, "Pizza Speziale");
+  assert.equal(dishes[1]?.category, "Fisch");
+});
+
+test("menuCategoryCards returns six categories linking to menu PDF", () => {
+  const cards = menuCategoryCards("/menus/dine-in-menu.pdf");
+  assert.equal(cards.length, 6);
+  assert.ok(cards.every((c) => c.href === "/menus/dine-in-menu.pdf"));
+  assert.equal(cards[0]?.name, "Pizza");
+});
