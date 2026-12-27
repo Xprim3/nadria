@@ -1,4 +1,4 @@
-import { BrandMark } from "@/components/public/BrandMark";
+import { BRAND_LOGO_SRC } from "@/lib/brand-logo";
 import Link from "next/link";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
@@ -54,7 +54,10 @@ export function SiteFooter({
   ].filter((link): link is { href: string; label: string } => Boolean(link));
 
   return (
-    <footer className="relative mt-16 overflow-hidden border-t border-luxury-gold/20 bg-luxury-dark text-luxury-cream sm:mt-24">
+    <footer
+      id="footer"
+      className="relative mt-16 overflow-hidden border-t border-luxury-gold/20 bg-luxury-dark text-luxury-cream sm:mt-24"
+    >
       <div
         className="pointer-events-none select-none overflow-hidden pt-12 text-center font-luxury-serif text-[clamp(6rem,24vw,24rem)] leading-[0.9] tracking-[0.08em] text-luxury-gold-fill opacity-90 pl-[0.08em] [mask-image:linear-gradient(180deg,#000_0%,#000_22%,rgba(0,0,0,0.06)_100%)]"
         aria-hidden
@@ -64,8 +67,16 @@ export function SiteFooter({
       <div className={`${luxuryWrapClass} relative pb-8`}>
         <div className="grid gap-10 pt-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-12">
           <div>
-            <div className="mb-5 flex h-[7.5rem] w-[7.5rem] items-center justify-center overflow-hidden rounded-full border border-luxury-gold/35 bg-luxury-dark/80 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
-              <BrandMark className="h-[5.5rem] w-auto max-w-[5.5rem] object-contain" />
+            <div className="mb-5 flex h-[7.5rem] w-[7.5rem] items-center justify-center overflow-hidden rounded-full border border-luxury-gold/35 bg-luxury-dark/80 p-3 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={BRAND_LOGO_SRC}
+                alt=""
+                width={120}
+                height={120}
+                className="h-full w-full object-contain"
+                decoding="async"
+              />
             </div>
             <p className="font-luxury-serif text-lg text-luxury-cream">{brandName}</p>
             <p className="mt-2 max-w-xs font-luxury-sans text-[0.95rem] leading-relaxed text-luxury-cream/75">

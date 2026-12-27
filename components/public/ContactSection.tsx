@@ -54,7 +54,11 @@ export function ContactSection({
       ];
 
   return (
-    <PublicSection id="contact" surface="cream">
+    <PublicSection
+      id="contact"
+      surface="cream"
+      className="[scroll-margin-top:calc(var(--site-header-h,5.25rem)+1.35rem)]"
+    >
       <div
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_14%_16%,rgba(217,119,6,0.1),transparent_32%),radial-gradient(circle_at_88%_80%,rgba(127,29,29,0.08),transparent_36%)]"
         aria-hidden

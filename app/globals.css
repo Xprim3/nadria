@@ -197,7 +197,7 @@
 }
 
 @utility scroll-mt-header {
-  scroll-margin-top: max(0.75rem, calc(var(--site-header-h, 5.25rem) + 0.5rem));
+  scroll-margin-top: max(0.75rem, calc(var(--site-header-h, 5.25rem) + 1rem));
 }
 
 /* clip (not hidden) avoids breaking position: sticky on descendants in WebKit. */

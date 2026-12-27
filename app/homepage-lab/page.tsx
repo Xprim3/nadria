@@ -30,9 +30,11 @@ import {
 } from "@/lib/public/homepage-showcase";
 import { notFound } from "next/navigation";
 
+export const dynamic = "force-dynamic";
+
 /** Dev-only: full public homepage layout for visual QA without a database. */
 export default function HomepageLabPage() {
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_HOMEPAGE_LAB !== "1") {
     notFound();
   }
 

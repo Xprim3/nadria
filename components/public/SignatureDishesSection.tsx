@@ -3,6 +3,10 @@ import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEy
 import { luxuryWrapClass } from "@/components/public/luxury/styles";
 import { SIGNATURE_GRID_SPANS, type ShowcaseDish } from "@/lib/public/homepage-showcase";
 
+function isBundledHomeImage(url: string) {
+  return url.startsWith("/images/");
+}
+
 export function SignatureDishesSection({ dishes }: { dishes: ShowcaseDish[] }) {
   const picks = dishes.slice(0, 5);
   if (picks.length === 0) return null;
@@ -35,7 +39,7 @@ export function SignatureDishesSection({ dishes }: { dishes: ShowcaseDish[] }) {
             return (
               <article
                 key={dish.title}
-                className={`relative min-h-[300px] overflow-hidden rounded-[14px] border border-luxury-gold/20 sm:min-h-[380px] ${span}`}
+                className={`relative isolate min-h-[300px] overflow-hidden rounded-[14px] border border-luxury-gold/20 sm:min-h-[380px] ${span}`}
               >
                 <Image
                   src={dish.imageUrl}
@@ -43,7 +47,8 @@ export function SignatureDishesSection({ dishes }: { dishes: ShowcaseDish[] }) {
                   fill
                   className="object-cover transition-transform duration-700 ease-out motion-reduce:transition-none hover:scale-[1.04]"
                   sizes="(min-width: 1024px) 40vw, 100vw"
-                  loading="lazy"
+                  loading={index < 3 ? "eager" : "lazy"}
+                  unoptimized={isBundledHomeImage(dish.imageUrl)}
                 />
                 <div
                   className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent,rgba(24,14,8,0.9))]"

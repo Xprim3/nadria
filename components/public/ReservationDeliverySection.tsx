@@ -14,7 +14,7 @@ const lieferandoUrl =
 const fallbackTelHref = "tel:+496519664588";
 const RESERVATION_SECTION_PHOTO_SRC = "/images/reservation-luxury-marble.jpeg";
 const RESTAURANT_PIZZA_SRC = "/images/menu/pizza.jpeg";
-const DELIVERY_PIZZA_SRC = "/images/about3.jpeg";
+const DELIVERY_PIZZA_SRC = "/images/menu/pizza.jpeg";
 
 function displayPhoneFromTel(tel: string) {
   const raw = tel
