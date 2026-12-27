@@ -230,7 +230,6 @@ export function HomeReservationPromoSection({
     >
       <div className={luxuryWrapClass}>
         <SplitBlock
-          reverse
           visual={
             <SectionVisual
               src={RESERVATION_SECTION_PHOTO_SRC}

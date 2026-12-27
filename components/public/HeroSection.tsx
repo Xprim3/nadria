@@ -1,6 +1,5 @@
 import { HeroVideoBackground } from "@/components/public/HeroVideoBackground";
 import { LuxuryReserveButton } from "@/components/public/luxury/LuxuryReserveButton";
-import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEyebrow";
 import {
   luxuryHeroGoldBtnClass,
   luxuryHeroOutlineBtnClass,
@@ -37,12 +36,9 @@ export function HeroSection({
         )}
       >
         <div className="mx-auto flex w-full max-w-[36rem] flex-col items-center sm:max-w-xl lg:max-w-2xl xl:max-w-[44rem]">
-          <LuxurySectionEyebrow className="justify-center after:block">
-            Ristorante Pizzeria
-          </LuxurySectionEyebrow>
           <h1
             id="hero-title"
-            className="mt-4 font-luxury-serif text-[clamp(2.6rem,11vw,3.35rem)] font-normal leading-[0.95] tracking-[-0.02em] text-luxury-cream lg:mt-5 lg:text-[clamp(3.25rem,5.4vw,4.5rem)] xl:text-[4.6rem]"
+            className="font-luxury-serif text-[clamp(2.6rem,11vw,3.35rem)] font-normal leading-[0.95] tracking-[-0.02em] text-luxury-cream lg:text-[clamp(3.25rem,5.4vw,4.5rem)] xl:text-[4.6rem]"
           >
             <span className="sr-only">{restaurant.name}. </span>
             Traditionelle

@@ -100,6 +100,14 @@ async function main() {
     if (heroMetrics.heroHasLogo) {
       throw new Error(`Hero should not include gold line logo at ${width}px`);
     }
+    const hasHeroEyebrow = await page.evaluate(() =>
+      /ristorante\s+pizzeria/i.test(
+        document.getElementById("hero")?.textContent ?? "",
+      ),
+    );
+    if (hasHeroEyebrow) {
+      throw new Error(`Hero eyebrow should be removed at ${width}px`);
+    }
     if (width <= 1024 && !heroMetrics.afterMatchesHero) {
       throw new Error(`::after height mismatch at ${width}px`);
     }
@@ -117,7 +125,7 @@ async function main() {
         `Header logo strokes too heavy at ${width}px: ${headerTop.strokeWidthUserUnits}`,
       );
     }
-    if (headerTop.strokeWidthUserUnits < 6) {
+    if (headerTop.strokeWidthUserUnits < 8) {
       throw new Error(
         `Header logo strokes too faint at ${width}px: ${headerTop.strokeWidthUserUnits}`,
       );
