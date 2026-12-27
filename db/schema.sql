@@ -150,6 +150,7 @@ create table if not exists public.customer_order (
   customer_notes text,
   estimated_minutes int,
   rejection_reason text,
+  confirmation_email_sent_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (restaurant_id, order_number),
@@ -174,6 +175,7 @@ create table if not exists public.table_reservation (
   customer_email text,
   notes text,
   admin_note text,
+  confirmation_email_sent_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
