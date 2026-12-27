@@ -38,7 +38,7 @@ export function createStarfield(width: number, height: number, count: number): S
       x: rand() * width,
       y: rand() * height,
       radius: rand() < 0.12 ? 1.35 : rand() < 0.45 ? 1 : 0.65,
-      baseAlpha: 0.22 + rand() * 0.55,
+      baseAlpha: 0.32 + rand() * 0.58,
       twinkleSpeed: 0.35 + rand() * 1.4,
       twinklePhase: rand() * Math.PI * 2,
       parallax: 0.15 + rand() * 0.85,
