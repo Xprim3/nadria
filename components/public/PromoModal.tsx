@@ -18,10 +18,8 @@ import {
 
 const DISMISS_MS = 2 * 60 * 60 * 1000;
 const STORAGE_KEY = "adriade-promo-modal-dismiss";
-const PROMO_MAX_HEIGHT_VH = 0.78;
-const PROMO_MAX_HEIGHT_PX = 820;
 const PROMO_MAX_WIDTH_VW = 0.92;
-const PROMO_MAX_WIDTH_REM = 42;
+const PROMO_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const DIALOG_PADDING_Y_PX = 32;
 const CLOSE_BUTTON_HEIGHT_PX = 40;
 const CLOSE_BUTTON_GAP_PX = 12;
@@ -32,8 +30,10 @@ const FALLBACK_DIMENSIONS = { w: 720, h: 960 };
 const SWIPE_AXIS_LOCK_PX = 10;
 const SWIPE_COMMIT_PX = 44;
 const SWIPE_VELOCITY_PX_MS = 0.45;
-const SWIPE_TRANSITION_MS = 280;
-const CLOSE_ANIMATION_MS = 200;
+const SWIPE_TRANSITION_MS = 400;
+const OPEN_ANIMATION_MS = 360;
+const CLOSE_ANIMATION_MS = 320;
+const PROMO_ARROW_GAP_PX = 14;
 const BACKDROP_CLOSE_SUPPRESS_MS = 280;
 const CLOSE_ICON_TAP_MOVE_PX = 12;
 
@@ -100,16 +100,25 @@ function useIsClient() {
   );
 }
 
+function promoViewportLimits() {
+  const width = typeof window !== "undefined" ? window.innerWidth : 390;
+  if (width >= 1280) {
+    return { maxWidthRem: 56, maxHeightVh: 0.86, maxHeightPx: 920 };
+  }
+  if (width >= 768) {
+    return { maxWidthRem: 48, maxHeightVh: 0.84, maxHeightPx: 880 };
+  }
+  return { maxWidthRem: 42, maxHeightVh: 0.8, maxHeightPx: 820 };
+}
+
 function readPromoMaxBounds(multiple: boolean): ImageDimensions {
   if (typeof window === "undefined") {
     return { w: 360, h: 560 };
   }
   const rootRem =
     Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  let maxH = Math.min(
-    window.innerHeight * PROMO_MAX_HEIGHT_VH,
-    PROMO_MAX_HEIGHT_PX,
-  );
+  const { maxWidthRem, maxHeightVh, maxHeightPx } = promoViewportLimits();
+  let maxH = Math.min(window.innerHeight * maxHeightVh, maxHeightPx);
   maxH -= DIALOG_PADDING_Y_PX;
   maxH -= CLOSE_BUTTON_OVERFLOW_TOP_PX;
   if (multiple) {
@@ -120,7 +129,7 @@ function readPromoMaxBounds(multiple: boolean): ImageDimensions {
   return {
     w: Math.min(
       window.innerWidth * PROMO_MAX_WIDTH_VW,
-      PROMO_MAX_WIDTH_REM * rootRem,
+      maxWidthRem * rootRem,
     ),
     h: maxH,
   };
@@ -146,24 +155,6 @@ function usePromoMaxBounds(active: boolean, multiple: boolean) {
   }, [active, multiple]);
 
   return bounds;
-}
-
-function loadImageDimensions(src: string): Promise<ImageDimensions> {
-  return new Promise((resolve, reject) => {
-    const img = new window.Image();
-    img.decoding = "async";
-    img.onload = () => {
-      const w = img.naturalWidth;
-      const h = img.naturalHeight;
-      if (w > 0 && h > 0) {
-        resolve({ w, h });
-        return;
-      }
-      reject(new Error("Missing natural dimensions"));
-    };
-    img.onerror = () => reject(new Error("Failed to load image"));
-    img.src = src;
-  });
 }
 
 function fitPromoFrame(
@@ -204,7 +195,7 @@ function prefersReducedMotion() {
 const CARD_SHELL_CLASS =
   "promo-poster-card rounded-2xl ring-1 ring-inset ring-white/80";
 const PROMO_ARROW_CLASS =
-  "promo-poster-arrow absolute top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/70 bg-stone-950/80 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100";
+  "promo-poster-arrow absolute top-1/2 z-20 flex h-12 w-12 touch-manipulation items-center justify-center rounded-full border border-luxury-gold/50 bg-stone-950/92 text-luxury-gold shadow-[0_10px_36px_rgba(0,0,0,0.55)] transition-[background-color,border-color,color,transform] duration-200 hover:border-luxury-gold hover:bg-stone-900 hover:text-[#fff7eb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100";
 const CARD_MEDIA_CLASS = "overflow-hidden rounded-2xl";
 
 function PosterImage({
@@ -375,36 +366,6 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   }, [index]);
 
   useEffect(() => {
-    if (!mounted || posters.length === 0 || !shouldShow(signature)) return;
-
-    let cancelled = false;
-    void (async () => {
-      const pairs = await Promise.all(
-        posters.map(async (poster) => {
-          try {
-            const dimensions = await loadImageDimensions(poster.imageUrl);
-            return [poster.id, dimensions] as const;
-          } catch {
-            return [poster.id, FALLBACK_DIMENSIONS] as const;
-          }
-        }),
-      );
-      if (cancelled) return;
-      setDimensionsById((current) => {
-        const merged = { ...current };
-        for (const [id, dimensions] of pairs) {
-          merged[id] = dimensions;
-        }
-        return merged;
-      });
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [mounted, posters, signature]);
-
-  useEffect(() => {
     if (!mounted || posters.length === 0) return;
     if (!shouldShow(signature)) return;
 
@@ -419,8 +380,6 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
 
   useEffect(() => {
     if (!open) return;
-    const poster = posters[index] ?? posters[0];
-    if (!poster || !dimensionsById[poster.id]) return;
 
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -434,7 +393,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
       requestAnimationFrame(() => setVisible(true));
     });
     return () => cancelAnimationFrame(outer);
-  }, [open, posters, index, dimensionsById]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -725,12 +684,15 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   const trackTransition =
     dragging || prefersReducedMotion()
       ? "none"
-      : `transform ${SWIPE_TRANSITION_MS}ms ease-out`;
+      : `transform ${SWIPE_TRANSITION_MS}ms ${PROMO_EASE}`;
+
+  const activeFrame = layout.frames[index] ?? layout.frames[0];
+  const arrowInsetPx = activeFrame
+    ? activeFrame.w / 2 + PROMO_ARROW_GAP_PX
+    : layout.columnWidth / 2;
 
   const primary = posters[0];
   if (!mounted || !open || !primary) return null;
-
-  if (!dimensionsById[primary.id]) return null;
 
   return (
     <div
@@ -741,9 +703,10 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     >
       <button
         type="button"
-        className={`absolute inset-0 touch-manipulation bg-stone-950/55 backdrop-blur-[2px] transition-opacity duration-200 ease-out ${
+        className={`absolute inset-0 touch-manipulation bg-stone-950/82 backdrop-blur-md transition-opacity duration-300 sm:bg-stone-950/78 sm:backdrop-blur-lg ${
           visible ? "opacity-100" : "opacity-0"
         }`}
+        style={{ transitionTimingFunction: PROMO_EASE }}
         aria-label="Schließen"
         onClick={onBackdropClose}
       />
@@ -755,7 +718,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
         onPointerCancel={onCloseIconPointerCancel}
         onClick={onCloseIconClick}
         onKeyDown={onCloseIconKeyDown}
-        className="absolute top-4 right-4 z-30 flex h-10 w-10 touch-manipulation items-center justify-center rounded-full border border-white/70 bg-stone-950 text-white shadow-lg transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100 sm:top-6 sm:right-6"
+        className="absolute top-4 right-4 z-30 flex h-10 w-10 touch-manipulation items-center justify-center rounded-full border border-luxury-gold/45 bg-stone-950/92 text-[#fff7eb] shadow-[0_8px_28px_rgba(0,0,0,0.5)] transition hover:border-luxury-gold hover:bg-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-100 sm:top-6 sm:right-6"
         aria-label="Schließen"
       >
         <svg
@@ -775,12 +738,17 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
       </button>
       <div
         ref={panelRef}
-        className={`relative z-10 transition-[opacity,transform] duration-200 ease-out will-change-transform ${
+        className={`relative z-10 will-change-transform ${
           visible
             ? "translate-y-0 scale-100 opacity-100"
-            : "translate-y-2 scale-[0.98] opacity-0"
+            : "translate-y-3 scale-[0.96] opacity-0"
         }`}
-        style={{ width: layout.columnWidth }}
+        style={{
+          width: layout.columnWidth,
+          transition: prefersReducedMotion()
+            ? "none"
+            : `opacity ${OPEN_ANIMATION_MS}ms ${PROMO_EASE}, transform ${OPEN_ANIMATION_MS}ms ${PROMO_EASE}`,
+        }}
       >
         <h2 id={titleId} className="sr-only">
           Aktion
@@ -842,17 +810,21 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
             </div>
             <button
               type="button"
-              className={`${PROMO_ARROW_CLASS} left-0 -translate-x-[calc(100%+0.75rem)]`}
+              className={PROMO_ARROW_CLASS}
+              style={{
+                left: `calc(50% - ${arrowInsetPx}px)`,
+                transform: "translate(-100%, -50%)",
+              }}
               aria-label="Vorherige Aktion"
               aria-controls={scrollerId}
               onClick={() => goTo(index - 1)}
             >
               <svg
-                className="h-5 w-5"
+                className="h-6 w-6"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
-                strokeWidth={1.75}
+                strokeWidth={2.25}
                 aria-hidden
               >
                 <path
@@ -864,17 +836,21 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
             </button>
             <button
               type="button"
-              className={`${PROMO_ARROW_CLASS} right-0 translate-x-[calc(100%+0.75rem)]`}
+              className={PROMO_ARROW_CLASS}
+              style={{
+                left: `calc(50% + ${arrowInsetPx}px)`,
+                transform: "translate(0, -50%)",
+              }}
               aria-label="Nächste Aktion"
               aria-controls={scrollerId}
               onClick={() => goTo(index + 1)}
             >
               <svg
-                className="h-5 w-5"
+                className="h-6 w-6"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
-                strokeWidth={1.75}
+                strokeWidth={2.25}
                 aria-hidden
               >
                 <path
@@ -909,10 +885,10 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
                 onClick={() => goTo(posterIndex)}
               >
                 <span
-                  className={`rounded-full ${
+                  className={`rounded-full transition-[width,height,background-color] duration-300 ${
                     posterIndex === index
-                      ? "h-2.5 w-2.5 bg-white"
-                      : "h-2 w-2 bg-white/50"
+                      ? "h-2.5 w-2.5 bg-luxury-gold shadow-[0_0_12px_rgba(201,169,98,0.45)]"
+                      : "h-2 w-2 bg-white/35 hover:bg-white/55"
                   }`}
                 />
               </button>

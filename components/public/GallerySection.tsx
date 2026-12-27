@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "@/components/AppImage";
+import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEyebrow";
 import { luxuryWrapClass } from "@/components/public/luxury/styles";
 import { cn } from "@/lib/cn";
 import type { PublicSitePayload } from "@/lib/data/public-site";
@@ -658,15 +659,16 @@ export function GallerySection({
   return (
     <section
       id="gallery"
-      className="scroll-mt-header overflow-hidden border-b border-luxury-bronze/30 bg-luxury-dark py-18 text-luxury-cream sm:py-24"
+      className="scroll-mt-header overflow-hidden bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
       aria-labelledby="gallery-title"
     >
       <div className={luxuryWrapClass}>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
           <div className="min-w-0">
+            <LuxurySectionEyebrow>Galerie</LuxurySectionEyebrow>
             <h2
               id="gallery-title"
-              className="max-w-2xl font-luxury-serif text-section-gallery leading-[1.04] font-normal tracking-tight text-luxury-cream"
+              className="mt-4 max-w-2xl font-luxury-serif text-section-gallery leading-[1.04] font-normal tracking-tight text-luxury-cream"
             >
               Ein Eindruck aus unserer{" "}
               <span className="font-luxury-display text-luxury-gold italic">
@@ -685,7 +687,7 @@ export function GallerySection({
             className={cn(
               "flex snap-x snap-mandatory scroll-smooth gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
               "max-sm:-mx-[max(0px,calc((100vw-100%)/2))] max-sm:px-[max(0px,calc((100vw-100%)/2))]",
-              "sm:gap-0",
+              "sm:gap-4 sm:px-0",
             )}
           >
             {displayItems.map((item, index) => {
@@ -695,10 +697,10 @@ export function GallerySection({
                   key={item.id}
                   data-slide-index={index}
                   className={cn(
-                    "relative shrink-0 snap-center overflow-hidden rounded-none bg-[#2c1d13]",
-                    "w-[86vw] basis-[86%] max-sm:min-w-0",
-                    "sm:w-full sm:basis-full sm:shrink-0",
-                    "aspect-[4/3] sm:aspect-[16/9] sm:h-[460px] sm:max-h-none lg:h-[540px]",
+                    "relative shrink-0 snap-start overflow-hidden rounded-[18px] bg-[#2c1d13]",
+                    "w-[84vw] basis-[84vw] max-sm:min-w-0",
+                    "sm:w-[min(62vw,560px)] sm:basis-[min(62vw,560px)] sm:max-w-[560px]",
+                    "aspect-[4/3] sm:aspect-[16/10]",
                   )}
                 >
                   <button
@@ -718,7 +720,7 @@ export function GallerySection({
                       alt={caption || "Galerie"}
                       fill
                       className="object-cover motion-reduce:transition-none md:transition-transform md:duration-700 md:ease-out [@media(hover:hover)]:md:group-hover:scale-[1.03]"
-                      sizes="(min-width: 1024px) 80rem, (min-width: 640px) 100vw, 86vw"
+                      sizes="(min-width: 640px) 560px, 84vw"
                       priority={index < 2}
                       unoptimized={unoptimizedImages}
                     />

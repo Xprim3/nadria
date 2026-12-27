@@ -7,6 +7,7 @@ import {
   Jost,
   Marcellus,
 } from "next/font/google";
+import { PublicAmbientBackground } from "@/components/public/ambient/PublicAmbientBackground";
 import { getSiteUrl } from "@/lib/seo";
 import { connection } from "next/server";
 import "./globals.css";
@@ -72,9 +73,16 @@ export const metadata: Metadata = {
   description: defaultDescription,
   applicationName: "Pizzeria Adria",
   icons: {
-    icon: "/images/brand-logo.png",
-    shortcut: "/images/brand-logo.png",
-    apple: "/images/brand-logo.png",
+    icon: [
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/favicon-48.png", sizes: "48x48", type: "image/png" },
+    ],
+    shortcut: "/icons/favicon-48.png",
+    apple: {
+      url: "/icons/apple-touch-icon.png",
+      sizes: "180x180",
+      type: "image/png",
+    },
   },
   keywords: [
     "Pizzeria Trier",
@@ -145,6 +153,7 @@ export default async function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${display.variable} ${cormorantItalic.variable} ${marcellus.variable} ${jost.variable} ${welcomeScript.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
+        <PublicAmbientBackground />
         {children}
       </body>
     </html>

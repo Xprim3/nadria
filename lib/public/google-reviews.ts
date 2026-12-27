@@ -56,6 +56,20 @@ export function formatGoogleReviewBasisLabelDe(count: number): string {
   return `Basierend auf ${safe.toLocaleString("de-DE")} Google-Bewertungen`;
 }
 
+/** Compact guest-count line for the centered reviews band. */
+export function formatGoogleGuestRatedLineDe(count: number): string {
+  const safe = Math.max(0, Math.floor(count));
+  if (safe === 1) {
+    return "Bewertet von 1 Gast auf Google";
+  }
+  return `Bewertet von ${safe.toLocaleString("de-DE")} Gästen auf Google`;
+}
+
+export function formatGoogleReviewAttributionDe(name: string): string {
+  const trimmed = name.trim();
+  return `${trimmed.toLocaleUpperCase("de-DE")} · GOOGLE-BEWERTUNG`;
+}
+
 export function formatGuestbookSharedCountLine(
   count: number,
   restaurantName: string,

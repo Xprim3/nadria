@@ -326,7 +326,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
 
   const header = (
     <div
-      className={`relative z-10 shrink-0 touch-none overscroll-none border-b border-stone-200/70 bg-[#faf7f2] ${
+      className={`relative z-10 shrink-0 touch-none overscroll-none border-b border-border bg-background ${
         variant === "sheet"
           ? "px-3 pb-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] lg:px-4 lg:pt-4"
           : "px-4 pb-3 pt-4"
@@ -337,7 +337,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
           className="pointer-events-none absolute inset-x-0 top-2 flex justify-center lg:hidden"
           aria-hidden
         >
-          <div className="h-1 w-10 rounded-full bg-stone-300" />
+          <div className="h-1 w-10 rounded-full bg-surface-muted" />
         </div>
       ) : null}
       <div className={`flex items-start gap-3 ${variant === "sheet" ? "pt-4 lg:pt-0" : ""}`}>
@@ -346,12 +346,12 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
             <div className="flex flex-wrap items-center gap-2 lg:gap-3">
               <h2
                 id="ordering-order-checkout-title"
-                className="font-serif text-xl font-medium text-stone-950 lg:text-2xl xl:text-[1.75rem]"
+                className="font-serif text-xl font-medium text-ink lg:text-2xl xl:text-[1.75rem]"
               >
                 Warenkorb
               </h2>
               {cartItemCount > 0 ? (
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-950 lg:px-3 lg:py-1 lg:text-sm">
+                <span className="rounded-full bg-brand-gold/25 px-2.5 py-0.5 text-xs font-semibold text-brand-gold-ink lg:px-3 lg:py-1 lg:text-sm">
                   {formatCartArticleCount(cartItemCount)}
                 </span>
               ) : null}
@@ -360,7 +360,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
           {showCheckoutProgress ? (
             <>
               <p
-                className={`text-xs font-medium text-stone-500 lg:text-sm ${
+                className={`text-xs font-medium text-ink-muted lg:text-sm ${
                   variant === "sidebar" && step === 1 ? "mt-2 lg:mt-3" : ""
                 }`}
               >
@@ -369,14 +369,14 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
               {variant === "sheet" || step > 1 ? (
                 <p
                   id={variant === "sheet" ? "ordering-order-checkout-title" : undefined}
-                  className="truncate font-serif text-lg font-medium text-stone-950 lg:text-xl"
+                  className="truncate font-serif text-lg font-medium text-ink lg:text-xl"
                 >
                   {stepTitle}
                 </p>
               ) : null}
-              <div className="mt-2 h-1 overflow-hidden rounded-full bg-stone-200 lg:mt-2.5 lg:h-1.5">
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-muted lg:mt-2.5 lg:h-1.5">
                 <div
-                  className="h-full rounded-full bg-red-900 transition-[width] duration-200 ease-out motion-reduce:transition-none"
+                  className="h-full rounded-full bg-brand-wine transition-[width] duration-200 ease-out motion-reduce:transition-none"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
@@ -388,7 +388,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
             type="button"
             onClick={props.onRequestClose}
             aria-label="Schließen"
-            className={`${ORDERING_TOUCH} inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-sm`}
+            className={`${ORDERING_TOUCH} inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink shadow-sm`}
           >
             <IconClose className="h-5 w-5" />
           </button>
@@ -429,11 +429,11 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
     ) : sidebarStep1Summary ? (
       <div className="space-y-3">
         <dl className="space-y-1.5 text-sm lg:text-base">
-          <div className="flex justify-between gap-3 text-stone-700">
+          <div className="flex justify-between gap-3 text-ink-secondary">
             <dt>Zwischensumme</dt>
             <dd>{formatPriceCentsDe(props.breakdown!.subtotalCents)}</dd>
           </div>
-          <div className="flex justify-between gap-3 text-lg font-semibold text-stone-950 lg:text-xl">
+          <div className="flex justify-between gap-3 text-lg font-semibold text-ink lg:text-xl">
             <dt>Gesamt</dt>
             <dd>{formatPriceCentsDe(props.breakdown!.displayTotalCents)}</dd>
           </div>
@@ -442,7 +442,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
           type="button"
           disabled={primaryDisabled}
           onClick={handlePrimaryAction}
-          className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-red-900 px-4 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50 lg:min-h-[3.25rem] lg:text-base xl:text-lg`}
+          className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-brand-wine px-4 py-3 text-sm font-semibold text-brand-gold-soft disabled:opacity-50 lg:min-h-[3.25rem] lg:text-base xl:text-lg`}
         >
           {primaryLabel}
         </button>
@@ -452,7 +452,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
         type="button"
         disabled={primaryDisabled}
         onClick={handlePrimaryAction}
-        className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-red-900 px-4 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50`}
+        className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-brand-wine px-4 py-3 text-sm font-semibold text-brand-gold-soft disabled:opacity-50`}
       >
         {primaryLabel}
       </button>
@@ -465,19 +465,19 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
           {props.cart.lines.length === 0 ? (
             variant === "sidebar" ? (
               <div className="flex flex-col items-center py-8 text-center lg:py-10">
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100/90 text-red-900 lg:h-16 lg:w-16">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-gold/25 text-brand-wine lg:h-16 lg:w-16">
                   <IconPickup className="h-7 w-7 lg:h-8 lg:w-8" />
                 </span>
-                <p className="mt-4 font-serif text-lg text-stone-950 lg:text-xl">
+                <p className="mt-4 font-serif text-lg text-ink lg:text-xl">
                   Ihr Warenkorb ist noch leer
                 </p>
-                <p className="mt-2 max-w-[16rem] text-sm leading-relaxed text-stone-600 lg:max-w-none lg:text-base">
+                <p className="mt-2 max-w-[16rem] text-sm leading-relaxed text-ink-muted lg:max-w-none lg:text-base">
                   Wählen Sie Gerichte aus der Speisekarte links und legen Sie sie
                   hier ab.
                 </p>
               </div>
             ) : (
-              <p className="text-sm text-stone-600">Noch keine Gerichte im Warenkorb.</p>
+              <p className="text-sm text-ink-muted">Noch keine Gerichte im Warenkorb.</p>
             )
           ) : (
             <ul className="space-y-0 text-sm lg:text-base">
@@ -490,20 +490,20 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
                 return (
                   <li
                     key={line.key}
-                    className="border-b border-stone-200/80 py-3 last:border-b-0 lg:py-4"
+                    className="border-b border-border py-3 last:border-b-0 lg:py-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium text-stone-950 lg:text-base xl:text-[17px]">
+                        <p className="font-medium text-ink lg:text-base xl:text-[17px]">
                           {item.name}
                         </p>
                         {unit !== undefined ? (
-                          <p className="mt-0.5 text-xs text-stone-500 lg:text-sm">
+                          <p className="mt-0.5 text-xs text-ink-muted lg:text-sm">
                             {formatPriceCentsDe(unit)} · {line.quantity}×
                           </p>
                         ) : null}
                         {lineTotal !== null ? (
-                          <p className="mt-1 font-semibold text-red-900 lg:text-base">
+                          <p className="mt-1 font-semibold text-brand-wine lg:text-base">
                             {formatPriceCentsDe(lineTotal)}
                           </p>
                         ) : null}
@@ -535,7 +535,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
                       </div>
                     </div>
                     {line.note ? (
-                      <p className="mt-1 text-xs text-stone-500">Notiz: {line.note}</p>
+                      <p className="mt-1 text-xs text-ink-muted">Notiz: {line.note}</p>
                     ) : null}
                   </li>
                 );
@@ -545,25 +545,25 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
           {props.breakdown &&
           props.cart.lines.length > 0 &&
           !(variant === "sidebar" && step === 1) ? (
-            <dl className="space-y-1 border-t border-stone-200 pt-3 text-sm">
+            <dl className="space-y-1 border-t border-border pt-3 text-sm">
               <div className="flex justify-between gap-3">
                 <dt>Zwischensumme</dt>
                 <dd>{formatPriceCentsDe(props.breakdown.subtotalCents)}</dd>
               </div>
-              <div className="flex justify-between gap-3 font-semibold text-stone-950">
+              <div className="flex justify-between gap-3 font-semibold text-ink">
                 <dt>Gesamt</dt>
                 <dd>{formatPriceCentsDe(props.breakdown.displayTotalCents)}</dd>
               </div>
             </dl>
           ) : null}
           {!canOrder ? (
-            <p className="text-sm font-medium text-amber-900">
+            <p className="text-sm font-medium text-brand-gold-ink">
               Bestellungen sind derzeit nicht möglich. Bitte versuche es später
               erneut oder rufe uns an.
             </p>
           ) : null}
           {props.cartHasFulfillmentConflict ? (
-            <p className="text-sm font-medium text-red-800">
+            <p className="text-sm font-medium text-brand-wine">
               Einige Gerichte passen nicht zu deiner Bestellart. Bitte passe den
               Warenkorb an.
             </p>
@@ -592,7 +592,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
             />
           ) : null}
           {props.cartHasFulfillmentConflict ? (
-            <p className="text-sm font-medium text-red-800">
+            <p className="text-sm font-medium text-brand-wine">
               Einige Gerichte in deinem Warenkorb sind für diese Bestellart nicht
               verfügbar.
             </p>
@@ -603,7 +603,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
       {step === 3 ? (
         <div className="space-y-3 pb-2 text-sm">
           {fieldErrors.cart ? (
-            <p className="font-medium text-red-800">{fieldErrors.cart}</p>
+            <p className="font-medium text-brand-wine">{fieldErrors.cart}</p>
           ) : null}
           <label className="block">
             Name *
@@ -614,7 +614,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
               autoComplete="name"
             />
             {fieldErrors.name ? (
-              <p className="mt-1 text-xs font-medium text-red-800">{fieldErrors.name}</p>
+              <p className="mt-1 text-xs font-medium text-brand-wine">{fieldErrors.name}</p>
             ) : null}
           </label>
           <label className="block">
@@ -627,7 +627,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
               inputMode="tel"
             />
             {fieldErrors.phone ? (
-              <p className="mt-1 text-xs font-medium text-red-800">{fieldErrors.phone}</p>
+              <p className="mt-1 text-xs font-medium text-brand-wine">{fieldErrors.phone}</p>
             ) : null}
           </label>
           <label className="block">
@@ -640,7 +640,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
               autoComplete="email"
             />
             {fieldErrors.email ? (
-              <p className="mt-1 text-xs font-medium text-red-800">{fieldErrors.email}</p>
+              <p className="mt-1 text-xs font-medium text-brand-wine">{fieldErrors.email}</p>
             ) : null}
           </label>
           <label className="block">
@@ -673,12 +673,12 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
                   />
                 </div>
                 {fieldErrors.street ? (
-                  <p className="mt-1 text-xs font-medium text-red-800">
+                  <p className="mt-1 text-xs font-medium text-brand-wine">
                     {fieldErrors.street}
                   </p>
                 ) : null}
                 {fieldErrors.houseNumber ? (
-                  <p className="mt-1 text-xs font-medium text-red-800">
+                  <p className="mt-1 text-xs font-medium text-brand-wine">
                     {fieldErrors.houseNumber}
                   </p>
                 ) : null}
@@ -693,7 +693,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
                   autoComplete="postal-code"
                 />
                 {props.postalCode.trim() && props.deliveryZone ? (
-                  <p className="mt-1 text-xs text-stone-600">
+                  <p className="mt-1 text-xs text-ink-muted">
                     Liefergebiet: {props.deliveryZone.name}
                     {" · "}
                     Liefergebühr {formatFeeLabel(props.deliveryZone.fee_cents)}
@@ -707,12 +707,12 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
                     )}
                   </p>
                 ) : props.postalCode.trim() ? (
-                  <p className="mt-1 text-xs font-medium text-red-800">
+                  <p className="mt-1 text-xs font-medium text-brand-wine">
                     Kein Liefergebiet für diese PLZ.
                   </p>
                 ) : null}
                 {fieldErrors.postalCode ? (
-                  <p className="mt-1 text-xs font-medium text-red-800">
+                  <p className="mt-1 text-xs font-medium text-brand-wine">
                     {fieldErrors.postalCode}
                   </p>
                 ) : null}
@@ -726,7 +726,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
                   autoComplete="address-level2"
                 />
                 {fieldErrors.city ? (
-                  <p className="mt-1 text-xs font-medium text-red-800">{fieldErrors.city}</p>
+                  <p className="mt-1 text-xs font-medium text-brand-wine">{fieldErrors.city}</p>
                 ) : null}
               </label>
               <label className="block">
@@ -738,7 +738,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
                 />
               </label>
               {fieldErrors.minOrder ? (
-                <p className="font-medium text-amber-900">{fieldErrors.minOrder}</p>
+                <p className="font-medium text-brand-gold-ink">{fieldErrors.minOrder}</p>
               ) : null}
             </>
           ) : null}
@@ -764,7 +764,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
             />
             {props.requestedTimeType === "scheduled" ? (
               props.timeSlots.length === 0 ? (
-                <p className="text-sm leading-relaxed text-stone-600">
+                <p className="text-sm leading-relaxed text-ink-muted">
                   Für heute sind keine weiteren Zeitfenster mehr verfügbar. Bitte
                   wähle „So schnell wie möglich“, falls wir noch geöffnet haben.
                 </p>
@@ -786,7 +786,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
             ) : null}
           </div>
           {fieldErrors.time ? (
-            <p className="text-sm font-medium text-red-800">{fieldErrors.time}</p>
+            <p className="text-sm font-medium text-brand-wine">{fieldErrors.time}</p>
           ) : null}
         </div>
       ) : null}
@@ -820,7 +820,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
             />
           ) : null}
 
-          <label className="flex items-start gap-2 text-xs leading-relaxed text-stone-700">
+          <label className="flex items-start gap-2 text-xs leading-relaxed text-ink-secondary">
             <input
               type="checkbox"
               checked={legalAccepted}
@@ -829,11 +829,11 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
             />
             <span>
               Ich akzeptiere die{" "}
-              <Link href="/agb" className="text-red-900 underline">
+              <Link href="/agb" className="text-brand-wine underline">
                 AGB
               </Link>{" "}
               und die{" "}
-              <Link href="/privacy" className="text-red-900 underline">
+              <Link href="/privacy" className="text-brand-wine underline">
                 Datenschutzerklärung
               </Link>
               . Beim Kauf von verderblichen Lebensmitteln ist kein Widerrufsrecht nach
@@ -841,7 +841,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
             </span>
           </label>
           {fieldErrors.legal ? (
-            <p className="text-sm font-medium text-red-800">{fieldErrors.legal}</p>
+            <p className="text-sm font-medium text-brand-wine">{fieldErrors.legal}</p>
           ) : null}
           {isOnlineSelected && props.paypalClientId ? (
             <PayPalCheckoutButtons
@@ -860,7 +860,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
             />
           ) : null}
           {props.submitError ? (
-            <p className="text-sm font-medium text-red-800">{props.submitError}</p>
+            <p className="text-sm font-medium text-brand-wine">{props.submitError}</p>
           ) : null}
           <div className="hidden" aria-hidden>
             <input
@@ -878,7 +878,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
   if (variant === "sidebar") {
     return (
       <aside
-        className="sticky top-4 z-10 hidden min-h-[min(420px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] w-full min-w-0 flex-col self-start overflow-hidden rounded-2xl border border-stone-200/80 bg-[#faf7f2] shadow-[0_10px_40px_rgba(28,25,23,0.08)] lg:flex xl:rounded-3xl"
+        className="sticky top-4 z-10 hidden min-h-[min(420px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] w-full min-w-0 flex-col self-start overflow-hidden rounded-2xl border border-border bg-background shadow-[0_10px_40px_rgba(28,25,23,0.08)] lg:flex xl:rounded-3xl"
         aria-label="Warenkorb und Kasse"
       >
         {header}
@@ -889,7 +889,7 @@ export function OrderingOrderCheckout(props: OrderingOrderCheckoutProps) {
           {stepContent}
         </div>
         {footer ? (
-          <div className="shrink-0 border-t border-stone-200/80 bg-[#faf7f2] px-4 py-3 lg:px-5 lg:py-4">
+          <div className="shrink-0 border-t border-border bg-background px-4 py-3 lg:px-5 lg:py-4">
             {footer}
           </div>
         ) : null}
