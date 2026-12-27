@@ -74,6 +74,39 @@ function logicalIndex(domIndex: number, dishCount: number) {
   return ((domIndex % dishCount) + dishCount) % dishCount;
 }
 
+function centerTargetScrollLeft(viewport: HTMLDivElement, slide: HTMLElement) {
+  const maxLeft = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+  const target =
+    slide.offsetLeft - (viewport.clientWidth - slide.offsetWidth) / 2;
+  return Math.min(maxLeft, Math.max(0, target));
+}
+
+function scrollSlideIntoViewportCenter(
+  viewport: HTMLDivElement,
+  slide: HTMLElement,
+  behavior: ScrollBehavior,
+) {
+  const motion = prefersReducedMotion() ? "auto" : behavior;
+  const targetLeft = centerTargetScrollLeft(viewport, slide);
+  const prevSnap = viewport.style.scrollSnapType;
+  viewport.style.scrollSnapType = "none";
+
+  if (motion === "smooth") {
+    viewport.scrollTo({ left: targetLeft, behavior: "smooth" });
+    const restoreSnap = () => {
+      viewport.style.scrollSnapType = prevSnap;
+    };
+    if ("onscrollend" in viewport) {
+      viewport.addEventListener("scrollend", restoreSnap, { once: true });
+    } else {
+      window.setTimeout(restoreSnap, NORMALIZE_AFTER_SMOOTH_MS);
+    }
+  } else {
+    viewport.scrollLeft = targetLeft;
+    viewport.style.scrollSnapType = prevSnap;
+  }
+}
+
 export function DishGalleryCarousel({
   dishes,
   unoptimizedImages = false,
@@ -104,16 +137,16 @@ export function DishGalleryCarousel({
   const loopCount = loopSlides.length;
   const middleStart = dishCount;
 
-  const jumpToDomIndex = useCallback((domIndex: number) => {
-    const el = viewportRef.current;
-    const slide = slideRefs.current[domIndex];
-    if (!el || !slide) return;
-    const prevSnap = el.style.scrollSnapType;
-    el.style.scrollSnapType = "none";
-    el.scrollLeft = slide.offsetLeft - (el.clientWidth - slide.offsetWidth) / 2;
-    el.style.scrollSnapType = prevSnap;
-    setActiveIndex(logicalIndex(domIndex, dishCount));
-  }, [dishCount]);
+  const jumpToDomIndex = useCallback(
+    (domIndex: number) => {
+      const el = viewportRef.current;
+      const slide = slideRefs.current[domIndex];
+      if (!el || !slide) return;
+      scrollSlideIntoViewportCenter(el, slide, "auto");
+      setActiveIndex(logicalIndex(domIndex, dishCount));
+    },
+    [dishCount],
+  );
 
   const normalizeInfiniteScroll = useCallback(() => {
     if (!isLooping) return;
@@ -154,11 +187,7 @@ export function DishGalleryCarousel({
 
       setActiveIndex(logicalIndex(bounded, dishCount));
       const motion = prefersReducedMotion() ? "auto" : behavior;
-      slide.scrollIntoView({
-        behavior: motion === "smooth" ? "smooth" : "instant",
-        inline: "center",
-        block: "nearest",
-      });
+      scrollSlideIntoViewportCenter(el, slide, motion);
       if (isLooping) {
         scheduleNormalize(motion === "smooth" ? NORMALIZE_AFTER_SMOOTH_MS : 0);
       }
@@ -220,13 +249,17 @@ export function DishGalleryCarousel({
   }, [dishCount, isLooping, normalizeInfiniteScroll]);
 
   useLayoutEffect(() => {
-    slideRefs.current = Array.from({ length: loopCount }, () => null);
-    if (isLooping) {
-      snapToDomIndex(middleStart, "auto");
-    } else {
-      snapToDomIndex(0, "auto");
+    if (slideRefs.current.length !== loopCount) {
+      slideRefs.current = Array.from({ length: loopCount }, () => null);
     }
-  }, [dishCount, isLooping, loopCount, middleStart, snapToDomIndex]);
+    const centerInitial = () => {
+      if (isLooping) jumpToDomIndex(middleStart);
+      else jumpToDomIndex(0);
+    };
+    centerInitial();
+    const frame = requestAnimationFrame(centerInitial);
+    return () => cancelAnimationFrame(frame);
+  }, [dishCount, isLooping, loopCount, middleStart, jumpToDomIndex]);
 
   useEffect(() => {
     const onResize = () => snapToLogicalIndex(activeIndex, "auto");
