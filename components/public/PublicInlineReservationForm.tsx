@@ -10,8 +10,9 @@ import {
   restoreInlineReservationScrollAnchor,
   scheduleInlineReservationScrollRestore,
 } from "@/lib/public/inline-reservation-scroll";
+import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEyebrow";
 import { RESERVATION_FORM_ID } from "@/lib/public/reservation-request";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 const ORDERING_TOUCH = "touch-manipulation";
@@ -32,6 +33,23 @@ function FieldError({ message }: { message?: string }) {
   return <p className="mt-1.5 text-xs font-medium text-amber-200">{message}</p>;
 }
 
+function FieldLabel({
+  htmlFor,
+  children,
+}: {
+  htmlFor: string;
+  children: ReactNode;
+}) {
+  return (
+    <label
+      htmlFor={htmlFor}
+      className="mb-2 block font-luxury-sans text-[0.68rem] font-medium tracking-[0.2em] text-luxury-gold/95 uppercase"
+    >
+      {children}
+    </label>
+  );
+}
+
 export function PublicInlineReservationForm({
   hours,
   slotIntervalMinutes,
@@ -44,6 +62,8 @@ export function PublicInlineReservationForm({
   customerEmail,
   setCustomerEmail,
   className,
+  embedded = true,
+  onRequestClose,
 }: {
   hours: HoursRow[];
   slotIntervalMinutes: number;
@@ -56,6 +76,9 @@ export function PublicInlineReservationForm({
   customerEmail: string;
   setCustomerEmail: (v: string) => void;
   className?: string;
+  /** When false (modal), skip inline page scroll anchoring. */
+  embedded?: boolean;
+  onRequestClose?: () => void;
 }) {
   const inlineScrollAnchorRef = useRef<ReturnType<
     typeof captureInlineReservationScrollAnchor
@@ -94,7 +117,9 @@ export function PublicInlineReservationForm({
     restaurantAddressLine,
   } = checkout;
 
-  const confirmPanelMinHeightRef = useRef<number | null>(null);
+  const [confirmPanelMinHeight, setConfirmPanelMinHeight] = useState<
+    number | null
+  >(null);
 
   const rememberScrollAnchor = () => {
     if (reservationSubmitting || reservationResult) return;
@@ -102,6 +127,7 @@ export function PublicInlineReservationForm({
   };
 
   useEffect(() => {
+    if (!embedded) return;
     let timer: number | undefined;
     const onScroll = () => {
       if (timer) window.clearTimeout(timer);
@@ -113,10 +139,10 @@ export function PublicInlineReservationForm({
       window.removeEventListener("scroll", onScroll);
       if (timer) window.clearTimeout(timer);
     };
-  }, [reservationSubmitting, reservationResult]);
+  }, [embedded, reservationSubmitting, reservationResult]);
 
   useEffect(() => {
-    if (!reservationResult) return;
+    if (!embedded || !reservationResult) return;
     const anchor = inlineScrollAnchorRef.current;
     if (!anchor) return;
     const restore = () => restoreInlineReservationScrollAnchor(anchor);
@@ -129,13 +155,18 @@ export function PublicInlineReservationForm({
       for (const id of timers) window.clearTimeout(id);
       window.clearTimeout(stopId);
     };
-  }, [reservationResult]);
+  }, [embedded, reservationResult]);
+
+  useEffect(() => {
+    if (!reservationError) return;
+    inlineScrollAnchorRef.current = null;
+  }, [reservationError]);
 
   const panelClass = cn(
-    "scroll-mt-header [overflow-anchor:none] outline-none",
-    "rounded-sm border border-luxury-gold/35 text-luxury-cream",
-    "bg-[rgba(28,18,12,0.78)] shadow-[0_28px_64px_rgba(0,0,0,0.38)] backdrop-blur-[6px]",
-    "ring-1 ring-luxury-gold/15 focus-visible:ring-2 focus-visible:ring-luxury-gold/50",
+    "scroll-mt-header [overflow-anchor:none] outline-none text-luxury-cream",
+    embedded
+      ? "rounded-[22px] border border-luxury-gold/35 bg-[rgba(28,18,12,0.55)] shadow-[0_28px_64px_rgba(0,0,0,0.32)] backdrop-blur-[4px] ring-1 ring-luxury-gold/15 focus-visible:ring-2 focus-visible:ring-luxury-gold/50 sm:rounded-[26px]"
+      : "rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-luxury-gold",
     className,
   );
 
@@ -144,10 +175,13 @@ export function PublicInlineReservationForm({
       <div
         id={RESERVATION_FORM_ID}
         tabIndex={-1}
-        className={cn(panelClass, "px-6 py-10 sm:px-10 sm:py-12")}
+        className={cn(
+          panelClass,
+          embedded ? "px-6 py-10 sm:px-10 sm:py-12" : "px-0 py-2 sm:py-4",
+        )}
         style={
-          confirmPanelMinHeightRef.current
-            ? { minHeight: confirmPanelMinHeightRef.current }
+          confirmPanelMinHeight
+            ? { minHeight: confirmPanelMinHeight }
             : undefined
         }
       >
@@ -158,8 +192,9 @@ export function PublicInlineReservationForm({
           telHref={telHref}
           phone={restaurant.phone}
           onDone={() => {
-            confirmPanelMinHeightRef.current = null;
+            setConfirmPanelMinHeight(null);
             resetForm();
+            onRequestClose?.();
           }}
           tone="dark"
         />
@@ -175,44 +210,55 @@ export function PublicInlineReservationForm({
       onSubmit={(event) => {
         event.preventDefault();
         const panel = event.currentTarget;
-        confirmPanelMinHeightRef.current = panel.offsetHeight;
-        if (!inlineScrollAnchorRef.current) rememberScrollAnchor();
-        const anchor = inlineScrollAnchorRef.current;
-        if (anchor) scheduleInlineReservationScrollRestore(anchor);
+        setConfirmPanelMinHeight(panel.offsetHeight);
+        if (embedded) {
+          if (!inlineScrollAnchorRef.current) rememberScrollAnchor();
+          const anchor = inlineScrollAnchorRef.current;
+          if (anchor) scheduleInlineReservationScrollRestore(anchor);
+        }
         handleCombinedSubmit();
       }}
-      className={cn(panelClass, "px-6 py-10 sm:px-10 sm:py-12")}
+      className={cn(
+        panelClass,
+        embedded ? "px-6 py-10 sm:px-10 sm:py-12" : "px-0 py-2 sm:py-4",
+      )}
       aria-labelledby="public-reservation-form-title"
     >
       <header className="text-center">
+        <LuxurySectionEyebrow centered className="text-[0.62rem]">
+          Reservierung
+        </LuxurySectionEyebrow>
         <h2
           id="public-reservation-form-title"
-          className="font-serif text-2xl font-medium tracking-[0.18em] text-luxury-gold uppercase sm:text-[1.75rem]"
+          className="mt-5 font-luxury-serif text-[clamp(1.75rem,3vw,2.25rem)] font-normal tracking-tight text-luxury-cream"
         >
-          Tisch reservieren
+          Tisch{" "}
+          <span className="font-luxury-display text-luxury-gold italic">reservieren</span>
         </h2>
         <div className="mx-auto mt-4 h-px w-14 bg-luxury-gold/90" aria-hidden />
       </header>
 
-      <div className="mt-10 space-y-8">
-        <div className="grid gap-8 sm:grid-cols-2 sm:gap-x-10">
+      <div className="mt-10 space-y-7">
+        <div className="grid gap-7 sm:grid-cols-2 sm:gap-x-8">
           <div>
+            <FieldLabel htmlFor="reservation-customer-name">Vollständiger Name *</FieldLabel>
             <input
+              id="reservation-customer-name"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
               className={UNDERLINE_CONTROL}
-              placeholder="Vollständiger Name *"
               autoComplete="name"
               aria-invalid={fieldErrors.name ? true : undefined}
             />
             <FieldError message={fieldErrors.name} />
           </div>
           <div>
+            <FieldLabel htmlFor="reservation-customer-phone">Telefon *</FieldLabel>
             <input
+              id="reservation-customer-phone"
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
               className={UNDERLINE_CONTROL}
-              placeholder="Telefon *"
               autoComplete="tel"
               inputMode="tel"
               aria-invalid={fieldErrors.phone ? true : undefined}
@@ -221,11 +267,9 @@ export function PublicInlineReservationForm({
           </div>
         </div>
 
-        <div className="grid gap-8 sm:grid-cols-3 sm:gap-x-8">
+        <div className="grid gap-7 sm:grid-cols-2 sm:gap-x-8">
           <div>
-            <label className="sr-only" htmlFor="reservation-party-size">
-              Personen
-            </label>
+            <FieldLabel htmlFor="reservation-party-size">Personen</FieldLabel>
             <select
               id="reservation-party-size"
               value={partySize}
@@ -242,9 +286,7 @@ export function PublicInlineReservationForm({
             <FieldError message={fieldErrors.partySize} />
           </div>
           <div>
-            <label className="sr-only" htmlFor="reservation-date">
-              Datum
-            </label>
+            <FieldLabel htmlFor="reservation-date">Datum *</FieldLabel>
             <select
               id="reservation-date"
               value={reservationDate}
@@ -266,86 +308,85 @@ export function PublicInlineReservationForm({
             </select>
             <FieldError message={fieldErrors.date} />
           </div>
-          <div>
-            <label className="sr-only" htmlFor="reservation-time">
-              Uhrzeit
-            </label>
-            <select
-              id="reservation-time"
-              value={reservationTime}
-              onChange={(e) => setReservationTime(e.target.value)}
-              disabled={!reservationDate}
-              className={cn(
-                UNDERLINE_CONTROL,
-                SELECT_CHEVRON,
-                "cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
-              )}
-              aria-invalid={fieldErrors.time ? true : undefined}
-            >
-              <option value="" className="bg-stone-900 text-stone-100">
-                {reservationDate ? "Uhrzeit *" : "Zuerst Datum"}
-              </option>
-              {reservationTimeOptions.map((t) => (
-                <option key={t.value} value={t.value} className="bg-stone-900 text-stone-100">
-                  {t.label}
-                </option>
-              ))}
-            </select>
-            <FieldError message={fieldErrors.time} />
-          </div>
         </div>
 
         <div>
+          <FieldLabel htmlFor="reservation-time">Uhrzeit *</FieldLabel>
+          <select
+            id="reservation-time"
+            value={reservationTime}
+            onChange={(e) => setReservationTime(e.target.value)}
+            disabled={!reservationDate}
+            className={cn(
+              UNDERLINE_CONTROL,
+              SELECT_CHEVRON,
+              "cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+            )}
+            aria-invalid={fieldErrors.time ? true : undefined}
+          >
+            <option value="" className="bg-stone-900 text-stone-100">
+              {reservationDate ? "Uhrzeit wählen" : "Zuerst Datum wählen"}
+            </option>
+            {reservationTimeOptions.map((t) => (
+              <option key={t.value} value={t.value} className="bg-stone-900 text-stone-100">
+                {t.label}
+              </option>
+            ))}
+          </select>
+          <FieldError message={fieldErrors.time} />
+        </div>
+
+        <div>
+          <FieldLabel htmlFor="reservation-email">E-Mail (optional)</FieldLabel>
           <input
+            id="reservation-email"
             type="email"
             value={customerEmail}
             onChange={(e) => setCustomerEmail(e.target.value)}
             className={UNDERLINE_CONTROL}
-            placeholder="E-Mail (optional)"
             autoComplete="email"
             aria-invalid={fieldErrors.email ? true : undefined}
           />
           <FieldError message={fieldErrors.email} />
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-2 lg:gap-10 lg:items-stretch">
-          <div>
-            <textarea
-              value={reservationNotes}
-              onChange={(e) => setReservationNotes(e.target.value)}
-              rows={5}
-              className={cn(
-                "w-full resize-y rounded-sm border border-luxury-gold/45 bg-black/25 px-3 py-3",
-                "font-serif text-base text-luxury-cream placeholder:text-stone-400/85 sm:text-sm",
-                "outline-none transition-colors focus:border-luxury-gold",
-              )}
-              placeholder="Hinweis zur Reservierung (optional)"
-            />
-          </div>
+        <div>
+          <FieldLabel htmlFor="reservation-notes">Hinweis zur Reservierung (optional)</FieldLabel>
+          <textarea
+            id="reservation-notes"
+            value={reservationNotes}
+            onChange={(e) => setReservationNotes(e.target.value)}
+            rows={4}
+            className={cn(
+              "w-full resize-y rounded-xl border border-luxury-gold/45 bg-black/20 px-3 py-3",
+              "font-serif text-base text-luxury-cream placeholder:text-stone-400/85 sm:text-sm",
+              "outline-none transition-colors focus:border-luxury-gold",
+            )}
+          />
+        </div>
 
-          <div className="flex min-h-full flex-col justify-between gap-6">
-            <LegalConsentCheckbox
-              checked={legalAccepted}
-              onChange={(accepted) => setLegalAccepted(accepted)}
-              tone="dark"
-              onRememberScroll={rememberScrollAnchor}
-              linkClassName="text-luxury-gold underline underline-offset-2"
-            />
-            <FieldError message={fieldErrors.legal} />
-            {reservationError ? <FieldError message={reservationError} /> : null}
-            <button
-              type="submit"
-              disabled={reservationSubmitting}
-              className={cn(
-                ORDERING_TOUCH,
-                "mt-auto w-full min-h-12 border border-luxury-gold/40 bg-luxury-gold-fill px-6 py-3.5",
-                "font-serif text-base font-semibold tracking-wide text-stone-950 uppercase sm:text-sm",
-                "transition hover:brightness-105 active:brightness-95 disabled:opacity-55",
-              )}
-            >
-              {reservationSubmitting ? "Wird gesendet…" : "Tisch reservieren"}
-            </button>
-          </div>
+        <div className="space-y-4">
+          <LegalConsentCheckbox
+            checked={legalAccepted}
+            onChange={(accepted) => setLegalAccepted(accepted)}
+            tone="dark"
+            onRememberScroll={rememberScrollAnchor}
+            linkClassName="text-luxury-gold underline underline-offset-2"
+          />
+          <FieldError message={fieldErrors.legal} />
+          {reservationError ? <FieldError message={reservationError} /> : null}
+          <button
+            type="submit"
+            disabled={reservationSubmitting}
+            className={cn(
+              ORDERING_TOUCH,
+              "w-full min-h-12 rounded-full border border-luxury-gold/40 bg-luxury-gold-fill px-8 py-3.5",
+              "font-serif text-sm font-semibold tracking-[0.14em] text-stone-950 uppercase",
+              "transition hover:brightness-105 active:brightness-95 disabled:opacity-55",
+            )}
+          >
+            {reservationSubmitting ? "Wird gesendet…" : "Tisch reservieren"}
+          </button>
         </div>
       </div>
     </form>

@@ -1,22 +1,22 @@
-/** Anchor id for the homepage inline reservation form. */
+/** Anchor id for the reservation form panel (modal or legacy inline). */
 export const RESERVATION_FORM_ID = "reservation-form" as const;
 
-/** Legacy event name; listeners should scroll to {@link RESERVATION_FORM_ID}. */
+/** Legacy section id; hash links should open the modal instead of scrolling. */
+export const RESERVATION_SECTION_LEGACY_ID = "reservations" as const;
+
 export const OPEN_RESERVATION_EVENT = "adria:open-reservation" as const;
 
-const SCROLL_FOCUS_DELAY_MS = 450;
-
-export function scrollToReservationForm() {
+export function openReservationModal() {
   if (typeof window === "undefined") return;
-  const target = document.getElementById(RESERVATION_FORM_ID);
-  target?.scrollIntoView({ behavior: "smooth", block: "start" });
-  window.setTimeout(() => {
-    target?.focus({ preventScroll: true });
-  }, SCROLL_FOCUS_DELAY_MS);
   window.dispatchEvent(new CustomEvent(OPEN_RESERVATION_EVENT));
 }
 
-/** @deprecated Use {@link scrollToReservationForm}. */
+/** Opens the centered reservation modal (replaces scrolling to an inline block). */
+export function scrollToReservationForm() {
+  openReservationModal();
+}
+
+/** @deprecated Use {@link openReservationModal}. */
 export function requestReservationModal() {
-  scrollToReservationForm();
+  openReservationModal();
 }

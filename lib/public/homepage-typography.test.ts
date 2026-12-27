@@ -21,8 +21,9 @@ describe("homepage typography styles", () => {
     assert.doesNotMatch(publicCtaWineClass, /#8f0f14/);
   });
 
-  it("uses surface-cream token on light homepage sections", () => {
-    assert.match(sectionSurfaceClass.cream, /bg-surface-cream/);
+  it("uses unified dark public section surfaces", () => {
+    assert.match(sectionSurfaceClass.cream, /bg-public-dark-surface/);
+    assert.match(sectionSurfaceClass.creamReviews, /bg-public-dark-surface/);
     assert.match(heroScriptClass, /text-hero-script/);
   });
 });

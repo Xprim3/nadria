@@ -1,15 +1,13 @@
-import Image from "@/components/AppImage";
+import { HeroGoldLineLogo } from "@/components/public/HeroGoldLineLogo";
+import { HeroVideoBackground } from "@/components/public/HeroVideoBackground";
 import { LuxuryReserveButton } from "@/components/public/luxury/LuxuryReserveButton";
 import {
   luxuryHeroGoldBtnClass,
   luxuryHeroOutlineBtnClass,
 } from "@/components/public/luxury/styles";
+import { cn } from "@/lib/cn";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import Link from "next/link";
-
-const HERO_INTERIOR_SRC = "/images/hero-interior-3d-logo.jpg";
-const HERO_INTERIOR_ALT =
-  "Gastraum der Pizzeria Adria mit gedeckten Tischen und dem Adria Logo";
 
 export function HeroSection({
   restaurant,
@@ -24,68 +22,57 @@ export function HeroSection({
   return (
     <section
       id="hero"
-      className="relative isolate flex flex-col overflow-hidden bg-luxury-dark text-luxury-cream max-sm:h-svh max-sm:max-h-svh max-sm:min-h-svh min-h-[max(680px,100svh)]"
+      className="relative isolate flex min-h-[max(680px,100svh)] flex-col overflow-hidden bg-public-dark-surface text-luxury-cream max-sm:min-h-svh max-sm:max-h-svh max-sm:h-svh"
       aria-labelledby="hero-title"
     >
-      <div className="hero-interior-frame z-0">
-        <Image
-          src={HERO_INTERIOR_SRC}
-          alt={HERO_INTERIOR_ALT}
-          fill
-          priority
-          fetchPriority="high"
-          sizes="100vw"
-          className="hero-interior-bg object-cover"
-        />
-      </div>
+      <HeroVideoBackground />
       <div className="luxury-hero-scrim pointer-events-none absolute inset-0 z-[1]" aria-hidden />
 
-      <div className="relative z-10 flex flex-1 flex-col">
-        <div className="hero-copy flex min-h-0 flex-1 flex-col items-center justify-between px-5 pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] text-center max-sm:justify-start lg:items-start lg:justify-center lg:px-10 lg:pb-14 lg:pt-[calc(var(--site-header-h,5.25rem)+2rem)] lg:text-left xl:px-12 xl:pb-8 xl:pt-[calc(var(--site-header-h,6.5rem)+3.35rem)] xl:-translate-y-2">
-          <div className="hero-copy-spacer max-lg:min-h-[11.25rem] lg:hidden" aria-hidden />
-          <div className="flex w-full max-w-[36rem] flex-col items-center lg:items-start xl:max-w-[44rem]">
-            <p className="font-luxury-sans text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-luxury-cream/90 sm:text-xs">
-              Ristorante Pizzeria
-            </p>
-            <h1
-              id="hero-title"
-              className="mt-3 font-luxury-serif text-[clamp(2.6rem,11vw,3.35rem)] font-normal leading-[0.95] tracking-[-0.02em] text-luxury-cream lg:mt-4 lg:text-[clamp(3.25rem,5.4vw,4.5rem)] xl:text-[4.6rem]"
-            >
-              <span className="sr-only">{restaurant.name}. </span>
-              Traditionelle
-              <span className="hero-headline-italic mt-1 block font-luxury-display text-[1.05em] italic leading-[0.95] tracking-[-0.02em] text-luxury-gold max-lg:whitespace-nowrap">
-                italienische Küche.
-              </span>
-            </h1>
-            <p className="mt-4 max-w-[22rem] font-luxury-sans text-[0.9375rem] leading-relaxed text-luxury-cream/90 sm:text-base xl:mt-5 xl:max-w-none xl:text-lg">
-              Ein herzlicher Ort für italienisches Essen.
-            </p>
-            <div className="mt-7 hidden w-auto flex-row items-center gap-3.5 lg:mt-8 lg:flex xl:mt-5">
-              <Link
-                href={orderHref}
-                {...(orderingEnabled
-                  ? {}
-                  : { target: "_blank", rel: "external noopener noreferrer" })}
-                className={`${luxuryHeroGoldBtnClass} xl:min-w-[12.3rem] xl:px-8`}
-              >
-                Online bestellen
-              </Link>
-              <LuxuryReserveButton className={`${luxuryHeroOutlineBtnClass} xl:min-w-[12.3rem] xl:px-8`}>
-                Tisch reservieren
-              </LuxuryReserveButton>
-            </div>
-          </div>
-          <div className="hero-copy-actions mt-8 flex w-full max-w-[28rem] flex-col items-stretch gap-3 lg:hidden">
+      <div className="hero-center-gold-logo-slot pointer-events-none absolute inset-x-0 z-[10]" aria-hidden>
+        <HeroGoldLineLogo className="hero-center-gold-logo" />
+      </div>
+
+      <div
+        className={cn(
+          "hero-copy relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-5 text-center",
+          "max-sm:justify-end max-sm:pb-[max(5.1rem,env(safe-area-inset-bottom,0px))] max-sm:pt-[calc(var(--site-header-h,5.25rem)+0.5rem)]",
+          "sm:max-lg:justify-end sm:max-lg:pb-[max(5.75rem,env(safe-area-inset-bottom,0px))] sm:max-lg:pt-[calc(var(--site-header-h,5.25rem)+0.75rem)]",
+          /* Desktop: globals.css reserves the upper band for the absolute logo and pins copy lower. */
+          "pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] sm:px-6 lg:justify-end",
+        )}
+      >
+        <div className="mx-auto flex w-full max-w-[36rem] flex-col items-center sm:max-w-xl lg:max-w-2xl xl:max-w-[44rem]">
+          <h1
+            id="hero-title"
+            className="font-luxury-serif text-[clamp(2.6rem,11vw,3.35rem)] font-normal leading-[0.95] tracking-[-0.02em] text-luxury-cream lg:text-[clamp(3.25rem,5.4vw,4.5rem)] xl:text-[4.6rem]"
+          >
+            <span className="sr-only">{restaurant.name}. </span>
+            Traditionelle
+            <span className="hero-headline-italic mt-1 block font-luxury-display text-[1.05em] italic leading-[0.95] tracking-[-0.02em] text-luxury-gold max-lg:whitespace-nowrap">
+              italienische Küche.
+            </span>
+          </h1>
+          <p className="mt-4 max-w-[22rem] font-luxury-sans text-[0.9375rem] leading-relaxed text-luxury-cream/90 sm:max-w-md sm:text-base xl:mt-5 xl:max-w-lg xl:text-lg">
+            Ein herzlicher Ort für italienisches Essen.
+          </p>
+          <div
+            className={cn(
+              "hero-copy-actions mt-7 flex w-full max-w-[28rem] flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center",
+              "lg:mt-8 xl:mt-5",
+            )}
+          >
             <Link
               href={orderHref}
               {...(orderingEnabled
                 ? {}
                 : { target: "_blank", rel: "external noopener noreferrer" })}
-              className={luxuryHeroGoldBtnClass}
+              className={cn(luxuryHeroGoldBtnClass, "sm:w-auto lg:min-w-[12.3rem] lg:px-8")}
             >
               Online bestellen
             </Link>
-            <LuxuryReserveButton className={luxuryHeroOutlineBtnClass}>
+            <LuxuryReserveButton
+              className={cn(luxuryHeroOutlineBtnClass, "sm:w-auto lg:min-w-[12.3rem] lg:px-8")}
+            >
               Tisch reservieren
             </LuxuryReserveButton>
           </div>

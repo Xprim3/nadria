@@ -1,11 +1,40 @@
 import Link from "next/link";
-import { PublicEyebrow } from "@/components/public/ui";
 import type { PublicSitePayload } from "@/lib/data/public-site";
-import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
+import { luxuryWrapClass } from "@/components/public/luxury/styles";
 
-const fallbackAddress = ["Koblenzer Str. 1F", "54293 Trier", "Deutschland"];
-const fallbackPhone = "+49 651 966 45 88";
+const fallbackAddressLine = "Koblenzer Str. 1F, 54293 Trier, Deutschland";
+const fallbackPhone = "0651 / 9664588";
 const fallbackEmail = "pizzeria@adriatrier.de";
+const footerTagline = "Authentic Italian Cuisine";
+const footerDescription =
+  "Authentische italienische Küche, herzliche Gastfreundschaft und entspannte Abende in Trier-Quint.";
+
+const footerNav = [
+  { href: "#about", label: "Über uns" },
+  { href: "#teller", label: "Galerie" },
+  { href: "#reviews", label: "Bewertungen" },
+  { href: "#contact", label: "Kontakt" },
+] as const;
+
+function formatFooterAddress(restaurant: PublicSitePayload["restaurant"]) {
+  const street = restaurant.address_line?.trim();
+  if (!street) {
+    return fallbackAddressLine;
+  }
+  const cityLine = [restaurant.postal_code?.trim(), restaurant.city?.trim()]
+    .filter(Boolean)
+    .join(" ");
+  const country = restaurant.country?.trim();
+  return [street, cityLine, country].filter(Boolean).join(", ");
+}
+
+function formatFooterPhone(phone: string) {
+  const compact = phone.replace(/[^\d+]/g, "");
+  if (compact === "06519664588" || compact === "+496519664588") {
+    return "0651 / 9664588";
+  }
+  return phone;
+}
 
 export function SiteFooter({
   restaurant,
@@ -16,72 +45,39 @@ export function SiteFooter({
   telHref: string | null;
   mailtoHref: string | null;
 }) {
-  const footerNav = [
-    { href: "#about", label: "Über uns" },
-    { href: "#gallery", label: "Galerie" },
-    { href: "#reviews", label: "Bewertungen" },
-    { href: "#contact", label: "Kontakt" },
-  ] as const;
-  const addressParts = [
-    restaurant.address_line,
-    [restaurant.postal_code, restaurant.city].filter(Boolean).join(" "),
-    restaurant.country,
-  ].filter((x) => x && String(x).trim());
-  const address =
-    addressParts.length > 1 ? addressParts.join(", ") : fallbackAddress.join(", ");
-  const phone = restaurant.phone?.trim() || fallbackPhone;
-  const email = restaurant.email?.trim() || fallbackEmail;
   const brandName = restaurant.name?.trim() || "Pizzeria Adria";
-  const brandTagline = restaurant.tagline?.trim() || "Pizzeria & Restaurant";
-  const footerDescription =
-    restaurant.story
-      ?.split(/\n+/)
-      .map((line) => line.trim())
-      .find(Boolean) ||
-    "Authentische italienische Küche, herzliche Gastfreundschaft und entspannte Abende in Trier-Quint.";
-  const socialLinks = [
-    isSafeHttpsUrlForRender(restaurant.social_instagram)
-      ? { href: restaurant.social_instagram!, label: "Instagram" }
-      : null,
-    isSafeHttpsUrlForRender(restaurant.social_facebook)
-      ? { href: restaurant.social_facebook!, label: "Facebook" }
-      : null,
-  ].filter((link): link is { href: string; label: string } => Boolean(link));
+  const addressLine = formatFooterAddress(restaurant);
+  const phoneRaw = restaurant.phone?.trim() || fallbackPhone;
+  const phone = formatFooterPhone(phoneRaw);
+  const email = restaurant.email?.trim() || fallbackEmail;
 
   return (
-    <footer className="relative overflow-hidden bg-stone-950 text-stone-100">
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_16%_10%,rgba(245,158,11,0.16),transparent_32%),radial-gradient(circle_at_86%_78%,rgba(127,29,29,0.22),transparent_38%)]"
-        aria-hidden
-      />
-      <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-16">
-        <div className="grid gap-10 lg:grid-cols-[1.25fr_0.75fr_0.8fr] lg:gap-12">
-          <div>
-            <Link
-              href="#top"
-              className="inline-block font-serif text-4xl font-medium leading-none tracking-tight text-white transition hover:text-amber-100"
-            >
+    <footer
+      id="footer"
+      className="relative overflow-hidden bg-public-dark-surface text-luxury-cream"
+    >
+      <div className={`${luxuryWrapClass} relative py-16 sm:py-20`}>
+        <div className="grid gap-12 sm:grid-cols-2 sm:items-start sm:gap-x-10 lg:grid-cols-3 lg:gap-x-16">
+          <div className="min-w-0 lg:max-w-sm">
+            <p className="font-luxury-serif text-[clamp(1.85rem,3vw,2.35rem)] leading-tight font-normal tracking-tight text-luxury-gold">
               {brandName}
-            </Link>
-            <PublicEyebrow tone="onFooter" tracking="md" className="mt-3">
-              {brandTagline}
-            </PublicEyebrow>
-            <p className="mt-6 max-w-md text-sm leading-relaxed text-stone-300">
+            </p>
+            <p className="mt-3 font-luxury-sans text-[0.68rem] font-medium tracking-[0.28em] text-luxury-gold uppercase sm:text-[0.72rem]">
+              {footerTagline}
+            </p>
+            <p className="mt-5 max-w-md font-luxury-sans text-[0.95rem] leading-relaxed text-luxury-cream/80">
               {footerDescription}
             </p>
           </div>
 
-          <nav aria-label="Footer navigation">
-            <PublicEyebrow tone="onFooter" tracking="tight">
+          <nav aria-label="Footer navigation" className="min-w-0">
+            <h3 className="font-luxury-sans text-[0.72rem] font-medium tracking-[0.26em] text-luxury-gold uppercase">
               Entdecken
-            </PublicEyebrow>
-            <ul className="mt-5 grid gap-3 text-sm text-stone-300">
+            </h3>
+            <ul className="mt-5 grid gap-3 font-luxury-sans text-[0.95rem] text-luxury-cream/85">
               {footerNav.map((item) => (
                 <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="underline-offset-4 transition hover:text-white hover:underline"
-                  >
+                  <Link href={item.href} className="transition hover:text-luxury-gold">
                     {item.label}
                   </Link>
                 </li>
@@ -89,66 +85,47 @@ export function SiteFooter({
             </ul>
           </nav>
 
-          <div>
-            <PublicEyebrow tone="onFooter" tracking="tight">
+          <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+            <h3 className="font-luxury-sans text-[0.72rem] font-medium tracking-[0.26em] text-luxury-gold uppercase">
               Kontakt
-            </PublicEyebrow>
-            <div className="mt-5 space-y-3 text-sm leading-relaxed text-stone-300">
-              <p>{address}</p>
+            </h3>
+            <div className="mt-5 space-y-3 font-luxury-sans text-[0.95rem] leading-relaxed text-luxury-cream/85">
+              <p>{addressLine}</p>
               <p>
                 <a
                   href={telHref ?? "tel:+496519664588"}
-                  className="underline-offset-4 transition hover:text-white hover:underline"
+                  className="transition hover:text-luxury-gold"
                 >
                   {phone}
                 </a>
               </p>
               <p>
                 <a
-                  href={mailtoHref ?? "mailto:pizzeria@adriatrier.de"}
-                  className="wrap-break-word underline-offset-4 transition hover:text-white hover:underline"
+                  href={mailtoHref ?? `mailto:${fallbackEmail}`}
+                  className="wrap-break-word transition hover:text-luxury-gold"
                 >
                   {email}
                 </a>
               </p>
             </div>
-
-            {socialLinks.length > 0 ? (
-              <div className="mt-7">
-                <PublicEyebrow tone="onFooter" tracking="tight">
-                  Folgen
-                </PublicEyebrow>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  {socialLinks.map((link) => (
-                    <a
-                      key={link.href}
-                      href={link.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-stone-200 transition hover:border-amber-200/70 hover:bg-white/10 hover:text-white"
-                    >
-                      {link.label}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            ) : null}
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-5 border-t border-white/10 pt-6 text-sm text-stone-400 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} {brandName}. Alle Rechte vorbehalten.</p>
+        <div className="mt-14 flex flex-col gap-4 border-t border-luxury-cream/15 pt-6 font-luxury-sans text-[0.85rem] text-luxury-cream/55 sm:mt-16 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <p className="min-w-0">
+            © {new Date().getFullYear()} {brandName}. Alle Rechte vorbehalten.
+          </p>
           <nav
-            className="flex flex-wrap gap-x-6 gap-y-2"
+            className="flex flex-wrap gap-x-5 gap-y-2 sm:justify-end"
             aria-label="Legal"
           >
-            <Link className="transition hover:text-white" href="/imprint">
+            <Link className="transition hover:text-luxury-cream" href="/imprint">
               Impressum
             </Link>
-            <Link className="transition hover:text-white" href="/privacy">
+            <Link className="transition hover:text-luxury-cream" href="/privacy">
               Datenschutz
             </Link>
-            <Link className="transition hover:text-white" href="/agb">
+            <Link className="transition hover:text-luxury-cream" href="/agb">
               AGB
             </Link>
           </nav>
