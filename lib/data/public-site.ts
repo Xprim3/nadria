@@ -1,4 +1,6 @@
+import { PUBLIC_CONTENT_CACHE_TAG } from "@/lib/data/public-content-cache";
 import { formatOpeningHoursLine, weekdayLabel } from "@/lib/format";
+import { unstable_cache } from "next/cache";
 import { getOpenStatus, type OpenStatusResult } from "@/lib/open-status";
 import type { PublicPromoPoster } from "@/lib/promo";
 import { firstRow, getSql, rowsAsArray } from "@/lib/db";
@@ -190,7 +192,7 @@ function mapActivePromoPosters(
   ];
 }
 
-export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
+async function loadPublicSiteDataUncached(): Promise<PublicSitePayload | null> {
   try {
     const sql = getSql();
     if (!sql) return null;
@@ -405,7 +407,17 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
   }
 }
 
-export async function loadRestaurantLegal() {
+const loadPublicSiteDataCached = unstable_cache(
+  loadPublicSiteDataUncached,
+  ["loadPublicSiteData"],
+  { tags: [PUBLIC_CONTENT_CACHE_TAG] },
+);
+
+export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
+  return loadPublicSiteDataCached();
+}
+
+async function loadRestaurantLegalUncached() {
   try {
     const sql = getSql();
     if (!sql) return null;
@@ -425,4 +437,14 @@ export async function loadRestaurantLegal() {
   } catch {
     return null;
   }
+}
+
+const loadRestaurantLegalCached = unstable_cache(
+  loadRestaurantLegalUncached,
+  ["loadRestaurantLegal"],
+  { tags: [PUBLIC_CONTENT_CACHE_TAG] },
+);
+
+export async function loadRestaurantLegal() {
+  return loadRestaurantLegalCached();
 }

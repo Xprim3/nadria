@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   playAdminChime,
@@ -37,6 +37,7 @@ import {
   partitionAdminOrdersBoardByStatus,
 } from "@/lib/admin/admin-orders-board-filter";
 import { buildAdminOrderActiveDisplayNumberById } from "@/lib/admin/admin-order-sequential";
+import { useIntervalWhenVisible } from "@/lib/admin/use-interval-when-visible";
 
 type FilterId = "all" | "pending" | "active" | "completed";
 type FulfillmentFilter = "all" | "pickup" | "delivery";
@@ -74,15 +75,7 @@ export function OrdersBoard() {
     return result.data.orders;
   }, [soundOn]);
 
-  useEffect(() => {
-    const tick = () => void load();
-    const boot = window.setTimeout(tick, 0);
-    const id = window.setInterval(tick, 6000);
-    return () => {
-      window.clearTimeout(boot);
-      window.clearInterval(id);
-    };
-  }, [load]);
+  useIntervalWhenVisible(() => void load(), 6000);
 
   const fulfillmentScoped = useMemo(() => {
     switch (fulfillment) {

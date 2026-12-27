@@ -1,3 +1,4 @@
+import { PUBLIC_CONTENT_CACHE_TAG } from "@/lib/data/public-content-cache";
 import {
   mapMenuItemRow,
   type CatalogDeliveryZone,
@@ -8,6 +9,7 @@ import type { HoursRow } from "@/lib/ordering/hours";
 import { getOpenStatus, type OpenStatusResult } from "@/lib/open-status";
 import { firstRow, getSql, rowsAsArray } from "@/lib/db";
 import { getGalleryImageUrl } from "@/lib/storage/public-urls";
+import { unstable_cache } from "next/cache";
 
 export type OrderingSettingsPublic = {
   ordering_enabled: boolean;
@@ -94,7 +96,7 @@ export async function loadOrderingOpenStatus(): Promise<OpenStatusResult> {
   }
 }
 
-export async function loadOrderingEnabledFlag(): Promise<boolean> {
+async function loadOrderingEnabledFlagUncached(): Promise<boolean> {
   try {
     const sql = getSql();
     if (!sql) return false;
@@ -112,7 +114,19 @@ export async function loadOrderingEnabledFlag(): Promise<boolean> {
   }
 }
 
-export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayload | null> {
+const loadOrderingEnabledFlagCached = unstable_cache(
+  loadOrderingEnabledFlagUncached,
+  ["loadOrderingEnabledFlag"],
+  { tags: [PUBLIC_CONTENT_CACHE_TAG] },
+);
+
+export async function loadOrderingEnabledFlag(): Promise<boolean> {
+  return loadOrderingEnabledFlagCached();
+}
+
+type OrderingStorefrontCached = Omit<OrderingStorefrontPayload, "openStatus">;
+
+async function loadOrderingStorefrontUncached(): Promise<OrderingStorefrontCached | null> {
   try {
     const sql = getSql();
     if (!sql) return null;
@@ -199,7 +213,6 @@ export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayloa
         };
 
     const hours = rowsAsArray<HoursRow>(hoursQ);
-    const openStatus = getOpenStatus(new Date(), hours);
 
     const deliveryZones = rowsAsArray<CatalogDeliveryZone>(zonesQ).map((z) => ({
       ...z,
@@ -324,7 +337,6 @@ export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayloa
       restaurant: mapOrderingReservationRestaurant(restaurant, galleryPaths),
       settings,
       hours,
-      openStatus,
       deliveryZones,
       categories: categories.map((c) => ({
         ...c,
@@ -335,6 +347,19 @@ export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayloa
   } catch {
     return null;
   }
+}
+
+const loadOrderingStorefrontCached = unstable_cache(
+  loadOrderingStorefrontUncached,
+  ["loadOrderingStorefront"],
+  { tags: [PUBLIC_CONTENT_CACHE_TAG] },
+);
+
+export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayload | null> {
+  const data = await loadOrderingStorefrontCached();
+  if (!data) return null;
+  const openStatus = getOpenStatus(new Date(), data.hours);
+  return { ...data, openStatus };
 }
 
 export async function loadOrderingCatalogForRestaurant(

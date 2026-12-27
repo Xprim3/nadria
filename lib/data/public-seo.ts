@@ -1,8 +1,10 @@
+import { PUBLIC_CONTENT_CACHE_TAG } from "@/lib/data/public-content-cache";
 import { firstRow, getSql } from "@/lib/db";
+import { unstable_cache } from "next/cache";
 
 type SeoRow = { name: string; tagline: string | null };
 
-export async function loadPublicSeo() {
+async function loadPublicSeoUncached() {
   try {
     const sql = getSql();
     if (!sql) return null;
@@ -17,4 +19,14 @@ export async function loadPublicSeo() {
   } catch {
     return null;
   }
+}
+
+const loadPublicSeoCached = unstable_cache(
+  loadPublicSeoUncached,
+  ["loadPublicSeo"],
+  { tags: [PUBLIC_CONTENT_CACHE_TAG] },
+);
+
+export async function loadPublicSeo() {
+  return loadPublicSeoCached();
 }

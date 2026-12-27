@@ -3,7 +3,7 @@
 import type { SVGProps } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { signOut } from "@/app/actions/auth";
 import {
   adminNavCollapsibles,
@@ -17,6 +17,7 @@ import { AdminNavCollapsibleGroup } from "@/components/admin/AdminNavCollapsible
 import { AdminButton } from "@/components/admin/ui/AdminButton";
 import { AdminBadge } from "@/components/admin/ui/AdminBadge";
 import { IconExternal } from "@/components/admin/icons";
+import { useIntervalWhenVisible } from "@/lib/admin/use-interval-when-visible";
 
 type PendingCounts = { pendingOrders: number; pendingReservations: number };
 
@@ -210,27 +211,20 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pendingAlertTotal =
     pendingCounts.pendingOrders + pendingCounts.pendingReservations;
 
-  useEffect(() => {
-    let cancelled = false;
-    const fetchCounts = async () => {
-      try {
-        const res = await fetch("/api/admin/pending-counts", {
-          cache: "no-store",
-        });
-        if (!res.ok || cancelled) return;
-        const json = (await res.json()) as PendingCounts;
-        if (!cancelled) setPendingCounts(json);
-      } catch {
-        // ignore
-      }
-    };
-    void fetchCounts();
-    const id = window.setInterval(() => void fetchCounts(), 10_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(id);
-    };
+  const fetchCounts = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/pending-counts", {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const json = (await res.json()) as PendingCounts;
+      setPendingCounts(json);
+    } catch {
+      // ignore
+    }
   }, []);
+
+  useIntervalWhenVisible(() => void fetchCounts(), 10_000);
 
   useEffect(() => {
     if (!drawerOpen) return;
