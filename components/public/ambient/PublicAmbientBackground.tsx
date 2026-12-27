@@ -2,9 +2,12 @@
 
 import {
   STAR_COLORS,
+  STAR_PARALLAX_PX,
+  STAR_POINTER_LERP,
+  STAR_SCROLL_DRIFT,
   createStarfield,
   starAlpha,
-  starCountForWidth,
+  starCountForViewport,
   type Star,
 } from "@/lib/public/starfield";
 import { usePathname } from "next/navigation";
@@ -34,7 +37,8 @@ export function PublicAmbientBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const starsRef = useRef<Star[]>([]);
   const rafRef = useRef<number>(0);
-  const pointerRef = useRef({ x: 0, y: 0 });
+  const pointerTargetRef = useRef({ x: 0.5, y: 0.5 });
+  const pointerSmoothRef = useRef({ x: 0.5, y: 0.5 });
   const scrollRef = useRef(0);
   const reduceMotion = useSyncExternalStore(
     subscribeReducedMotion,
@@ -64,7 +68,7 @@ export function PublicAmbientBackground() {
     if (!ctx) return;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 640 ? 1.25 : 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 640 ? 1.5 : 2);
       const w = window.innerWidth;
       const h = window.innerHeight;
       canvas.width = Math.floor(w * dpr);
@@ -72,7 +76,11 @@ export function PublicAmbientBackground() {
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      starsRef.current = createStarfield(w, h, starCountForWidth(w));
+      starsRef.current = createStarfield(
+        w,
+        h,
+        starCountForViewport(w, h),
+      );
     };
 
     const onScroll = () => {
@@ -80,10 +88,13 @@ export function PublicAmbientBackground() {
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (window.innerWidth < 768) return;
-      const nx = (event.clientX / window.innerWidth - 0.5) * 2;
-      const ny = (event.clientY / window.innerHeight - 0.5) * 2;
-      pointerRef.current = { x: nx, y: ny };
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (w <= 0 || h <= 0) return;
+      pointerTargetRef.current = {
+        x: event.clientX / w,
+        y: event.clientY / h,
+      };
     };
 
     resize();
@@ -97,19 +108,43 @@ export function PublicAmbientBackground() {
       const h = window.innerHeight;
       ctx.clearRect(0, 0, w, h);
 
-      const scrollShift = reduceMotion ? 0 : scrollRef.current * 0.08;
-      const parallaxX = reduceMotion ? 0 : pointerRef.current.x * 10;
-      const parallaxY = reduceMotion ? 0 : pointerRef.current.y * 8;
+      const smooth = pointerSmoothRef.current;
+      const target = pointerTargetRef.current;
+      if (!reduceMotion) {
+        smooth.x += (target.x - smooth.x) * STAR_POINTER_LERP;
+        smooth.y += (target.y - smooth.y) * STAR_POINTER_LERP;
+      } else {
+        smooth.x = 0.5;
+        smooth.y = 0.5;
+      }
+
+      const pointerOffsetX = smooth.x - 0.5;
+      const pointerOffsetY = smooth.y - 0.5;
+      const scrollY = scrollRef.current;
 
       for (const star of starsRef.current) {
-        const px = star.x + parallaxX * star.parallax;
-        const py =
-          ((star.y + scrollShift * star.parallax) % (h + 40)) - 20 + parallaxY * star.parallax;
+        const parallaxX = reduceMotion
+          ? 0
+          : pointerOffsetX * star.depth * STAR_PARALLAX_PX;
+        const parallaxY = reduceMotion
+          ? 0
+          : pointerOffsetY * star.depth * STAR_PARALLAX_PX;
+        const scrollShift = reduceMotion ? 0 : scrollY * STAR_SCROLL_DRIFT * star.depth;
+
+        const px = star.x + parallaxX;
+        const py = ((star.y + scrollShift) % (h + 48)) - 24 + parallaxY;
         const alpha = starAlpha(star, timeMs, reduceMotion);
+
+        ctx.save();
+        if (star.color === "gold") {
+          ctx.shadowBlur = 5;
+          ctx.shadowColor = "rgba(232, 197, 142, 0.55)";
+        }
         ctx.beginPath();
         ctx.fillStyle = `${STAR_COLORS[star.color]}${alpha})`;
         ctx.arc(px, py, star.radius, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
       }
 
       if (!reduceMotion) {
@@ -139,7 +174,6 @@ export function PublicAmbientBackground() {
       aria-hidden
     >
       <div className="public-ambient-base absolute inset-0" />
-      <div className="public-ambient-pattern absolute inset-0" />
       <canvas ref={canvasRef} className="public-ambient-canvas absolute inset-0" />
     </div>
   );

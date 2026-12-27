@@ -5,20 +5,24 @@ export type Star = {
   baseAlpha: number;
   twinkleSpeed: number;
   twinklePhase: number;
-  parallax: number;
-  color: "cream" | "gold" | "warm";
+  /** 0.1 (near) – 1.0 (far); drives parallax strength */
+  depth: number;
+  color: "cream" | "gold";
 };
 
 export const STAR_COLORS = {
   cream: "rgba(255, 247, 235, ",
   gold: "rgba(232, 197, 142, ",
-  warm: "rgba(216, 173, 112, ",
 } as const;
 
+/** Qissa-like density cap. */
+export function starCountForViewport(width: number, height: number) {
+  return Math.min(180, Math.floor((width * height) / 9000));
+}
+
+/** @deprecated Use starCountForViewport */
 export function starCountForWidth(width: number) {
-  if (width < 640) return 48;
-  if (width < 1024) return 88;
-  return 132;
+  return starCountForViewport(width, 900);
 }
 
 /** Deterministic PRNG for stable star layouts per viewport size. */
@@ -31,17 +35,15 @@ export function createStarfield(width: number, height: number, count: number): S
   };
 
   for (let i = 0; i < count; i += 1) {
-    const colorRoll = rand();
-    const color: Star["color"] =
-      colorRoll > 0.62 ? "gold" : colorRoll > 0.28 ? "cream" : "warm";
+    const color: Star["color"] = rand() < 0.18 ? "gold" : "cream";
     stars.push({
       x: rand() * width,
       y: rand() * height,
-      radius: rand() < 0.12 ? 1.35 : rand() < 0.45 ? 1 : 0.65,
-      baseAlpha: 0.32 + rand() * 0.58,
-      twinkleSpeed: 0.35 + rand() * 1.4,
+      radius: 0.3 + rand() * 1.1,
+      baseAlpha: 0.48 + rand() * 0.46,
+      twinkleSpeed: 0.28 + rand() * 0.95,
       twinklePhase: rand() * Math.PI * 2,
-      parallax: 0.15 + rand() * 0.85,
+      depth: 0.1 + rand() * 0.9,
       color,
     });
   }
@@ -51,6 +53,10 @@ export function createStarfield(width: number, height: number, count: number): S
 export function starAlpha(star: Star, timeMs: number, reducedMotion: boolean) {
   if (reducedMotion) return star.baseAlpha;
   const pulse =
-    0.55 + 0.45 * Math.sin(timeMs * 0.001 * star.twinkleSpeed + star.twinklePhase);
+    0.58 + 0.42 * Math.sin(timeMs * 0.001 * star.twinkleSpeed + star.twinklePhase);
   return star.baseAlpha * pulse;
 }
+
+export const STAR_PARALLAX_PX = 26;
+export const STAR_POINTER_LERP = 0.075;
+export const STAR_SCROLL_DRIFT = 0.035;
