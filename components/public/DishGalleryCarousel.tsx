@@ -74,6 +74,14 @@ function logicalIndex(domIndex: number, dishCount: number) {
   return ((domIndex % dishCount) + dishCount) % dishCount;
 }
 
+function preserveWindowScrollY(run: () => void) {
+  const pageY = window.scrollY;
+  run();
+  if (window.scrollY !== pageY) {
+    window.scrollTo({ top: pageY, left: 0, behavior: "instant" });
+  }
+}
+
 function centerTargetScrollLeft(viewport: HTMLDivElement, slide: HTMLElement) {
   const maxLeft = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
   const target =
@@ -91,19 +99,27 @@ function scrollSlideIntoViewportCenter(
   const prevSnap = viewport.style.scrollSnapType;
   viewport.style.scrollSnapType = "none";
 
+  const applyScroll = () => {
+    if (motion === "smooth") {
+      viewport.scrollTo({ left: targetLeft, behavior: "smooth" });
+    } else {
+      viewport.scrollLeft = targetLeft;
+    }
+  };
+
+  preserveWindowScrollY(applyScroll);
+
+  const restoreSnap = () => {
+    viewport.style.scrollSnapType = prevSnap;
+  };
   if (motion === "smooth") {
-    viewport.scrollTo({ left: targetLeft, behavior: "smooth" });
-    const restoreSnap = () => {
-      viewport.style.scrollSnapType = prevSnap;
-    };
     if ("onscrollend" in viewport) {
       viewport.addEventListener("scrollend", restoreSnap, { once: true });
     } else {
       window.setTimeout(restoreSnap, NORMALIZE_AFTER_SMOOTH_MS);
     }
   } else {
-    viewport.scrollLeft = targetLeft;
-    viewport.style.scrollSnapType = prevSnap;
+    restoreSnap();
   }
 }
 
@@ -253,8 +269,10 @@ export function DishGalleryCarousel({
       slideRefs.current = Array.from({ length: loopCount }, () => null);
     }
     const centerInitial = () => {
-      if (isLooping) jumpToDomIndex(middleStart);
-      else jumpToDomIndex(0);
+      preserveWindowScrollY(() => {
+        if (isLooping) jumpToDomIndex(middleStart);
+        else jumpToDomIndex(0);
+      });
     };
     centerInitial();
     const frame = requestAnimationFrame(centerInitial);
@@ -278,6 +296,7 @@ export function DishGalleryCarousel({
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const el = viewportRef.current;
     if (!el || event.button !== 0) return;
+    if (event.pointerType === "touch") return;
     if (dragRef.current) return;
     dragRef.current = {
       pointerId: event.pointerId,
@@ -318,10 +337,6 @@ export function DishGalleryCarousel({
 
     const didDrag = drag.didDrag;
     const scrollDelta = el.scrollLeft - drag.startScrollLeft;
-    dragRef.current = null;
-    isDraggingRef.current = false;
-    setIsPointerDragging(false);
-    setViewportDragMode(el, false);
 
     let target = nearestDomIndexFromScroll(el, slideRefs.current);
     if (didDrag && scrollDelta >= SWIPE_COMMIT_PX) {
@@ -340,7 +355,21 @@ export function DishGalleryCarousel({
       suppressClickUntilRef.current = performance.now() + CLICK_SUPPRESS_MS;
     }
 
+    dragRef.current = null;
+    isDraggingRef.current = false;
+    setIsPointerDragging(false);
+
     snapToDomIndex(target, didDrag ? "smooth" : "auto");
+
+    const restoreSnapMode = () => setViewportDragMode(el, false);
+    if (!didDrag) {
+      restoreSnapMode();
+    } else if ("onscrollend" in el) {
+      el.addEventListener("scrollend", restoreSnapMode, { once: true });
+      window.setTimeout(restoreSnapMode, NORMALIZE_AFTER_SMOOTH_MS + 60);
+    } else {
+      window.setTimeout(restoreSnapMode, NORMALIZE_AFTER_SMOOTH_MS + 60);
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -379,7 +408,7 @@ export function DishGalleryCarousel({
         onPointerCancelCapture={finishDrag}
         onDragStart={(event) => event.preventDefault()}
         className={cn(
-          "flex w-full max-w-full touch-pan-x gap-4 overflow-x-auto py-[clamp(12px,2vw,28px)] sm:gap-5",
+          "flex w-full max-w-full touch-pan-x gap-4 overflow-x-auto overscroll-x-contain py-[clamp(12px,2vw,28px)] sm:gap-5",
           "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           isPointerDragging
             ? "snap-none scroll-auto cursor-grabbing"

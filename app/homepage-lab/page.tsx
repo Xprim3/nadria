@@ -1,6 +1,7 @@
 import { ContactSection } from "@/components/public/ContactSection";
 import { DishSliderSection } from "@/components/public/DishSliderSection";
 import { HeroSection } from "@/components/public/HeroSection";
+import { HomePublicScrollManager } from "@/components/public/HomePublicScrollManager";
 import { KitchenCinematicParallaxSection } from "@/components/public/KitchenCinematicParallaxSection";
 import { MarqueeBand } from "@/components/public/MarqueeBand";
 import { PromoModal } from "@/components/public/PromoModal";
@@ -44,6 +45,7 @@ export default function HomepageLabPage() {
       restaurant={homepageLabReservationRestaurant}
     >
       <div className="flex min-h-svh flex-col bg-transparent" id="top">
+        <HomePublicScrollManager />
         <SiteHeader restaurantName={homepageLabRestaurant.name} orderingEnabled />
         <HeroSection
           restaurant={homepageLabRestaurant}
