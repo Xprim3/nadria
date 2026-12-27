@@ -934,8 +934,64 @@ body {
   aspect-ratio: auto !important;
 }
 
+/* Hero video/poster dissolves into About (same brown as bg-public-dark-surface base). */
 #hero .hero-interior-frame::after {
-  display: none;
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(33, 21, 14, 0.48) 0%,
+    rgba(33, 21, 14, 0.14) 30%,
+    rgba(33, 21, 14, 0.05) 48%,
+    rgba(33, 21, 14, 0.62) 78%,
+    var(--luxury-dark) 100%
+  );
+}
+
+@media (min-width: 1024px) {
+  #hero .hero-interior-frame::after {
+    background: linear-gradient(
+      180deg,
+      rgba(33, 21, 14, 0.42) 0%,
+      rgba(33, 21, 14, 0.1) 32%,
+      rgba(33, 21, 14, 0.03) 54%,
+      rgba(33, 21, 14, 0.38) 70%,
+      rgba(33, 21, 14, 0.78) 86%,
+      var(--luxury-dark) 100%
+    );
+  }
+
+  #hero .luxury-hero-scrim {
+    background:
+      linear-gradient(
+        90deg,
+        rgba(33, 21, 14, 0.5) 0%,
+        rgba(33, 21, 14, 0.2) 32%,
+        rgba(33, 21, 14, 0.04) 54%,
+        rgba(33, 21, 14, 0) 72%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(33, 21, 14, 0.14) 0%,
+        rgba(33, 21, 14, 0) 20%,
+        rgba(33, 21, 14, 0) 100%
+      );
+  }
+}
+
+@media (max-width: 1023px) {
+  #hero .hero-interior-frame::after {
+    background: linear-gradient(
+      180deg,
+      rgba(33, 21, 14, 0.4) 0%,
+      rgba(33, 21, 14, 0) 36%,
+      rgba(33, 21, 14, 0.52) 70%,
+      var(--luxury-dark) 100%
+    );
+  }
 }
 
 #hero .hero-interior-bg {
