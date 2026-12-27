@@ -14,8 +14,10 @@ import {
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 
 const DRAG_LOCK_PX = 6;
-const SWIPE_COMMIT_PX = 28;
+/** Commit a swipe from finger travel, not scrollLeft (more reliable on touch). */
+const SWIPE_COMMIT_PX = 24;
 const CLICK_SUPPRESS_MS = 320;
+const SNAP_REENABLE_MS = 380;
 
 function prefersReducedMotion() {
   if (typeof window === "undefined") return false;
@@ -33,6 +35,7 @@ function useIsClient() {
 type DragState = {
   pointerId: number;
   startX: number;
+  lastX: number;
   startScrollLeft: number;
   startIndex: number;
   didDrag: boolean;
@@ -80,10 +83,42 @@ export function DishGalleryCarousel({
   const isDraggingRef = useRef(false);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickUntilRef = useRef(0);
+  const snapReenableTimerRef = useRef<number | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPointerDragging, setIsPointerDragging] = useState(false);
 
   const dishCount = dishes.length;
+
+  const clearSnapReenableTimer = useCallback(() => {
+    if (snapReenableTimerRef.current != null) {
+      window.clearTimeout(snapReenableTimerRef.current);
+      snapReenableTimerRef.current = null;
+    }
+  }, []);
+
+  const reenableSnapAfterScroll = useCallback(
+    (el: HTMLDivElement, delayMs: number) => {
+      clearSnapReenableTimer();
+      const finish = () => {
+        if (isDraggingRef.current) return;
+        setViewportDragMode(el, false);
+        setIsPointerDragging(false);
+      };
+      const onScrollEnd = () => {
+        el.removeEventListener("scrollend", onScrollEnd);
+        finish();
+      };
+      if (delayMs > 0 && "onscrollend" in el) {
+        el.addEventListener("scrollend", onScrollEnd, { once: true });
+      }
+      snapReenableTimerRef.current = window.setTimeout(() => {
+        el.removeEventListener("scrollend", onScrollEnd);
+        finish();
+        snapReenableTimerRef.current = null;
+      }, delayMs);
+    },
+    [clearSnapReenableTimer],
+  );
 
   const snapToIndex = useCallback(
     (index: number, behavior: ScrollBehavior = "smooth") => {
@@ -99,13 +134,15 @@ export function DishGalleryCarousel({
       // vertically to the gallery on mount / snap / resize.
       const slideCenter = slide.offsetLeft + slide.offsetWidth / 2;
       const left = Math.max(0, slideCenter - el.clientWidth / 2);
+      setViewportDragMode(el, true);
       el.scrollTo({
         left,
         top: 0,
         behavior: motion === "smooth" ? "smooth" : "instant",
       });
+      reenableSnapAfterScroll(el, motion === "smooth" ? SNAP_REENABLE_MS : 0);
     },
-    [dishCount],
+    [dishCount, reenableSnapAfterScroll],
   );
 
   const advanceOne = useCallback(() => {
@@ -127,8 +164,18 @@ export function DishGalleryCarousel({
       setActiveIndex(next);
     };
 
+    // Non-passive: while we own the swipe, block the browser from scrolling the page.
+    const onTouchMove = (event: TouchEvent) => {
+      if (!isDraggingRef.current) return;
+      if (event.cancelable) event.preventDefault();
+    };
+
     el.addEventListener("scroll", onScroll, { passive: true });
-    return () => el.removeEventListener("scroll", onScroll);
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      el.removeEventListener("touchmove", onTouchMove);
+    };
   }, [dishCount]);
 
   useLayoutEffect(() => {
@@ -141,13 +188,19 @@ export function DishGalleryCarousel({
     return () => window.removeEventListener("resize", onResize);
   }, [activeIndex, snapToIndex]);
 
+  useEffect(() => () => clearSnapReenableTimer(), [clearSnapReenableTimer]);
+
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const el = viewportRef.current;
     if (!el || event.button !== 0) return;
     if (dragRef.current) return;
+    clearSnapReenableTimer();
+    // Stop CSS smooth-scroll from fighting the first finger pixels.
+    setViewportDragMode(el, true);
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
+      lastX: event.clientX,
       startScrollLeft: el.scrollLeft,
       startIndex: nearestIndexFromScroll(el, slideRefs.current),
       didDrag: false,
@@ -159,6 +212,7 @@ export function DishGalleryCarousel({
     const drag = dragRef.current;
     if (!el || !drag || drag.pointerId !== event.pointerId) return;
 
+    drag.lastX = event.clientX;
     const delta = event.clientX - drag.startX;
     if (!drag.didDrag && Math.abs(delta) < DRAG_LOCK_PX) return;
 
@@ -170,6 +224,8 @@ export function DishGalleryCarousel({
       el.setPointerCapture(event.pointerId);
     }
 
+    // Own horizontal scrolling; touch-action:pan-y keeps the page vertical.
+    if (event.cancelable) event.preventDefault();
     el.scrollLeft = drag.startScrollLeft - delta;
   };
 
@@ -183,16 +239,14 @@ export function DishGalleryCarousel({
     }
 
     const didDrag = drag.didDrag;
-    const scrollDelta = el.scrollLeft - drag.startScrollLeft;
+    const pointerDelta = drag.lastX - drag.startX;
     dragRef.current = null;
     isDraggingRef.current = false;
-    setIsPointerDragging(false);
-    setViewportDragMode(el, false);
 
     let target = nearestIndexFromScroll(el, slideRefs.current);
-    if (didDrag && scrollDelta >= SWIPE_COMMIT_PX) {
+    if (didDrag && pointerDelta <= -SWIPE_COMMIT_PX) {
       target = Math.min(drag.startIndex + 1, dishCount - 1);
-    } else if (didDrag && scrollDelta <= -SWIPE_COMMIT_PX) {
+    } else if (didDrag && pointerDelta >= SWIPE_COMMIT_PX) {
       target = Math.max(drag.startIndex - 1, 0);
     }
 
@@ -200,6 +254,9 @@ export function DishGalleryCarousel({
       suppressClickUntilRef.current = performance.now() + CLICK_SUPPRESS_MS;
     }
 
+    // Keep snap off while we settle onto the target slide.
+    setIsPointerDragging(true);
+    setViewportDragMode(el, true);
     snapToIndex(target, didDrag ? "smooth" : "auto");
   };
 
@@ -236,7 +293,8 @@ export function DishGalleryCarousel({
         onPointerCancelCapture={finishDrag}
         onDragStart={(event) => event.preventDefault()}
         className={cn(
-          "flex w-full max-w-full touch-pan-x gap-4 overflow-x-auto py-[clamp(12px,2vw,28px)] sm:gap-5",
+          // pan-y: page keeps vertical scroll; we own horizontal finger swipes.
+          "flex w-full max-w-full touch-pan-y gap-4 overflow-x-auto py-[clamp(12px,2vw,28px)] sm:gap-5",
           "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           isPointerDragging
             ? "snap-none scroll-auto cursor-grabbing"

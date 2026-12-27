@@ -3,6 +3,7 @@ import { ContactSection } from "@/components/public/ContactSection";
 import { DishSliderSection } from "@/components/public/DishSliderSection";
 import { FeaturedSection } from "@/components/public/FeaturedSection";
 import { HeroSection } from "@/components/public/HeroSection";
+import { HomeScrollRestoration } from "@/components/public/HomeScrollRestoration";
 import { MarqueeBand } from "@/components/public/MarqueeBand";
 import { NoticesStrip } from "@/components/public/NoticesStrip";
 import { PromoModal } from "@/components/public/PromoModal";
@@ -120,6 +121,7 @@ export default async function Home() {
       restaurant={reservationRestaurant}
     >
       <div className="flex min-h-svh flex-col bg-transparent" id="top">
+        <HomeScrollRestoration nonce={nonce} />
         <script
           type="application/ld+json"
           nonce={nonce}
