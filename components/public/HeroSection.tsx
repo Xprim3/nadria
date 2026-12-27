@@ -41,7 +41,7 @@ export function HeroSection({
       <div className="luxury-hero-scrim pointer-events-none absolute inset-0 z-[1]" aria-hidden />
 
       <div className="relative z-10 flex flex-1 flex-col">
-        <div className="hero-copy flex min-h-0 flex-1 flex-col items-center px-5 pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] text-center lg:items-start lg:justify-center lg:px-10 lg:pb-14 lg:pt-[calc(var(--site-header-h,5.25rem)+2rem)] lg:text-left xl:px-12 xl:pb-8 xl:pt-[calc(var(--site-header-h,6.5rem)+3.35rem)] xl:-translate-y-2">
+        <div className="hero-copy flex min-h-0 flex-1 flex-col items-center justify-between px-5 pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] text-center max-sm:justify-start lg:items-start lg:justify-center lg:px-10 lg:pb-14 lg:pt-[calc(var(--site-header-h,5.25rem)+2rem)] lg:text-left xl:px-12 xl:pb-8 xl:pt-[calc(var(--site-header-h,6.5rem)+3.35rem)] xl:-translate-y-2">
           <div className="hero-copy-spacer max-lg:min-h-[11.25rem] lg:hidden" aria-hidden />
           <div className="flex w-full max-w-[36rem] flex-col items-center lg:items-start xl:max-w-[44rem]">
             <p className="font-luxury-sans text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-luxury-cream/90 sm:text-xs">

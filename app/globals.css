@@ -701,7 +701,7 @@ body {
   }
 
   #hero .hero-copy {
-    justify-content: flex-start;
+    justify-content: space-between;
     padding-top: min(62svh, 40rem);
     padding-bottom: max(1.6rem, env(safe-area-inset-bottom, 0px));
   }
