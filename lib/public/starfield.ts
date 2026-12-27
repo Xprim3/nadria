@@ -15,9 +15,10 @@ export const STAR_COLORS = {
   gold: "rgba(255, 228, 170, ",
 } as const;
 
-/** Qissa-like density — slightly higher than w×h/9000 for visible presence. */
+/** Qissa-like density with a modest cap to limit canvas work on large screens. */
 export function starCountForViewport(width: number, height: number) {
-  return Math.min(240, Math.floor((width * height) / 5200));
+  const areaCap = width < 768 ? 175 : 210;
+  return Math.min(areaCap, Math.floor((width * height) / 6800));
 }
 
 /** @deprecated Use starCountForViewport */

@@ -7,10 +7,10 @@ import {
   starCountForWidth,
 } from "@/lib/public/starfield";
 
-test("starCountForViewport caps at 240 and scales with area", () => {
-  assert.equal(starCountForViewport(390, 844), Math.floor((390 * 844) / 5200));
-  assert.equal(starCountForViewport(1440, 900), 240);
-  assert.equal(starCountForViewport(2000, 2000), 240);
+test("starCountForViewport caps by viewport and scales with area", () => {
+  assert.equal(starCountForViewport(390, 844), Math.floor((390 * 844) / 6800));
+  assert.equal(starCountForViewport(1440, 900), Math.floor((1440 * 900) / 6800));
+  assert.equal(starCountForViewport(2000, 2000), 210);
 });
 
 test("starCountForWidth remains a compatible helper", () => {

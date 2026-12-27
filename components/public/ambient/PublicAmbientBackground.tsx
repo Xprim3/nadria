@@ -37,6 +37,7 @@ export function PublicAmbientBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const starsRef = useRef<Star[]>([]);
   const rafRef = useRef<number>(0);
+  const lastDrawMsRef = useRef(0);
   const pointerTargetRef = useRef({ x: 0.5, y: 0.5 });
   const pointerSmoothRef = useRef({ x: 0.5, y: 0.5 });
   const scrollRef = useRef(0);
@@ -68,7 +69,10 @@ export function PublicAmbientBackground() {
     if (!ctx) return;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 640 ? 1.5 : 2);
+      const dpr = Math.min(
+        window.devicePixelRatio || 1,
+        window.innerWidth < 640 ? 1.25 : 1.75,
+      );
       const w = window.innerWidth;
       const h = window.innerHeight;
       canvas.width = Math.floor(w * dpr);
@@ -103,10 +107,21 @@ export function PublicAmbientBackground() {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
 
+    const FRAME_MS = 1000 / 30;
+
     const draw = (timeMs: number) => {
+      if (!reduceMotion) {
+        if (timeMs - lastDrawMsRef.current < FRAME_MS) {
+          rafRef.current = window.requestAnimationFrame(draw);
+          return;
+        }
+        lastDrawMsRef.current = timeMs;
+      }
+
       const w = window.innerWidth;
       const h = window.innerHeight;
       ctx.clearRect(0, 0, w, h);
+      ctx.shadowBlur = 0;
 
       const smooth = pointerSmoothRef.current;
       const target = pointerTargetRef.current;
@@ -135,25 +150,24 @@ export function PublicAmbientBackground() {
         const py = ((star.y + scrollShift) % (h + 48)) - 24 + parallaxY;
         const alpha = starAlpha(star, timeMs, reduceMotion);
 
-        ctx.save();
+        const fill = `${STAR_COLORS[star.color]}${alpha})`;
         if (star.color === "gold") {
-          ctx.shadowBlur = 8;
-          ctx.shadowColor = "rgba(232, 197, 142, 0.75)";
+          ctx.shadowBlur = 6;
+          ctx.shadowColor = "rgba(232, 197, 142, 0.62)";
         } else {
-          ctx.shadowBlur = 4;
-          ctx.shadowColor = "rgba(255, 247, 235, 0.35)";
+          ctx.shadowBlur = 0;
         }
         ctx.beginPath();
-        ctx.fillStyle = `${STAR_COLORS[star.color]}${alpha})`;
+        ctx.fillStyle = fill;
         ctx.arc(px, py, star.radius, 0, Math.PI * 2);
         ctx.fill();
-        if (star.radius > 1.1) {
+        if (star.radius > 1.35 && !reduceMotion) {
+          ctx.shadowBlur = 0;
           ctx.beginPath();
           ctx.fillStyle = `${STAR_COLORS[star.color]}${Math.min(1, alpha * 0.55)})`;
           ctx.arc(px, py, star.radius * 0.45, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.restore();
       }
 
       if (!reduceMotion) {

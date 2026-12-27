@@ -148,24 +148,6 @@ function usePromoMaxBounds(active: boolean, multiple: boolean) {
   return bounds;
 }
 
-function loadImageDimensions(src: string): Promise<ImageDimensions> {
-  return new Promise((resolve, reject) => {
-    const img = new window.Image();
-    img.decoding = "async";
-    img.onload = () => {
-      const w = img.naturalWidth;
-      const h = img.naturalHeight;
-      if (w > 0 && h > 0) {
-        resolve({ w, h });
-        return;
-      }
-      reject(new Error("Missing natural dimensions"));
-    };
-    img.onerror = () => reject(new Error("Failed to load image"));
-    img.src = src;
-  });
-}
-
 function fitPromoFrame(
   natural: ImageDimensions,
   maxBounds: ImageDimensions,
@@ -373,36 +355,6 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
   useEffect(() => {
     indexRef.current = index;
   }, [index]);
-
-  useEffect(() => {
-    if (!mounted || posters.length === 0 || !shouldShow(signature)) return;
-
-    let cancelled = false;
-    void (async () => {
-      const pairs = await Promise.all(
-        posters.map(async (poster) => {
-          try {
-            const dimensions = await loadImageDimensions(poster.imageUrl);
-            return [poster.id, dimensions] as const;
-          } catch {
-            return [poster.id, FALLBACK_DIMENSIONS] as const;
-          }
-        }),
-      );
-      if (cancelled) return;
-      setDimensionsById((current) => {
-        const merged = { ...current };
-        for (const [id, dimensions] of pairs) {
-          merged[id] = dimensions;
-        }
-        return merged;
-      });
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [mounted, posters, signature]);
 
   useEffect(() => {
     if (!mounted || posters.length === 0) return;

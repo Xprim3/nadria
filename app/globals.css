@@ -1008,14 +1008,20 @@ body {
 
 }
 
+.hero-gold-line-logo-mask {
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
 .site-header-logo-mark {
   color: #f6e4bb;
   filter: drop-shadow(0 1px 0 rgba(255, 248, 228, 0.42))
     drop-shadow(0 2px 16px rgba(8, 5, 3, 0.58));
-}
-
-.site-header-logo-mark path {
-  stroke-width: 11;
 }
 
 header[data-header-solid="false"] .site-header-logo-mark {

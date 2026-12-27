@@ -1,7 +1,12 @@
-import { ADRIA_GOLD_LINE_MARK_INNER } from "@/lib/adria-gold-line-mark-inner";
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 
-/** Traced Adria mark from `adria-logo.svg` — stroke only, luxury gold via `currentColor`. */
+const GOLD_LINES_MASK_SVG = "/images/adria-logo-gold-lines.svg";
+
+/**
+ * Traced Adria mark — gold line art via CSS mask (SVG fetched once, not inlined in HTML).
+ * Parent controls color with `color` / `.site-header-logo-mark` and optional drop-shadow filters.
+ */
 export function HeroGoldLineLogo({
   className,
   decorative = true,
@@ -11,21 +16,19 @@ export function HeroGoldLineLogo({
   decorative?: boolean;
 }) {
   return (
-    <div
+    <span
       className={cn(
-        "text-luxury-gold [&_svg]:block [&_svg]:h-full [&_svg]:w-full",
+        "hero-gold-line-logo-mask block shrink-0 text-luxury-gold",
         decorative && "pointer-events-none",
         className,
       )}
+      style={
+        {
+          WebkitMaskImage: `url(${GOLD_LINES_MASK_SVG})`,
+          maskImage: `url(${GOLD_LINES_MASK_SVG})`,
+        } as CSSProperties
+      }
       aria-hidden={decorative ? true : undefined}
-    >
-      <svg
-        viewBox="0 0 1181 1181"
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        className="h-full w-full"
-        dangerouslySetInnerHTML={{ __html: ADRIA_GOLD_LINE_MARK_INNER }}
-      />
-    </div>
+    />
   );
 }

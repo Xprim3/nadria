@@ -49,18 +49,16 @@ async function readHeroMetrics(page) {
 async function readHeaderLogoMetrics(page) {
   return page.evaluate(() => {
     const mark = document.querySelector(".site-header-logo-mark");
-    const path = mark?.querySelector("path");
     const header = document.querySelector("header");
-    if (!mark || !header || !path) return null;
+    if (!mark || !header) return null;
     const rect = mark.getBoundingClientRect();
-    const strokeWidth = Number.parseFloat(getComputedStyle(path).strokeWidth);
-    const scale = rect.width / 1181;
-    const approxStrokePx = strokeWidth * scale;
+    const maskSize = getComputedStyle(mark).maskSize;
+    const color = getComputedStyle(mark).color;
     return {
       logoWidth: Math.round(rect.width),
       logoHeight: Math.round(rect.height),
-      strokeWidthUserUnits: strokeWidth,
-      approxStrokePx: Number(approxStrokePx.toFixed(2)),
+      maskSize,
+      logoColor: color,
       headerSolid: header.getAttribute("data-header-solid"),
     };
   });
