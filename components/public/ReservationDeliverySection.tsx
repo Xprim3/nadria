@@ -1,26 +1,20 @@
 "use client";
 
 import Image from "@/components/AppImage";
+import { LuxuryPillLink } from "@/components/public/luxury/LuxuryPillLink";
+import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEyebrow";
+import { luxuryWrapClass } from "@/components/public/luxury/styles";
 import { PublicInlineReservationForm } from "@/components/public/PublicInlineReservationForm";
-import {
-  PublicCta,
-  PublicEyebrow,
-  PublicSectionContainer,
-  PublicSectionLead,
-  PublicSubsectionTitle,
-  eyebrowClass,
-  sectionSurfaceClass,
-} from "@/components/public/ui";
 import type { OrderingReservationRestaurant } from "@/lib/data/ordering-storefront";
 import type { HoursRow } from "@/lib/ordering/hours";
-import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { useState, type ReactNode } from "react";
 
 const lieferandoUrl =
   "https://www.lieferando.de/en/menu/ristorante-pizzeria-adria-trier";
 const fallbackTelHref = "tel:+496519664588";
-
-/** Pizza on marble (Unsplash 1574071318508, stored locally; remote Unsplash URLs 400 here). */
 const RESERVATION_SECTION_PHOTO_SRC = "/images/reservation-luxury-marble.jpeg";
+const RESTAURANT_PIZZA_SRC = "/images/menu/pizza.jpeg";
+const DELIVERY_PIZZA_SRC = "/images/about3.jpeg";
 
 function displayPhoneFromTel(tel: string) {
   const raw = tel
@@ -33,34 +27,6 @@ function displayPhoneFromTel(tel: string) {
   }
 
   return local.replace(/(.{4})(?=.)/g, "$1 ").trim();
-}
-
-function IconMenu(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} {...props}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M6 3v9M10 3v9M6 7h4M14 3v18M18 3c1.657 0 3 1.567 3 3.5S19.657 10 18 10V3Z" />
-    </svg>
-  );
-}
-
-function IconDelivery(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} {...props}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h11v9H3V7ZM14 10h3.2l2.8 3.2V16h-6v-6ZM6.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
-    </svg>
-  );
-}
-
-function IconPhone(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} {...props}>
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.11-.21 11.72 11.72 0 0 0 3.68.59 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.72 11.72 0 0 0 .59 3.68 1 1 0 0 1-.21 1.11l-2.26 2z"
-      />
-    </svg>
-  );
 }
 
 function SplitBlock({
@@ -84,216 +50,199 @@ function SectionVisual({
   src,
   alt,
   label,
-  Icon,
 }: {
   src: string;
   alt: string;
   label: string;
-  Icon: ComponentType<SVGProps<SVGSVGElement>>;
 }) {
   return (
-    <div className="relative min-h-72 overflow-hidden rounded-[2rem] shadow-[0_28px_80px_rgba(0,0,0,0.38)] ring-1 ring-white/15 sm:min-h-[26rem]">
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        className="object-cover"
-        sizes="(min-width: 1024px) 46vw, 100vw"
-      />
-      <div
-        className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/55 via-black/5 to-transparent"
-        aria-hidden
-      />
-      <div className="absolute bottom-5 left-5 inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-black/50 px-3.5 py-2 text-white backdrop-blur-md">
-        <Icon className="h-4 w-4 text-amber-100" aria-hidden />
-        <span className={eyebrowClass("onDarkVisual", "visual")}>{label}</span>
-      </div>
-    </div>
+    <figure className="relative m-0 aspect-[4/3.4] min-h-72 overflow-hidden rounded-[20px] border border-luxury-gold/20 sm:min-h-[26rem]">
+      <Image src={src} alt={alt} fill className="object-cover" sizes="(min-width: 1024px) 46vw, 100vw" />
+      <figcaption className="absolute bottom-5 left-5">
+        <span className="inline-flex items-center gap-2 rounded-full border border-luxury-gold/30 bg-luxury-dark/70 px-3.5 py-2 font-luxury-sans text-[0.68rem] tracking-[0.24em] text-luxury-gold uppercase backdrop-blur-md before:h-1.5 before:w-1.5 before:rounded-full before:bg-luxury-gold-fill before:content-['']">
+          {label}
+        </span>
+      </figcaption>
+    </figure>
   );
 }
 
-export function ReservationDeliverySection({
+function DotList({ items }: { items: readonly string[] }) {
+  return (
+    <ul className="mt-8 grid gap-2.5">
+      {items.map((item) => (
+        <li key={item} className="relative pl-5 font-luxury-sans text-sm leading-relaxed text-luxury-cream/75 sm:text-base">
+          <span className="absolute top-[0.65em] left-0 h-1.5 w-1.5 rounded-full bg-luxury-gold-fill" aria-hidden />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const menuHighlights = [
+  "Holzofenpizza",
+  "Hausgemachte Pasta",
+  "Antipasti",
+  "Desserts",
+] as const;
+
+const orderingHighlights = [
+  "Direkt online bestellen für Abholung im Restaurant oder Lieferung",
+  "Aktuelle Verfügbarkeit und Zeiten direkt im Bestellmenü",
+  "Live-Bestellstatus nach der Aufgabe",
+] as const;
+
+export function RestaurantMenuSection({
+  restaurantMenuHref,
+}: {
+  restaurantMenuHref: string;
+}) {
+  const restaurantMenuExternal = /^https?:\/\//i.test(restaurantMenuHref);
+
+  return (
+    <section
+      id="menu"
+      className="scroll-mt-header border-b border-luxury-bronze/25 bg-luxury-dark py-18 text-luxury-cream sm:py-24"
+    >
+      <div className={luxuryWrapClass}>
+        <SplitBlock
+          visual={
+            <SectionVisual src={RESTAURANT_PIZZA_SRC} alt="Pizza Speziale" label="Restaurant" />
+          }
+        >
+          <LuxurySectionEyebrow>Restaurant</LuxurySectionEyebrow>
+          <h2 className="mt-4 font-luxury-serif text-[clamp(2rem,3.8vw,3.3rem)] leading-tight font-normal tracking-tight">
+            Restaurant-
+            <span className="font-luxury-display text-luxury-gold italic">Menü</span>
+          </h2>
+          <p className="mt-5 max-w-xl font-luxury-sans text-base leading-relaxed text-luxury-cream/75 sm:text-[1.05rem]">
+            Italienische Klassiker, Hauspizzen, Pasta, Antipasti und Desserts direkt am Tisch serviert. Öffne die Speisekarte als PDF und sieh dir die aktuelle Karte in Ruhe an.
+          </p>
+          <LuxuryPillLink
+            href={restaurantMenuHref}
+            className="mt-7"
+            external={restaurantMenuExternal}
+          >
+            Speisekarte öffnen
+          </LuxuryPillLink>
+          <DotList items={menuHighlights} />
+        </SplitBlock>
+      </div>
+    </section>
+  );
+}
+
+export function DeliveryOrderingSection({
+  telHref,
+  orderingEnabled = true,
+}: {
+  telHref: string | null;
+  orderingEnabled?: boolean;
+}) {
+  const phoneLink = telHref ?? fallbackTelHref;
+  const phoneText = displayPhoneFromTel(phoneLink);
+  const orderHref = orderingEnabled ? "/bestellen" : "https://skanom.com/adriatrier";
+
+  return (
+    <section
+      id="lieferung"
+      className="scroll-mt-header border-b border-luxury-bronze/25 bg-[linear-gradient(180deg,#3a1410,#2c100d)] py-18 text-luxury-cream sm:py-24"
+    >
+      <div className={luxuryWrapClass}>
+        <SplitBlock
+          reverse
+          visual={
+            <div className="relative aspect-[4/3.4] min-h-72 overflow-hidden rounded-[20px] border border-luxury-gold/20 bg-[radial-gradient(circle_at_50%_45%,#5a2219,#2c100d_75%)] sm:min-h-[26rem]">
+              <Image
+                src={DELIVERY_PIZZA_SRC}
+                alt="Pizza zum Mitnehmen"
+                fill
+                className="object-cover"
+                sizes="(min-width: 1024px) 46vw, 100vw"
+              />
+              <span className="absolute bottom-5 left-5 inline-flex items-center gap-2 rounded-full border border-luxury-gold/30 bg-luxury-dark/70 px-3.5 py-2 font-luxury-sans text-[0.68rem] tracking-[0.24em] text-luxury-gold uppercase backdrop-blur-md before:h-1.5 before:w-1.5 before:rounded-full before:bg-luxury-gold-fill before:content-['']">
+                Abholung & Lieferung
+              </span>
+            </div>
+          }
+        >
+          <LuxurySectionEyebrow>Online bestellen</LuxurySectionEyebrow>
+          <h2 className="mt-4 font-luxury-serif text-[clamp(2rem,3.8vw,3.3rem)] leading-tight font-normal tracking-tight">
+            Lieferung &{" "}
+            <span className="font-luxury-display text-luxury-gold italic">Abholung</span>
+          </h2>
+          <p className="mt-5 max-w-xl font-luxury-sans text-base leading-relaxed text-luxury-cream/75 sm:text-[1.05rem]">
+            Bestelle frische Pizza, Pasta und mehr direkt online: zur Abholung im Restaurant oder bequem zur Lieferung, ohne Umwege.
+          </p>
+          <LuxuryPillLink href={orderHref} className="mt-7" external={!orderingEnabled}>
+            Jetzt online bestellen
+          </LuxuryPillLink>
+          <DotList items={orderingHighlights} />
+          <div className="mt-8 border-t border-luxury-gold/20 pt-6">
+            <LuxurySectionEyebrow className="text-[0.68rem]">
+              Telefonisch bestellen
+            </LuxurySectionEyebrow>
+            <a
+              href={phoneLink}
+              className="mt-3 block font-luxury-serif text-[clamp(1.8rem,2.6vw,2.4rem)] text-luxury-cream transition hover:text-luxury-gold"
+            >
+              {phoneText}
+            </a>
+            <p className="mt-2 font-luxury-sans text-sm text-luxury-cream/75">
+              Lieber persönlich? Ruf uns für Abholung oder Lieferung an.
+            </p>
+            <p className="mt-3 font-luxury-sans text-sm text-luxury-cream/75">
+              Alternativ auch über{" "}
+              <a
+                href={lieferandoUrl}
+                target="_blank"
+                rel="external noopener noreferrer"
+                className="text-luxury-gold underline underline-offset-[3px]"
+              >
+                Lieferando
+              </a>
+            </p>
+          </div>
+        </SplitBlock>
+      </div>
+    </section>
+  );
+}
+
+export function HomeReservationSection({
   telHref,
   hours,
   slotIntervalMinutes,
   restaurant,
-  restaurantMenuHref,
 }: {
   telHref: string | null;
   hours: HoursRow[];
   slotIntervalMinutes: number;
   restaurant: OrderingReservationRestaurant;
-  restaurantMenuHref: string;
 }) {
-  const phoneLink = telHref ?? fallbackTelHref;
-  const phoneText = displayPhoneFromTel(phoneLink);
-  const restaurantMenuExternal = /^https?:\/\//i.test(restaurantMenuHref);
-
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
 
-  const menuHighlights = [
-    "Holzofenpizza",
-    "Hausgemachte Pasta",
-    "Antipasti",
-    "Desserts",
-  ] as const;
-
-  const orderingHighlights = [
-    "Direkt online bestellen für Abholung im Restaurant oder Lieferung",
-    "Aktuelle Verfügbarkeit und Zeiten direkt im Bestellmenü",
-    "Live-Bestellstatus nach der Aufgabe",
-  ] as const;
-
   return (
-    <>
-      <div
-        id="reservations"
-        className="scroll-mt-header"
-      >
-      <section className={sectionSurfaceClass.serviceDark}>
-        <Image
-          src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=2200&q=80"
-          alt=""
-          fill
-          className="-z-30 object-cover opacity-35"
-          sizes="100vw"
-        />
-        <div
-          className="pointer-events-none absolute inset-0 -z-20 bg-[linear-gradient(110deg,rgba(12,10,9,0.96)_0%,rgba(28,25,23,0.86)_42%,rgba(69,26,3,0.66)_100%)]"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-40 bg-linear-to-b from-black/60 to-transparent"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-48 bg-linear-to-t from-black/70 to-transparent"
-          aria-hidden
-        />
-        <PublicSectionContainer>
-            <SplitBlock
-              visual={
-                <SectionVisual
-                  src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1400&q=80"
-                  alt="Frisch gebackene Pizza aus dem Ofen"
-                  label="Restaurant"
-                  Icon={IconMenu}
-                />
-              }
-            >
-              <PublicEyebrow tone="onDark">Restaurant</PublicEyebrow>
-              <PublicSubsectionTitle className="mt-4">
-                Restaurant-Menü
-              </PublicSubsectionTitle>
-              <PublicSectionLead onDark className="mt-5 max-w-xl">
-                Italienische Klassiker, Hauspizzen, Pasta, Antipasti und Desserts direkt am Tisch serviert. Öffne die Speisekarte als PDF und sieh dir die aktuelle Karte in Ruhe an.
-              </PublicSectionLead>
-              <PublicCta
-                variant="wine"
-                className="mt-7"
-                href={restaurantMenuHref}
-                {...(restaurantMenuExternal
-                  ? { target: "_blank", rel: "noreferrer" }
-                  : {})}
-              >
-                Speisekarte öffnen
-              </PublicCta>
-              <ul className="mt-8 grid gap-3 text-sm leading-relaxed text-stone-200 sm:grid-cols-2">
-                {menuHighlights.map((item) => (
-                  <li key={item} className="flex gap-3">
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" aria-hidden />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </SplitBlock>
-        </PublicSectionContainer>
-      </section>
-
-      <section className={sectionSurfaceClass.serviceWineDeep}>
-        <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_14%_18%,rgba(251,191,36,0.2),transparent_32%),radial-gradient(circle_at_86%_78%,rgba(28,8,8,0.55),transparent_42%)]"
-          aria-hidden
-        />
-        <PublicSectionContainer className="relative">
-            <SplitBlock
-              reverse
-              visual={
-                <SectionVisual
-                  src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=1400&q=80"
-                  alt="Pizza im Karton zur Abholung oder Lieferung"
-                  label="Abholung & Lieferung"
-                  Icon={IconDelivery}
-                />
-              }
-            >
-              <PublicEyebrow tone="onDark">Online bestellen</PublicEyebrow>
-              <PublicSubsectionTitle className="mt-4">
-                Lieferung & Abholung
-              </PublicSubsectionTitle>
-              <PublicSectionLead onDark className="mt-5 max-w-xl">
-                Bestelle frische Pizza, Pasta und mehr direkt online: zur Abholung im Restaurant oder bequem zur Lieferung, ohne Umwege.
-              </PublicSectionLead>
-              <PublicCta variant="cream" className="mt-7" href="/bestellen">
-                Jetzt online bestellen
-              </PublicCta>
-              <ul className="mt-8 grid gap-3 text-sm leading-relaxed text-stone-200">
-                {orderingHighlights.map((item) => (
-                  <li key={item} className="flex gap-3">
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" aria-hidden />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-8">
-                <p className={eyebrowClass("onDarkSubtle", "kicker")}>
-                  Telefonisch bestellen
-                </p>
-                <a
-                  href={phoneLink}
-                  className="mt-3 inline-flex items-center gap-2 font-serif text-2xl font-medium text-white underline-offset-4 transition hover:text-amber-100 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-100/70"
-                >
-                  <IconPhone className="h-5 w-5 shrink-0 text-amber-100" aria-hidden />
-                  {phoneText}
-                </a>
-                <p className="mt-2 text-sm text-stone-300">
-                  Lieber persönlich? Ruf uns für Abholung oder Lieferung an.
-                </p>
-              </div>
-              <p className="mt-5 text-sm text-stone-300">
-                <span>Alternativ auch über </span>
-                <a
-                  href={lieferandoUrl}
-                  target="_blank"
-                  rel="external noopener noreferrer"
-                  className="font-semibold text-amber-100 underline underline-offset-4 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-100/70"
-                >
-                  Lieferando
-                </a>
-              </p>
-            </SplitBlock>
-        </PublicSectionContainer>
-      </section>
-
-      <section className="relative scroll-mt-header overflow-hidden border-b border-stone-900/15 py-12 text-white [overflow-anchor:none] sm:py-16 lg:py-20">
+    <div id="reservations" className="scroll-mt-header">
+      <section className="relative overflow-hidden border-b border-luxury-bronze/25 py-12 text-white [overflow-anchor:none] sm:py-16 lg:py-20">
         <div className="pointer-events-none absolute inset-0 z-0" aria-hidden>
           <Image
             src={RESERVATION_SECTION_PHOTO_SRC}
             alt=""
             fill
             unoptimized
-            priority
             className="object-cover object-center"
             sizes="100vw"
           />
         </div>
         <div
-          className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(180deg,rgba(0,0,0,0.28)_0%,transparent_22%,transparent_78%,rgba(0,0,0,0.32)_100%)]"
+          className="pointer-events-none absolute inset-0 z-[1] bg-[rgba(24,14,8,0.45)]"
           aria-hidden
         />
-        <PublicSectionContainer className="relative z-[2] flex justify-center py-4 sm:py-8">
+        <div className={`${luxuryWrapClass} relative z-[2] flex justify-center py-4 sm:py-8`}>
           <PublicInlineReservationForm
             className="w-full max-w-xl sm:max-w-2xl lg:max-w-3xl"
             hours={hours}
@@ -307,9 +256,38 @@ export function ReservationDeliverySection({
             customerEmail={customerEmail}
             setCustomerEmail={setCustomerEmail}
           />
-        </PublicSectionContainer>
+        </div>
       </section>
-      </div>
+    </div>
+  );
+}
+
+/** @deprecated Use individual section exports in page order. Kept for compatibility. */
+export function ReservationDeliverySection({
+  telHref,
+  hours,
+  slotIntervalMinutes,
+  restaurant,
+  restaurantMenuHref,
+  orderingEnabled = true,
+}: {
+  telHref: string | null;
+  hours: HoursRow[];
+  slotIntervalMinutes: number;
+  restaurant: OrderingReservationRestaurant;
+  restaurantMenuHref: string;
+  orderingEnabled?: boolean;
+}) {
+  return (
+    <>
+      <RestaurantMenuSection restaurantMenuHref={restaurantMenuHref} />
+      <DeliveryOrderingSection telHref={telHref} orderingEnabled={orderingEnabled} />
+      <HomeReservationSection
+        telHref={telHref}
+        hours={hours}
+        slotIntervalMinutes={slotIntervalMinutes}
+        restaurant={restaurant}
+      />
     </>
   );
 }

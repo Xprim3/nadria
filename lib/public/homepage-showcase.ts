@@ -1,0 +1,139 @@
+import type { PublicSitePayload } from "@/lib/data/public-site";
+
+export type ShowcaseDish = {
+  imageUrl: string;
+  title: string;
+  category: string;
+  alt: string;
+};
+
+export type MenuCategoryCard = {
+  num: string;
+  name: string;
+  imageSrc: string;
+  imageAlt: string;
+};
+
+const FALLBACK_DISHES: ShowcaseDish[] = [
+  {
+    imageUrl: "/images/menu/fish.jpeg",
+    title: "Gambas al Aglio",
+    category: "Fisch",
+    alt: "Gambas al Aglio",
+  },
+  {
+    imageUrl: "/images/menu/pasta.png",
+    title: "Pappardelle Catania",
+    category: "Pasta",
+    alt: "Pappardelle Catania",
+  },
+  {
+    imageUrl: "/images/menu/pizza.jpeg",
+    title: "Pizza Speziale",
+    category: "Pizza",
+    alt: "Pizza Speziale",
+  },
+];
+
+/** Gallery rows with URLs, excluding hero assets, ordered like the public gallery. */
+export function galleryDishesForHomepage(
+  items: PublicSitePayload["gallery"],
+): ShowcaseDish[] {
+  const withUrl = items
+    .filter(
+      (item): item is typeof item & { imageUrl: string } =>
+        Boolean(item.imageUrl) && !item.storage_path.startsWith("hero/"),
+    )
+    .sort((a, b) => a.sort_order - b.sort_order);
+
+  const seen = new Set<string>();
+  const dishes: ShowcaseDish[] = [];
+
+  for (const item of withUrl) {
+    const title = item.caption?.trim();
+    if (!title) continue;
+    const key = title.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const category = inferCategoryFromCaption(title);
+    dishes.push({
+      imageUrl: item.imageUrl,
+      title,
+      category,
+      alt: title,
+    });
+  }
+
+  return dishes.length > 0 ? dishes : FALLBACK_DISHES;
+}
+
+function inferCategoryFromCaption(caption: string): string {
+  const lower = caption.toLowerCase();
+  if (lower.includes("pizza")) return "Pizza";
+  if (lower.includes("pasta") || lower.includes("gnocchi") || lower.includes("risotto")) {
+    return "Pasta";
+  }
+  if (lower.includes("tiramisu") || lower.includes("dessert")) return "Dessert";
+  if (
+    lower.includes("gambas") ||
+    lower.includes("calamari") ||
+    lower.includes("pesce") ||
+    lower.includes("fisch")
+  ) {
+    return "Fisch";
+  }
+  if (lower.includes("bistecca") || lower.includes("tagliata") || lower.includes("carne")) {
+    return "Fleisch";
+  }
+  if (lower.includes("carpaccio") || lower.includes("antipasto")) return "Antipasti";
+  return "Aus unserer Küche";
+}
+
+export function menuCategoryCards(menuPdfHref: string): (MenuCategoryCard & { href: string })[] {
+  return [
+    {
+      num: "01",
+      name: "Pizza",
+      imageSrc: "/images/menu/pizza.jpeg",
+      imageAlt: "Pizza aus dem Holzofen",
+      href: menuPdfHref,
+    },
+    {
+      num: "02",
+      name: "Pasta",
+      imageSrc: "/images/menu/pasta.png",
+      imageAlt: "Hausgemachte Pasta",
+      href: menuPdfHref,
+    },
+    {
+      num: "03",
+      name: "Antipasti",
+      imageSrc: "/images/about4.jpeg",
+      imageAlt: "Antipasti",
+      href: menuPdfHref,
+    },
+    {
+      num: "04",
+      name: "Salate",
+      imageSrc: "/images/menu/salad.jpeg",
+      imageAlt: "Salate",
+      href: menuPdfHref,
+    },
+    {
+      num: "05",
+      name: "Fleisch",
+      imageSrc: "/images/about5.jpeg",
+      imageAlt: "Fleischgerichte",
+      href: menuPdfHref,
+    },
+    {
+      num: "06",
+      name: "Fisch",
+      imageSrc: "/images/menu/fish.jpeg",
+      imageAlt: "Fischgerichte",
+      href: menuPdfHref,
+    },
+  ];
+}
+
+export const SIGNATURE_GRID_SPANS = ["col-span-12 lg:col-span-7", "col-span-12 lg:col-span-5", "col-span-12 sm:col-span-6 lg:col-span-4"] as const;

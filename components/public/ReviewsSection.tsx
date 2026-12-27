@@ -397,9 +397,12 @@ export function ReviewsSection({
             <PublicSectionTitle
               as="h2"
               size="reviews"
-              className="mt-5 max-w-xl text-balance"
+              className="mt-5 max-w-xl text-balance font-luxury-serif font-normal"
             >
-              Was unsere Gäste über uns sagen
+              Was unsere Gäste{" "}
+              <span className="font-luxury-display text-luxury-bronze italic">
+                über uns sagen
+              </span>
             </PublicSectionTitle>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg">
               {`Ehrliches italienisches Essen, herzliche Gastfreundschaft und entspannte Abende am Tisch bei ${restaurant.name}.`}

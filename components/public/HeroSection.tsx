@@ -1,15 +1,12 @@
-import Image from "@/components/AppImage";
+import { HeroVideoBackground } from "@/components/public/HeroVideoBackground";
 import { LuxuryReserveButton } from "@/components/public/luxury/LuxuryReserveButton";
+import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEyebrow";
 import {
   luxuryHeroGoldBtnClass,
   luxuryHeroOutlineBtnClass,
 } from "@/components/public/luxury/styles";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import Link from "next/link";
-
-const HERO_INTERIOR_SRC = "/images/hero-interior-3d-logo.jpg";
-const HERO_INTERIOR_ALT =
-  "Gastraum der Pizzeria Adria mit gedeckten Tischen und dem Adria Logo";
 
 export function HeroSection({
   restaurant,
@@ -24,32 +21,22 @@ export function HeroSection({
   return (
     <section
       id="hero"
-      className="relative isolate flex flex-col overflow-hidden bg-luxury-dark text-luxury-cream max-sm:h-svh max-sm:max-h-svh max-sm:min-h-svh min-h-[max(680px,100svh)]"
+      className="relative isolate flex min-h-[max(680px,100svh)] flex-col overflow-hidden bg-luxury-dark text-luxury-cream max-sm:min-h-svh max-sm:max-h-svh max-sm:h-svh"
       aria-labelledby="hero-title"
     >
-      <div className="hero-interior-frame z-0">
-        <Image
-          src={HERO_INTERIOR_SRC}
-          alt={HERO_INTERIOR_ALT}
-          fill
-          priority
-          fetchPriority="high"
-          sizes="100vw"
-          className="hero-interior-bg object-cover"
-        />
-      </div>
+      <HeroVideoBackground />
       <div className="luxury-hero-scrim pointer-events-none absolute inset-0 z-[1]" aria-hidden />
 
       <div className="relative z-10 flex flex-1 flex-col">
         <div className="hero-copy flex min-h-0 flex-1 flex-col items-center justify-between px-5 pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] text-center max-sm:justify-start lg:items-start lg:justify-center lg:px-10 lg:pb-14 lg:pt-[calc(var(--site-header-h,5.25rem)+2rem)] lg:text-left xl:px-12 xl:pb-8 xl:pt-[calc(var(--site-header-h,6.5rem)+3.35rem)] xl:-translate-y-2">
           <div className="hero-copy-spacer max-lg:min-h-[11.25rem] lg:hidden" aria-hidden />
           <div className="flex w-full max-w-[36rem] flex-col items-center lg:items-start xl:max-w-[44rem]">
-            <p className="font-luxury-sans text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-luxury-cream/90 sm:text-xs">
+            <LuxurySectionEyebrow className="max-sm:justify-center max-sm:after:block">
               Ristorante Pizzeria
-            </p>
+            </LuxurySectionEyebrow>
             <h1
               id="hero-title"
-              className="mt-3 font-luxury-serif text-[clamp(2.6rem,11vw,3.35rem)] font-normal leading-[0.95] tracking-[-0.02em] text-luxury-cream lg:mt-4 lg:text-[clamp(3.25rem,5.4vw,4.5rem)] xl:text-[4.6rem]"
+              className="mt-4 font-luxury-serif text-[clamp(2.6rem,11vw,3.35rem)] font-normal leading-[0.95] tracking-[-0.02em] text-luxury-cream lg:mt-5 lg:text-[clamp(3.25rem,5.4vw,4.5rem)] xl:text-[4.6rem]"
             >
               <span className="sr-only">{restaurant.name}. </span>
               Traditionelle
@@ -70,7 +57,9 @@ export function HeroSection({
               >
                 Online bestellen
               </Link>
-              <LuxuryReserveButton className={`${luxuryHeroOutlineBtnClass} xl:min-w-[12.3rem] xl:px-8`}>
+              <LuxuryReserveButton
+                className={`${luxuryHeroOutlineBtnClass} xl:min-w-[12.3rem] xl:px-8`}
+              >
                 Tisch reservieren
               </LuxuryReserveButton>
             </div>

@@ -868,3 +868,90 @@ body {
     margin-top: 0.45rem !important;
   }
 }
+
+/* Homepage restyle: kitchen hero video, marquee band, dish slider */
+@keyframes homepage-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-33.333%);
+  }
+}
+
+.marquee-track {
+  animation: homepage-marquee 60s linear infinite;
+}
+
+@keyframes homepage-dish-slider {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.mp-slider-row {
+  animation: homepage-dish-slider 50s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .mp-slider-row {
+    animation: none;
+  }
+}
+
+#hero .hero-interior-frame {
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+}
+
+#hero .hero-interior-frame::after {
+  display: none;
+}
+
+#hero .hero-interior-bg {
+  object-fit: cover !important;
+  object-position: 60% 50%;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 639px) {
+  #hero {
+    min-height: 0;
+    height: auto;
+    max-height: none;
+  }
+
+  #hero .hero-interior-frame {
+    position: absolute;
+    inset: auto 0 auto 0;
+    top: 0;
+    height: 52svh;
+    min-height: 320px;
+    width: 100% !important;
+    left: 0 !important;
+  }
+
+  #hero .hero-interior-bg {
+    object-position: 58% 40%;
+  }
+
+  #hero .hero-copy {
+    justify-content: flex-end;
+    min-height: calc(52svh + 18rem);
+    padding-top: calc(52svh - 2rem);
+    padding-bottom: max(2.5rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  #hero .hero-copy-spacer {
+    display: none;
+  }
+}

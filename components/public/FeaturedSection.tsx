@@ -1,5 +1,6 @@
 import Image from "@/components/AppImage";
-import { featuredSectionTitleClass } from "@/components/public/ui";
+import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEyebrow";
+import { luxuryWrapClass } from "@/components/public/luxury/styles";
 import { formatPriceCents } from "@/lib/format";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 
@@ -12,18 +13,24 @@ export function FeaturedSection({
   return (
     <section
       id="featured"
-      className="scroll-mt-[max(0.75rem,calc(var(--site-header-h,5.25rem)+0.5rem))] border-b border-stone-200/80 py-16 sm:py-20"
+      className="scroll-mt-header border-b border-luxury-bronze/25 bg-luxury-dark py-18 text-luxury-cream sm:py-24"
+      aria-labelledby="featured-title"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <h2 className={featuredSectionTitleClass}>Unsere Favoriten</h2>
-        <p className="mt-2 text-stone-600">Ausgewählte Gerichte aus unserer Küche.</p>
-        <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={luxuryWrapClass}>
+        <LuxurySectionEyebrow>Unsere Favoriten</LuxurySectionEyebrow>
+        <h2
+          id="featured-title"
+          className="mt-4 font-luxury-serif text-section leading-[1.04] font-normal tracking-tight"
+        >
+          Ausgewählte Gerichte aus unserer Küche.
+        </h2>
+        <ul className="mt-10 grid gap-4 sm:mt-12 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {items.map((item) => (
             <li
               key={item.id}
-              className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-sm"
+              className="overflow-hidden rounded-[14px] border border-luxury-gold/20 bg-[#2c1d13]"
             >
-              <div className="relative aspect-[4/3] bg-stone-200">
+              <div className="relative aspect-[4/3] bg-[#34241a]">
                 {item.imageUrl ? (
                   <Image
                     src={item.imageUrl}
@@ -34,7 +41,7 @@ export function FeaturedSection({
                   />
                 ) : (
                   <div
-                    className="flex h-full items-center justify-center text-sm text-stone-500"
+                    className="flex h-full items-center justify-center font-luxury-sans text-sm text-luxury-cream/60"
                     aria-hidden
                   >
                     Foto folgt
@@ -42,22 +49,20 @@ export function FeaturedSection({
                 )}
               </div>
               <div className="p-5">
-                <p className="text-xs font-medium uppercase tracking-wider text-amber-800/80">
+                <p className="font-luxury-sans text-[0.66rem] tracking-[0.26em] text-luxury-gold uppercase">
                   {item.categoryName}
                 </p>
-                <h3 className="mt-1 font-serif text-xl text-stone-900">
-                  {item.name}
-                </h3>
+                <h3 className="mt-2 font-luxury-serif text-xl leading-tight">{item.name}</h3>
                 {item.description ? (
-                  <p className="mt-2 line-clamp-3 text-sm text-stone-600">
+                  <p className="mt-2 line-clamp-3 font-luxury-sans text-sm leading-relaxed text-luxury-cream/75">
                     {item.description}
                   </p>
                 ) : null}
-                <p className="mt-4 text-lg font-semibold text-stone-900">
+                <p className="mt-4 font-luxury-serif text-lg text-luxury-gold">
                   {item.is_available ? (
                     formatPriceCents(item.price_cents)
                   ) : (
-                    <span className="text-stone-500">Aktuell nicht verfügbar</span>
+                    <span className="text-luxury-cream/60">Aktuell nicht verfügbar</span>
                   )}
                 </p>
               </div>

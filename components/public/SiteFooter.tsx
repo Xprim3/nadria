@@ -1,11 +1,17 @@
+import Image from "@/components/AppImage";
 import Link from "next/link";
-import { PublicEyebrow } from "@/components/public/ui";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
+import { luxuryWrapClass } from "@/components/public/luxury/styles";
 
 const fallbackAddress = ["Koblenzer Str. 1F", "54293 Trier", "Deutschland"];
 const fallbackPhone = "+49 651 966 45 88";
 const fallbackEmail = "pizzeria@adriatrier.de";
+
+const FALLBACK_HOURS = [
+  { label: "Montag", value: "Geschlossen" },
+  { label: "Dienstag bis Sonntag", value: "11:00 bis 14:00 und 17:00 bis 22:00" },
+] as const;
 
 export function SiteFooter({
   restaurant,
@@ -27,12 +33,11 @@ export function SiteFooter({
     [restaurant.postal_code, restaurant.city].filter(Boolean).join(" "),
     restaurant.country,
   ].filter((x) => x && String(x).trim());
-  const address =
-    addressParts.length > 1 ? addressParts.join(", ") : fallbackAddress.join(", ");
+  const addressLines =
+    addressParts.length > 1 ? addressParts : fallbackAddress;
   const phone = restaurant.phone?.trim() || fallbackPhone;
   const email = restaurant.email?.trim() || fallbackEmail;
   const brandName = restaurant.name?.trim() || "Pizzeria Adria";
-  const brandTagline = restaurant.tagline?.trim() || "Pizzeria & Restaurant";
   const footerDescription =
     restaurant.story
       ?.split(/\n+/)
@@ -49,39 +54,51 @@ export function SiteFooter({
   ].filter((link): link is { href: string; label: string } => Boolean(link));
 
   return (
-    <footer className="relative overflow-hidden bg-stone-950 text-stone-100">
+    <footer className="relative mt-16 overflow-hidden border-t border-luxury-gold/20 bg-luxury-dark text-luxury-cream sm:mt-24">
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_16%_10%,rgba(245,158,11,0.16),transparent_32%),radial-gradient(circle_at_86%_78%,rgba(127,29,29,0.22),transparent_38%)]"
+        className="pointer-events-none select-none overflow-hidden pt-12 text-center font-luxury-serif text-[clamp(6rem,24vw,24rem)] leading-[0.9] tracking-[0.08em] text-luxury-gold-fill opacity-90 pl-[0.08em] [mask-image:linear-gradient(180deg,#000_0%,#000_22%,rgba(0,0,0,0.06)_100%)]"
         aria-hidden
-      />
-      <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-16">
-        <div className="grid gap-10 lg:grid-cols-[1.25fr_0.75fr_0.8fr] lg:gap-12">
+      >
+        ADRIA
+      </div>
+      <div className={`${luxuryWrapClass} relative pb-8`}>
+        <div className="grid gap-10 pt-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-12">
           <div>
-            <Link
-              href="#top"
-              className="inline-block font-serif text-4xl font-medium leading-none tracking-tight text-white transition hover:text-amber-100"
-            >
-              {brandName}
-            </Link>
-            <PublicEyebrow tone="onFooter" tracking="md" className="mt-3">
-              {brandTagline}
-            </PublicEyebrow>
-            <p className="mt-6 max-w-md text-sm leading-relaxed text-stone-300">
+            <Image
+              src="/images/brand-logo.png"
+              alt="Logo Ristorante Pizzeria Adria TR-Quint"
+              width={120}
+              height={120}
+              className="mb-5 rounded-full"
+            />
+            <p className="max-w-xs font-luxury-sans text-[0.95rem] leading-relaxed text-luxury-cream/75">
               {footerDescription}
             </p>
+            {socialLinks.length > 0 ? (
+              <div className="mt-6 flex flex-wrap gap-3">
+                {socialLinks.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full border border-luxury-gold/30 px-4 py-2 font-luxury-sans text-sm text-luxury-cream/85 transition hover:border-luxury-gold hover:text-luxury-gold"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <nav aria-label="Footer navigation">
-            <PublicEyebrow tone="onFooter" tracking="tight">
+            <h3 className="font-luxury-sans text-[0.74rem] font-medium tracking-[0.24em] text-luxury-gold uppercase">
               Entdecken
-            </PublicEyebrow>
-            <ul className="mt-5 grid gap-3 text-sm text-stone-300">
+            </h3>
+            <ul className="mt-5 grid gap-2.5 font-luxury-sans text-[0.95rem] text-luxury-cream/75">
               {footerNav.map((item) => (
                 <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="underline-offset-4 transition hover:text-white hover:underline"
-                  >
+                  <Link href={item.href} className="transition hover:text-luxury-gold">
                     {item.label}
                   </Link>
                 </li>
@@ -90,65 +107,66 @@ export function SiteFooter({
           </nav>
 
           <div>
-            <PublicEyebrow tone="onFooter" tracking="tight">
+            <h3 className="font-luxury-sans text-[0.74rem] font-medium tracking-[0.24em] text-luxury-gold uppercase">
+              Öffnungszeiten
+            </h3>
+            <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 font-luxury-sans text-[0.95rem] text-luxury-cream/75">
+              {FALLBACK_HOURS.map((row) => (
+                <div key={row.label} className="contents">
+                  <dt>{row.label}</dt>
+                  <dd className="text-right">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div>
+            <h3 className="font-luxury-sans text-[0.74rem] font-medium tracking-[0.24em] text-luxury-gold uppercase">
               Kontakt
-            </PublicEyebrow>
-            <div className="mt-5 space-y-3 text-sm leading-relaxed text-stone-300">
-              <p>{address}</p>
+            </h3>
+            <div className="mt-5 space-y-2 font-luxury-sans text-[0.95rem] leading-relaxed text-luxury-cream/75">
+              {addressLines.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
               <p>
-                <a
-                  href={telHref ?? "tel:+496519664588"}
-                  className="underline-offset-4 transition hover:text-white hover:underline"
-                >
+                <a href={telHref ?? "tel:+496519664588"} className="transition hover:text-luxury-gold">
                   {phone}
                 </a>
               </p>
               <p>
                 <a
                   href={mailtoHref ?? "mailto:pizzeria@adriatrier.de"}
-                  className="wrap-break-word underline-offset-4 transition hover:text-white hover:underline"
+                  className="wrap-break-word transition hover:text-luxury-gold"
                 >
                   {email}
                 </a>
               </p>
+              <p>
+                <Link href="#reservations" className="transition hover:text-luxury-gold">
+                  Tisch reservieren
+                </Link>
+              </p>
+              <p>
+                <Link href="/bestellen" className="transition hover:text-luxury-gold">
+                  Online bestellen
+                </Link>
+              </p>
             </div>
-
-            {socialLinks.length > 0 ? (
-              <div className="mt-7">
-                <PublicEyebrow tone="onFooter" tracking="tight">
-                  Folgen
-                </PublicEyebrow>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  {socialLinks.map((link) => (
-                    <a
-                      key={link.href}
-                      href={link.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-stone-200 transition hover:border-amber-200/70 hover:bg-white/10 hover:text-white"
-                    >
-                      {link.label}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            ) : null}
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-5 border-t border-white/10 pt-6 text-sm text-stone-400 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} {brandName}. Alle Rechte vorbehalten.</p>
-          <nav
-            className="flex flex-wrap gap-x-6 gap-y-2"
-            aria-label="Legal"
-          >
-            <Link className="transition hover:text-white" href="/imprint">
+        <div className="mt-12 flex flex-col gap-4 border-t border-luxury-gold/20 pt-6 font-luxury-sans text-[0.85rem] text-luxury-cream/50 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {new Date().getFullYear()} {brandName}. Alle Rechte vorbehalten.
+          </p>
+          <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Legal">
+            <Link className="transition hover:text-luxury-cream" href="/imprint">
               Impressum
             </Link>
-            <Link className="transition hover:text-white" href="/privacy">
+            <Link className="transition hover:text-luxury-cream" href="/privacy">
               Datenschutz
             </Link>
-            <Link className="transition hover:text-white" href="/agb">
+            <Link className="transition hover:text-luxury-cream" href="/agb">
               AGB
             </Link>
           </nav>
