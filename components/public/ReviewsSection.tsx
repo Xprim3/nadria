@@ -3,6 +3,7 @@
 import Image from "@/components/AppImage";
 import { luxuryWrapClass } from "@/components/public/luxury/styles";
 import type { PublicSitePayload } from "@/lib/data/public-site";
+import { resolvePublicReviews } from "@/lib/public/adria-google-reviews";
 import type { ResolvedGoogleReviewSummary } from "@/lib/public/google-reviews";
 import {
   formatGoogleGuestRatedLineDe,
@@ -64,7 +65,7 @@ export function ReviewsSection({
   reviews: PublicSitePayload["reviews"];
   googleReviewSummary: ResolvedGoogleReviewSummary;
 }) {
-  const activeReviews = reviews.filter((review) => review.is_active);
+  const activeReviews = resolvePublicReviews(reviews);
   const [activeIndex, setActiveIndex] = useState(0);
   const hasQuotes = activeReviews.length > 0;
   const safeIndex = hasQuotes

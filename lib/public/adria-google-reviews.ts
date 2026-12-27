@@ -12,6 +12,20 @@ import type { ReviewRow } from "@/lib/data/public-site";
 export const ADRIA_GOOGLE_REVIEW_SOURCE_URL =
   "https://xn--restaurant-in-der-nhe-o2b.de/f/pizzeria-adria-307018/" as const;
 
+/**
+ * Prefer active rows from `public.review`. When that table has none, fall back
+ * to the verified Google quotes so the homepage carousel can render.
+ */
+export function resolvePublicReviews(
+  dbReviews: readonly ReviewRow[],
+): ReviewRow[] {
+  const active = dbReviews.filter((review) => review.is_active);
+  if (active.length > 0) {
+    return active;
+  }
+  return ADRIA_VERIFIED_GOOGLE_REVIEWS.filter((review) => review.is_active);
+}
+
 export const ADRIA_VERIFIED_GOOGLE_REVIEWS: ReviewRow[] = [
   {
     id: "google-sabri-i1407-2026-04-17",

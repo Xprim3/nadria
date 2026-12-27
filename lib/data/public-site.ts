@@ -4,6 +4,7 @@ import type { PublicPromoPoster } from "@/lib/promo";
 import { firstRow, getSql, rowsAsArray } from "@/lib/db";
 import { isStripNoticeKind, normalizeNoticeKind } from "@/lib/notice";
 import { loadGoogleReviewSummary } from "@/lib/data/google-review-settings";
+import { resolvePublicReviews } from "@/lib/public/adria-google-reviews";
 import type { ResolvedGoogleReviewSummary } from "@/lib/public/google-reviews";
 import { getGalleryImageUrl, getMenuImageUrl } from "@/lib/storage/public-urls";
 
@@ -341,9 +342,7 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
       ...g,
       imageUrl: getGalleryImageUrl(g.storage_path),
     }));
-    const reviews = rowsAsArray<ReviewRow>(reviewsQ).filter(
-      (review) => review.is_active,
-    );
+    const reviews = resolvePublicReviews(rowsAsArray<ReviewRow>(reviewsQ));
 
     const restaurantRow = {
       ...(restaurantRaw as Omit<
