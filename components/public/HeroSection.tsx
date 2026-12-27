@@ -35,8 +35,8 @@ export function HeroSection({
       <div
         className={cn(
           "hero-copy relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-5 text-center",
-          "max-sm:justify-end max-sm:pb-[max(2.85rem,env(safe-area-inset-bottom,0px))] max-sm:pt-[calc(var(--site-header-h,5.25rem)+0.5rem)]",
-          "sm:max-lg:justify-end sm:max-lg:pb-[max(2.75rem,env(safe-area-inset-bottom,0px))] sm:max-lg:pt-[calc(var(--site-header-h,5.25rem)+0.75rem)]",
+          "max-sm:justify-end max-sm:pb-[max(5.1rem,env(safe-area-inset-bottom,0px))] max-sm:pt-[calc(var(--site-header-h,5.25rem)+0.5rem)]",
+          "sm:max-lg:justify-end sm:max-lg:pb-[max(5.75rem,env(safe-area-inset-bottom,0px))] sm:max-lg:pt-[calc(var(--site-header-h,5.25rem)+0.75rem)]",
           /* Desktop: globals.css reserves the upper band for the absolute logo and pins copy lower. */
           "pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] sm:px-6 lg:justify-end",
         )}
