@@ -30,8 +30,9 @@ export function HeroSection({
 
       <div
         className={cn(
-          "hero-copy relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-5 pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] text-center",
-          "pt-[calc(var(--site-header-h,5.25rem)+1.75rem)] sm:px-6 lg:pb-14 lg:pt-[calc(var(--site-header-h,6.5rem)+2rem)] xl:pb-8",
+          "hero-copy relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-5 text-center",
+          "max-sm:justify-end max-sm:pb-[max(2.85rem,env(safe-area-inset-bottom,0px))] max-sm:pt-[calc(var(--site-header-h,5.25rem)+0.5rem)]",
+          "pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] sm:px-6 lg:pb-14 lg:pt-[calc(var(--site-header-h,6.5rem)+2rem)] xl:pb-8",
         )}
       >
         <div className="mx-auto flex w-full max-w-[36rem] flex-col items-center sm:max-w-xl lg:max-w-2xl xl:max-w-[44rem]">

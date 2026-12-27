@@ -11,6 +11,7 @@ const HOMEPAGE_LAB_PROMO_DISMISS_SIGNATURE =
 const VIEWPORTS = [
   { width: 375, height: 812 },
   { width: 390, height: 844 },
+  { width: 430, height: 932 },
   { width: 768, height: 1024 },
   { width: 1440, height: 900 },
 ];
@@ -61,8 +62,18 @@ async function readHeaderLogoMetrics(page) {
       strokeWidthUserUnits: strokeWidth,
       approxStrokePx: Number(approxStrokePx.toFixed(2)),
       headerSolid: header.getAttribute("data-header-solid"),
-      strongStroke: mark.classList.contains("hero-gold-line-mark--strong-stroke"),
     };
+  });
+}
+
+async function readHeroBottomGap(page) {
+  return page.evaluate(() => {
+    const hero = document.getElementById("hero");
+    const actions = hero?.querySelector(".hero-copy-actions");
+    if (!hero || !actions) return null;
+    const heroRect = hero.getBoundingClientRect();
+    const actionsRect = actions.getBoundingClientRect();
+    return Math.round(heroRect.bottom - actionsRect.bottom);
   });
 }
 
@@ -83,6 +94,7 @@ async function main() {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 
     const heroMetrics = await readHeroMetrics(page);
+    const bottomGapPx = width <= 430 ? await readHeroBottomGap(page) : null;
     if (!heroMetrics) throw new Error(`Hero metrics missing at ${width}px`);
     if (heroMetrics.heroHasLogo) {
       throw new Error(`Hero should not include gold line logo at ${width}px`);
@@ -99,15 +111,14 @@ async function main() {
     });
 
     const headerTop = await readHeaderLogoMetrics(page);
-    if (!headerTop?.strongStroke) {
-      throw new Error(`Header logo should use strongStroke at ${width}px`);
-    }
-    if (headerTop.logoWidth < (width >= 1024 ? 88 : 62)) {
-      throw new Error(`Header logo too small at ${width}px: ${headerTop.logoWidth}px`);
-    }
-    if (headerTop.approxStrokePx < 1) {
+    if (headerTop.strokeWidthUserUnits > 4) {
       throw new Error(
-        `Header strokes too thin at ${width}px: ~${headerTop.approxStrokePx}px`,
+        `Header logo strokes too heavy at ${width}px: ${headerTop.strokeWidthUserUnits}`,
+      );
+    }
+    if (width <= 430 && (bottomGapPx == null || bottomGapPx > 220)) {
+      throw new Error(
+        `Mobile hero bottom gap too large at ${width}px: ${bottomGapPx}px`,
       );
     }
     await page.locator("header").screenshot({
@@ -125,7 +136,7 @@ async function main() {
     });
 
     console.log(
-      JSON.stringify({ width, hero: heroMetrics, headerTop, headerScrolled }),
+      JSON.stringify({ width, hero: heroMetrics, bottomGapPx, headerTop, headerScrolled }),
     );
     await page.close();
   }
