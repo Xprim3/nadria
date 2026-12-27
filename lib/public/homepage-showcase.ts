@@ -89,7 +89,46 @@ function inferCategoryFromCaption(caption: string): string {
   return "Aus unserer Küche";
 }
 
-export function menuCategoryCards(menuPdfHref: string): (MenuCategoryCard & { href: string })[] {
+const CATEGORY_DISH_FALLBACKS: Record<string, string> = {
+  Antipasti: "/images/menu/carpaccio.jpg",
+  Fleisch: "/images/menu/tagliata-manzo.jpg",
+};
+
+function firstGalleryImageForCategory(
+  gallery: PublicSitePayload["gallery"] | undefined,
+  categoryLabel: string,
+): string | undefined {
+  if (!gallery?.length) return undefined;
+  const sorted = [...gallery]
+    .filter((item): item is typeof item & { imageUrl: string; caption: string } =>
+      Boolean(item.imageUrl && item.caption?.trim()),
+    )
+    .sort((a, b) => a.sort_order - b.sort_order);
+
+  for (const item of sorted) {
+    if (inferCategoryFromCaption(item.caption) === categoryLabel) {
+      return item.imageUrl;
+    }
+  }
+  return undefined;
+}
+
+function categoryCardImage(
+  gallery: PublicSitePayload["gallery"] | undefined,
+  categoryLabel: string,
+  defaultSrc: string,
+): string {
+  return (
+    firstGalleryImageForCategory(gallery, categoryLabel) ??
+    CATEGORY_DISH_FALLBACKS[categoryLabel] ??
+    defaultSrc
+  );
+}
+
+export function menuCategoryCards(
+  menuPdfHref: string,
+  gallery?: PublicSitePayload["gallery"],
+): (MenuCategoryCard & { href: string })[] {
   return [
     {
       num: "01",
@@ -108,7 +147,7 @@ export function menuCategoryCards(menuPdfHref: string): (MenuCategoryCard & { hr
     {
       num: "03",
       name: "Antipasti",
-      imageSrc: "/images/about4.jpeg",
+      imageSrc: categoryCardImage(gallery, "Antipasti", CATEGORY_DISH_FALLBACKS.Antipasti!),
       imageAlt: "Antipasti",
       href: menuPdfHref,
     },
@@ -122,7 +161,7 @@ export function menuCategoryCards(menuPdfHref: string): (MenuCategoryCard & { hr
     {
       num: "05",
       name: "Fleisch",
-      imageSrc: "/images/about5.jpeg",
+      imageSrc: categoryCardImage(gallery, "Fleisch", CATEGORY_DISH_FALLBACKS.Fleisch!),
       imageAlt: "Fleischgerichte",
       href: menuPdfHref,
     },

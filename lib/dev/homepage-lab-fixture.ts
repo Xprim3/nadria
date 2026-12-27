@@ -23,11 +23,13 @@ export const homepageLabRestaurant = {
 } as PublicSitePayload["restaurant"];
 
 const gallerySeeds = [
-  { caption: "Bistecca Speziale", path: "/images/about5.jpeg", order: 1 },
+  { caption: "Bistecca Speziale", path: "/images/menu/bistecca-speziale.jpg", order: 1 },
   { caption: "Pappardelle Catania", path: "/images/menu/pasta.png", order: 2 },
   { caption: "Gambas al Aglio", path: "/images/menu/fish.jpeg", order: 3 },
   { caption: "Pizza Speziale", path: "/images/menu/pizza.jpeg", order: 4 },
-  { caption: "Tiramisu", path: "/images/about6.jpeg", order: 5 },
+  { caption: "Tiramisu", path: "/images/menu/tiramisu.jpg", order: 5 },
+  { caption: "Carpaccio", path: "/images/menu/carpaccio.jpg", order: 6 },
+  { caption: "Tagliata de Manzo e Rucola", path: "/images/menu/tagliata-manzo.jpg", order: 7 },
 ] as const;
 
 export const homepageLabGallery: PublicSitePayload["gallery"] = gallerySeeds.map(

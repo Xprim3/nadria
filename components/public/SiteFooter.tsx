@@ -1,4 +1,4 @@
-import Image from "@/components/AppImage";
+import { BrandMark } from "@/components/public/BrandMark";
 import Link from "next/link";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
@@ -64,14 +64,11 @@ export function SiteFooter({
       <div className={`${luxuryWrapClass} relative pb-8`}>
         <div className="grid gap-10 pt-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-12">
           <div>
-            <Image
-              src="/images/brand-logo.png"
-              alt="Logo Ristorante Pizzeria Adria TR-Quint"
-              width={120}
-              height={120}
-              className="mb-5 rounded-full"
-            />
-            <p className="max-w-xs font-luxury-sans text-[0.95rem] leading-relaxed text-luxury-cream/75">
+            <div className="mb-5 flex h-[7.5rem] w-[7.5rem] items-center justify-center overflow-hidden rounded-full border border-luxury-gold/35 bg-luxury-dark/80 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
+              <BrandMark className="h-[5.5rem] w-auto max-w-[5.5rem] object-contain" />
+            </div>
+            <p className="font-luxury-serif text-lg text-luxury-cream">{brandName}</p>
+            <p className="mt-2 max-w-xs font-luxury-sans text-[0.95rem] leading-relaxed text-luxury-cream/75">
               {footerDescription}
             </p>
             {socialLinks.length > 0 ? (

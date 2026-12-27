@@ -134,7 +134,7 @@ export function PublicInlineReservationForm({
   const panelClass = cn(
     "scroll-mt-header [overflow-anchor:none] outline-none",
     "rounded-sm border border-luxury-gold/35 text-luxury-cream",
-    "bg-[rgba(28,18,12,0.78)] shadow-[0_28px_64px_rgba(0,0,0,0.38)] backdrop-blur-[6px]",
+    "bg-[rgba(28,18,12,0.55)] shadow-[0_28px_64px_rgba(0,0,0,0.32)] backdrop-blur-[4px]",
     "ring-1 ring-luxury-gold/15 focus-visible:ring-2 focus-visible:ring-luxury-gold/50",
     className,
   );
@@ -194,34 +194,32 @@ export function PublicInlineReservationForm({
         <div className="mx-auto mt-4 h-px w-14 bg-luxury-gold/90" aria-hidden />
       </header>
 
-      <div className="mt-10 space-y-8">
-        <div className="grid gap-8 sm:grid-cols-2 sm:gap-x-10">
-          <div>
-            <input
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              className={UNDERLINE_CONTROL}
-              placeholder="Vollständiger Name *"
-              autoComplete="name"
-              aria-invalid={fieldErrors.name ? true : undefined}
-            />
-            <FieldError message={fieldErrors.name} />
-          </div>
-          <div>
-            <input
-              value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-              className={UNDERLINE_CONTROL}
-              placeholder="Telefon *"
-              autoComplete="tel"
-              inputMode="tel"
-              aria-invalid={fieldErrors.phone ? true : undefined}
-            />
-            <FieldError message={fieldErrors.phone} />
-          </div>
+      <div className="mt-10 space-y-7">
+        <div>
+          <input
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
+            className={UNDERLINE_CONTROL}
+            placeholder="Vollständiger Name *"
+            autoComplete="name"
+            aria-invalid={fieldErrors.name ? true : undefined}
+          />
+          <FieldError message={fieldErrors.name} />
+        </div>
+        <div>
+          <input
+            value={customerPhone}
+            onChange={(e) => setCustomerPhone(e.target.value)}
+            className={UNDERLINE_CONTROL}
+            placeholder="Telefon *"
+            autoComplete="tel"
+            inputMode="tel"
+            aria-invalid={fieldErrors.phone ? true : undefined}
+          />
+          <FieldError message={fieldErrors.phone} />
         </div>
 
-        <div className="grid gap-8 sm:grid-cols-3 sm:gap-x-8">
+        <div className="grid gap-7 sm:grid-cols-3 sm:gap-x-6">
           <div>
             <label className="sr-only" htmlFor="reservation-party-size">
               Personen
@@ -308,44 +306,42 @@ export function PublicInlineReservationForm({
           <FieldError message={fieldErrors.email} />
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-2 lg:gap-10 lg:items-stretch">
-          <div>
-            <textarea
-              value={reservationNotes}
-              onChange={(e) => setReservationNotes(e.target.value)}
-              rows={5}
-              className={cn(
-                "w-full resize-y rounded-sm border border-luxury-gold/45 bg-black/25 px-3 py-3",
-                "font-serif text-base text-luxury-cream placeholder:text-stone-400/85 sm:text-sm",
-                "outline-none transition-colors focus:border-luxury-gold",
-              )}
-              placeholder="Hinweis zur Reservierung (optional)"
-            />
-          </div>
+        <div>
+          <textarea
+            value={reservationNotes}
+            onChange={(e) => setReservationNotes(e.target.value)}
+            rows={4}
+            className={cn(
+              "w-full resize-y rounded-sm border border-luxury-gold/45 bg-black/20 px-3 py-3",
+              "font-serif text-base text-luxury-cream placeholder:text-stone-400/85 sm:text-sm",
+              "outline-none transition-colors focus:border-luxury-gold",
+            )}
+            placeholder="Hinweis zur Reservierung (optional)"
+          />
+        </div>
 
-          <div className="flex min-h-full flex-col justify-between gap-6">
-            <LegalConsentCheckbox
-              checked={legalAccepted}
-              onChange={(accepted) => setLegalAccepted(accepted)}
-              tone="dark"
-              onRememberScroll={rememberScrollAnchor}
-              linkClassName="text-luxury-gold underline underline-offset-2"
-            />
-            <FieldError message={fieldErrors.legal} />
-            {reservationError ? <FieldError message={reservationError} /> : null}
-            <button
-              type="submit"
-              disabled={reservationSubmitting}
-              className={cn(
-                ORDERING_TOUCH,
-                "mt-auto w-full min-h-12 border border-luxury-gold/40 bg-luxury-gold-fill px-6 py-3.5",
-                "font-serif text-base font-semibold tracking-wide text-stone-950 uppercase sm:text-sm",
-                "transition hover:brightness-105 active:brightness-95 disabled:opacity-55",
-              )}
-            >
-              {reservationSubmitting ? "Wird gesendet…" : "Tisch reservieren"}
-            </button>
-          </div>
+        <div className="space-y-4">
+          <LegalConsentCheckbox
+            checked={legalAccepted}
+            onChange={(accepted) => setLegalAccepted(accepted)}
+            tone="dark"
+            onRememberScroll={rememberScrollAnchor}
+            linkClassName="text-luxury-gold underline underline-offset-2"
+          />
+          <FieldError message={fieldErrors.legal} />
+          {reservationError ? <FieldError message={reservationError} /> : null}
+          <button
+            type="submit"
+            disabled={reservationSubmitting}
+            className={cn(
+              ORDERING_TOUCH,
+              "w-full min-h-12 rounded-full border border-luxury-gold/40 bg-luxury-gold-fill px-8 py-3.5",
+              "font-serif text-sm font-semibold tracking-[0.14em] text-stone-950 uppercase",
+              "transition hover:brightness-105 active:brightness-95 disabled:opacity-55",
+            )}
+          >
+            {reservationSubmitting ? "Wird gesendet…" : "Tisch reservieren"}
+          </button>
         </div>
       </div>
     </form>

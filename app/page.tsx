@@ -91,7 +91,7 @@ export default async function Home() {
   const { restaurant } = data;
   const restaurantMenuHref = getMenuPdfUrl("dineIn");
   const showcaseDishes = galleryDishesForHomepage(data.gallery);
-  const categories = menuCategoryCards(restaurantMenuHref);
+  const categories = menuCategoryCards(restaurantMenuHref, data.gallery);
 
   const ldJson = {
     "@context": "https://schema.org",

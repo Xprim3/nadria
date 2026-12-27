@@ -228,18 +228,24 @@ export function HomeReservationSection({
   return (
     <div id="reservations" className="scroll-mt-header">
       <section className="relative overflow-hidden border-b border-luxury-bronze/25 py-12 text-white [overflow-anchor:none] sm:py-16 lg:py-20">
+        <div
+          className="pointer-events-none absolute inset-0 z-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${RESERVATION_SECTION_PHOTO_SRC})` }}
+          aria-hidden
+        />
         <div className="pointer-events-none absolute inset-0 z-0" aria-hidden>
           <Image
             src={RESERVATION_SECTION_PHOTO_SRC}
             alt=""
             fill
             unoptimized
-            className="object-cover object-center"
+            className="object-cover object-center opacity-0"
             sizes="100vw"
+            priority
           />
         </div>
         <div
-          className="pointer-events-none absolute inset-0 z-[1] bg-[rgba(24,14,8,0.45)]"
+          className="pointer-events-none absolute inset-0 z-[1] bg-[rgba(24,14,8,0.28)]"
           aria-hidden
         />
         <div className={`${luxuryWrapClass} relative z-[2] flex justify-center py-4 sm:py-8`}>

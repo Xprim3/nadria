@@ -38,7 +38,7 @@ export default function HomepageLabPage() {
 
   const restaurantMenuHref = "/menus/dine-in-menu.pdf";
   const showcaseDishes = galleryDishesForHomepage(homepageLabGallery);
-  const categories = menuCategoryCards(restaurantMenuHref);
+  const categories = menuCategoryCards(restaurantMenuHref, homepageLabGallery);
 
   return (
     <div className="flex min-h-svh flex-col bg-luxury-dark" id="top">

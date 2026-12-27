@@ -1,5 +1,5 @@
+import { LuxuryPillLink } from "@/components/public/luxury/LuxuryPillLink";
 import {
-  PublicCta,
   PublicEyebrow,
   PublicSection,
   PublicSectionContainer,
@@ -53,19 +53,6 @@ function IconExternal(props: SVGProps<SVGSVGElement>) {
         strokeLinecap="round"
         strokeLinejoin="round"
         d="M7 17L17 7M17 7H9M17 7v8"
-      />
-    </svg>
-  );
-}
-
-function IconPen(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
-      <path
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"
       />
     </svg>
   );
@@ -411,16 +398,13 @@ export function ReviewsSection({
             <LeftTrustStrip locationLabel={locationLabel} />
 
             <div className="mt-8 w-full max-w-sm sm:max-w-none">
-              <PublicCta
-                variant="wine"
+              <LuxuryPillLink
                 href={googleReviewSummary.writeReviewUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex w-full gap-2 whitespace-nowrap sm:w-auto sm:px-6"
+                external
+                className="w-full justify-center sm:w-auto"
               >
-                <IconPen className="h-4 w-4 shrink-0" aria-hidden />
                 Auf Google bewerten
-              </PublicCta>
+              </LuxuryPillLink>
             </div>
           </div>
 

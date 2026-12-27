@@ -41,3 +41,38 @@ test("menuCategoryCards returns six categories linking to menu PDF", () => {
   assert.ok(cards.every((c) => c.href === "/menus/dine-in-menu.pdf"));
   assert.equal(cards[0]?.name, "Pizza");
 });
+
+test("menuCategoryCards uses dish fallbacks for Antipasti and Fleisch", () => {
+  const cards = menuCategoryCards("/menus/dine-in-menu.pdf");
+  const antipasti = cards.find((c) => c.name === "Antipasti");
+  const fleisch = cards.find((c) => c.name === "Fleisch");
+  assert.equal(antipasti?.imageSrc, "/images/menu/carpaccio.jpg");
+  assert.equal(fleisch?.imageSrc, "/images/menu/tagliata-manzo.jpg");
+});
+
+test("menuCategoryCards prefers gallery dish photos per category", () => {
+  const cards = menuCategoryCards("/menus/dine-in-menu.pdf", [
+    {
+      id: "a",
+      caption: "Carpaccio di Manzo",
+      sort_order: 1,
+      storage_path: "static/carpaccio.jpg",
+      imageUrl: "https://example.test/carpaccio.jpg",
+    },
+    {
+      id: "b",
+      caption: "Tagliata de Manzo e Rucola",
+      sort_order: 2,
+      storage_path: "static/tagliata.jpg",
+      imageUrl: "https://example.test/tagliata.jpg",
+    },
+  ]);
+  assert.equal(
+    cards.find((c) => c.name === "Antipasti")?.imageSrc,
+    "https://example.test/carpaccio.jpg",
+  );
+  assert.equal(
+    cards.find((c) => c.name === "Fleisch")?.imageSrc,
+    "https://example.test/tagliata.jpg",
+  );
+});

@@ -64,7 +64,13 @@ export function ContactSection({
           className="mb-12"
           eyebrow="Besuche uns"
           eyebrowTone="onCream"
-          title="Öffnungszeiten & Standort"
+          title={
+            <>
+              Öffnungszeiten &{" "}
+              <span className="font-luxury-display text-luxury-bronze italic">Standort</span>
+            </>
+          }
+          titleClassName="font-luxury-serif font-normal tracking-tight"
           titleTopClass="mt-3"
           description="Besuche unser Restaurant in Trier. Wir sind mit dem Auto oder öffentlichen Verkehrsmitteln gut erreichbar."
         />

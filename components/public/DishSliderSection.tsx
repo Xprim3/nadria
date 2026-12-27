@@ -32,13 +32,13 @@ export function DishSliderSection({ dishes }: { dishes: ShowcaseDish[] }) {
           {loopItems.map((dish, index) => (
             <div
               key={`${dish.title}-${index}`}
-              className="relative aspect-square w-[clamp(220px,31vw,450px)] shrink-0"
+              className="relative aspect-square w-[clamp(220px,31vw,450px)] shrink-0 overflow-hidden rounded-full"
             >
               <Image
                 src={dish.imageUrl}
                 alt=""
                 fill
-                className="object-contain drop-shadow-[0_26px_46px_rgba(0,0,0,0.55)]"
+                className="rounded-full object-cover drop-shadow-[0_26px_46px_rgba(0,0,0,0.55)]"
                 sizes="(min-width: 1024px) 450px, 31vw"
                 loading="lazy"
               />
