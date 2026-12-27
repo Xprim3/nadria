@@ -4,6 +4,7 @@ import { DishSliderSection } from "@/components/public/DishSliderSection";
 import { FeaturedSection } from "@/components/public/FeaturedSection";
 import { HeroSection } from "@/components/public/HeroSection";
 import { HomeScrollRestoration } from "@/components/public/HomeScrollRestoration";
+import { KitchenCinematicParallaxSection } from "@/components/public/KitchenCinematicParallaxSection";
 import { MarqueeBand } from "@/components/public/MarqueeBand";
 import { NoticesStrip } from "@/components/public/NoticesStrip";
 import { PromoModal } from "@/components/public/PromoModal";
@@ -138,6 +139,7 @@ export default async function Home() {
           <StorySection restaurant={restaurant} />
           <DishSliderSection dishes={showcaseDishes} />
           <MarqueeBand />
+          <KitchenCinematicParallaxSection />
           <RestaurantMenuSection restaurantMenuHref={restaurantMenuHref} />
           <FeaturedSection items={data.featuredItems} />
           <DeliveryOrderingSection

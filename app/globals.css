@@ -205,6 +205,11 @@
   background-color: color-mix(in srgb, var(--luxury-dark) 62%, transparent);
 }
 
+/* Qissa-style kitchen parallax: fixed photography on capable desktops only. */
+.kitchen-parallax-bg-fixed {
+  background-attachment: fixed;
+}
+
 @utility bg-public-cream-surface {
   background-color: color-mix(in srgb, var(--surface-cream) 84%, transparent);
 }

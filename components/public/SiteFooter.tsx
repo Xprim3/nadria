@@ -9,11 +9,6 @@ const fallbackAddress = ["Koblenzer Str. 1F", "54293 Trier", "Deutschland"];
 const fallbackPhone = "+49 651 966 45 88";
 const fallbackEmail = "pizzeria@adriatrier.de";
 
-const FALLBACK_HOURS = [
-  { label: "Montag", value: "Geschlossen" },
-  { label: "Dienstag bis Sonntag", value: "11:00 bis 14:00 und 17:00 bis 22:00" },
-] as const;
-
 export function SiteFooter({
   restaurant,
   telHref,
@@ -66,13 +61,13 @@ export function SiteFooter({
         ADRIA
       </div>
       <div className={`${luxuryWrapClass} relative pb-8`}>
-        <div className="grid gap-10 pt-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-12">
-          <div>
+        <div className="grid gap-10 pt-4 sm:grid-cols-2 sm:items-start sm:gap-x-10 lg:grid-cols-3 lg:gap-x-12">
+          <div className="min-w-0 lg:max-w-sm">
             <div className="mb-5 flex h-[7.5rem] w-[7.5rem] items-center justify-center rounded-full border border-luxury-gold/35 bg-luxury-dark/40 p-4 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
               <HeroGoldLineLogo className="h-full w-full max-h-[5.5rem] max-w-[5.5rem]" />
             </div>
             <p className="font-luxury-serif text-lg text-luxury-cream">{brandName}</p>
-            <p className="mt-2 max-w-xs font-luxury-sans text-[0.95rem] leading-relaxed text-luxury-cream/75">
+            <p className="mt-2 max-w-md font-luxury-sans text-[0.95rem] leading-relaxed text-luxury-cream/75">
               {footerDescription}
             </p>
             {socialLinks.length > 0 ? (
@@ -92,7 +87,7 @@ export function SiteFooter({
             ) : null}
           </div>
 
-          <nav aria-label="Footer navigation">
+          <nav aria-label="Footer navigation" className="min-w-0 sm:pt-2">
             <h3 className="font-luxury-sans text-[0.74rem] font-medium tracking-[0.24em] text-luxury-gold uppercase">
               Entdecken
             </h3>
@@ -107,21 +102,7 @@ export function SiteFooter({
             </ul>
           </nav>
 
-          <div>
-            <h3 className="font-luxury-sans text-[0.74rem] font-medium tracking-[0.24em] text-luxury-gold uppercase">
-              Öffnungszeiten
-            </h3>
-            <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 font-luxury-sans text-[0.95rem] text-luxury-cream/75">
-              {FALLBACK_HOURS.map((row) => (
-                <div key={row.label} className="contents">
-                  <dt>{row.label}</dt>
-                  <dd className="text-right">{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          <div>
+          <div className="min-w-0 sm:col-span-2 lg:col-span-1 lg:max-w-sm">
             <h3 className="font-luxury-sans text-[0.74rem] font-medium tracking-[0.24em] text-luxury-gold uppercase">
               Kontakt
             </h3>
@@ -156,11 +137,14 @@ export function SiteFooter({
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-4 border-t border-luxury-gold/20 pt-6 font-luxury-sans text-[0.85rem] text-luxury-cream/50 sm:flex-row sm:items-center sm:justify-between">
-          <p>
+        <div className="mt-12 flex flex-col gap-4 border-t border-luxury-gold/20 pt-6 font-luxury-sans text-[0.85rem] text-luxury-cream/50 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <p className="min-w-0">
             © {new Date().getFullYear()} {brandName}. Alle Rechte vorbehalten.
           </p>
-          <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Legal">
+          <nav
+            className="flex flex-wrap gap-x-5 gap-y-2 pe-[4.75rem] sm:justify-end"
+            aria-label="Legal"
+          >
             <Link className="transition hover:text-luxury-cream" href="/imprint">
               Impressum
             </Link>

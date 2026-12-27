@@ -2,7 +2,7 @@ import { ContactSection } from "@/components/public/ContactSection";
 import { DishSliderSection } from "@/components/public/DishSliderSection";
 import { HeroSection } from "@/components/public/HeroSection";
 import { HomeScrollRestoration } from "@/components/public/HomeScrollRestoration";
-import { HomeScrollRevealBand } from "@/components/public/HomeScrollRevealBand";
+import { KitchenCinematicParallaxSection } from "@/components/public/KitchenCinematicParallaxSection";
 import { MarqueeBand } from "@/components/public/MarqueeBand";
 import { PromoModal } from "@/components/public/PromoModal";
 import { PublicReservationModalHost } from "@/components/public/PublicReservationModalHost";
@@ -57,8 +57,8 @@ export default async function HomepageLabPage() {
         <main className="flex-1">
           <StorySection restaurant={homepageLabRestaurant} />
           <DishSliderSection dishes={showcaseDishes} unoptimizedImages />
-          <HomeScrollRevealBand />
           <MarqueeBand />
+          <KitchenCinematicParallaxSection />
           <RestaurantMenuSection restaurantMenuHref={restaurantMenuHref} />
           <DeliveryOrderingSection telHref="tel:+496519664588" orderingEnabled />
           <HomeReservationPromoSection telHref="tel:+496519664588" />
