@@ -4,7 +4,6 @@ import { chromium } from "playwright";
 
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3000";
 const OUT_DIR = process.env.OUT_DIR ?? "/opt/cursor/artifacts/homepage-restyle";
-const WIDTHS = [390, 768, 1440];
 
 const HOMEPAGE_LAB_PROMO_DISMISS_SIGNATURE =
   "live-christmas|live-menu|live-pizza";
@@ -24,13 +23,17 @@ async function readBandMetrics(page) {
   return page.evaluate(() => {
     const band = document.getElementById("home-scroll-band");
     const bg = band?.querySelector("[data-scroll-bg]");
-    if (!band || !bg) return null;
+    const shadow = band?.querySelector("[data-scroll-shadow]");
+    if (!band || !bg || !shadow) return null;
     const bandRect = band.getBoundingClientRect();
     const matrix = new DOMMatrixReadOnly(getComputedStyle(bg).transform);
+    const shadowMatrix = new DOMMatrixReadOnly(getComputedStyle(shadow).transform);
     return {
       bandHeight: bandRect.height,
       parallaxAttr: bg.getAttribute("data-parallax-y"),
-      transformTy: matrix.m42,
+      bgTranslateY: matrix.m42,
+      shadowProgress: band.getAttribute("data-shadow-progress"),
+      shadowTranslateY: shadowMatrix.m42,
     };
   });
 }
@@ -46,14 +49,59 @@ async function scrollBandProgress(page, progress) {
     const targetScroll = bandTop - offset - vh * (0.55 - p);
     window.scrollTo({ top: Math.max(0, targetScroll), behavior: "instant" });
   }, progress);
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(400);
+}
+
+async function captureWidth(page, width, height) {
+  const section = page.locator("#home-scroll-band");
+  await section.waitFor({ state: "attached", timeout: 60000 });
+
+  if (width === 1440) {
+    const metrics = await readBandMetrics(page);
+    if (!metrics) throw new Error("Band metrics missing at 1440");
+    if (Math.abs(metrics.bandHeight - 670) > 3) {
+      throw new Error(`Expected band height 670px at 1440, got ${metrics.bandHeight}`);
+    }
+    if (Math.abs(metrics.bgTranslateY) > 0.5) {
+      throw new Error(`Expected fixed photo, bg translateY=${metrics.bgTranslateY}`);
+    }
+  }
+
+  const positions = width === 1440 ? [0.22, 0.78] : [0.25, 0.72];
+  const shadowSamples = [];
+
+  for (const progress of positions) {
+    await scrollBandProgress(page, progress);
+    const sample = await readBandMetrics(page);
+    if (!sample) throw new Error(`Metrics missing at progress ${progress}`);
+    shadowSamples.push({
+      progress,
+      shadowProgress: Number(sample.shadowProgress),
+      shadowTranslateY: sample.shadowTranslateY,
+    });
+    const label = Math.round(progress * 100);
+    await section.screenshot({
+      path: path.join(OUT_DIR, `section-scroll-band-${width}-scroll-${label}.png`),
+    });
+  }
+
+  const spread =
+    Math.max(...shadowSamples.map((s) => s.shadowProgress)) -
+    Math.min(...shadowSamples.map((s) => s.shadowProgress));
+  if (spread < 0.12) {
+    throw new Error(`Expected shadow progress change, got ${JSON.stringify(shadowSamples)}`);
+  }
+
+  console.log(
+    `Band OK at ${width}: shadow progress spread ${spread.toFixed(3)}, bg fixed`,
+  );
 }
 
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
   const browser = await chromium.launch();
 
-  for (const width of WIDTHS) {
+  for (const width of [390, 1440]) {
     const height = width === 390 ? 844 : 900;
     const page = await browser.newPage({ viewport: { width, height } });
     await page.addInitScript((signature) => {
@@ -64,47 +112,7 @@ async function main() {
     }, HOMEPAGE_LAB_PROMO_DISMISS_SIGNATURE);
     await page.goto(`${BASE}/homepage-lab`, { waitUntil: "networkidle", timeout: 120000 });
     await dismissPromo(page);
-
-    const section = page.locator("#home-scroll-band");
-    await section.waitFor({ state: "attached", timeout: 60000 });
-
-    if (width === 1440) {
-      await scrollBandProgress(page, 0.35);
-      const metrics = await readBandMetrics(page);
-      if (!metrics) throw new Error("Band metrics missing at 1440");
-      if (Math.abs(metrics.bandHeight - 670) > 3) {
-        throw new Error(`Expected band height 670px at 1440, got ${metrics.bandHeight}`);
-      }
-
-      const parallaxSamples = [];
-      for (const progress of [0.15, 0.5, 0.85]) {
-        await scrollBandProgress(page, progress);
-        const sample = await readBandMetrics(page);
-        if (!sample) throw new Error("Parallax sample missing");
-        parallaxSamples.push(Number(sample.parallaxAttr ?? sample.transformTy));
-        await section.screenshot({
-          path: path.join(OUT_DIR, `section-scroll-band-1440-parallax-${Math.round(progress * 100)}.png`),
-        });
-      }
-      const spread = Math.max(...parallaxSamples) - Math.min(...parallaxSamples);
-      if (spread < 24) {
-        throw new Error(
-          `Expected visible parallax shift, samples=${parallaxSamples.join(", ")} spread=${spread}`,
-        );
-      }
-      console.log(`Parallax OK at 1440: ${parallaxSamples.join(" -> ")} (spread ${spread.toFixed(1)}px)`);
-    } else {
-      await section.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(400);
-      const metrics = await readBandMetrics(page);
-      if (metrics && width === 390 && metrics.bandHeight >= height * 0.92) {
-        throw new Error(`Mobile band too tall: ${metrics.bandHeight}px vs viewport ${height}px`);
-      }
-      await section.screenshot({
-        path: path.join(OUT_DIR, `section-scroll-band-${width}.png`),
-      });
-    }
-
+    await captureWidth(page, width, height);
     await page.close();
   }
 

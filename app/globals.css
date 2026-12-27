@@ -1017,29 +1017,38 @@ body {
 }
 
 @media (max-width: 639px) {
-  #hero {
-    min-height: 0;
-    height: auto;
-    max-height: none;
-  }
-
-  #hero .hero-interior-frame {
-    position: absolute;
-    inset: auto 0 auto 0;
-    top: 0;
-    height: 52svh;
-    min-height: 320px;
-    width: 100% !important;
-    left: 0 !important;
-  }
-
   #hero .hero-interior-bg {
     object-position: 58% 40%;
   }
 
-  #hero .hero-copy {
-    min-height: 0;
-    padding-top: 0;
+  .hero-mobile-gold-logo {
+    position: absolute;
+    z-index: 10;
+    left: 50%;
+    width: min(56vw, 12rem);
+    transform: translateX(-50%);
+    top: clamp(
+      calc(var(--site-header-h, 5.25rem) + 1.5rem),
+      calc(100svh - 12.25rem),
+      calc(100svh - 7.75rem)
+    );
+  }
+}
+
+@media (max-width: 639px) and (max-height: 760px) {
+  .hero-mobile-gold-logo {
+    width: min(50vw, 10.75rem);
+    top: clamp(
+      calc(var(--site-header-h, 5.25rem) + 1rem),
+      calc(100svh - 11.5rem),
+      calc(100svh - 7rem)
+    );
+  }
+}
+
+@media (max-width: 639px) and (max-height: 640px) {
+  .hero-mobile-gold-logo {
+    width: min(46vw, 9.25rem);
   }
 }
 

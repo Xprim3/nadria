@@ -7,18 +7,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 export const HOME_SCROLL_REVEAL_COPY =
   "Ein herzlicher Ort für italienisches Essen." as const;
 
-const DEFAULT_IMAGE_SRC = "/images/hero-kitchen-poster.jpg";
-const DEFAULT_IMAGE_ALT = "Blick in die Küche der Pizzeria Adria";
+const DEFAULT_IMAGE_SRC = "/images/home-scroll-band-feast.jpg";
+const DEFAULT_IMAGE_ALT =
+  "Italienisches Festmahl mit Pizza, Pasta und Antipasti auf dunklem Holztisch";
 
-/** Vertical travel as a fraction of band height (image is scaled taller to hide edges). */
-const PARALLAX_TRAVEL_RATIO = 0.42;
-const PARALLAX_IMAGE_SCALE = 1.14;
-
-function parallaxOffsetForBand(rect: DOMRect, viewportHeight: number) {
+/** 0 when band enters from below, 1 when it leaves upward. */
+function scrollProgressForBand(rect: DOMRect, viewportHeight: number) {
   const span = rect.height + viewportHeight;
   if (span <= 0) return 0;
-  const progress = Math.max(0, Math.min(1, (viewportHeight - rect.top) / span));
-  return (progress - 0.5) * rect.height * PARALLAX_TRAVEL_RATIO;
+  return Math.max(0, Math.min(1, (viewportHeight - rect.top) / span));
 }
 
 export function HomeScrollRevealBand({
@@ -32,19 +29,20 @@ export function HomeScrollRevealBand({
 }) {
   const showOverlay = Boolean(overlayText?.trim());
   const bandRef = useRef<HTMLElement | null>(null);
-  const [parallaxY, setParallaxY] = useState(0);
+  const [shadowProgress, setShadowProgress] = useState(0.5);
   const [reduceMotion, setReduceMotion] = useState(true);
+
+  const measure = () => {
+    const band = bandRef.current;
+    if (!band) return;
+    setShadowProgress(
+      scrollProgressForBand(band.getBoundingClientRect(), window.innerHeight),
+    );
+  };
 
   useLayoutEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReduceMotion(mq.matches);
-    if (mq.matches) return;
-
-    const measure = () => {
-      const band = bandRef.current;
-      if (!band) return;
-      setParallaxY(parallaxOffsetForBand(band.getBoundingClientRect(), window.innerHeight));
-    };
     measure();
     window.addEventListener("resize", measure, { passive: true });
     return () => window.removeEventListener("resize", measure);
@@ -56,13 +54,7 @@ export function HomeScrollRevealBand({
     let rafId = 0;
     const onScroll = () => {
       cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        const band = bandRef.current;
-        if (!band) return;
-        setParallaxY(
-          parallaxOffsetForBand(band.getBoundingClientRect(), window.innerHeight),
-        );
-      });
+      rafId = requestAnimationFrame(measure);
     };
 
     onScroll();
@@ -73,9 +65,8 @@ export function HomeScrollRevealBand({
     };
   }, [reduceMotion]);
 
-  const imageTransform = reduceMotion
-    ? "translate(-50%, -50%) scale(1.06)"
-    : `translate(-50%, calc(-50% + ${parallaxY}px)) scale(${PARALLAX_IMAGE_SCALE})`;
+  const shadowTravel = reduceMotion ? 0 : (shadowProgress - 0.5) * 28;
+  const vignetteStrength = 0.34 + shadowProgress * 0.22;
 
   return (
     <section
@@ -86,28 +77,49 @@ export function HomeScrollRevealBand({
         "h-[min(52svh,26rem)] sm:h-[min(58svh,30rem)] lg:h-[670px]",
       )}
       aria-label={showOverlay ? undefined : imageAlt}
+      data-shadow-progress={Math.round(shadowProgress * 1000) / 1000}
       {...(showOverlay ? { "aria-labelledby": "home-scroll-band-copy" } : {})}
     >
       <div
         data-scroll-bg
-        data-parallax-y={Math.round(parallaxY * 100) / 100}
-        className="absolute left-1/2 top-1/2 h-[132%] w-[108%] max-w-none bg-cover bg-center bg-no-repeat will-change-transform"
-        style={{
-          backgroundImage: `url(${imageSrc})`,
-          transform: imageTransform,
-        }}
+        data-parallax-y="0"
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: `url(${imageSrc})` }}
         role="img"
         aria-label={imageAlt}
       />
+
       <div
-        className="pointer-events-none absolute inset-0 bg-luxury-dark/55"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_85%_70%_at_50%_48%,rgba(33,21,14,0.12)_0%,rgba(33,21,14,0.38)_100%)]"
         aria-hidden
       />
+
+      <div
+        data-scroll-shadow
+        className="pointer-events-none absolute inset-0 will-change-transform motion-reduce:transform-none"
+        style={{
+          transform: `translate3d(0, ${shadowTravel}%, 0)`,
+          background: `linear-gradient(
+            180deg,
+            rgba(12, 8, 6, ${(0.08 + vignetteStrength * 0.35).toFixed(3)}) 0%,
+            rgba(12, 8, 6, ${(0.02 + vignetteStrength * 0.08).toFixed(3)}) 38%,
+            rgba(12, 8, 6, ${(0.12 + vignetteStrength * 0.28).toFixed(3)}) 72%,
+            rgba(12, 8, 6, ${(0.28 + vignetteStrength * 0.42).toFixed(3)}) 100%
+          )`,
+        }}
+        aria-hidden
+      />
+
+      <div
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_42%_at_50%_50%,rgba(8,5,3,0.55)_0%,rgba(8,5,3,0)_72%)] opacity-80"
+        aria-hidden
+      />
+
       {showOverlay ? (
-        <div className="relative flex h-full items-center justify-center px-[max(1.25rem,calc((100vw-100%)/2))] sm:px-8">
+        <div className="relative z-10 flex h-full items-center justify-center px-[max(1.25rem,calc((100vw-100%)/2))] sm:px-8">
           <p
             id="home-scroll-band-copy"
-            className="max-w-[min(42rem,92vw)] text-center font-luxury-serif text-[clamp(1.65rem,4.2vw,2.75rem)] leading-[1.2] font-normal tracking-tight text-luxury-cream"
+            className="max-w-[min(42rem,92vw)] text-balance text-center font-luxury-serif text-[clamp(1.65rem,4.2vw,2.75rem)] leading-[1.2] font-normal tracking-tight text-luxury-cream drop-shadow-[0_2px_24px_rgba(8,5,3,0.65)]"
           >
             {overlayText}
           </p>
