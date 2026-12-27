@@ -222,16 +222,9 @@ export function SiteHeader({
         className={cn(headerShell, "overflow-x-clip")}
       >
         <div className={cn(luxuryWrapClass, "min-w-0")}>
-          <div className="flex min-h-[4.25rem] min-w-0 items-center justify-between gap-3 min-[360px]:min-h-[4.5rem] sm:min-h-[5rem] lg:min-h-[6.5rem]">
-            <a
-              href="#top"
-              className="luxury-hero-focus flex shrink-0 touch-manipulation items-center"
-              aria-label={restaurantName}
-            >
-              <HeroGoldLineLogo
-                variant="header"
-                className="site-header-logo-mark h-[4.1rem] w-[4.1rem] min-[360px]:h-[4.25rem] min-[360px]:w-[4.25rem] sm:h-[4.5rem] sm:w-[4.5rem] lg:h-[5.65rem] lg:w-[5.65rem]"
-              />
+          <div className="flex min-h-[3.75rem] min-w-0 items-center justify-end gap-3 min-[360px]:min-h-[4rem] sm:min-h-[4.5rem] lg:min-h-[5.25rem]">
+            <a href="#top" className="sr-only">
+              {restaurantName}
             </a>
 
             <nav

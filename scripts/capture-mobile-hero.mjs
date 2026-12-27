@@ -38,9 +38,7 @@ async function readHeroMetrics(page) {
     const afterStyle = getComputedStyle(frameAfter, "::after");
     const afterHeight = Number.parseFloat(afterStyle.height) || 0;
     const vh = window.innerHeight;
-    const heroLogo = hero?.querySelector(
-      ".hero-mobile-gold-logo, .hero-desktop-gold-logo",
-    );
+    const heroLogo = hero?.querySelector(".hero-center-gold-logo");
     return {
       heroHeight: heroRect.height,
       viewportHeight: vh,
@@ -90,8 +88,8 @@ async function main() {
       if (!metrics.frameCoversHero) {
         throw new Error(`Video frame should cover hero at ${width}px`);
       }
-      if (metrics.heroHasLogo) {
-        throw new Error(`Hero gold logo should be removed at ${width}px`);
+      if (!metrics.heroHasLogo) {
+        throw new Error(`Hero gold logo missing at ${width}px`);
       }
     }
 
