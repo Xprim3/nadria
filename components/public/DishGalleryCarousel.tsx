@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -16,6 +17,8 @@ import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 const DRAG_LOCK_PX = 6;
 const SWIPE_COMMIT_PX = 28;
 const CLICK_SUPPRESS_MS = 320;
+const LOOP_COPIES = 3;
+const NORMALIZE_AFTER_SMOOTH_MS = 420;
 
 function prefersReducedMotion() {
   if (typeof window === "undefined") return false;
@@ -34,7 +37,7 @@ type DragState = {
   pointerId: number;
   startX: number;
   startScrollLeft: number;
-  startIndex: number;
+  startDomIndex: number;
   didDrag: boolean;
 };
 
@@ -48,7 +51,7 @@ function setViewportDragMode(el: HTMLDivElement, dragging: boolean) {
   }
 }
 
-function nearestIndexFromScroll(
+function nearestDomIndexFromScroll(
   viewport: HTMLDivElement,
   slides: Array<HTMLDivElement | null>,
 ) {
@@ -67,6 +70,10 @@ function nearestIndexFromScroll(
   return best;
 }
 
+function logicalIndex(domIndex: number, dishCount: number) {
+  return ((domIndex % dishCount) + dishCount) % dishCount;
+}
+
 export function DishGalleryCarousel({
   dishes,
   unoptimizedImages = false,
@@ -80,38 +87,114 @@ export function DishGalleryCarousel({
   const isDraggingRef = useRef(false);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickUntilRef = useRef(0);
+  const normalizeTimerRef = useRef(0);
+  const scrollIdleTimerRef = useRef(0);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPointerDragging, setIsPointerDragging] = useState(false);
 
   const dishCount = dishes.length;
+  const isLooping = dishCount > 1;
+  const loopSlides = useMemo(
+    () =>
+      isLooping
+        ? Array.from({ length: LOOP_COPIES }, () => dishes).flat()
+        : dishes,
+    [dishes, isLooping],
+  );
+  const loopCount = loopSlides.length;
+  const middleStart = dishCount;
 
-  const snapToIndex = useCallback(
-    (index: number, behavior: ScrollBehavior = "smooth") => {
+  const jumpToDomIndex = useCallback((domIndex: number) => {
+    const el = viewportRef.current;
+    const slide = slideRefs.current[domIndex];
+    if (!el || !slide) return;
+    const prevSnap = el.style.scrollSnapType;
+    el.style.scrollSnapType = "none";
+    el.scrollLeft = slide.offsetLeft - (el.clientWidth - slide.offsetWidth) / 2;
+    el.style.scrollSnapType = prevSnap;
+    setActiveIndex(logicalIndex(domIndex, dishCount));
+  }, [dishCount]);
+
+  const normalizeInfiniteScroll = useCallback(() => {
+    if (!isLooping) return;
+    const el = viewportRef.current;
+    if (!el || isDraggingRef.current) return;
+    const domIndex = nearestDomIndexFromScroll(el, slideRefs.current);
+    setActiveIndex(logicalIndex(domIndex, dishCount));
+    if (domIndex < dishCount) {
+      jumpToDomIndex(domIndex + dishCount);
+    } else if (domIndex >= dishCount * 2) {
+      jumpToDomIndex(domIndex - dishCount);
+    }
+  }, [dishCount, isLooping, jumpToDomIndex]);
+
+  const scheduleNormalize = useCallback(
+    (delayMs = 0) => {
+      window.clearTimeout(normalizeTimerRef.current);
+      normalizeTimerRef.current = window.setTimeout(() => {
+        normalizeInfiniteScroll();
+      }, delayMs);
+    },
+    [normalizeInfiniteScroll],
+  );
+
+  const snapToDomIndex = useCallback(
+    (domIndex: number, behavior: ScrollBehavior = "smooth") => {
       const el = viewportRef.current;
-      if (!el || dishCount === 0) return;
-      const clamped = Math.max(0, Math.min(index, dishCount - 1));
-      const slide = slideRefs.current[clamped];
+      if (!el || loopCount === 0) return;
+      let bounded = domIndex;
+      if (isLooping) {
+        if (bounded >= loopCount) bounded = middleStart;
+        else if (bounded < 0) bounded = middleStart + dishCount - 1;
+      } else {
+        bounded = Math.max(0, Math.min(bounded, loopCount - 1));
+      }
+      const slide = slideRefs.current[bounded];
       if (!slide) return;
 
-      setActiveIndex(clamped);
+      setActiveIndex(logicalIndex(bounded, dishCount));
       const motion = prefersReducedMotion() ? "auto" : behavior;
       slide.scrollIntoView({
         behavior: motion === "smooth" ? "smooth" : "instant",
         inline: "center",
         block: "nearest",
       });
+      if (isLooping) {
+        scheduleNormalize(motion === "smooth" ? NORMALIZE_AFTER_SMOOTH_MS : 0);
+      }
     },
-    [dishCount],
+    [dishCount, isLooping, loopCount, scheduleNormalize],
   );
 
-  const advanceOne = useCallback(() => {
-    if (dishCount < 2) return;
-    if (performance.now() < suppressClickUntilRef.current) return;
-    const el = viewportRef.current;
-    if (!el) return;
-    const current = nearestIndexFromScroll(el, slideRefs.current);
-    snapToIndex((current + 1) % dishCount);
-  }, [dishCount, snapToIndex]);
+  const snapToLogicalIndex = useCallback(
+    (index: number, behavior: ScrollBehavior = "smooth") => {
+      if (!isLooping) {
+        snapToDomIndex(index, behavior);
+        return;
+      }
+      const logical = ((index % dishCount) + dishCount) % dishCount;
+      snapToDomIndex(middleStart + logical, behavior);
+    },
+    [dishCount, isLooping, middleStart, snapToDomIndex],
+  );
+
+  const handlePhotoActivate = useCallback(
+    (clickedDomIndex: number) => {
+      if (!isLooping) return;
+      if (performance.now() < suppressClickUntilRef.current) return;
+      const el = viewportRef.current;
+      if (!el) return;
+      const centerDom = nearestDomIndexFromScroll(el, slideRefs.current);
+      if (clickedDomIndex === centerDom) {
+        const nextDom =
+          centerDom + 1 < loopCount ? centerDom + 1 : middleStart;
+        snapToDomIndex(nextDom, "smooth");
+      } else {
+        snapToDomIndex(clickedDomIndex, "smooth");
+      }
+    },
+    [isLooping, snapToDomIndex],
+  );
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -119,23 +202,45 @@ export function DishGalleryCarousel({
 
     const onScroll = () => {
       if (isDraggingRef.current) return;
-      const next = nearestIndexFromScroll(el, slideRefs.current);
-      setActiveIndex(next);
+      const domIndex = nearestDomIndexFromScroll(el, slideRefs.current);
+      setActiveIndex(logicalIndex(domIndex, dishCount));
+
+      if (!isLooping) return;
+      window.clearTimeout(scrollIdleTimerRef.current);
+      scrollIdleTimerRef.current = window.setTimeout(() => {
+        normalizeInfiniteScroll();
+      }, 140);
     };
 
     el.addEventListener("scroll", onScroll, { passive: true });
-    return () => el.removeEventListener("scroll", onScroll);
-  }, [dishCount]);
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      window.clearTimeout(scrollIdleTimerRef.current);
+    };
+  }, [dishCount, isLooping, normalizeInfiniteScroll]);
 
   useLayoutEffect(() => {
-    snapToIndex(0, "auto");
-  }, [dishCount, snapToIndex]);
+    slideRefs.current = Array.from({ length: loopCount }, () => null);
+    if (isLooping) {
+      snapToDomIndex(middleStart, "auto");
+    } else {
+      snapToDomIndex(0, "auto");
+    }
+  }, [dishCount, isLooping, loopCount, middleStart, snapToDomIndex]);
 
   useEffect(() => {
-    const onResize = () => snapToIndex(activeIndex, "auto");
+    const onResize = () => snapToLogicalIndex(activeIndex, "auto");
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [activeIndex, snapToIndex]);
+  }, [activeIndex, snapToLogicalIndex]);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(normalizeTimerRef.current);
+      window.clearTimeout(scrollIdleTimerRef.current);
+    },
+    [],
+  );
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const el = viewportRef.current;
@@ -145,7 +250,7 @@ export function DishGalleryCarousel({
       pointerId: event.pointerId,
       startX: event.clientX,
       startScrollLeft: el.scrollLeft,
-      startIndex: nearestIndexFromScroll(el, slideRefs.current),
+      startDomIndex: nearestDomIndexFromScroll(el, slideRefs.current),
       didDrag: false,
     };
   };
@@ -185,33 +290,42 @@ export function DishGalleryCarousel({
     setIsPointerDragging(false);
     setViewportDragMode(el, false);
 
-    let target = nearestIndexFromScroll(el, slideRefs.current);
+    let target = nearestDomIndexFromScroll(el, slideRefs.current);
     if (didDrag && scrollDelta >= SWIPE_COMMIT_PX) {
-      target = Math.min(drag.startIndex + 1, dishCount - 1);
+      const nextDom = drag.startDomIndex + 1;
+      target =
+        isLooping && nextDom >= loopCount ? middleStart : nextDom;
     } else if (didDrag && scrollDelta <= -SWIPE_COMMIT_PX) {
-      target = Math.max(drag.startIndex - 1, 0);
+      const prevDom = drag.startDomIndex - 1;
+      target =
+        isLooping && prevDom < 0
+          ? middleStart + dishCount - 1
+          : prevDom;
     }
 
     if (didDrag) {
       suppressClickUntilRef.current = performance.now() + CLICK_SUPPRESS_MS;
     }
 
-    snapToIndex(target, didDrag ? "smooth" : "auto");
+    snapToDomIndex(target, didDrag ? "smooth" : "auto");
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const centerDom = nearestDomIndexFromScroll(el, slideRefs.current);
     if (event.key === "ArrowRight") {
       event.preventDefault();
-      snapToIndex(activeIndex + 1);
+      snapToDomIndex(centerDom + 1);
     } else if (event.key === "ArrowLeft") {
       event.preventDefault();
-      snapToIndex(activeIndex - 1);
+      snapToDomIndex(centerDom - 1);
     } else if (event.key === "Home") {
       event.preventDefault();
-      snapToIndex(0);
+      snapToLogicalIndex(0);
     } else if (event.key === "End") {
       event.preventDefault();
-      snapToIndex(dishCount - 1);
+      snapToLogicalIndex(dishCount - 1);
     }
   };
 
@@ -241,35 +355,47 @@ export function DishGalleryCarousel({
           "select-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze",
         )}
       >
-        <div
-          className="w-[max(1rem,calc(50%-min(280px,44vw)))] shrink-0"
-          aria-hidden
-        />
-        {dishes.map((dish, index) => (
+        {!isLooping ? (
           <div
-            key={`${dish.title}-${index}`}
-            ref={(node) => {
-              slideRefs.current[index] = node;
-            }}
-            data-dish-slide
-            className={cn(
-              "w-[min(560px,88vw)] shrink-0 snap-center snap-always",
-              isPointerDragging ? "snap-none" : "",
-            )}
-            aria-hidden={isClient && index !== activeIndex ? true : undefined}
-          >
-            <GalleryDishCard
-              dish={dish}
-              unoptimizedImages={unoptimizedImages}
-              priority={index === 0}
-              onPhotoActivate={dishCount > 1 ? advanceOne : undefined}
-            />
-          </div>
-        ))}
-        <div
-          className="w-[max(1rem,calc(50%-min(280px,44vw)))] shrink-0"
-          aria-hidden
-        />
+            className="w-[max(1rem,calc(50%-min(280px,44vw)))] shrink-0"
+            aria-hidden
+          />
+        ) : null}
+        {loopSlides.map((dish, domIndex) => {
+          const logical = logicalIndex(domIndex, dishCount);
+          return (
+            <div
+              key={`dish-loop-${domIndex}`}
+              ref={(node) => {
+                slideRefs.current[domIndex] = node;
+              }}
+              data-dish-slide
+              data-dish-logical={logical}
+              className={cn(
+                "w-[min(560px,88vw)] shrink-0 snap-center snap-always",
+                isPointerDragging ? "snap-none" : "",
+              )}
+              aria-hidden={
+                isClient && logical !== activeIndex ? true : undefined
+              }
+            >
+              <GalleryDishCard
+                dish={dish}
+                unoptimizedImages={unoptimizedImages}
+                priority={domIndex === (isLooping ? middleStart : 0)}
+                onPhotoActivate={
+                  isLooping ? () => handlePhotoActivate(domIndex) : undefined
+                }
+              />
+            </div>
+          );
+        })}
+        {!isLooping ? (
+          <div
+            className="w-[max(1rem,calc(50%-min(280px,44vw)))] shrink-0"
+            aria-hidden
+          />
+        ) : null}
       </div>
       {dishCount > 1 ? (
         <div
@@ -290,7 +416,7 @@ export function DishGalleryCarousel({
                   ? "bg-luxury-gold"
                   : "bg-transparent hover:bg-luxury-gold/35",
               )}
-              onClick={() => snapToIndex(index)}
+              onClick={() => snapToLogicalIndex(index)}
             />
           ))}
         </div>

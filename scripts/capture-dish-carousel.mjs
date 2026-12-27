@@ -21,21 +21,71 @@ async function readCenterTitle(page) {
     const slides = [...root.querySelectorAll("[data-dish-slide]")];
     let best = null;
     let bestDist = Number.POSITIVE_INFINITY;
+    let centerIdx = 0;
     for (const slide of slides) {
       const slideCenter = slide.offsetLeft + slide.offsetWidth / 2;
       const dist = Math.abs(slideCenter - center);
       if (dist < bestDist) {
         bestDist = dist;
+        centerIdx = slides.indexOf(slide);
         best = slide.querySelector("h3")?.textContent?.trim() ?? null;
       }
     }
-    return { title: best, scrollLeft: root.scrollLeft };
+    return {
+      title: best,
+      scrollLeft: root.scrollLeft,
+      slideCount: slides.length,
+      hasLeftNeighbor: centerIdx > 0,
+    };
+  });
+}
+
+async function clickLeftNeighborPhoto(page) {
+  return page.evaluate(() => {
+    const root = document.querySelector(
+      "#teller [aria-label='Teller-Karussell']",
+    );
+    if (!root) return false;
+    const center = root.scrollLeft + root.clientWidth / 2;
+    const slides = [...root.querySelectorAll("[data-dish-slide]")];
+    let centerIdx = 0;
+    let bestDist = Number.POSITIVE_INFINITY;
+    slides.forEach((slide, index) => {
+      const sc = slide.offsetLeft + slide.offsetWidth / 2;
+      const dist = Math.abs(sc - center);
+      if (dist < bestDist) {
+        bestDist = dist;
+        centerIdx = index;
+      }
+    });
+    const btn = slides[centerIdx - 1]?.querySelector("[data-dish-photo-btn]");
+    if (!(btn instanceof HTMLElement)) return false;
+    btn.click();
+    return true;
   });
 }
 
 async function clickPhoto(page) {
-  const btn = page.locator("#teller [data-dish-photo-btn]").first();
-  await btn.click({ force: true, timeout: 8000 });
+  await page.evaluate(() => {
+    const root = document.querySelector(
+      "#teller [aria-label='Teller-Karussell']",
+    );
+    if (!root) return;
+    const center = root.scrollLeft + root.clientWidth / 2;
+    const slides = [...root.querySelectorAll("[data-dish-slide]")];
+    let centerIdx = 0;
+    let bestDist = Number.POSITIVE_INFINITY;
+    slides.forEach((slide, index) => {
+      const sc = slide.offsetLeft + slide.offsetWidth / 2;
+      const dist = Math.abs(sc - center);
+      if (dist < bestDist) {
+        bestDist = dist;
+        centerIdx = index;
+      }
+    });
+    const btn = slides[centerIdx]?.querySelector("[data-dish-photo-btn]");
+    btn?.click();
+  });
   await page.waitForTimeout(600);
 }
 
@@ -57,6 +107,11 @@ async function dismissPromo(page) {
   await page.waitForTimeout(400);
 }
 
+async function snapToFirstDish(page) {
+  await page.locator("#teller [role='tab']").first().click();
+  await page.waitForTimeout(600);
+}
+
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
   const browser = await chromium.launch();
@@ -73,11 +128,15 @@ async function main() {
       timeout: 20000,
     });
 
+    const start = await readCenterTitle(page);
+    await snapToFirstDish(page);
+    const atFirst = await readCenterTitle(page);
+    await clickLeftNeighborPhoto(page);
+    await page.waitForTimeout(700);
+    const afterLeftClick = await readCenterTitle(page);
     const before = await readCenterTitle(page);
     await clickPhoto(page);
     const afterClick1 = await readCenterTitle(page);
-    await clickPhoto(page);
-    const afterClick2 = await readCenterTitle(page);
     await shortDrag(page, 60);
     const afterDrag = await readCenterTitle(page);
 
@@ -88,14 +147,17 @@ async function main() {
 
     report.push({
       width,
+      start,
+      atFirst,
+      infiniteAtStart: atFirst?.hasLeftNeighbor === true,
+      afterLeftClickFromFirst: afterLeftClick,
+      leftClickWrapped:
+        atFirst?.title !== afterLeftClick?.title && afterLeftClick?.title,
       before,
       afterClick1,
-      afterClick2,
       afterDrag,
-      clicksAdvanced:
-        before?.title !== afterClick1?.title &&
-        afterClick1?.title !== afterClick2?.title,
-      dragMoved: afterClick2?.title !== afterDrag?.title,
+      centerClickAdvanced: before?.title !== afterClick1?.title,
+      dragMoved: afterClick1?.title !== afterDrag?.title,
     });
 
     await page.close();
