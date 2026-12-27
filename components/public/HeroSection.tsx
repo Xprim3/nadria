@@ -24,7 +24,7 @@ export function HeroSection({
   return (
     <section
       id="hero"
-      className="relative isolate flex flex-col overflow-hidden bg-luxury-dark text-luxury-cream max-lg:h-svh max-lg:max-h-svh max-lg:min-h-svh lg:min-h-[max(680px,100svh)]"
+      className="relative isolate flex flex-col overflow-hidden bg-luxury-dark text-luxury-cream max-sm:h-svh max-sm:max-h-svh max-sm:min-h-svh min-h-[max(680px,100svh)]"
       aria-labelledby="hero-title"
     >
       <div className="hero-interior-frame z-0">
