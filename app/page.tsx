@@ -3,7 +3,6 @@ import { ContactSection } from "@/components/public/ContactSection";
 import { DishSliderSection } from "@/components/public/DishSliderSection";
 import { FeaturedSection } from "@/components/public/FeaturedSection";
 import { HeroSection } from "@/components/public/HeroSection";
-import { HomeScrollRevealBand } from "@/components/public/HomeScrollRevealBand";
 import { MarqueeBand } from "@/components/public/MarqueeBand";
 import { NoticesStrip } from "@/components/public/NoticesStrip";
 import { PromoModal } from "@/components/public/PromoModal";
@@ -136,7 +135,6 @@ export default async function Home() {
         <main className="flex-1">
           <StorySection restaurant={restaurant} />
           <DishSliderSection dishes={showcaseDishes} />
-          <HomeScrollRevealBand />
           <MarqueeBand />
           <RestaurantMenuSection restaurantMenuHref={restaurantMenuHref} />
           <FeaturedSection items={data.featuredItems} />
