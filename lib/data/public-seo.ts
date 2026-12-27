@@ -1,13 +1,18 @@
-import { PUBLIC_CONTENT_CACHE_TAG } from "@/lib/data/public-content-cache";
+import {
+  PublicContentLoadError,
+  createPublicContentCache,
+} from "@/lib/data/public-content-cache";
 import { firstRow, getSql } from "@/lib/db";
-import { unstable_cache } from "next/cache";
 
 type SeoRow = { name: string; tagline: string | null };
 
 async function loadPublicSeoUncached() {
+  const sql = getSql();
+  if (!sql) {
+    throw new PublicContentLoadError("DATABASE_URL is not configured.");
+  }
+
   try {
-    const sql = getSql();
-    if (!sql) return null;
     const rows = await sql`
       select name, tagline
       from restaurant
@@ -16,17 +21,20 @@ async function loadPublicSeoUncached() {
     const data = firstRow<SeoRow>(rows);
     if (!data) return null;
     return data;
-  } catch {
-    return null;
+  } catch (error) {
+    throw new PublicContentLoadError(undefined, { cause: error });
   }
 }
 
-const loadPublicSeoCached = unstable_cache(
+const loadPublicSeoCached = createPublicContentCache(
   loadPublicSeoUncached,
   ["loadPublicSeo"],
-  { tags: [PUBLIC_CONTENT_CACHE_TAG] },
 );
 
 export async function loadPublicSeo() {
-  return loadPublicSeoCached();
+  try {
+    return await loadPublicSeoCached();
+  } catch {
+    return null;
+  }
 }

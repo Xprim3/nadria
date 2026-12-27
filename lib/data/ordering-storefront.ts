@@ -1,4 +1,7 @@
-import { PUBLIC_CONTENT_CACHE_TAG } from "@/lib/data/public-content-cache";
+import {
+  PublicContentLoadError,
+  createPublicContentCache,
+} from "@/lib/data/public-content-cache";
 import {
   mapMenuItemRow,
   type CatalogDeliveryZone,
@@ -9,7 +12,6 @@ import type { HoursRow } from "@/lib/ordering/hours";
 import { getOpenStatus, type OpenStatusResult } from "@/lib/open-status";
 import { firstRow, getSql, rowsAsArray } from "@/lib/db";
 import { getGalleryImageUrl } from "@/lib/storage/public-urls";
-import { unstable_cache } from "next/cache";
 
 export type OrderingSettingsPublic = {
   ordering_enabled: boolean;
@@ -97,9 +99,12 @@ export async function loadOrderingOpenStatus(): Promise<OpenStatusResult> {
 }
 
 async function loadOrderingEnabledFlagUncached(): Promise<boolean> {
+  const sql = getSql();
+  if (!sql) {
+    throw new PublicContentLoadError("DATABASE_URL is not configured.");
+  }
+
   try {
-    const sql = getSql();
-    if (!sql) return false;
     const row = firstRow<{ ordering_enabled: boolean }>(
       await sql`
         select ordering_enabled
@@ -109,27 +114,33 @@ async function loadOrderingEnabledFlagUncached(): Promise<boolean> {
       `,
     );
     return Boolean(row?.ordering_enabled);
+  } catch (error) {
+    throw new PublicContentLoadError(undefined, { cause: error });
+  }
+}
+
+const loadOrderingEnabledFlagCached = createPublicContentCache(
+  loadOrderingEnabledFlagUncached,
+  ["loadOrderingEnabledFlag"],
+);
+
+export async function loadOrderingEnabledFlag(): Promise<boolean> {
+  try {
+    return await loadOrderingEnabledFlagCached();
   } catch {
     return false;
   }
 }
 
-const loadOrderingEnabledFlagCached = unstable_cache(
-  loadOrderingEnabledFlagUncached,
-  ["loadOrderingEnabledFlag"],
-  { tags: [PUBLIC_CONTENT_CACHE_TAG] },
-);
-
-export async function loadOrderingEnabledFlag(): Promise<boolean> {
-  return loadOrderingEnabledFlagCached();
-}
-
 type OrderingStorefrontCached = Omit<OrderingStorefrontPayload, "openStatus">;
 
 async function loadOrderingStorefrontUncached(): Promise<OrderingStorefrontCached | null> {
+  const sql = getSql();
+  if (!sql) {
+    throw new PublicContentLoadError("DATABASE_URL is not configured.");
+  }
+
   try {
-    const sql = getSql();
-    if (!sql) return null;
 
     const restaurant = firstRow<{
       id: string;
@@ -344,22 +355,25 @@ async function loadOrderingStorefrontUncached(): Promise<OrderingStorefrontCache
       })),
       telHref,
     };
-  } catch {
-    return null;
+  } catch (error) {
+    throw new PublicContentLoadError(undefined, { cause: error });
   }
 }
 
-const loadOrderingStorefrontCached = unstable_cache(
+const loadOrderingStorefrontCached = createPublicContentCache(
   loadOrderingStorefrontUncached,
   ["loadOrderingStorefront"],
-  { tags: [PUBLIC_CONTENT_CACHE_TAG] },
 );
 
 export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayload | null> {
-  const data = await loadOrderingStorefrontCached();
-  if (!data) return null;
-  const openStatus = getOpenStatus(new Date(), data.hours);
-  return { ...data, openStatus };
+  try {
+    const data = await loadOrderingStorefrontCached();
+    if (!data) return null;
+    const openStatus = getOpenStatus(new Date(), data.hours);
+    return { ...data, openStatus };
+  } catch {
+    return null;
+  }
 }
 
 export async function loadOrderingCatalogForRestaurant(
