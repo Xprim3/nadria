@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LegalConsentCheckbox } from "@/components/ordering/LegalConsentCheckbox";
 import { useReservationCheckout } from "@/components/ordering/use-reservation-checkout";
 import { ReservationStepConfirm } from "@/components/ordering/reservation-flow-sections";
 import type { OrderingReservationRestaurant } from "@/lib/data/ordering-storefront";
@@ -324,34 +324,13 @@ export function PublicInlineReservationForm({
           </div>
 
           <div className="flex min-h-full flex-col justify-between gap-6">
-            <label className="flex items-start gap-2.5 text-xs leading-relaxed text-stone-300">
-              <input
-                type="checkbox"
-                checked={legalAccepted}
-                onChange={(e) => {
-                  setLegalAccepted(e.target.checked);
-                  rememberScrollAnchor();
-                }}
-                className="mt-0.5 size-4 shrink-0 rounded border border-luxury-gold/60 bg-transparent accent-luxury-gold"
-              />
-              <span>
-                Ich akzeptiere die{" "}
-                <Link
-                  href="/agb"
-                  className="text-luxury-gold underline underline-offset-2"
-                >
-                  AGB
-                </Link>{" "}
-                und die{" "}
-                <Link
-                  href="/privacy"
-                  className="text-luxury-gold underline underline-offset-2"
-                >
-                  Datenschutzerklärung
-                </Link>
-                .
-              </span>
-            </label>
+            <LegalConsentCheckbox
+              checked={legalAccepted}
+              onChange={(accepted) => setLegalAccepted(accepted)}
+              tone="dark"
+              onRememberScroll={rememberScrollAnchor}
+              linkClassName="text-luxury-gold underline underline-offset-2"
+            />
             <FieldError message={fieldErrors.legal} />
             {reservationError ? <FieldError message={reservationError} /> : null}
             <button
