@@ -5,7 +5,31 @@ export type ShowcaseDish = {
   title: string;
   category: string;
   alt: string;
+  /** Menu description when the gallery caption matches a menu item name. */
+  description: string | null;
 };
+
+type MenuDescriptionSource = {
+  name: string;
+  description: string | null;
+};
+
+function normalizeDishName(value: string) {
+  return value.trim().toLowerCase();
+}
+
+function menuDescriptionForTitle(
+  title: string,
+  menuItems: MenuDescriptionSource[],
+): string | null {
+  const key = normalizeDishName(title);
+  for (const item of menuItems) {
+    if (normalizeDishName(item.name) !== key) continue;
+    const description = item.description?.trim();
+    if (description) return description;
+  }
+  return null;
+}
 
 export type MenuCategoryCard = {
   num: string;
@@ -20,24 +44,28 @@ const FALLBACK_DISHES: ShowcaseDish[] = [
     title: "Gambas al Aglio",
     category: "Fisch",
     alt: "Gambas al Aglio",
+    description: null,
   },
   {
     imageUrl: "/images/menu/pasta.png",
     title: "Pappardelle Catania",
     category: "Pasta",
     alt: "Pappardelle Catania",
+    description: null,
   },
   {
     imageUrl: "/images/menu/pizza.jpeg",
     title: "Pizza Speziale",
     category: "Pizza",
     alt: "Pizza Speziale",
+    description: null,
   },
 ];
 
 /** Gallery rows with URLs, excluding hero assets, ordered like the public gallery. */
 export function galleryDishesForHomepage(
   items: PublicSitePayload["gallery"],
+  menuItems: MenuDescriptionSource[] = [],
 ): ShowcaseDish[] {
   const withUrl = items
     .filter(
@@ -61,6 +89,7 @@ export function galleryDishesForHomepage(
       title,
       category,
       alt: title,
+      description: menuDescriptionForTitle(title, menuItems),
     });
   }
 

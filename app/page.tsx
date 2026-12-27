@@ -90,7 +90,8 @@ export default async function Home() {
 
   const { restaurant } = data;
   const restaurantMenuHref = getMenuPdfUrl("dineIn");
-  const showcaseDishes = galleryDishesForHomepage(data.gallery);
+  const menuItems = data.menuCategories.flatMap((category) => category.items);
+  const showcaseDishes = galleryDishesForHomepage(data.gallery, menuItems);
   const categories = menuCategoryCards(restaurantMenuHref, data.gallery);
 
   const ldJson = {

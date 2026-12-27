@@ -11,7 +11,7 @@ import {
   type Star,
 } from "@/lib/public/starfield";
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
 function subscribeReducedMotion(onStoreChange: () => void) {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -28,7 +28,7 @@ function getReducedMotionServerSnapshot() {
 }
 
 function isPublicPath(pathname: string | null) {
-  if (!pathname) return false;
+  if (!pathname) return true;
   return !pathname.startsWith("/admin");
 }
 
@@ -59,7 +59,7 @@ export function PublicAmbientBackground() {
     };
   }, [show]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!show) return;
 
     const canvas = canvasRef.current;
@@ -137,13 +137,22 @@ export function PublicAmbientBackground() {
 
         ctx.save();
         if (star.color === "gold") {
-          ctx.shadowBlur = 5;
-          ctx.shadowColor = "rgba(232, 197, 142, 0.55)";
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = "rgba(232, 197, 142, 0.75)";
+        } else {
+          ctx.shadowBlur = 4;
+          ctx.shadowColor = "rgba(255, 247, 235, 0.35)";
         }
         ctx.beginPath();
         ctx.fillStyle = `${STAR_COLORS[star.color]}${alpha})`;
         ctx.arc(px, py, star.radius, 0, Math.PI * 2);
         ctx.fill();
+        if (star.radius > 1.1) {
+          ctx.beginPath();
+          ctx.fillStyle = `${STAR_COLORS[star.color]}${Math.min(1, alpha * 0.55)})`;
+          ctx.arc(px, py, star.radius * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
 

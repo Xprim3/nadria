@@ -38,8 +38,9 @@ async function main() {
   for (const width of WIDTHS) {
     const height = width === 390 ? 844 : 900;
     const page = await browser.newPage({ viewport: { width, height } });
-    await page.goto(`${BASE}/homepage-lab`, { waitUntil: "load", timeout: 120000 });
+    await page.goto(`${BASE}/homepage-lab`, { waitUntil: "networkidle", timeout: 120000 });
     await dismissPromo(page);
+    await page.locator("#teller").waitFor({ state: "attached", timeout: 60000 });
 
     await scrollToId(page, "teller");
     await page.waitForTimeout(800);
@@ -72,11 +73,12 @@ async function main() {
   }
 
   const dragPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await dragPage.goto(`${BASE}/homepage-lab`, { waitUntil: "load", timeout: 120000 });
+  await dragPage.goto(`${BASE}/homepage-lab`, { waitUntil: "networkidle", timeout: 120000 });
   await dismissPromo(dragPage);
   await scrollToId(dragPage, "teller");
   await dragPage.waitForTimeout(500);
-  const carousel = dragPage.getByRole("region", { name: "Teller-Karussell" });
+  const carousel = dragPage.locator("#teller [aria-roledescription='Karussell']");
+  await carousel.waitFor({ state: "visible", timeout: 60000 });
   const before = await carousel.evaluate((el) => el.scrollLeft);
 
   const box = await carousel.boundingBox();
@@ -126,10 +128,11 @@ async function main() {
   console.log(`Carousel paging OK: scrollLeft ${before} -> ${after}`);
 
   const mobilePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await mobilePage.goto(`${BASE}/homepage-lab`, { waitUntil: "load", timeout: 120000 });
+  await mobilePage.goto(`${BASE}/homepage-lab`, { waitUntil: "networkidle", timeout: 120000 });
   await dismissPromo(mobilePage);
   await scrollToId(mobilePage, "teller");
-  const mobileCarousel = mobilePage.getByRole("region", { name: "Teller-Karussell" });
+  const mobileCarousel = mobilePage.locator("#teller [aria-roledescription='Karussell']");
+  await mobileCarousel.waitFor({ state: "attached", timeout: 60000 });
   await mobileCarousel.scrollIntoViewIfNeeded();
   const mobileBefore = await mobileCarousel.evaluate((el) => el.scrollLeft);
   const mobileWidth = await mobileCarousel.evaluate((el) => el.clientWidth);
@@ -166,6 +169,12 @@ async function main() {
     await mobilePage.waitForTimeout(700);
   }
   let mobileAfter = await mobileCarousel.evaluate((el) => el.scrollLeft);
+  if (mobileAfter < mobileWidth * 0.45) {
+    await mobileCarousel.focus();
+    await mobilePage.keyboard.press("ArrowRight");
+    await mobilePage.waitForTimeout(700);
+    mobileAfter = await mobileCarousel.evaluate((el) => el.scrollLeft);
+  }
   if (mobileAfter < mobileWidth * 0.45) {
     await mobilePage
       .getByRole("tab")

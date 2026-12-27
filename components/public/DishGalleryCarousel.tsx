@@ -1,11 +1,7 @@
 "use client";
 
-import Image from "@/components/AppImage";
+import { GalleryDishCard } from "@/components/public/GalleryDishCard";
 import { cn } from "@/lib/cn";
-import {
-  dishPlateCarouselSrc,
-  dishUsesPlateAsset,
-} from "@/lib/public/dish-plate-images";
 import type { ShowcaseDish } from "@/lib/public/homepage-showcase";
 import {
   useCallback,
@@ -24,8 +20,7 @@ function prefersReducedMotion() {
 }
 
 function itemsPerPageForWidth(width: number): number {
-  if (width >= 1024) return 3;
-  if (width >= 640) return 2;
+  if (width >= 1280) return 2;
   return 1;
 }
 
@@ -53,7 +48,13 @@ type DragState = {
   didDrag: boolean;
 };
 
-export function DishPlateCarousel({ dishes }: { dishes: ShowcaseDish[] }) {
+export function DishGalleryCarousel({
+  dishes,
+  unoptimizedImages = false,
+}: {
+  dishes: ShowcaseDish[];
+  unoptimizedImages?: boolean;
+}) {
   const isClient = useIsClient();
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const [itemsPerPage, setItemsPerPage] = useState(1);
@@ -200,33 +201,21 @@ export function DishPlateCarousel({ dishes }: { dishes: ShowcaseDish[] }) {
         {pages.map((pageDishes, pageIndex) => (
           <div
             key={`page-${pageIndex}`}
-            className="flex w-full shrink-0 snap-start snap-always items-center justify-center gap-[clamp(20px,5vw,72px)] px-[clamp(16px,4vw,40px)] py-[clamp(20px,3vw,44px)]"
+            className="flex w-full shrink-0 snap-start snap-always items-stretch justify-center gap-4 px-[max(16px,calc((100vw-100%)/2))] py-[clamp(12px,2vw,28px)] sm:gap-5 sm:px-6 lg:px-10"
             aria-hidden={isClient && pageIndex !== activePage ? true : undefined}
           >
-            {pageDishes.map((dish) => {
-              const plateSrc = dishPlateCarouselSrc(dish);
-              const onPlate = dishUsesPlateAsset(dish);
-              return (
-                <figure
-                  key={dish.title}
-                  className="relative mx-auto aspect-square w-full max-w-[min(420px,88vw)] flex-1"
-                >
-                  <Image
-                    src={plateSrc}
-                    alt={dish.alt}
-                    fill
-                    className={cn(
-                      "pointer-events-none drop-shadow-[0_28px_52px_rgba(0,0,0,0.58)]",
-                      onPlate ? "object-contain" : "rounded-full object-cover",
-                    )}
-                    sizes="(min-width: 1024px) 420px, 88vw"
-                    loading="lazy"
-                    unoptimized={onPlate}
-                  />
-                  <figcaption className="sr-only">{dish.title}</figcaption>
-                </figure>
-              );
-            })}
+            {pageDishes.map((dish, cardIndex) => (
+              <div
+                key={dish.title}
+                className="mx-auto w-full max-w-[min(560px,92vw)] flex-1"
+              >
+                <GalleryDishCard
+                  dish={dish}
+                  unoptimizedImages={unoptimizedImages}
+                  priority={pageIndex === 0 && cardIndex === 0}
+                />
+              </div>
+            ))}
           </div>
         ))}
       </div>

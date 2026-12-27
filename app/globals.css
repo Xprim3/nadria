@@ -202,11 +202,11 @@
 
 /* Translucent surfaces so the public starfield shows through section backgrounds. */
 @utility bg-public-dark-surface {
-  background-color: color-mix(in srgb, var(--luxury-dark) 74%, transparent);
+  background-color: color-mix(in srgb, var(--luxury-dark) 62%, transparent);
 }
 
 @utility bg-public-cream-surface {
-  background-color: color-mix(in srgb, var(--surface-cream) 88%, transparent);
+  background-color: color-mix(in srgb, var(--surface-cream) 84%, transparent);
 }
 
 .public-ambient-base {
