@@ -28,16 +28,20 @@ export function HeroSection({
       <HeroVideoBackground />
       <div className="luxury-hero-scrim pointer-events-none absolute inset-0 z-[1]" aria-hidden />
 
+      <div className="hero-center-gold-logo-slot pointer-events-none absolute inset-x-0 z-[10]" aria-hidden>
+        <HeroGoldLineLogo className="hero-center-gold-logo" />
+      </div>
+
       <div
         className={cn(
           "hero-copy relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-5 text-center",
           "max-sm:justify-end max-sm:pb-[max(2.85rem,env(safe-area-inset-bottom,0px))] max-sm:pt-[calc(var(--site-header-h,5.25rem)+0.5rem)]",
           "sm:max-lg:justify-end sm:max-lg:pb-[max(2.75rem,env(safe-area-inset-bottom,0px))] sm:max-lg:pt-[calc(var(--site-header-h,5.25rem)+0.75rem)]",
-          "pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] sm:px-6 lg:justify-center lg:pb-14 lg:pt-[calc(var(--site-header-h,6.5rem)+2rem)] xl:pb-8",
+          /* Desktop: globals.css reserves the upper band for the absolute logo and pins copy lower. */
+          "pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] sm:px-6 lg:justify-end",
         )}
       >
         <div className="mx-auto flex w-full max-w-[36rem] flex-col items-center sm:max-w-xl lg:max-w-2xl xl:max-w-[44rem]">
-          <HeroGoldLineLogo className="hero-center-gold-logo" />
           <h1
             id="hero-title"
             className="font-luxury-serif text-[clamp(2.6rem,11vw,3.35rem)] font-normal leading-[0.95] tracking-[-0.02em] text-luxury-cream lg:text-[clamp(3.25rem,5.4vw,4.5rem)] xl:text-[4.6rem]"

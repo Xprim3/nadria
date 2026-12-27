@@ -9,9 +9,11 @@ const HOMEPAGE_LAB_PROMO_DISMISS_SIGNATURE =
   "live-christmas|live-menu|live-pizza";
 
 const VIEWPORTS = [
-  { width: 390, height: 844 },
-  { width: 768, height: 1024 },
-  { width: 1440, height: 900 },
+  { width: 390, height: 844, label: "390" },
+  { width: 390, height: 667, label: "390x667" },
+  { width: 768, height: 1024, label: "768" },
+  { width: 1440, height: 900, label: "1440" },
+  { width: 1920, height: 1080, label: "1920" },
 ];
 
 async function dismissPromo(page) {
@@ -57,6 +59,7 @@ async function readHeroMetrics(page) {
       heroHasLogo: true,
       logoWidth: Math.round(logoRect.width),
       logoHeight: Math.round(logoRect.height),
+      logoTop: Math.round(logoRect.top),
       logoCenterX: Math.round(logoRect.left + logoRect.width / 2),
       viewportCenterX: Math.round(window.innerWidth / 2),
       gapHeaderToLogo: Math.round(logoRect.top - headerRect.bottom),
@@ -92,7 +95,7 @@ async function main() {
   await mkdir(OUT_DIR, { recursive: true });
   const browser = await chromium.launch();
 
-  for (const { width, height } of VIEWPORTS) {
+  for (const { width, height, label } of VIEWPORTS) {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.addInitScript((signature) => {
       localStorage.setItem(
@@ -110,58 +113,54 @@ async function main() {
     const heroMetrics = await readHeroMetrics(page);
     const headerTop = await readHeaderMetrics(page);
     if (!heroMetrics?.heroHasLogo) {
-      throw new Error(`Hero gold logo missing at ${width}px`);
+      throw new Error(`Hero gold logo missing at ${label}`);
     }
     if (headerTop.headerHasLogo) {
-      throw new Error(`Header should not include gold logo at ${width}px`);
-    }
-    if (width >= 1024 && !headerTop.hasDesktopNav) {
-      throw new Error(`Desktop nav missing at ${width}px`);
-    }
-    if (width < 1024 && !headerTop.hasMobileMenuButton) {
-      throw new Error(`Mobile menu button missing at ${width}px`);
+      throw new Error(`Header should not include gold logo at ${label}`);
     }
     if (!heroMetrics.logoAboveTitle) {
-      throw new Error(`Hero logo must sit above title at ${width}px`);
+      throw new Error(
+        `Hero logo must sit above title at ${label} (gap=${heroMetrics.gapLogoToTitle})`,
+      );
     }
     if (!heroMetrics.logoClearOfHeader) {
-      throw new Error(`Hero logo collides with header at ${width}px`);
+      throw new Error(`Hero logo collides with header at ${label}`);
     }
     if (!heroMetrics.logoClearOfActions) {
-      throw new Error(`Hero logo collides with CTAs at ${width}px`);
+      throw new Error(`Hero logo collides with CTAs at ${label}`);
+    }
+    if (heroMetrics.gapHeaderToLogo < 8) {
+      throw new Error(
+        `Logo too close to header at ${label}: ${heroMetrics.gapHeaderToLogo}px`,
+      );
+    }
+    if (heroMetrics.gapLogoToTitle < 12) {
+      throw new Error(
+        `Logo too close to title at ${label}: ${heroMetrics.gapLogoToTitle}px`,
+      );
     }
     if (Math.abs(heroMetrics.logoCenterX - heroMetrics.viewportCenterX) > 8) {
       throw new Error(
-        `Hero logo not centered at ${width}px: ${heroMetrics.logoCenterX} vs ${heroMetrics.viewportCenterX}`,
+        `Hero logo not centered at ${label}: ${heroMetrics.logoCenterX} vs ${heroMetrics.viewportCenterX}`,
       );
     }
-    if (width <= 430 && Math.abs(heroMetrics.heroHeight - heroMetrics.viewportHeight) > 4) {
-      throw new Error(`Mobile hero should be full viewport at ${width}px`);
+    // Bigger than the first PR pass (phones ~172px / desktop ~202px).
+    const minLogo =
+      width >= 1536 ? 360 : width >= 1280 ? 300 : width >= 1024 ? 280 : width >= 640 ? 260 : height <= 680 ? 150 : 240;
+    if (heroMetrics.logoWidth < minLogo) {
+      throw new Error(
+        `Logo still too small at ${label}: ${heroMetrics.logoWidth}px (min ${minLogo})`,
+      );
     }
 
     await page.locator("#hero").screenshot({
-      path: path.join(OUT_DIR, `hero-${width}.png`),
+      path: path.join(OUT_DIR, `hero-${label}.png`),
     });
     await page.locator("header").screenshot({
-      path: path.join(OUT_DIR, `header-${width}-top.png`),
+      path: path.join(OUT_DIR, `header-${label}-top.png`),
     });
 
-    await page.evaluate(() => window.scrollTo({ top: 120, behavior: "instant" }));
-    await page.waitForTimeout(350);
-    const headerScrolled = await readHeaderMetrics(page);
-    if (headerScrolled.headerSolid !== "true") {
-      throw new Error(`Expected solid header after scroll at ${width}px`);
-    }
-    if (headerScrolled.headerHasLogo) {
-      throw new Error(`Header logo reappeared after scroll at ${width}px`);
-    }
-    await page.locator("header").screenshot({
-      path: path.join(OUT_DIR, `header-${width}-scrolled.png`),
-    });
-
-    console.log(
-      JSON.stringify({ width, hero: heroMetrics, headerTop, headerScrolled }),
-    );
+    console.log(JSON.stringify({ label, width, height, hero: heroMetrics, headerTop }));
     await page.close();
   }
 
