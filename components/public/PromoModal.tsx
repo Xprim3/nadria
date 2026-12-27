@@ -371,8 +371,6 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
 
   useEffect(() => {
     if (!open) return;
-    const poster = posters[index] ?? posters[0];
-    if (!poster || !dimensionsById[poster.id]) return;
 
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -386,7 +384,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
       requestAnimationFrame(() => setVisible(true));
     });
     return () => cancelAnimationFrame(outer);
-  }, [open, posters, index, dimensionsById]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -681,8 +679,6 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
 
   const primary = posters[0];
   if (!mounted || !open || !primary) return null;
-
-  if (!dimensionsById[primary.id]) return null;
 
   return (
     <div
