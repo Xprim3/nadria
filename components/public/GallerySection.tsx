@@ -61,6 +61,7 @@ function orderGalleryItems(items: PublicSitePayload["gallery"]): GalleryItem[] |
 }
 
 const LIGHTBOX_TRANSITION_MS = 300;
+const LIGHTBOX_PHOTO_TRANSITION_MS = 280;
 
 const lightboxIconButtonClass =
   "inline-flex h-11 w-11 touch-manipulation sm:h-12 sm:w-12 items-center justify-center rounded-full border border-luxury-gold/40 bg-luxury-dark/75 text-luxury-cream backdrop-blur-md shadow-lg transition-colors hover:border-luxury-gold hover:bg-luxury-dark/90 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze";
@@ -71,6 +72,9 @@ const lightboxBackdropMotionClass =
 const lightboxPanelMotionClass =
   "motion-reduce:transition-none motion-reduce:transform-none transition-[transform,opacity] duration-300 ease-out";
 
+const lightboxPhotoMotionClass =
+  "motion-reduce:transition-none motion-reduce:transform-none transition-[transform,opacity] duration-[280ms] ease-out";
+
 function prefersReducedMotion() {
   if (typeof window === "undefined") return false;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -78,6 +82,10 @@ function prefersReducedMotion() {
 
 function lightboxExitDelayMs() {
   return prefersReducedMotion() ? 0 : LIGHTBOX_TRANSITION_MS + 40;
+}
+
+function lightboxPhotoStepDelayMs() {
+  return prefersReducedMotion() ? 0 : LIGHTBOX_PHOTO_TRANSITION_MS / 2;
 }
 
 function IconChevronLeft() {
@@ -146,7 +154,12 @@ function GalleryLightbox({
   const total = items.length;
   const touchStartX = useRef<number | null>(null);
   const [visible, setVisible] = useState(false);
+  const [photoVisible, setPhotoVisible] = useState(true);
+  const [photoSlideEnterClass, setPhotoSlideEnterClass] =
+    useState("translate-x-0");
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const photoNavTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const photoNavActiveRef = useRef(false);
   const exitRequestedRef = useRef(false);
 
   const finishClose = useCallback(() => {
@@ -216,19 +229,58 @@ function GalleryLightbox({
       if (exitTimerRef.current) {
         clearTimeout(exitTimerRef.current);
       }
+      if (photoNavTimerRef.current) {
+        clearTimeout(photoNavTimerRef.current);
+      }
     },
     [],
   );
 
+  const navigateToIndex = useCallback(
+    (nextIndex: number, direction: -1 | 1) => {
+      if (total < 2 || nextIndex === index) return;
+      if (photoNavActiveRef.current) return;
+
+      if (prefersReducedMotion()) {
+        onIndexChange(nextIndex);
+        return;
+      }
+
+      photoNavActiveRef.current = true;
+      const enterClass =
+        direction > 0 ? "translate-x-3" : "-translate-x-3";
+
+      setPhotoVisible(false);
+
+      photoNavTimerRef.current = setTimeout(() => {
+        photoNavTimerRef.current = null;
+        onIndexChange(nextIndex);
+        setPhotoSlideEnterClass(enterClass);
+        setPhotoVisible(false);
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            setPhotoVisible(true);
+            setPhotoSlideEnterClass("translate-x-0");
+          });
+        });
+
+        photoNavTimerRef.current = setTimeout(() => {
+          photoNavTimerRef.current = null;
+          photoNavActiveRef.current = false;
+        }, LIGHTBOX_PHOTO_TRANSITION_MS + 40);
+      }, lightboxPhotoStepDelayMs());
+    },
+    [index, onIndexChange, total],
+  );
+
   const goPrev = useCallback(() => {
-    if (total < 2) return;
-    onIndexChange((index - 1 + total) % total);
-  }, [index, onIndexChange, total]);
+    navigateToIndex((index - 1 + total) % total, -1);
+  }, [index, navigateToIndex, total]);
 
   const goNext = useCallback(() => {
-    if (total < 2) return;
-    onIndexChange((index + 1) % total);
-  }, [index, onIndexChange, total]);
+    navigateToIndex((index + 1) % total, 1);
+  }, [index, navigateToIndex, total]);
 
   useEffect(() => {
     const scrollY = window.scrollY;
@@ -297,6 +349,7 @@ function GalleryLightbox({
   const panelVisibleClass = visible
     ? "scale-100 opacity-100"
     : "scale-[0.96] opacity-0";
+  const photoVisibleClass = photoVisible ? "opacity-100" : "opacity-0";
 
   return (
     <div
@@ -343,15 +396,24 @@ function GalleryLightbox({
           panelVisibleClass,
         )}
       >
-        <div className="relative h-[min(70dvh,42rem)] w-full">
-          <Image
-            src={item.imageUrl}
-            alt={caption || "Galerie"}
-            fill
-            className="object-contain"
-            sizes="(min-width: 1024px) 64rem, 100vw"
-            priority
-          />
+        <div className="relative h-[min(70dvh,42rem)] w-full overflow-hidden">
+          <div
+            className={cn(
+              "relative h-full w-full",
+              lightboxPhotoMotionClass,
+              photoVisibleClass,
+              photoSlideEnterClass,
+            )}
+          >
+            <Image
+              src={item.imageUrl}
+              alt={caption || "Galerie"}
+              fill
+              className="object-contain"
+              sizes="(min-width: 1024px) 64rem, 100vw"
+              priority
+            />
+          </div>
           {total > 1 ? (
             <button
               type="button"
@@ -379,7 +441,13 @@ function GalleryLightbox({
             </button>
           ) : null}
         </div>
-        <div className="flex w-full max-w-3xl flex-col items-center gap-2 px-2 text-center">
+        <div
+          className={cn(
+            "flex w-full max-w-3xl flex-col items-center gap-2 px-2 text-center",
+            lightboxPhotoMotionClass,
+            photoVisibleClass,
+          )}
+        >
           {caption ? (
             <p className="font-luxury-serif text-xl text-luxury-cream sm:text-2xl">
               {caption}
