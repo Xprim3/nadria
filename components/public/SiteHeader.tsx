@@ -156,45 +156,10 @@ export function SiteHeader({
 }) {
   const { lead: brandLead, sub: brandSub } = getHeaderBrand();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [solidBar, setSolidBar] = useState(false);
   const panelId = useId();
   const headerRef = useRef<HTMLElement | null>(null);
-  const solidBarRef = useRef(false);
 
   const closeMenu = () => setMenuOpen(false);
-
-  useEffect(() => {
-    const applySolidFromScroll = () => {
-      const headerH = headerRef.current?.getBoundingClientRect().height ?? 88;
-      const hero = document.getElementById("hero");
-      const next =
-        hero === null
-          ? true
-          : hero.getBoundingClientRect().bottom <= headerH + 2;
-      if (next !== solidBarRef.current) {
-        solidBarRef.current = next;
-        setSolidBar(next);
-      }
-    };
-
-    let rafId: number | null = null;
-    const onScroll = () => {
-      if (rafId !== null) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = null;
-        applySolidFromScroll();
-      });
-    };
-
-    applySolidFromScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (rafId !== null) cancelAnimationFrame(rafId);
-    };
-  }, []);
 
   useLayoutEffect(() => {
     const el = headerRef.current;
@@ -230,22 +195,16 @@ export function SiteHeader({
     };
   }, [menuOpen]);
 
-  const overHero = !solidBar;
   const orderTone = "site-hero" as const;
 
   const headerShell = cn(
-    "fixed top-0 right-0 left-0 z-50 pt-[env(safe-area-inset-top,0px)] text-luxury-cream transition-[background-color,border-color] duration-300 ease-out motion-reduce:transition-none",
-    overHero
-      ? "border-b border-luxury-cream/24 bg-transparent"
-      : "border-b border-luxury-gold/30 bg-luxury-dark/95 backdrop-blur-sm",
+    "fixed top-0 right-0 left-0 z-50 border-b border-luxury-gold/30 bg-luxury-dark/95 pt-[env(safe-area-inset-top,0px)] text-luxury-cream backdrop-blur-sm",
   );
 
   const menuButtonClass = cn(
     "inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 touch-manipulation items-center justify-center border transition active:scale-[0.98] lg:hidden",
     "luxury-hero-focus",
-    overHero
-      ? "border-luxury-cream/65 bg-transparent text-luxury-cream hover:bg-luxury-cream/10"
-      : "border-luxury-cream/65 bg-transparent text-luxury-cream hover:bg-luxury-cream/10",
+    "border-luxury-cream/65 bg-transparent text-luxury-cream hover:bg-luxury-cream/10",
   );
 
   const orderHref = orderingEnabled ? "/bestellen" : "https://skanom.com/adriatrier";
@@ -260,8 +219,8 @@ export function SiteHeader({
               className="luxury-hero-focus flex min-w-0 max-w-[46%] shrink flex-col touch-manipulation min-[360px]:max-w-[50%] sm:max-w-none"
               aria-label={restaurantName}
             >
-              <span className={luxuryBrandLeadClass(!overHero)}>{brandLead}</span>
-              <span className={luxuryBrandSubClass(!overHero)}>{brandSub}</span>
+              <span className={luxuryBrandLeadClass(true)}>{brandLead}</span>
+              <span className={luxuryBrandSubClass(true)}>{brandSub}</span>
             </a>
 
             <nav
@@ -272,7 +231,7 @@ export function SiteHeader({
                 <a
                   key={item.href}
                   href={item.href}
-                  className={cn(luxuryNavLinkClass(!overHero), "inline-flex shrink-0")}
+                  className={cn(luxuryNavLinkClass(true), "inline-flex shrink-0")}
                 >
                   {item.label}
                 </a>
@@ -280,7 +239,7 @@ export function SiteHeader({
             </nav>
 
             <div className="flex min-w-0 shrink-0 items-center gap-1 min-[360px]:gap-1.5 sm:gap-2">
-              <a href={PHONE_HREF} className={luxuryPhoneLinkClass(!overHero)}>
+              <a href={PHONE_HREF} className={luxuryPhoneLinkClass(true)}>
                 {PHONE_DISPLAY}
               </a>
               <div className="hidden items-center gap-2 lg:flex">

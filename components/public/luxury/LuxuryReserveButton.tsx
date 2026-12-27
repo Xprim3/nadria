@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { luxuryHeroOutlineBtnClass } from "@/components/public/luxury/styles";
-import { requestReservationModal } from "@/lib/public/reservation-request";
+import { scrollToReservationForm } from "@/lib/public/reservation-request";
 import { cn } from "@/lib/cn";
 
 export function LuxuryReserveButton({
@@ -16,7 +16,7 @@ export function LuxuryReserveButton({
     <button
       type="button"
       className={cn(luxuryHeroOutlineBtnClass, className)}
-      onClick={() => requestReservationModal()}
+      onClick={() => scrollToReservationForm()}
     >
       {children}
     </button>

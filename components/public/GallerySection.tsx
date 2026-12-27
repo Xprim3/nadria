@@ -1,10 +1,7 @@
 "use client";
 
 import Image from "@/components/AppImage";
-import {
-  luxuryEyebrowClass,
-  luxuryWrapClass,
-} from "@/components/public/luxury/styles";
+import { luxuryWrapClass } from "@/components/public/luxury/styles";
 import { cn } from "@/lib/cn";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import {
@@ -66,7 +63,7 @@ function orderGalleryItems(items: PublicSitePayload["gallery"]): GalleryItem[] |
 const LIGHTBOX_TRANSITION_MS = 300;
 
 const lightboxIconButtonClass =
-  "inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-luxury-gold/40 bg-luxury-dark/75 text-luxury-cream backdrop-blur-md shadow-lg transition-colors hover:border-luxury-gold hover:bg-luxury-dark/90 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze";
+  "inline-flex h-11 w-11 touch-manipulation sm:h-12 sm:w-12 items-center justify-center rounded-full border border-luxury-gold/40 bg-luxury-dark/75 text-luxury-cream backdrop-blur-md shadow-lg transition-colors hover:border-luxury-gold hover:bg-luxury-dark/90 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze";
 
 const lightboxBackdropMotionClass =
   "motion-reduce:transition-none transition-opacity duration-300 ease-out";
@@ -456,7 +453,6 @@ export function GallerySection({
       <div className={luxuryWrapClass}>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
           <div className="min-w-0">
-            <p className={cn(luxuryEyebrowClass, "mb-4 sm:mb-5")}>Galerie</p>
             <h2
               id="gallery-title"
               className="max-w-2xl font-luxury-serif text-section-gallery leading-[1.04] font-normal tracking-tight text-luxury-cream"
@@ -496,7 +492,7 @@ export function GallerySection({
                 >
                   <button
                     type="button"
-                    className="group relative block h-full w-full text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze"
+                    className="group relative block h-full w-full touch-manipulation text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze"
                     aria-label={
                       caption
                         ? `${caption}, Vollbild öffnen`

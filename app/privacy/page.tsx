@@ -1,5 +1,6 @@
 import { loadRestaurantLegal } from "@/lib/data/public-site";
 import { loadPublicSeo } from "@/lib/data/public-seo";
+import { privacyBodyFromStoredContent } from "@/lib/public/default-datenschutz-content";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -12,13 +13,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const PLACEHOLDER =
-  "Diese Seite erklärt, wie personenbezogene Daten bei der Nutzung dieser Website verarbeitet werden. Hinterlege die vollständige Datenschutzerklärung im Adminbereich. Bei Fragen nutze die Kontaktdaten im Impressum.";
-
 export default async function PrivacyPage() {
   const legal = await loadRestaurantLegal();
   const name = legal?.name ?? "Restaurant";
-  const body = legal?.datenschutz_content?.trim() || PLACEHOLDER;
+  const body = privacyBodyFromStoredContent(legal?.datenschutz_content);
 
   return (
     <div className="min-h-svh bg-[#faf7f2]">
