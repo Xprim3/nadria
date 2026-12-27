@@ -13,7 +13,6 @@ import { PublicSetupFallback } from "@/components/public/PublicSetupFallback";
 import {
   DeliveryOrderingSection,
   HomeReservationPromoSection,
-  RestaurantMenuSection,
 } from "@/components/public/ReservationDeliverySection";
 import { ReviewsSection } from "@/components/public/ReviewsSection";
 import { SiteFooter } from "@/components/public/SiteFooter";
@@ -24,7 +23,6 @@ import {
   mapOrderingReservationRestaurant,
 } from "@/lib/data/ordering-storefront";
 import { loadPublicSiteData } from "@/lib/data/public-site";
-import { getMenuPdfUrl } from "@/lib/storage/public-urls";
 import { loadPublicSeo } from "@/lib/data/public-seo";
 import { galleryDishesForHomepage } from "@/lib/public/homepage-showcase";
 import { getCspNonce } from "@/lib/security/nonce";
@@ -85,7 +83,6 @@ export default async function Home() {
   }
 
   const { restaurant } = data;
-  const restaurantMenuHref = getMenuPdfUrl("dineIn");
   const menuItems = data.menuCategories.flatMap((category) => category.items);
   const showcaseDishes = galleryDishesForHomepage(data.gallery, menuItems);
   const reservationRestaurant = mapOrderingReservationRestaurant(
@@ -140,7 +137,6 @@ export default async function Home() {
           <DishSliderSection dishes={showcaseDishes} />
           <MarqueeBand />
           <KitchenCinematicParallaxSection />
-          <RestaurantMenuSection restaurantMenuHref={restaurantMenuHref} />
           <FeaturedSection items={data.featuredItems} />
           <DeliveryOrderingSection
             telHref={data.telHref}
