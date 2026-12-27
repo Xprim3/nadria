@@ -473,7 +473,7 @@ export function DishGalleryCarousel({
         onDragStart={(event) => event.preventDefault()}
         className={cn(
           // pan-y: page keeps vertical scroll; we own horizontal finger swipes.
-          "flex w-full max-w-full touch-pan-y gap-4 overflow-x-auto py-[clamp(12px,2vw,28px)] sm:gap-5",
+          "flex w-full max-w-full touch-pan-y gap-4 overflow-x-auto overscroll-x-contain py-[clamp(12px,2vw,28px)] sm:gap-5",
           "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           isPointerDragging
             ? "snap-none scroll-auto cursor-grabbing"
