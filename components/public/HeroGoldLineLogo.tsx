@@ -5,15 +5,19 @@ import { cn } from "@/lib/cn";
 export function HeroGoldLineLogo({
   className,
   decorative = true,
+  strongStroke = false,
 }: {
   className?: string;
   /** Set false when the logo is the only label in a link (header uses parent `aria-label`). */
   decorative?: boolean;
+  /** Thicker viewBox strokes for small header sizes (same paths as the hero/footer mark). */
+  strongStroke?: boolean;
 }) {
   return (
     <div
       className={cn(
         "text-luxury-gold [&_svg]:block [&_svg]:h-full [&_svg]:w-full",
+        strongStroke && "hero-gold-line-mark--strong-stroke",
         decorative && "pointer-events-none",
         className,
       )}

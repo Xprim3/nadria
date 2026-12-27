@@ -228,7 +228,10 @@ export function SiteHeader({
               className="site-header-logo-link luxury-hero-focus flex shrink-0 touch-manipulation items-center py-1"
               aria-label={restaurantName}
             >
-              <HeroGoldLineLogo className="site-header-logo-mark h-[3.35rem] w-[3.35rem] min-[360px]:h-[3.6rem] min-[360px]:w-[3.6rem] sm:h-[3.85rem] sm:w-[3.85rem] lg:h-[4.85rem] lg:w-[4.85rem]" />
+              <HeroGoldLineLogo
+                strongStroke
+                className="site-header-logo-mark h-[4rem] w-[4rem] min-[360px]:h-[4.25rem] min-[360px]:w-[4.25rem] sm:h-[4.5rem] sm:w-[4.5rem] lg:h-[5.75rem] lg:w-[5.75rem]"
+              />
             </a>
 
             <nav

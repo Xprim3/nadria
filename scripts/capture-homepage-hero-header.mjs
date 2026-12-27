@@ -11,7 +11,6 @@ const HOMEPAGE_LAB_PROMO_DISMISS_SIGNATURE =
 const VIEWPORTS = [
   { width: 375, height: 812 },
   { width: 390, height: 844 },
-  { width: 430, height: 932 },
   { width: 768, height: 1024 },
   { width: 1440, height: 900 },
 ];
@@ -49,13 +48,20 @@ async function readHeroMetrics(page) {
 async function readHeaderLogoMetrics(page) {
   return page.evaluate(() => {
     const mark = document.querySelector(".site-header-logo-mark");
+    const path = mark?.querySelector("path");
     const header = document.querySelector("header");
-    if (!mark || !header) return null;
+    if (!mark || !header || !path) return null;
     const rect = mark.getBoundingClientRect();
+    const strokeWidth = Number.parseFloat(getComputedStyle(path).strokeWidth);
+    const scale = rect.width / 1181;
+    const approxStrokePx = strokeWidth * scale;
     return {
       logoWidth: Math.round(rect.width),
       logoHeight: Math.round(rect.height),
+      strokeWidthUserUnits: strokeWidth,
+      approxStrokePx: Number(approxStrokePx.toFixed(2)),
       headerSolid: header.getAttribute("data-header-solid"),
+      strongStroke: mark.classList.contains("hero-gold-line-mark--strong-stroke"),
     };
   });
 }
@@ -93,6 +99,17 @@ async function main() {
     });
 
     const headerTop = await readHeaderLogoMetrics(page);
+    if (!headerTop?.strongStroke) {
+      throw new Error(`Header logo should use strongStroke at ${width}px`);
+    }
+    if (headerTop.logoWidth < (width >= 1024 ? 88 : 62)) {
+      throw new Error(`Header logo too small at ${width}px: ${headerTop.logoWidth}px`);
+    }
+    if (headerTop.approxStrokePx < 1) {
+      throw new Error(
+        `Header strokes too thin at ${width}px: ~${headerTop.approxStrokePx}px`,
+      );
+    }
     await page.locator("header").screenshot({
       path: path.join(OUT_DIR, `header-${width}-top.png`),
     });

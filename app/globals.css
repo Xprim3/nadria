@@ -1008,13 +1008,41 @@ body {
 
 }
 
+.site-header-logo-link {
+  position: relative;
+  isolation: isolate;
+}
+
+.site-header-logo-link::before {
+  content: "";
+  position: absolute;
+  inset: -0.3rem;
+  z-index: -1;
+  border-radius: 9999px;
+  border: 1px solid rgba(224, 184, 121, 0.28);
+  background: rgba(18, 11, 7, 0.48);
+  box-shadow: 0 6px 22px rgba(8, 5, 3, 0.38);
+}
+
+header[data-header-solid="true"] .site-header-logo-link::before {
+  background: rgba(18, 11, 7, 0.72);
+  border-color: rgba(224, 184, 121, 0.35);
+}
+
+.hero-gold-line-mark--strong-stroke path {
+  stroke-width: 26;
+}
+
 .site-header-logo-mark {
-  filter: drop-shadow(0 2px 14px rgba(8, 5, 3, 0.42));
+  color: #eacf9a;
+  filter: drop-shadow(0 1px 0 rgba(255, 248, 230, 0.2))
+    drop-shadow(0 2px 16px rgba(8, 5, 3, 0.55));
 }
 
 header[data-header-solid="false"] .site-header-logo-mark {
-  filter: drop-shadow(0 2px 10px rgba(8, 5, 3, 0.55))
-    drop-shadow(0 0 1px rgba(224, 184, 121, 0.35));
+  filter: drop-shadow(0 1px 0 rgba(255, 248, 230, 0.25))
+    drop-shadow(0 2px 14px rgba(8, 5, 3, 0.65))
+    drop-shadow(0 0 2px rgba(224, 184, 121, 0.45));
 }
 
 @media (min-width: 1024px) {
