@@ -36,7 +36,7 @@ export function OrderingPublicDisabled({
   const bodyCopy = pauseMessage?.trim() || ORDERING_DISABLED_COPY;
 
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center bg-background px-4 py-16 text-center text-foreground">
+    <div className="ordering-storefront flex min-h-svh flex-col items-center justify-center bg-background px-4 py-16 text-center text-foreground">
       <p className="text-xs font-semibold uppercase tracking-[0.28em] text-brand-gold-ink">
         Online-Bestellung
       </p>

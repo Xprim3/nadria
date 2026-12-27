@@ -79,27 +79,27 @@ export function OrderingReservationCheckout(
   } = checkout;
 
   const header = (
-    <div className="relative z-10 shrink-0 touch-none overscroll-none border-b border-stone-200/70 bg-[#faf7f2] px-3 pb-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] lg:px-4 lg:pt-4">
+    <div className="relative z-10 shrink-0 touch-none overscroll-none border-b border-border bg-background px-3 pb-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] lg:px-4 lg:pt-4">
       <div
         className="pointer-events-none absolute inset-x-0 top-2 flex justify-center lg:hidden"
         aria-hidden
       >
-        <div className="h-1 w-10 rounded-full bg-stone-300" />
+        <div className="h-1 w-10 rounded-full bg-surface-muted" />
       </div>
       <div className="flex items-start gap-3 pt-4 lg:pt-0">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-stone-500">
+          <p className="text-xs font-medium text-ink-muted">
             Schritt {step} von {totalSteps}
           </p>
           <h2
             id="ordering-reservation-checkout-title"
-            className="truncate font-serif text-lg font-medium text-stone-950"
+            className="truncate font-serif text-lg font-medium text-ink"
           >
             {stepTitle}
           </h2>
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-stone-200">
+          <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-muted">
             <div
-              className="h-full rounded-full bg-red-900 transition-[width] duration-200 ease-out motion-reduce:transition-none"
+              className="h-full rounded-full bg-brand-wine transition-[width] duration-200 ease-out motion-reduce:transition-none"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -108,7 +108,7 @@ export function OrderingReservationCheckout(
           type="button"
           onClick={props.onRequestClose}
           aria-label="Schließen"
-          className={`${ORDERING_TOUCH} inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-sm`}
+          className={`${ORDERING_TOUCH} inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink shadow-sm`}
         >
           <IconClose className="h-5 w-5" />
         </button>
@@ -141,7 +141,7 @@ export function OrderingReservationCheckout(
         type="button"
         disabled={primaryDisabled}
         onClick={handlePrimaryAction}
-        className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-red-900 px-4 py-3 text-sm font-semibold text-amber-50 disabled:opacity-50`}
+        className={`${ORDERING_TOUCH} min-h-12 w-full rounded-full bg-brand-wine px-4 py-3 text-sm font-semibold text-brand-gold-soft disabled:opacity-50`}
       >
         {primaryLabel}
       </button>

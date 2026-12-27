@@ -18,7 +18,7 @@ const ORDERING_TOUCH = "touch-manipulation";
 export type ReservationFormTone = "light" | "dark";
 
 export const RESERVATION_FIELD_CLASS =
-  "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-sm outline-none transition-[border-color,box-shadow] focus:border-red-900 focus:ring-2 focus:ring-red-900/20 sm:text-sm";
+  "mt-1 w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-base text-ink shadow-sm outline-none transition-[border-color,box-shadow] focus:border-brand-wine focus:ring-2 focus:ring-brand-wine/20 sm:text-sm";
 
 const RESERVATION_FIELD_CLASS_ON_DARK = cn(
   "mt-1.5 w-full min-h-12 rounded-2xl border-2 border-brand-gold-border/55",
@@ -71,19 +71,19 @@ function reservationLabelClass(tone: ReservationFormTone) {
 function reservationErrorClass(tone: ReservationFormTone) {
   return tone === "dark"
     ? "mt-1 text-xs font-medium text-amber-200"
-    : "mt-1 text-xs font-medium text-red-800";
+    : "mt-1 text-xs font-medium text-brand-wine";
 }
 
 function reservationLinkClass(tone: ReservationFormTone) {
   return tone === "dark"
     ? "text-amber-100 underline underline-offset-2"
-    : "text-red-900 underline";
+    : "text-brand-wine underline";
 }
 
 function IconPersonSmall({ onDark = false }: { onDark?: boolean }) {
   return (
     <svg
-      className={cn("h-4 w-4", onDark ? "text-luxury-gold" : "text-stone-500")}
+      className={cn("h-4 w-4", onDark ? "text-luxury-gold" : "text-ink-muted")}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -126,11 +126,11 @@ export function ReservationStepDateTime({
   const partyLabelClass =
     tone === "dark"
       ? "flex min-w-0 items-center gap-2 text-base font-semibold text-amber-100"
-      : "flex min-w-0 items-center gap-2 text-base font-medium text-stone-900";
+      : "flex min-w-0 items-center gap-2 text-base font-medium text-ink";
   const countClass =
     tone === "dark"
       ? "min-w-9 text-center text-lg font-semibold tabular-nums text-brand-gold-soft"
-      : "min-w-7 text-center text-base font-semibold tabular-nums text-stone-900";
+      : "min-w-7 text-center text-base font-semibold tabular-nums text-ink";
 
   return (
     <div className={cn("space-y-5 pb-2 text-sm", tone === "dark" && "text-stone-200")}>
@@ -353,18 +353,18 @@ export function ReservationStepConfirm({
   const summaryClass =
     tone === "dark"
       ? "space-y-2 rounded-2xl border-2 border-brand-gold-border/45 bg-brand-gold-soft/12 px-4 py-3"
-      : "space-y-2 rounded-xl border border-stone-200 bg-white px-4 py-3";
-  const dtClass = tone === "dark" ? "text-stone-300" : "text-stone-600";
-  const ddClass = tone === "dark" ? "font-medium text-white" : "font-medium text-stone-950";
+      : "space-y-2 rounded-xl border border-border bg-surface px-4 py-3";
+  const dtClass = tone === "dark" ? "text-stone-300" : "text-ink-muted";
+  const ddClass = tone === "dark" ? "font-medium text-white" : "font-medium text-ink";
 
   return (
     <div
       className={cn(
         "space-y-4 pb-2 text-sm",
-        tone === "dark" ? "text-stone-200" : "text-stone-800",
+        tone === "dark" ? "text-stone-200" : "text-ink",
       )}
     >
-      <p className={cn("text-base font-semibold", tone === "dark" ? "text-white" : "text-stone-950")}>
+      <p className={cn("text-base font-semibold", tone === "dark" ? "text-white" : "text-ink")}>
         Anfrage eingegangen
       </p>
       <p>
@@ -395,8 +395,8 @@ export function ReservationStepConfirm({
           <dd className={ddClass}>Anfrage eingegangen</dd>
         </div>
       </dl>
-      <div className={tone === "dark" ? "text-stone-200" : "text-stone-700"}>
-        <p className={cn("font-medium", tone === "dark" ? "text-white" : "text-stone-900")}>
+      <div className={tone === "dark" ? "text-stone-200" : "text-ink-secondary"}>
+        <p className={cn("font-medium", tone === "dark" ? "text-white" : "text-ink")}>
           {restaurantName}
         </p>
         {addressLine ? <p className="mt-1">{addressLine}</p> : null}

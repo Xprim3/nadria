@@ -257,6 +257,54 @@ body {
   -webkit-tap-highlight-color: rgba(28, 25, 23, 0.08);
 }
 
+/*
+ * Customer /bestellen storefront only. Remap shared ordering tokens to the
+ * public luxury palette without changing :root (admin + tracking stay cream).
+ */
+.ordering-storefront {
+  --background: var(--luxury-dark);
+  --foreground: var(--luxury-cream);
+  --ink: var(--luxury-cream);
+  --ink-secondary: color-mix(in srgb, var(--luxury-cream) 78%, var(--luxury-muted));
+  --ink-muted: color-mix(in srgb, var(--luxury-cream) 58%, var(--luxury-muted));
+  --ink-subtle: var(--luxury-muted);
+  --surface: #2c1d14;
+  --surface-cream: #322116;
+  --surface-subtle: #322116;
+  --surface-muted: #3a281c;
+  --border: color-mix(in srgb, var(--luxury-gold) 28%, transparent);
+  --border-strong: color-mix(in srgb, var(--luxury-gold) 42%, transparent);
+  --brand-wine: var(--luxury-gold-fill);
+  --brand-wine-hover: var(--luxury-gold);
+  --brand-wine-deep: var(--luxury-bronze);
+  --brand-wine-brown: var(--luxury-dark);
+  --brand-gold: var(--luxury-gold);
+  --brand-gold-soft: var(--luxury-dark);
+  --brand-gold-border: var(--luxury-gold);
+  --brand-gold-ink: var(--luxury-gold);
+  --focus-ring: var(--luxury-gold);
+  --shadow-menu-card: 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-menu-card-hover: 0 8px 28px rgba(0, 0, 0, 0.38);
+  --shadow-menu-toolbar: 0 1px 0 rgba(232, 197, 142, 0.14);
+  --status-success-bg: color-mix(in srgb, #6ee7b7 18%, transparent);
+  --status-success-text: #a7f3d0;
+  --status-success-border: #34d399;
+  --status-warning-bg: color-mix(in srgb, #fcd34d 16%, transparent);
+  --status-warning-text: #fde68a;
+  --status-warning-border: #fbbf24;
+  --status-danger-bg: color-mix(in srgb, #fda4af 16%, transparent);
+  --status-danger-text: #fecdd3;
+  --status-danger-border: #fb7185;
+  --status-danger-solid: #e11d48;
+  --status-danger-solid-hover: #be123c;
+  --status-info-bg: color-mix(in srgb, #7dd3fc 14%, transparent);
+  --status-info-text: #bae6fd;
+  --status-info-border: #38bdf8;
+  --status-neutral-bg: var(--surface-muted);
+  --status-neutral-text: var(--ink-secondary);
+  --status-neutral-border: var(--border);
+}
+
 /* Used by the mobile bottom CTA bar (home indicator, etc.) */
 .safe-area-pb {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
