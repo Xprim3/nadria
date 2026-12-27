@@ -94,7 +94,8 @@ async function main() {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 
     const heroMetrics = await readHeroMetrics(page);
-    const bottomGapPx = width <= 430 ? await readHeroBottomGap(page) : null;
+    const bottomGapPx =
+      width <= 1023 ? await readHeroBottomGap(page) : null;
     if (!heroMetrics) throw new Error(`Hero metrics missing at ${width}px`);
     if (heroMetrics.heroHasLogo) {
       throw new Error(`Hero should not include gold line logo at ${width}px`);
@@ -111,14 +112,19 @@ async function main() {
     });
 
     const headerTop = await readHeaderLogoMetrics(page);
-    if (headerTop.strokeWidthUserUnits > 4) {
+    if (headerTop.strokeWidthUserUnits > 14) {
       throw new Error(
         `Header logo strokes too heavy at ${width}px: ${headerTop.strokeWidthUserUnits}`,
       );
     }
-    if (width <= 430 && (bottomGapPx == null || bottomGapPx > 220)) {
+    if (headerTop.strokeWidthUserUnits < 6) {
       throw new Error(
-        `Mobile hero bottom gap too large at ${width}px: ${bottomGapPx}px`,
+        `Header logo strokes too faint at ${width}px: ${headerTop.strokeWidthUserUnits}`,
+      );
+    }
+    if (width <= 1023 && width !== 1440 && (bottomGapPx == null || bottomGapPx > 220)) {
+      throw new Error(
+        `Hero bottom gap too large at ${width}px: ${bottomGapPx}px`,
       );
     }
     await page.locator("header").screenshot({
