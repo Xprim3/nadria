@@ -7,30 +7,19 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 
+const DRAG_LOCK_PX = 6;
+const SWIPE_COMMIT_PX = 28;
+const CLICK_SUPPRESS_MS = 320;
+
 function prefersReducedMotion() {
   if (typeof window === "undefined") return false;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function itemsPerPageForWidth(width: number): number {
-  if (width >= 1280) return 2;
-  return 1;
-}
-
-function chunkPages<T>(items: T[], pageSize: number): T[][] {
-  if (pageSize <= 0) return [items];
-  const pages: T[][] = [];
-  for (let i = 0; i < items.length; i += pageSize) {
-    pages.push(items.slice(i, i + pageSize));
-  }
-  return pages.length > 0 ? pages : [[]];
 }
 
 function useIsClient() {
@@ -45,6 +34,7 @@ type DragState = {
   pointerId: number;
   startX: number;
   startScrollLeft: number;
+  startIndex: number;
   didDrag: boolean;
 };
 
@@ -58,6 +48,25 @@ function setViewportDragMode(el: HTMLDivElement, dragging: boolean) {
   }
 }
 
+function nearestIndexFromScroll(
+  viewport: HTMLDivElement,
+  slides: Array<HTMLDivElement | null>,
+) {
+  const center = viewport.scrollLeft + viewport.clientWidth / 2;
+  let best = 0;
+  let bestDist = Number.POSITIVE_INFINITY;
+  slides.forEach((slide, index) => {
+    if (!slide) return;
+    const slideCenter = slide.offsetLeft + slide.offsetWidth / 2;
+    const dist = Math.abs(slideCenter - center);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = index;
+    }
+  });
+  return best;
+}
+
 export function DishGalleryCarousel({
   dishes,
   unoptimizedImages = false,
@@ -67,53 +76,42 @@ export function DishGalleryCarousel({
 }) {
   const isClient = useIsClient();
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
   const isDraggingRef = useRef(false);
-  const [itemsPerPage, setItemsPerPage] = useState(1);
   const dragRef = useRef<DragState | null>(null);
-  const [activePage, setActivePage] = useState(0);
+  const suppressClickUntilRef = useRef(0);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [isPointerDragging, setIsPointerDragging] = useState(false);
 
-  useLayoutEffect(() => {
-    const measure = () => {
-      const viewportWidth = viewportRef.current?.clientWidth ?? 0;
-      const width = viewportWidth > 0 ? viewportWidth : window.innerWidth;
-      setItemsPerPage(itemsPerPageForWidth(width));
-    };
-    measure();
-    requestAnimationFrame(measure);
+  const dishCount = dishes.length;
 
-    window.addEventListener("resize", measure);
-    const el = viewportRef.current;
-    const observer =
-      el && typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(measure)
-        : null;
-    if (el && observer) observer.observe(el);
-
-    return () => {
-      window.removeEventListener("resize", measure);
-      observer?.disconnect();
-    };
-  }, []);
-
-  const pages = useMemo(
-    () => chunkPages(dishes, itemsPerPage),
-    [dishes, itemsPerPage],
-  );
-
-  const pageCount = pages.length;
-
-  const snapToPage = useCallback(
+  const snapToIndex = useCallback(
     (index: number, behavior: ScrollBehavior = "smooth") => {
       const el = viewportRef.current;
-      if (!el) return;
-      const clamped = Math.max(0, Math.min(index, pageCount - 1));
+      if (!el || dishCount === 0) return;
+      const clamped = Math.max(0, Math.min(index, dishCount - 1));
+      const slide = slideRefs.current[clamped];
+      if (!slide) return;
+
+      setActiveIndex(clamped);
       const motion = prefersReducedMotion() ? "auto" : behavior;
-      el.scrollTo({ left: clamped * el.clientWidth, behavior: motion });
-      setActivePage(clamped);
+      slide.scrollIntoView({
+        behavior: motion === "smooth" ? "smooth" : "instant",
+        inline: "center",
+        block: "nearest",
+      });
     },
-    [pageCount],
+    [dishCount],
   );
+
+  const advanceOne = useCallback(() => {
+    if (dishCount < 2) return;
+    if (performance.now() < suppressClickUntilRef.current) return;
+    const el = viewportRef.current;
+    if (!el) return;
+    const current = nearestIndexFromScroll(el, slideRefs.current);
+    snapToIndex((current + 1) % dishCount);
+  }, [dishCount, snapToIndex]);
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -121,38 +119,35 @@ export function DishGalleryCarousel({
 
     const onScroll = () => {
       if (isDraggingRef.current) return;
-      const width = el.clientWidth;
-      if (width <= 0) return;
-      const next = Math.round(el.scrollLeft / width);
-      setActivePage(Math.max(0, Math.min(next, pageCount - 1)));
+      const next = nearestIndexFromScroll(el, slideRefs.current);
+      setActiveIndex(next);
     };
 
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
-  }, [pageCount]);
+  }, [dishCount]);
+
+  useLayoutEffect(() => {
+    snapToIndex(0, "auto");
+  }, [dishCount, snapToIndex]);
 
   useEffect(() => {
-    const el = viewportRef.current;
-    if (!el || el.clientWidth <= 0) return;
-    const page = Math.round(el.scrollLeft / el.clientWidth);
-    snapToPage(page, "auto");
-  }, [itemsPerPage, pageCount, snapToPage]);
+    const onResize = () => snapToIndex(activeIndex, "auto");
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [activeIndex, snapToIndex]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const el = viewportRef.current;
     if (!el || event.button !== 0) return;
     if (dragRef.current) return;
-    event.preventDefault();
-    isDraggingRef.current = true;
-    setIsPointerDragging(true);
-    setViewportDragMode(el, true);
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startScrollLeft: el.scrollLeft,
+      startIndex: nearestIndexFromScroll(el, slideRefs.current),
       didDrag: false,
     };
-    el.setPointerCapture(event.pointerId);
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -161,7 +156,16 @@ export function DishGalleryCarousel({
     if (!el || !drag || drag.pointerId !== event.pointerId) return;
 
     const delta = event.clientX - drag.startX;
-    if (Math.abs(delta) > 4) drag.didDrag = true;
+    if (!drag.didDrag && Math.abs(delta) < DRAG_LOCK_PX) return;
+
+    if (!drag.didDrag) {
+      drag.didDrag = true;
+      isDraggingRef.current = true;
+      setIsPointerDragging(true);
+      setViewportDragMode(el, true);
+      el.setPointerCapture(event.pointerId);
+    }
+
     el.scrollLeft = drag.startScrollLeft - delta;
   };
 
@@ -173,34 +177,45 @@ export function DishGalleryCarousel({
     if (el.hasPointerCapture(event.pointerId)) {
       el.releasePointerCapture(event.pointerId);
     }
+
+    const didDrag = drag.didDrag;
+    const scrollDelta = el.scrollLeft - drag.startScrollLeft;
     dragRef.current = null;
     isDraggingRef.current = false;
     setIsPointerDragging(false);
     setViewportDragMode(el, false);
 
-    const width = el.clientWidth;
-    if (width <= 0) return;
-    const page = Math.round(el.scrollLeft / width);
-    snapToPage(page, drag.didDrag ? "smooth" : "auto");
+    let target = nearestIndexFromScroll(el, slideRefs.current);
+    if (didDrag && scrollDelta >= SWIPE_COMMIT_PX) {
+      target = Math.min(drag.startIndex + 1, dishCount - 1);
+    } else if (didDrag && scrollDelta <= -SWIPE_COMMIT_PX) {
+      target = Math.max(drag.startIndex - 1, 0);
+    }
+
+    if (didDrag) {
+      suppressClickUntilRef.current = performance.now() + CLICK_SUPPRESS_MS;
+    }
+
+    snapToIndex(target, didDrag ? "smooth" : "auto");
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowRight") {
       event.preventDefault();
-      snapToPage(activePage + 1);
+      snapToIndex(activeIndex + 1);
     } else if (event.key === "ArrowLeft") {
       event.preventDefault();
-      snapToPage(activePage - 1);
+      snapToIndex(activeIndex - 1);
     } else if (event.key === "Home") {
       event.preventDefault();
-      snapToPage(0);
+      snapToIndex(0);
     } else if (event.key === "End") {
       event.preventDefault();
-      snapToPage(pageCount - 1);
+      snapToIndex(dishCount - 1);
     }
   };
 
-  const dualDesktop = itemsPerPage >= 2;
+  if (dishCount === 0) return null;
 
   return (
     <div className="relative">
@@ -212,74 +227,70 @@ export function DishGalleryCarousel({
         tabIndex={0}
         onKeyDown={onKeyDown}
         onPointerDownCapture={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={finishDrag}
-        onPointerCancel={finishDrag}
+        onPointerMoveCapture={onPointerMove}
+        onPointerUpCapture={finishDrag}
+        onPointerCancelCapture={finishDrag}
         onDragStart={(event) => event.preventDefault()}
         className={cn(
-          "flex w-full max-w-full touch-pan-x overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          "flex w-full max-w-full touch-pan-x gap-4 overflow-x-auto py-[clamp(12px,2vw,28px)] sm:gap-5",
+          "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           isPointerDragging
             ? "snap-none scroll-auto cursor-grabbing"
             : "snap-x snap-mandatory scroll-smooth cursor-grab",
           "motion-reduce:scroll-auto",
           "select-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze",
-          "[&_img]:pointer-events-none [&_img]:[-webkit-user-drag:none]",
         )}
       >
-        {pages.map((pageDishes, pageIndex) => {
-          const isDualPage = dualDesktop && pageDishes.length >= 2;
-          return (
-            <div
-              key={`page-${pageIndex}`}
-              data-dish-page
-              className={cn(
-                "w-full shrink-0 items-stretch py-[clamp(12px,2vw,28px)]",
-                isPointerDragging ? "snap-none" : "snap-start snap-always",
-                isDualPage
-                  ? "grid grid-cols-1 gap-5 px-[max(16px,calc((100vw-100%)/2))] sm:px-6 lg:mx-auto lg:w-full lg:max-w-[1180px] lg:grid-cols-2 lg:gap-6 lg:px-10"
-                  : "flex justify-center gap-4 px-[max(16px,calc((100vw-100%)/2))] sm:gap-5 sm:px-6 lg:px-10",
-              )}
-              aria-hidden={isClient && pageIndex !== activePage ? true : undefined}
-            >
-              {pageDishes.map((dish, cardIndex) => (
-                <div
-                  key={dish.title}
-                  className={cn(
-                    "min-w-0 w-full",
-                    isDualPage ? "" : "mx-auto max-w-[min(560px,92vw)]",
-                  )}
-                >
-                  <GalleryDishCard
-                    dish={dish}
-                    unoptimizedImages={unoptimizedImages}
-                    priority={pageIndex === 0 && cardIndex === 0}
-                  />
-                </div>
-              ))}
-            </div>
-          );
-        })}
+        <div
+          className="w-[max(1rem,calc(50%-min(280px,44vw)))] shrink-0"
+          aria-hidden
+        />
+        {dishes.map((dish, index) => (
+          <div
+            key={`${dish.title}-${index}`}
+            ref={(node) => {
+              slideRefs.current[index] = node;
+            }}
+            data-dish-slide
+            className={cn(
+              "w-[min(560px,88vw)] shrink-0 snap-center snap-always",
+              isPointerDragging ? "snap-none" : "",
+            )}
+            aria-hidden={isClient && index !== activeIndex ? true : undefined}
+          >
+            <GalleryDishCard
+              dish={dish}
+              unoptimizedImages={unoptimizedImages}
+              priority={index === 0}
+              onPhotoActivate={dishCount > 1 ? advanceOne : undefined}
+            />
+          </div>
+        ))}
+        <div
+          className="w-[max(1rem,calc(50%-min(280px,44vw)))] shrink-0"
+          aria-hidden
+        />
       </div>
-      {pageCount > 1 ? (
+      {dishCount > 1 ? (
         <div
           className="mt-4 flex justify-center gap-2"
           role="tablist"
-          aria-label="Teller-Seiten"
+          aria-label="Teller"
         >
-          {pages.map((_, index) => (
+          {dishes.map((dish, index) => (
             <button
-              key={`dot-${index}`}
+              key={`dot-${dish.title}-${index}`}
               type="button"
               role="tab"
-              aria-selected={activePage === index}
-              aria-label={`Seite ${index + 1} von ${pageCount}`}
+              aria-selected={activeIndex === index}
+              aria-label={`${dish.title}, ${index + 1} von ${dishCount}`}
               className={cn(
                 "h-2.5 w-2.5 rounded-full border border-luxury-gold/35 transition-colors",
-                activePage === index
+                activeIndex === index
                   ? "bg-luxury-gold"
                   : "bg-transparent hover:bg-luxury-gold/35",
               )}
-              onClick={() => snapToPage(index)}
+              onClick={() => snapToIndex(index)}
             />
           ))}
         </div>

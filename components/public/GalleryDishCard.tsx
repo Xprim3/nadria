@@ -14,16 +14,30 @@ export function GalleryDishCard({
   dish,
   unoptimizedImages = false,
   priority = false,
+  onPhotoActivate,
 }: {
   dish: ShowcaseDish;
   unoptimizedImages?: boolean;
   priority?: boolean;
+  /** Fired when the guest taps the photo (not after a drag gesture). */
+  onPhotoActivate?: () => void;
 }) {
   const useRemote = unoptimizedImages || dish.imageUrl.startsWith("http");
 
   return (
     <article className={galleryDishCardClassName("h-full")}>
       <div className="relative h-full w-full">
+        {onPhotoActivate ? (
+          <button
+            type="button"
+            data-dish-photo-btn
+            className="absolute inset-0 z-10 cursor-pointer rounded-[18px] border-0 bg-transparent p-0"
+            aria-label={`Nächster Teller anzeigen (${dish.title})`}
+            onClick={() => {
+              onPhotoActivate?.();
+            }}
+          />
+        ) : null}
         <Image
           src={dish.imageUrl}
           alt={dish.alt}
