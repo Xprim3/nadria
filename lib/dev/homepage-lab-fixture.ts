@@ -30,16 +30,15 @@ const gallerySeeds = [
   { caption: "Tiramisu", path: "/images/about6.jpeg", order: 5 },
 ] as const;
 
-export const homepageLabGallery = gallerySeeds.map((item, index) => ({
-  id: `lab-gal-${index}`,
-  caption: item.caption,
-  sort_order: item.order,
-  storage_path: `static/lab-${index}.jpg`,
-  imageUrl: item.path,
-  is_active: true,
-  created_at: new Date().toISOString(),
-  updated_at: new Date().toISOString(),
-})) as PublicSitePayload["gallery"];
+export const homepageLabGallery: PublicSitePayload["gallery"] = gallerySeeds.map(
+  (item, index) => ({
+    id: `lab-gal-${index}`,
+    caption: item.caption,
+    sort_order: item.order,
+    storage_path: `static/lab-${index}.jpg`,
+    imageUrl: item.path,
+  }),
+);
 
 export const homepageLabGoogleSummary = {
   rating: 4.8,

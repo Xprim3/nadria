@@ -13,9 +13,6 @@ test("galleryDishesForHomepage dedupes captions and skips hero assets", () => {
       sort_order: 1,
       storage_path: "hero/main.jpg",
       imageUrl: "/hero.jpg",
-      is_active: true,
-      created_at: "",
-      updated_at: "",
     },
     {
       id: "2",
@@ -23,9 +20,6 @@ test("galleryDishesForHomepage dedupes captions and skips hero assets", () => {
       sort_order: 2,
       storage_path: "static/a.jpg",
       imageUrl: "/a.jpg",
-      is_active: true,
-      created_at: "",
-      updated_at: "",
     },
     {
       id: "3",
@@ -33,9 +27,6 @@ test("galleryDishesForHomepage dedupes captions and skips hero assets", () => {
       sort_order: 3,
       storage_path: "static/b.jpg",
       imageUrl: "/b.jpg",
-      is_active: true,
-      created_at: "",
-      updated_at: "",
     },
   ]);
 
