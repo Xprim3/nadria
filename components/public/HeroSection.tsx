@@ -53,7 +53,7 @@ export function HeroSection({
             >
               <span className="sr-only">{restaurant.name}. </span>
               Traditionelle
-              <span className="mt-1 block font-luxury-display text-[1.05em] italic leading-[0.95] tracking-[-0.02em] text-luxury-gold">
+              <span className="hero-headline-italic mt-1 block font-luxury-display text-[1.05em] italic leading-[0.95] tracking-[-0.02em] text-luxury-gold max-lg:whitespace-nowrap">
                 italienische Küche.
               </span>
             </h1>
