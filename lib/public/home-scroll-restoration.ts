@@ -6,7 +6,21 @@
  * and in-page nav still work. `#top` / empty hash still reset to the hero.
  */
 export function homeScrollRestorationScript(): string {
-  return `(function(){try{history.scrollRestoration="manual";var e=performance.getEntriesByType("navigation")[0];var t=e&&e.type;function h(){var a=location.hash;return!!(a&&a!=="#"&&a!=="#top")}function r(){if(h())return;window.scrollTo(0,0)}if(t==="back_forward")return;r();window.addEventListener("pageshow",function(n){if(n.persisted)return;if(t==="back_forward")return;r()},{once:true})}catch(c){}})();`;
+  return `(function(){try{
+var e=performance.getEntriesByType("navigation")[0];
+var t=e&&e.type;
+if(t==="back_forward"){history.scrollRestoration="auto";return}
+history.scrollRestoration="manual";
+var interacted=false;
+["wheel","touchstart","pointerdown","keydown"].forEach(function(n){window.addEventListener(n,function(){interacted=true},{once:true,passive:true})});
+function h(){var a=location.hash;return!!(a&&a!=="#"&&a!=="#top")}
+function r(){if(h()||interacted)return;window.scrollTo({top:0,left:0,behavior:"instant"})}
+r();
+window.addEventListener("pageshow",function(n){
+ if(!n.persisted)r();
+ setTimeout(function(){history.scrollRestoration="auto"},0);
+},{once:true});
+}catch(c){}})();`;
 }
 
 /** Whether a navigation entry means the visitor reloaded the page. */
