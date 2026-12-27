@@ -45,7 +45,9 @@ async function main() {
     const footerText = await footer.innerText();
     const checks = {
       hasOeffnungszeiten: /Öffnungszeiten/i.test(footerText),
-      hasKontaktColumn: /0651.*9664588|pizzeria@adriatrier\.de/i.test(footerText),
+      hasKontaktHeading:
+        /Kontakt/i.test(footerText) &&
+        /pizzeria@adriatrier\.de|Tisch reservieren/i.test(footerText),
       hasEntdecken: /Entdecken/i.test(footerText),
       hasAgb: /AGB/.test(footerText),
     };

@@ -2,14 +2,21 @@ import { HeroGoldLineLogo } from "@/components/public/HeroGoldLineLogo";
 import Link from "next/link";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
+import { OpenReservationModalLink } from "@/components/public/OpenReservationModalLink";
 import { luxuryWrapClass } from "@/components/public/luxury/styles";
+
+const fallbackAddress = ["Koblenzer Str. 1F", "54293 Trier", "Deutschland"];
+const fallbackPhone = "+49 651 966 45 88";
+const fallbackEmail = "pizzeria@adriatrier.de";
 
 export function SiteFooter({
   restaurant,
+  telHref,
+  mailtoHref,
 }: {
   restaurant: PublicSitePayload["restaurant"];
-  telHref?: string | null;
-  mailtoHref?: string | null;
+  telHref: string | null;
+  mailtoHref: string | null;
 }) {
   const footerNav = [
     { href: "#about", label: "Über uns" },
@@ -17,6 +24,15 @@ export function SiteFooter({
     { href: "#reviews", label: "Bewertungen" },
     { href: "#contact", label: "Kontakt" },
   ] as const;
+  const addressParts = [
+    restaurant.address_line,
+    [restaurant.postal_code, restaurant.city].filter(Boolean).join(" "),
+    restaurant.country,
+  ].filter((x) => x && String(x).trim());
+  const addressLines =
+    addressParts.length > 1 ? addressParts : fallbackAddress;
+  const phone = restaurant.phone?.trim() || fallbackPhone;
+  const email = restaurant.email?.trim() || fallbackEmail;
   const brandName = restaurant.name?.trim() || "Pizzeria Adria";
   const footerDescription =
     restaurant.story
@@ -45,8 +61,8 @@ export function SiteFooter({
         ADRIA
       </div>
       <div className={`${luxuryWrapClass} relative pb-8`}>
-        <div className="grid gap-10 pt-4 sm:grid-cols-2 sm:items-start sm:gap-x-10 lg:gap-x-16 xl:max-w-4xl">
-          <div className="min-w-0">
+        <div className="grid gap-10 pt-4 sm:grid-cols-2 sm:items-start sm:gap-x-10 lg:grid-cols-3 lg:gap-x-12">
+          <div className="min-w-0 lg:max-w-sm">
             <div className="mb-5 flex h-[7.5rem] w-[7.5rem] items-center justify-center rounded-full border border-luxury-gold/35 bg-luxury-dark/40 p-4 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
               <HeroGoldLineLogo className="h-full w-full max-h-[5.5rem] max-w-[5.5rem]" />
             </div>
@@ -75,7 +91,7 @@ export function SiteFooter({
             <h3 className="font-luxury-sans text-[0.74rem] font-medium tracking-[0.24em] text-luxury-gold uppercase">
               Entdecken
             </h3>
-            <ul className="mt-5 grid gap-2.5 font-luxury-sans text-[0.95rem] text-luxury-cream/75 sm:max-w-xs">
+            <ul className="mt-5 grid gap-2.5 font-luxury-sans text-[0.95rem] text-luxury-cream/75">
               {footerNav.map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className="transition hover:text-luxury-gold">
@@ -85,6 +101,40 @@ export function SiteFooter({
               ))}
             </ul>
           </nav>
+
+          <div className="min-w-0 sm:col-span-2 lg:col-span-1 lg:max-w-sm">
+            <h3 className="font-luxury-sans text-[0.74rem] font-medium tracking-[0.24em] text-luxury-gold uppercase">
+              Kontakt
+            </h3>
+            <div className="mt-5 space-y-2 font-luxury-sans text-[0.95rem] leading-relaxed text-luxury-cream/75">
+              {addressLines.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+              <p>
+                <a href={telHref ?? "tel:+496519664588"} className="transition hover:text-luxury-gold">
+                  {phone}
+                </a>
+              </p>
+              <p>
+                <a
+                  href={mailtoHref ?? "mailto:pizzeria@adriatrier.de"}
+                  className="wrap-break-word transition hover:text-luxury-gold"
+                >
+                  {email}
+                </a>
+              </p>
+              <p>
+                <OpenReservationModalLink className="transition hover:text-luxury-gold">
+                  Tisch reservieren
+                </OpenReservationModalLink>
+              </p>
+              <p>
+                <Link href="/bestellen" className="transition hover:text-luxury-gold">
+                  Online bestellen
+                </Link>
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="mt-12 flex flex-col gap-4 border-t border-luxury-gold/20 pt-6 font-luxury-sans text-[0.85rem] text-luxury-cream/50 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
