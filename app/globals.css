@@ -913,6 +913,11 @@ body {
   animation: homepage-marquee 60s linear infinite;
 }
 
+.marquee-track .marquee-separator {
+  /* Optical vertical center — the ✦ glyph sits high in the em box */
+  transform: translateY(0.08em);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {
     animation: none;
