@@ -12,7 +12,10 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type {
+  PointerEvent as ReactPointerEvent,
+  TransitionEvent as ReactTransitionEvent,
+} from "react";
 import { createPortal } from "react-dom";
 
 type GalleryItem = {
@@ -66,14 +69,11 @@ const LIGHTBOX_PHOTO_TRANSITION_MS = 280;
 const lightboxIconButtonClass =
   "inline-flex h-11 w-11 touch-manipulation sm:h-12 sm:w-12 items-center justify-center rounded-full border border-luxury-gold/40 bg-luxury-dark/75 text-luxury-cream backdrop-blur-md shadow-lg transition-colors hover:border-luxury-gold hover:bg-luxury-dark/90 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze";
 
-const lightboxBackdropMotionClass =
-  "motion-reduce:transition-none transition-opacity duration-300 ease-out";
-
 const lightboxPanelMotionClass =
   "motion-reduce:transition-none motion-reduce:transform-none transition-[transform,opacity] duration-300 ease-out";
 
-const lightboxPhotoMotionClass =
-  "motion-reduce:transition-none motion-reduce:transform-none transition-[transform,opacity] duration-[280ms] ease-out";
+const lightboxPhotoCrossfadeClass =
+  "motion-reduce:transition-none transition-opacity duration-[280ms] ease-out";
 
 function prefersReducedMotion() {
   if (typeof window === "undefined") return false;
@@ -84,8 +84,39 @@ function lightboxExitDelayMs() {
   return prefersReducedMotion() ? 0 : LIGHTBOX_TRANSITION_MS + 40;
 }
 
-function lightboxPhotoStepDelayMs() {
-  return prefersReducedMotion() ? 0 : LIGHTBOX_PHOTO_TRANSITION_MS / 2;
+function preloadGalleryImage(url: string): Promise<void> {
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.decoding = "async";
+    img.onload = () => resolve();
+    img.onerror = () => resolve();
+    img.src = url;
+  });
+}
+
+type PhotoCrossfade = {
+  fromIndex: number;
+  toIndex: number;
+  showIncoming: boolean;
+};
+
+function LightboxPhotoFrame({
+  imageUrl,
+  alt,
+}: {
+  imageUrl: string;
+  alt: string;
+}) {
+  return (
+    <Image
+      src={imageUrl}
+      alt={alt}
+      fill
+      className="object-contain"
+      sizes="(min-width: 1024px) 64rem, 100vw"
+      priority
+    />
+  );
 }
 
 function IconChevronLeft() {
@@ -154,11 +185,8 @@ function GalleryLightbox({
   const total = items.length;
   const touchStartX = useRef<number | null>(null);
   const [visible, setVisible] = useState(false);
-  const [photoVisible, setPhotoVisible] = useState(true);
-  const [photoSlideEnterClass, setPhotoSlideEnterClass] =
-    useState("translate-x-0");
+  const [crossfade, setCrossfade] = useState<PhotoCrossfade | null>(null);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const photoNavTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const photoNavActiveRef = useRef(false);
   const exitRequestedRef = useRef(false);
 
@@ -229,15 +257,48 @@ function GalleryLightbox({
       if (exitTimerRef.current) {
         clearTimeout(exitTimerRef.current);
       }
-      if (photoNavTimerRef.current) {
-        clearTimeout(photoNavTimerRef.current);
-      }
     },
     [],
   );
 
+  const pendingToIndexRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (total < 2) return;
+    const prevIndex = (index - 1 + total) % total;
+    const nextIndex = (index + 1) % total;
+    const prevUrl = items[prevIndex]?.imageUrl;
+    const nextUrl = items[nextIndex]?.imageUrl;
+    if (prevUrl) void preloadGalleryImage(prevUrl);
+    if (nextUrl) void preloadGalleryImage(nextUrl);
+  }, [index, items, total]);
+
+  const completePhotoCrossfade = useCallback(() => {
+    if (!photoNavActiveRef.current) return;
+    const toIndex = pendingToIndexRef.current;
+    if (toIndex === null) return;
+    pendingToIndexRef.current = null;
+    onIndexChange(toIndex);
+    setCrossfade(null);
+    photoNavActiveRef.current = false;
+  }, [onIndexChange]);
+
+  useEffect(() => {
+    if (!crossfade?.showIncoming) return;
+    const fallbackId = window.setTimeout(
+      () => completePhotoCrossfade(),
+      LIGHTBOX_PHOTO_TRANSITION_MS + 80,
+    );
+    return () => clearTimeout(fallbackId);
+  }, [
+    completePhotoCrossfade,
+    crossfade?.fromIndex,
+    crossfade?.showIncoming,
+    crossfade?.toIndex,
+  ]);
+
   const navigateToIndex = useCallback(
-    (nextIndex: number, direction: -1 | 1) => {
+    async (nextIndex: number) => {
       if (total < 2 || nextIndex === index) return;
       if (photoNavActiveRef.current) return;
 
@@ -246,40 +307,42 @@ function GalleryLightbox({
         return;
       }
 
+      const nextUrl = items[nextIndex]?.imageUrl;
+      if (!nextUrl) return;
+
       photoNavActiveRef.current = true;
-      const enterClass =
-        direction > 0 ? "translate-x-3" : "-translate-x-3";
+      pendingToIndexRef.current = nextIndex;
+      await preloadGalleryImage(nextUrl);
 
-      setPhotoVisible(false);
+      setCrossfade({ fromIndex: index, toIndex: nextIndex, showIncoming: false });
 
-      photoNavTimerRef.current = setTimeout(() => {
-        photoNavTimerRef.current = null;
-        onIndexChange(nextIndex);
-        setPhotoSlideEnterClass(enterClass);
-        setPhotoVisible(false);
-
+      requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            setPhotoVisible(true);
-            setPhotoSlideEnterClass("translate-x-0");
-          });
+          setCrossfade((current) =>
+            current ? { ...current, showIncoming: true } : current,
+          );
         });
-
-        photoNavTimerRef.current = setTimeout(() => {
-          photoNavTimerRef.current = null;
-          photoNavActiveRef.current = false;
-        }, LIGHTBOX_PHOTO_TRANSITION_MS + 40);
-      }, lightboxPhotoStepDelayMs());
+      });
     },
-    [index, onIndexChange, total],
+    [index, items, onIndexChange, total],
+  );
+
+  const onIncomingPhotoTransitionEnd = useCallback(
+    (event: ReactTransitionEvent<HTMLDivElement>) => {
+      if (event.propertyName !== "opacity") return;
+      const opacity = Number(getComputedStyle(event.currentTarget).opacity);
+      if (opacity < 0.5) return;
+      completePhotoCrossfade();
+    },
+    [completePhotoCrossfade],
   );
 
   const goPrev = useCallback(() => {
-    navigateToIndex((index - 1 + total) % total, -1);
+    void navigateToIndex((index - 1 + total) % total);
   }, [index, navigateToIndex, total]);
 
   const goNext = useCallback(() => {
-    navigateToIndex((index + 1) % total, 1);
+    void navigateToIndex((index + 1) % total);
   }, [index, navigateToIndex, total]);
 
   useEffect(() => {
@@ -343,21 +406,23 @@ function GalleryLightbox({
 
   if (!item) return null;
 
-  const caption = item.caption?.trim();
+  const captionIndex = crossfade ? crossfade.fromIndex : index;
+  const caption = items[captionIndex]?.caption?.trim();
+  const fromCaption = crossfade
+    ? items[crossfade.fromIndex]?.caption?.trim()
+    : null;
+  const toCaption = crossfade ? items[crossfade.toIndex]?.caption?.trim() : null;
 
-  const backdropVisibleClass = visible ? "opacity-100" : "opacity-0";
   const panelVisibleClass = visible
     ? "scale-100 opacity-100"
     : "scale-[0.96] opacity-0";
-  const photoVisibleClass = photoVisible ? "opacity-100" : "opacity-0";
+  const incomingPhotoOpacityClass = crossfade?.showIncoming
+    ? "opacity-100"
+    : "opacity-0";
 
   return (
     <div
-      className={cn(
-        "fixed inset-0 z-[100] flex h-dvh items-center justify-center overscroll-contain touch-none bg-luxury-dark/95 p-4 backdrop-blur-sm sm:p-6",
-        lightboxBackdropMotionClass,
-        backdropVisibleClass,
-      )}
+      className="fixed inset-0 z-[100] flex h-dvh items-center justify-center overscroll-contain touch-none bg-luxury-dark p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Galerie Vollansicht"
@@ -397,23 +462,36 @@ function GalleryLightbox({
         )}
       >
         <div className="relative h-[min(70dvh,42rem)] w-full overflow-hidden">
-          <div
-            className={cn(
-              "relative h-full w-full",
-              lightboxPhotoMotionClass,
-              photoVisibleClass,
-              photoSlideEnterClass,
-            )}
-          >
-            <Image
-              src={item.imageUrl}
-              alt={caption || "Galerie"}
-              fill
-              className="object-contain"
-              sizes="(min-width: 1024px) 64rem, 100vw"
-              priority
-            />
-          </div>
+          {crossfade ? (
+            <>
+              <div className="absolute inset-0 opacity-100">
+                <LightboxPhotoFrame
+                  imageUrl={items[crossfade.fromIndex].imageUrl}
+                  alt={fromCaption || "Galerie"}
+                />
+              </div>
+              <div
+                className={cn(
+                  "absolute inset-0",
+                  lightboxPhotoCrossfadeClass,
+                  incomingPhotoOpacityClass,
+                )}
+                onTransitionEnd={onIncomingPhotoTransitionEnd}
+              >
+                <LightboxPhotoFrame
+                  imageUrl={items[crossfade.toIndex].imageUrl}
+                  alt={toCaption || "Galerie"}
+                />
+              </div>
+            </>
+          ) : (
+            <div className="absolute inset-0 opacity-100">
+              <LightboxPhotoFrame
+                imageUrl={item.imageUrl}
+                alt={caption || "Galerie"}
+              />
+            </div>
+          )}
           {total > 1 ? (
             <button
               type="button"
@@ -441,20 +519,38 @@ function GalleryLightbox({
             </button>
           ) : null}
         </div>
-        <div
-          className={cn(
-            "flex w-full max-w-3xl flex-col items-center gap-2 px-2 text-center",
-            lightboxPhotoMotionClass,
-            photoVisibleClass,
-          )}
-        >
-          {caption ? (
+        <div className="relative flex w-full max-w-3xl flex-col items-center gap-2 px-2 text-center">
+          {crossfade ? (
+            <>
+              <div className="w-full opacity-100">
+                {fromCaption ? (
+                  <p className="font-luxury-serif text-xl text-luxury-cream sm:text-2xl">
+                    {fromCaption}
+                  </p>
+                ) : null}
+              </div>
+              <div
+                className={cn(
+                  "absolute inset-x-2 top-0",
+                  lightboxPhotoCrossfadeClass,
+                  incomingPhotoOpacityClass,
+                )}
+                aria-hidden={!crossfade.showIncoming}
+              >
+                {toCaption ? (
+                  <p className="font-luxury-serif text-xl text-luxury-cream sm:text-2xl">
+                    {toCaption}
+                  </p>
+                ) : null}
+              </div>
+            </>
+          ) : caption ? (
             <p className="font-luxury-serif text-xl text-luxury-cream sm:text-2xl">
               {caption}
             </p>
           ) : null}
           <p className="font-luxury-sans text-sm tracking-[0.14em] text-luxury-cream/70 uppercase">
-            {index + 1} / {total}
+            {captionIndex + 1} / {total}
           </p>
         </div>
       </div>
