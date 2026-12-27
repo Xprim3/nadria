@@ -197,7 +197,63 @@
 }
 
 @utility scroll-mt-header {
-  scroll-margin-top: max(0.75rem, calc(var(--site-header-h, 5.25rem) + 0.5rem));
+  scroll-margin-top: max(0.75rem, calc(var(--site-header-h, 5.25rem) + 1rem));
+}
+
+/* Translucent surfaces so the public starfield shows through section backgrounds. */
+@utility bg-public-dark-surface {
+  background-color: color-mix(in srgb, var(--luxury-dark) 62%, transparent);
+}
+
+/* Qissa-style kitchen parallax: fixed photography on capable desktops only. */
+.kitchen-parallax-bg-fixed {
+  background-attachment: fixed;
+}
+
+@utility bg-public-cream-surface {
+  background-color: color-mix(in srgb, var(--surface-cream) 84%, transparent);
+}
+
+.public-ambient-base {
+  background-color: var(--luxury-dark);
+}
+
+html[data-public-ambient] body,
+body:has(.public-ambient-root) {
+  background-color: var(--luxury-dark);
+}
+
+html[data-public-ambient] body > *:not(.public-ambient-root):not(.public-viewport-overlay),
+body:has(.public-ambient-root) > *:not(.public-ambient-root):not(.public-viewport-overlay) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Viewport dialogs portaled to body (reservation modal, etc.). */
+body > .public-viewport-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+@keyframes home-reservation-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes home-reservation-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* clip (not hidden) avoids breaking position: sticky on descendants in WebKit. */
@@ -221,6 +277,54 @@ body {
   -webkit-tap-highlight-color: rgba(28, 25, 23, 0.08);
 }
 
+/*
+ * Customer /bestellen storefront only. Remap shared ordering tokens to the
+ * public luxury palette without changing :root (admin + tracking stay cream).
+ */
+.ordering-storefront {
+  --background: var(--luxury-dark);
+  --foreground: var(--luxury-cream);
+  --ink: var(--luxury-cream);
+  --ink-secondary: color-mix(in srgb, var(--luxury-cream) 78%, var(--luxury-muted));
+  --ink-muted: color-mix(in srgb, var(--luxury-cream) 58%, var(--luxury-muted));
+  --ink-subtle: var(--luxury-muted);
+  --surface: #2c1d14;
+  --surface-cream: #322116;
+  --surface-subtle: #322116;
+  --surface-muted: #3a281c;
+  --border: color-mix(in srgb, var(--luxury-gold) 28%, transparent);
+  --border-strong: color-mix(in srgb, var(--luxury-gold) 42%, transparent);
+  --brand-wine: var(--luxury-gold-fill);
+  --brand-wine-hover: var(--luxury-gold);
+  --brand-wine-deep: var(--luxury-bronze);
+  --brand-wine-brown: var(--luxury-dark);
+  --brand-gold: var(--luxury-gold);
+  --brand-gold-soft: var(--luxury-dark);
+  --brand-gold-border: var(--luxury-gold);
+  --brand-gold-ink: var(--luxury-gold);
+  --focus-ring: var(--luxury-gold);
+  --shadow-menu-card: 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-menu-card-hover: 0 8px 28px rgba(0, 0, 0, 0.38);
+  --shadow-menu-toolbar: 0 1px 0 rgba(232, 197, 142, 0.14);
+  --status-success-bg: color-mix(in srgb, #6ee7b7 18%, transparent);
+  --status-success-text: #a7f3d0;
+  --status-success-border: #34d399;
+  --status-warning-bg: color-mix(in srgb, #fcd34d 16%, transparent);
+  --status-warning-text: #fde68a;
+  --status-warning-border: #fbbf24;
+  --status-danger-bg: color-mix(in srgb, #fda4af 16%, transparent);
+  --status-danger-text: #fecdd3;
+  --status-danger-border: #fb7185;
+  --status-danger-solid: #e11d48;
+  --status-danger-solid-hover: #be123c;
+  --status-info-bg: color-mix(in srgb, #7dd3fc 14%, transparent);
+  --status-info-text: #bae6fd;
+  --status-info-border: #38bdf8;
+  --status-neutral-bg: var(--surface-muted);
+  --status-neutral-text: var(--ink-secondary);
+  --status-neutral-border: var(--border);
+}
+
 /* Used by the mobile bottom CTA bar (home indicator, etc.) */
 .safe-area-pb {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
@@ -233,7 +337,13 @@ body {
       [type="file"]
     ),
   .ordering-ui select,
-  .ordering-ui textarea {
+  .ordering-ui textarea,
+  #reservation-form
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+      [type="file"]
+    ),
+  #reservation-form select,
+  #reservation-form textarea {
     font-size: 1rem;
   }
 }
@@ -374,7 +484,7 @@ body {
   display: none;
 }
 
-@media (min-width: 1024px) and (pointer: fine) {
+@media (min-width: 768px) and (pointer: fine) {
   .promo-poster-arrow {
     display: inline-flex;
   }
@@ -469,31 +579,289 @@ body {
   }
 }
 
-/* Luxury homepage hero vignette (matches approved mockup scrim) */
+/* Interior hero background: keep the 3D logo in frame on each breakpoint. */
+.hero-interior-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.hero-interior-bg {
+  object-fit: fill;
+  object-position: 0 0;
+}
+
+/* 1280 preview: source photo at native scale, shifted down under the header. Match approved crop. */
+@media (min-width: 1280px) {
+  .hero-interior-frame {
+    inset: auto;
+    top: 91px;
+    left: 0;
+    width: 100vw;
+    height: auto;
+    aspect-ratio: 1280 / 720;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .hero-interior-bg {
+    object-position: 86% 48%;
+  }
+}
+
+/*
+  Below 1024px the hero is narrow, so the photo is scaled and placed
+  with the full 3D logo in the upper area and the copy underneath it.
+*/
+@media (max-width: 1023px) {
+  .hero-interior-frame {
+    inset: auto;
+    top: -4.75rem;
+    left: -169%;
+    width: 278%;
+    height: auto;
+    aspect-ratio: 1280 / 720;
+  }
+
+  .hero-interior-frame::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 34%;
+    background: linear-gradient(180deg, rgba(24, 14, 8, 0) 0%, rgba(24, 14, 8, 0.72) 62%, #180e08 100%);
+    pointer-events: none;
+  }
+
+  #hero .hero-interior-frame::after {
+    top: 0;
+    height: 100%;
+  }
+
+  .hero-interior-bg {
+    object-fit: fill;
+    object-position: 0 0;
+  }
+
+}
+
+@media (max-width: 639px) {
+  #hero {
+    height: 100svh;
+    max-height: 100svh;
+    min-height: 100svh;
+  }
+
+  #hero .hero-copy {
+    justify-content: flex-end;
+    padding-top: calc(var(--site-header-h, 5.25rem) + 0.5rem);
+    /* Modest nudge up from the bottom edge; keep a clear gap under the logo. */
+    padding-bottom: max(5.1rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  #hero .hero-headline-italic {
+    font-size: clamp(1.68rem, 8.6vw, 2.2rem);
+    letter-spacing: -0.03em;
+  }
+
+  .hero-interior-frame {
+    top: -178px;
+    left: calc(-241vw - 1px);
+    width: 351.3vw;
+  }
+
+  #hero .hero-interior-frame::after {
+    height: 100%;
+    inset: 0;
+  }
+
+  #hero .hero-copy-actions {
+    margin-top: 1.35rem;
+  }
+}
+
+@media (max-width: 639px) and (max-height: 760px) {
+  .hero-interior-frame {
+    top: -150px;
+    left: -220%;
+    width: 320%;
+  }
+
+  #hero .hero-copy {
+    padding-top: calc(var(--site-header-h, 5.25rem) + 0.35rem);
+    padding-bottom: max(3.75rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  #hero .hero-copy-actions {
+    margin-top: 1.1rem;
+    gap: 0.5rem;
+  }
+
+  #hero .hero-copy-actions a,
+  #hero .hero-copy-actions button {
+    min-height: 2.75rem;
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
+  }
+
+  #hero #hero-title {
+    margin-top: 0.5rem;
+  }
+
+  #hero .hero-headline-italic {
+    font-size: clamp(1.62rem, 8.2vw, 1.95rem);
+    letter-spacing: -0.03em;
+  }
+
+  #hero .hero-copy p.mt-4 {
+    margin-top: 0.65rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+}
+
+@media (max-width: 639px) and (max-height: 680px) {
+  #hero .hero-copy {
+    padding-bottom: max(1.85rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  #hero #hero-title {
+    font-size: clamp(2rem, 9vw, 2.35rem);
+  }
+}
+
+@media (max-width: 639px) and (max-height: 640px) {
+  #hero .hero-copy > div:nth-child(2) > p:first-child {
+    font-size: 0.5625rem;
+    letter-spacing: 0.24em;
+  }
+
+  #hero #hero-title {
+    font-size: clamp(1.75rem, 8vw, 1.95rem);
+    margin-top: 0.25rem;
+    line-height: 0.94;
+  }
+
+  #hero .hero-headline-italic {
+    font-size: clamp(1.4rem, 7.2vw, 1.62rem);
+  }
+
+  #hero .hero-copy p.mt-4 {
+    margin-top: 0.35rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  #hero .hero-copy-actions a,
+  #hero .hero-copy-actions button {
+    min-height: 2.5rem;
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
+  }
+}
+
+@media (max-width: 639px) and (max-height: 645px) {
+  #hero .hero-copy {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  #hero #hero-title {
+    font-size: clamp(1.9rem, 8.4vw, 2.05rem);
+    margin-top: 0.35rem;
+  }
+
+  #hero .hero-headline-italic {
+    font-size: clamp(1.5rem, 7.8vw, 1.75rem);
+  }
+
+  #hero .hero-copy p.mt-4 {
+    margin-top: 0.4rem;
+    font-size: 0.8125rem;
+  }
+
+  #hero .hero-copy-actions {
+    gap: 0.4rem;
+  }
+
+  #hero .hero-copy-actions a,
+  #hero .hero-copy-actions button {
+    min-height: 2.625rem;
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 639px) and (min-height: 721px) {
+  #hero .hero-headline-italic {
+    font-size: 1.05em;
+    letter-spacing: -0.02em;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  #hero .hero-copy {
+    justify-content: flex-end;
+    padding-top: calc(var(--site-header-h, 5.25rem) + 0.75rem);
+    /* Modest nudge up on tablet; desktop (≥1024) stays unchanged. */
+    padding-bottom: max(5.75rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  .hero-interior-frame {
+    top: 4.75rem;
+    left: -28%;
+    width: 128%;
+  }
+}
+
+/* Luxury homepage hero vignette for the interior photo. */
 .luxury-hero-scrim {
   background:
     linear-gradient(
-      180deg,
-      rgba(24, 14, 8, 0.82) 0%,
-      rgba(24, 14, 8, 0.62) 14%,
-      rgba(24, 14, 8, 0.48) 28%,
-      rgba(24, 14, 8, 0.55) 45%,
-      rgba(24, 14, 8, 0.72) 75%,
-      rgba(24, 14, 8, 0.92) 100%
+      90deg,
+      rgba(24, 14, 8, 0.42) 0%,
+      rgba(24, 14, 8, 0.16) 30%,
+      rgba(24, 14, 8, 0.02) 52%,
+      rgba(24, 14, 8, 0) 100%
     ),
-    radial-gradient(ellipse at center, transparent 25%, rgba(20, 10, 5, 0.4) 100%);
+    linear-gradient(
+      180deg,
+      rgba(24, 14, 8, 0.08) 0%,
+      rgba(24, 14, 8, 0) 24%,
+      rgba(24, 14, 8, 0.04) 70%,
+      rgba(24, 14, 8, 0.16) 100%
+    );
 }
 
-@media (max-width: 640px) {
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .luxury-hero-scrim {
+    background:
+      linear-gradient(
+        90deg,
+        rgba(24, 14, 8, 0.78) 0%,
+        rgba(24, 14, 8, 0.5) 42%,
+        rgba(24, 14, 8, 0.16) 72%,
+        rgba(24, 14, 8, 0.22) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(24, 14, 8, 0.34) 0%,
+        rgba(24, 14, 8, 0.08) 30%,
+        rgba(24, 14, 8, 0.28) 70%,
+        rgba(24, 14, 8, 0.62) 100%
+      );
+  }
+}
+
+@media (max-width: 1023px) {
   .luxury-hero-scrim {
     background: linear-gradient(
       180deg,
-      rgba(24, 14, 8, 0.86) 0%,
-      rgba(24, 14, 8, 0.68) 16%,
-      rgba(24, 14, 8, 0.52) 32%,
-      rgba(24, 14, 8, 0.58) 50%,
-      rgba(24, 14, 8, 0.8) 78%,
-      rgba(24, 14, 8, 0.94) 100%
+      rgba(24, 14, 8, 0.06) 0%,
+      rgba(24, 14, 8, 0) 28%,
+      rgba(24, 14, 8, 0.18) 48%,
+      rgba(24, 14, 8, 0.78) 60%,
+      rgba(24, 14, 8, 0.96) 74%,
+      #180e08 100%
     );
   }
 }
@@ -501,26 +869,6 @@ body {
 .luxury-hero-focus:focus-visible {
   outline: 3px solid var(--luxury-cream);
   outline-offset: 4px;
-}
-
-@keyframes luxury-scroll-bounce {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(0.375rem);
-  }
-}
-
-.luxury-scroll-arrow-bounce {
-  animation: luxury-scroll-bounce 2.2s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .luxury-scroll-arrow-bounce {
-    animation: none;
-  }
 }
 
 /* Admin POS / Orders A4 receipt print (body[data-admin-receipt-print] set while receipt portal is mounted) */
@@ -618,5 +966,238 @@ body {
 
   body[data-admin-receipt-print="true"] #a4-order-receipt .receipt-totals {
     margin-top: 0.45rem !important;
+  }
+}
+
+/* Homepage restyle: kitchen hero video, marquee band, dish slider */
+@keyframes homepage-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-33.333%);
+  }
+}
+
+.marquee-track {
+  animation: homepage-marquee 60s linear infinite;
+}
+
+.marquee-track .marquee-separator {
+  /* Optical vertical center — the ✦ glyph sits high in the em box */
+  transform: translateY(0.08em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
+#hero .hero-interior-frame {
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+}
+
+/* Hero video/poster dissolves into About (same brown as bg-public-dark-surface base). */
+#hero .hero-interior-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(33, 21, 14, 0.48) 0%,
+    rgba(33, 21, 14, 0.14) 30%,
+    rgba(33, 21, 14, 0.05) 48%,
+    rgba(33, 21, 14, 0.62) 78%,
+    var(--luxury-dark) 100%
+  );
+}
+
+@media (min-width: 1024px) {
+  #hero .hero-interior-frame::after {
+    background: linear-gradient(
+      180deg,
+      rgba(33, 21, 14, 0.42) 0%,
+      rgba(33, 21, 14, 0.1) 32%,
+      rgba(33, 21, 14, 0.03) 54%,
+      rgba(33, 21, 14, 0.38) 70%,
+      rgba(33, 21, 14, 0.78) 86%,
+      var(--luxury-dark) 100%
+    );
+  }
+
+  #hero .luxury-hero-scrim {
+    background:
+      radial-gradient(
+        ellipse 90% 75% at 50% 44%,
+        rgba(33, 21, 14, 0.08) 0%,
+        rgba(33, 21, 14, 0.42) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(33, 21, 14, 0.16) 0%,
+        rgba(33, 21, 14, 0) 24%,
+        rgba(33, 21, 14, 0) 100%
+      );
+  }
+
+}
+
+@media (max-width: 1023px) {
+  #hero .hero-interior-frame::after {
+    height: 100%;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(33, 21, 14, 0.4) 0%,
+      rgba(33, 21, 14, 0) 36%,
+      rgba(33, 21, 14, 0.52) 70%,
+      var(--luxury-dark) 100%
+    );
+  }
+}
+
+#hero .hero-interior-bg {
+  object-fit: cover !important;
+  object-position: 60% 50%;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 639px) {
+  #hero .hero-interior-bg {
+    object-position: 58% 40%;
+  }
+
+}
+
+.hero-gold-line-logo-mask {
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+/*
+  Thin gold-line mark — independently anchored under the header so it fills
+  the open upper hero space. Headline / CTAs stay bottom- or center-aligned.
+  Mobile: larger mark, shifted down toward the headline (clear gap kept).
+*/
+#hero .hero-center-gold-logo-slot {
+  top: calc(var(--site-header-h, 5.25rem) + 3.1rem);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+#hero .hero-center-gold-logo {
+  width: min(86vw, 20.5rem);
+  height: min(86vw, 20.5rem);
+  color: #e8c98a;
+  filter: drop-shadow(0 2px 14px rgba(8, 5, 3, 0.55))
+    drop-shadow(0 0 1px rgba(246, 228, 187, 0.28));
+}
+
+@media (max-width: 639px) and (max-height: 760px) {
+  #hero .hero-center-gold-logo-slot {
+    top: calc(var(--site-header-h, 5.25rem) + 2.35rem);
+  }
+
+  #hero .hero-center-gold-logo {
+    width: min(76vw, 18.25rem);
+    height: min(76vw, 18.25rem);
+  }
+}
+
+@media (max-width: 639px) and (max-height: 680px) {
+  #hero .hero-center-gold-logo-slot {
+    top: calc(var(--site-header-h, 5.25rem) + 1.85rem);
+  }
+
+  #hero .hero-center-gold-logo {
+    width: min(66vw, 15.75rem);
+    height: min(66vw, 15.75rem);
+  }
+}
+
+@media (max-width: 639px) and (max-height: 640px) {
+  #hero .hero-center-gold-logo-slot {
+    top: calc(var(--site-header-h, 5.25rem) + 1.35rem);
+  }
+
+  #hero .hero-center-gold-logo {
+    width: min(58vw, 13.75rem);
+    height: min(58vw, 13.75rem);
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  #hero .hero-center-gold-logo-slot {
+    top: calc(var(--site-header-h, 5.25rem) + 1.15rem);
+  }
+
+  #hero .hero-center-gold-logo {
+    width: min(48vw, 20rem);
+    height: min(48vw, 20rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  #hero .hero-copy {
+    /* Reserve upper band for the absolute logo; keep copy lower. */
+    justify-content: flex-end;
+    padding-top: calc(var(--site-header-h, 6.5rem) + min(28vw, 23rem) + 1.5rem);
+    padding-bottom: max(3.5rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  #hero .hero-center-gold-logo-slot {
+    top: calc(var(--site-header-h, 6.5rem) + 1.15rem);
+  }
+
+  #hero .hero-center-gold-logo {
+    width: min(28vw, 23rem);
+    height: min(28vw, 23rem);
+  }
+}
+
+@media (min-width: 1280px) {
+  #hero .hero-copy {
+    padding-top: calc(var(--site-header-h, 6.5rem) + min(28vw, 26.5rem) + 1.5rem);
+    padding-bottom: max(4rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  #hero .hero-center-gold-logo-slot {
+    top: calc(var(--site-header-h, 6.5rem) + 1rem);
+  }
+
+  #hero .hero-center-gold-logo {
+    width: min(28vw, 26.5rem);
+    height: min(28vw, 26.5rem);
+  }
+}
+
+@media (min-width: 1536px) {
+  #hero .hero-center-gold-logo {
+    width: min(24vw, 28rem);
+    height: min(24vw, 28rem);
+  }
+
+  #hero .hero-copy {
+    padding-top: calc(var(--site-header-h, 6.5rem) + min(24vw, 28rem) + 1.75rem);
   }
 }

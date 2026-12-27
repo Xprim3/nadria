@@ -25,7 +25,6 @@ import { OrderingMenuItem } from "@/components/ordering/OrderingMenuItem";
 import { OrderingMenuSearch } from "@/components/ordering/OrderingMenuSearch";
 import { ActiveOrderHeaderButton } from "@/components/ordering/ActiveOrderHeaderButton";
 import { OrderingStorefrontHeader } from "@/components/ordering/OrderingStorefrontHeader";
-import { OrderingPauseNotice } from "@/components/ordering/ordering-pause-notice";
 import { OrderingSlideSheet } from "@/components/ordering/OrderingSlideSheet";
 import {
   emptyCart,
@@ -478,8 +477,6 @@ export function OrderingStorefront({
     }
   };
 
-  const noticeMessage = data.settings.pause_message?.trim() || null;
-
   const cartCount = cart.lines.reduce((s, l) => s + l.quantity, 0);
 
   const cartQtyByMenuItemId = useMemo(() => {
@@ -756,7 +753,7 @@ export function OrderingStorefront({
   );
 
   return (
-    <div className="ordering-ui min-h-svh bg-background text-foreground">
+    <div className="ordering-ui ordering-storefront min-h-svh bg-background text-foreground">
       {showAdminPreviewBanner ? (
         <div
           className="border-b border-status-warning-border bg-status-warning-bg px-4 py-2.5 text-center text-sm font-medium text-status-warning-text"
@@ -765,9 +762,6 @@ export function OrderingStorefront({
           Admin-Vorschau: Online-Bestellung und Reservierung sind für Gäste
           deaktiviert.
         </div>
-      ) : null}
-      {noticeMessage ? (
-        <OrderingPauseNotice message={noticeMessage} />
       ) : null}
       <OrderingStorefrontHeader
         openStatus={data.openStatus}

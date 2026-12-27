@@ -284,16 +284,16 @@ export function OrderingSlideSheet({
     : "motion-reduce:transition-none transition-transform duration-200 ease-out";
 
   const dialogLayoutClass = isDesktopModal
-    ? "lg:relative lg:inset-x-auto lg:bottom-auto lg:left-auto lg:top-auto lg:h-auto lg:w-full lg:max-w-lg lg:max-h-[min(86vh,720px)] lg:origin-center lg:rounded-[28px] lg:border lg:border-stone-200/80 lg:shadow-[0_28px_90px_rgba(68,64,60,0.2)] lg:ring-1 lg:ring-stone-900/5"
+    ? "lg:relative lg:inset-x-auto lg:bottom-auto lg:left-auto lg:top-auto lg:h-auto lg:w-full lg:max-w-lg lg:max-h-[min(86vh,720px)] lg:origin-center lg:rounded-[28px] lg:border lg:border-border lg:shadow-[0_28px_90px_rgba(68,64,60,0.2)] lg:ring-1 lg:ring-black/20"
     : "lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:left-auto lg:h-full lg:max-h-none lg:w-full lg:max-w-md lg:rounded-none lg:rounded-l-3xl";
 
   const defaultHeader = (
-    <div className="relative z-10 flex shrink-0 touch-none overscroll-none border-b border-stone-200/70 bg-[#faf7f2] px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top,0px))] lg:px-4 lg:pb-3 lg:pt-4">
+    <div className="relative z-10 flex shrink-0 touch-none overscroll-none border-b border-border bg-background px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top,0px))] lg:px-4 lg:pb-3 lg:pt-4">
       <div
         className="pointer-events-none absolute inset-x-0 top-2 flex justify-center lg:hidden"
         aria-hidden
       >
-        <div className="h-1 w-10 rounded-full bg-stone-300" />
+        <div className="h-1 w-10 rounded-full bg-surface-muted" />
       </div>
       {title && !labelledBy ? (
         <span id={titleId} className="sr-only">
@@ -304,7 +304,7 @@ export function OrderingSlideSheet({
         type="button"
         onClick={onRequestClose}
         aria-label="Schließen"
-        className="touch-manipulation relative ml-auto hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-sm transition hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900/40 sm:inline-flex"
+        className="touch-manipulation relative ml-auto hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink shadow-sm transition hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-wine/40 sm:inline-flex"
       >
         <IconClose className="h-5 w-5" />
       </button>
@@ -319,14 +319,14 @@ export function OrderingSlideSheet({
       <button
         type="button"
         aria-label="Schließen"
-        className={`touch-manipulation absolute inset-0 overscroll-none bg-stone-950/40 motion-reduce:transition-none transition-opacity duration-200 ease-out ${backdropClass}`}
+        className={`touch-manipulation absolute inset-0 overscroll-none bg-black/55 motion-reduce:transition-none transition-opacity duration-200 ease-out ${backdropClass}`}
         onClick={onRequestClose}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`ordering-slide-sheet-panel safe-area-pb absolute inset-x-0 bottom-0 flex flex-col overflow-hidden overscroll-none rounded-t-3xl bg-[#faf7f2] shadow-lg ${dialogTransitionClass} ${dialogLayoutClass} ${sheetOpenClass}`}
+        className={`ordering-slide-sheet-panel safe-area-pb absolute inset-x-0 bottom-0 flex flex-col overflow-hidden overscroll-none rounded-t-3xl bg-background shadow-lg ${dialogTransitionClass} ${dialogLayoutClass} ${sheetOpenClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -353,7 +353,7 @@ export function OrderingSlideSheet({
           {displayChildren}
         </div>
         {footer ? (
-          <div className="shrink-0 touch-none overscroll-none border-t border-stone-200/70 bg-[#faf7f2] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] lg:px-5">
+          <div className="shrink-0 touch-none overscroll-none border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] lg:px-5">
             {footer}
           </div>
         ) : null}

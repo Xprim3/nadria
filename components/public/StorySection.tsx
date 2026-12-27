@@ -1,10 +1,7 @@
 import { AboutAmbientSlider } from "@/components/public/AboutAmbientSlider";
-import {
-  PublicEyebrow,
-  PublicSection,
-  PublicSectionContainer,
-  PublicSectionTitle,
-} from "@/components/public/ui";
+import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEyebrow";
+import { luxuryWrapClass } from "@/components/public/luxury/styles";
+import { cn } from "@/lib/cn";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 
 const STORY_HIGHLIGHTS = [
@@ -22,6 +19,9 @@ const STORY_HIGHLIGHTS = [
   },
 ] as const;
 
+const BODY_PARAGRAPH_CLASS =
+  "max-w-2xl font-luxury-sans text-[1.02rem] leading-[1.85] text-luxury-cream/68 sm:text-[1.08rem] sm:leading-[1.9]";
+
 export function StorySection({
   restaurant,
 }: {
@@ -35,89 +35,77 @@ export function StorySection({
   const hasStory = storyParagraphs.length > 0;
 
   return (
-    <PublicSection
+    <section
       id="about"
-      surface="story"
+      className="scroll-mt-header bg-public-dark-surface py-18 text-luxury-cream sm:py-24 lg:py-28"
       aria-labelledby="about-title"
     >
-      <div
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_16%_14%,rgba(146,64,14,0.11),transparent_30%),linear-gradient(to_bottom,rgba(245,236,231,0.58),transparent_52%)]"
-        aria-hidden
-      />
-      <PublicSectionContainer>
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-16">
-          <div className="min-w-0 lg:col-span-6">
+      <div className={luxuryWrapClass}>
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[0.88fr_1.12fr] lg:gap-16 xl:gap-24">
+          <div className="order-2 min-w-0 lg:order-1">
             <AboutAmbientSlider
               mainImageUrl={restaurant.aboutImageUrl}
               detailImageUrl={restaurant.aboutDetailImageUrl}
             />
           </div>
 
-          <div className="min-w-0 lg:col-span-6">
-            <PublicEyebrow tone="onCreamMuted" tracking="md">
+          <div className="order-1 min-w-0 lg:order-2">
+            <LuxurySectionEyebrow className="tracking-[0.26em] sm:tracking-[0.28em]">
               Unsere Geschichte
-            </PublicEyebrow>
-            <PublicSectionTitle
-              as="h2"
+            </LuxurySectionEyebrow>
+            <h2
               id="about-title"
-              size="story"
-              className="mt-4 max-w-2xl"
+              className="mt-5 max-w-2xl font-luxury-serif text-[clamp(2rem,3.8vw,3.35rem)] leading-[1.08] font-normal tracking-tight text-luxury-cream sm:mt-6"
             >
-              Ein herzlicher Ort für italienisches Essen, gemeinsame Momente und ehrliche Gastfreundschaft.
-            </PublicSectionTitle>
+              Ein herzlicher Ort für italienisches Essen, gemeinsame Momente und{" "}
+              <span className="font-luxury-display text-luxury-gold italic">
+                ehrliche Gastfreundschaft.
+              </span>
+            </h2>
+
             {hasStory ? (
               storyParagraphs.map((paragraph, index) => (
                 <p
                   key={paragraph}
-                  className={`${index === 0 ? "mt-6" : "mt-4"} max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg`}
+                  className={cn(BODY_PARAGRAPH_CLASS, index === 0 ? "mt-8 sm:mt-10" : "mt-7 sm:mt-8")}
                 >
                   {paragraph}
                 </p>
               ))
             ) : (
               <>
-                <p className="mt-6 max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg">
+                <p className={cn(BODY_PARAGRAPH_CLASS, "mt-8 sm:mt-10")}>
                   Von Anfang an war die Vision einfach: authentische italienische Aromen,
                   traditionelle Rezepte und eine einladende Atmosphäre nach Trier-Quint bringen.
                 </p>
-                <p className="mt-4 max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg">
-                  Heute ist die Pizzeria Adria weiterhin ein familiengeführtes Restaurant, in dem jedes Gericht
-                  Sorgfalt, Handwerk und das Gefühl von Zuhause trägt.
+                <p className={cn(BODY_PARAGRAPH_CLASS, "mt-7 sm:mt-8")}>
+                  Heute ist die Pizzeria Adria weiterhin ein familiengeführtes Restaurant, in dem jedes
+                  Gericht Sorgfalt, Handwerk und das Gefühl von Zuhause trägt.
                 </p>
               </>
             )}
 
-            <div className="mt-9 space-y-5 border-l border-amber-900/20 pl-6">
-              {STORY_HIGHLIGHTS.map((item) => (
-                <div key={item.title} className="flex gap-4">
-                  <span
-                    className="mt-2 h-2 w-2 shrink-0 rounded-full bg-amber-800/75"
-                    aria-hidden
-                  />
-                  <div>
-                    <h3 className="font-serif text-lg font-medium text-stone-950">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-stone-600 sm:text-base">
-                      {item.line}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-9 flex items-center justify-between gap-6">
-              <p className="font-hero-script text-3xl leading-none text-amber-950 sm:text-4xl">
+            <figure className="mt-10 sm:mt-12">
+              <blockquote className="max-w-2xl border-l border-luxury-gold/75 pl-6 sm:pl-8">
+                {STORY_HIGHLIGHTS.map((item, index) => (
+                  <p
+                    key={item.title}
+                    className={cn(
+                      "font-luxury-serif text-[1.05rem] italic leading-[1.8] text-luxury-cream/84 sm:text-[1.125rem] sm:leading-[1.85]",
+                      index > 0 && "mt-5",
+                    )}
+                  >
+                    {item.line}
+                  </p>
+                ))}
+              </blockquote>
+              <figcaption className="mt-5 font-luxury-sans text-[0.65rem] font-medium tracking-[0.26em] text-luxury-gold uppercase sm:text-[0.7rem]">
                 — Bashkim Aliu
-              </p>
-              <div
-                className="hidden h-px flex-1 bg-linear-to-r from-amber-900/30 to-transparent sm:block"
-                aria-hidden
-              />
-            </div>
+              </figcaption>
+            </figure>
           </div>
         </div>
-      </PublicSectionContainer>
-    </PublicSection>
+      </div>
+    </section>
   );
 }

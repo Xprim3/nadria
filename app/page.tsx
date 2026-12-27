@@ -1,12 +1,20 @@
 import { BackToTopButton } from "@/components/public/BackToTopButton";
 import { ContactSection } from "@/components/public/ContactSection";
+import { DishSliderSection } from "@/components/public/DishSliderSection";
 import { FeaturedSection } from "@/components/public/FeaturedSection";
-import { GallerySection } from "@/components/public/GallerySection";
 import { HeroSection } from "@/components/public/HeroSection";
+import { HomeScrollRestoration } from "@/components/public/HomeScrollRestoration";
+import { KitchenCinematicParallaxSection } from "@/components/public/KitchenCinematicParallaxSection";
+import { MarqueeBand } from "@/components/public/MarqueeBand";
 import { NoticesStrip } from "@/components/public/NoticesStrip";
 import { PromoModal } from "@/components/public/PromoModal";
+import { PublicReservationModalHost } from "@/components/public/PublicReservationModalHost";
 import { PublicSetupFallback } from "@/components/public/PublicSetupFallback";
-import { ReservationDeliverySection } from "@/components/public/ReservationDeliverySection";
+import {
+  DeliveryOrderingSection,
+  HomeReservationPromoSection,
+  RestaurantMenuSection,
+} from "@/components/public/ReservationDeliverySection";
 import { ReviewsSection } from "@/components/public/ReviewsSection";
 import { SiteFooter } from "@/components/public/SiteFooter";
 import { SiteHeader } from "@/components/public/SiteHeader";
@@ -18,6 +26,7 @@ import {
 import { loadPublicSiteData } from "@/lib/data/public-site";
 import { getMenuPdfUrl } from "@/lib/storage/public-urls";
 import { loadPublicSeo } from "@/lib/data/public-seo";
+import { galleryDishesForHomepage } from "@/lib/public/homepage-showcase";
 import { getCspNonce } from "@/lib/security/nonce";
 import { getSiteUrl } from "@/lib/seo";
 import { serializeJsonLd } from "@/lib/seo/serialize-json-ld";
@@ -77,6 +86,13 @@ export default async function Home() {
 
   const { restaurant } = data;
   const restaurantMenuHref = getMenuPdfUrl("dineIn");
+  const menuItems = data.menuCategories.flatMap((category) => category.items);
+  const showcaseDishes = galleryDishesForHomepage(data.gallery, menuItems);
+  const reservationRestaurant = mapOrderingReservationRestaurant(
+    data.restaurant,
+    data.gallery,
+  );
+
   const ldJson = {
     "@context": "https://schema.org",
     "@type": "Restaurant",
@@ -99,52 +115,58 @@ export default async function Home() {
   };
 
   return (
-    <div className="flex min-h-svh flex-col" id="top">
-      <script
-        type="application/ld+json"
-        nonce={nonce}
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(ldJson) }}
-      />
-      <SiteHeader restaurantName={restaurant.name} orderingEnabled={orderingEnabled} />
-      <HeroSection
-        restaurant={restaurant}
-        gallery={data.gallery}
-        orderingEnabled={orderingEnabled}
-      />
-      {restaurant.show_notices ? <NoticesStrip notices={data.notices} /> : null}
-      <main className="flex-1">
-        <StorySection restaurant={restaurant} />
-        <GallerySection items={data.gallery} />
-        <FeaturedSection items={data.featuredItems} />
-        <ReservationDeliverySection
-          telHref={data.telHref}
-          hours={data.hours}
-          slotIntervalMinutes={data.slotIntervalMinutes}
-          restaurant={mapOrderingReservationRestaurant(
-            data.restaurant,
-            data.gallery,
-          )}
-          restaurantMenuHref={restaurantMenuHref}
+    <PublicReservationModalHost
+      telHref={data.telHref}
+      hours={data.hours}
+      slotIntervalMinutes={data.slotIntervalMinutes}
+      restaurant={reservationRestaurant}
+    >
+      <div className="flex min-h-svh flex-col bg-transparent" id="top">
+        <HomeScrollRestoration nonce={nonce} />
+        <script
+          type="application/ld+json"
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(ldJson) }}
         />
-        <ReviewsSection
+        <SiteHeader restaurantName={restaurant.name} orderingEnabled={orderingEnabled} />
+        <HeroSection
           restaurant={restaurant}
-          reviews={data.reviews}
-          googleReviewSummary={data.googleReviewSummary}
+          gallery={data.gallery}
+          orderingEnabled={orderingEnabled}
         />
-        <ContactSection
+        {restaurant.show_notices ? <NoticesStrip notices={data.notices} /> : null}
+        <main className="flex-1">
+          <StorySection restaurant={restaurant} />
+          <DishSliderSection dishes={showcaseDishes} />
+          <MarqueeBand />
+          <KitchenCinematicParallaxSection />
+          <RestaurantMenuSection restaurantMenuHref={restaurantMenuHref} />
+          <FeaturedSection items={data.featuredItems} />
+          <DeliveryOrderingSection
+            telHref={data.telHref}
+            orderingEnabled={orderingEnabled}
+          />
+          <HomeReservationPromoSection telHref={data.telHref} />
+          <ReviewsSection
+            restaurant={restaurant}
+            reviews={data.reviews}
+            googleReviewSummary={data.googleReviewSummary}
+          />
+          <ContactSection
+            restaurant={restaurant}
+            hoursByDay={data.hoursByDay}
+            telHref={data.telHref}
+            mailtoHref={data.mailtoHref}
+          />
+        </main>
+        <SiteFooter
           restaurant={restaurant}
-          hoursByDay={data.hoursByDay}
           telHref={data.telHref}
           mailtoHref={data.mailtoHref}
         />
-      </main>
-      <SiteFooter
-        restaurant={restaurant}
-        telHref={data.telHref}
-        mailtoHref={data.mailtoHref}
-      />
-      <BackToTopButton />
-      <PromoModal posters={data.promoPosters} />
-    </div>
+        <BackToTopButton />
+        <PromoModal posters={data.promoPosters} />
+      </div>
+    </PublicReservationModalHost>
   );
 }

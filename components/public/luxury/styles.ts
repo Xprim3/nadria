@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 export const luxuryNav = [
   { href: "#about", label: "Über uns" },
   { href: "/bestellen", label: "Menü" },
-  { href: "#gallery", label: "Galerie" },
+  { href: "#teller", label: "Teller" },
   { href: "#reviews", label: "Bewertungen" },
   { href: "#contact", label: "Kontakt" },
 ] as const;
@@ -40,7 +40,7 @@ export const luxuryPhoneLinkClass = (onLight: boolean) =>
 
 /** Shared button chrome without size/padding/type scale (avoid `cn()` + Tailwind order conflicts). */
 export const luxuryBtnCore = cn(
-  "inline-flex items-center justify-center gap-3.5 border font-luxury-sans font-medium transition-colors duration-200",
+  "inline-flex touch-manipulation items-center justify-center gap-3.5 border font-luxury-sans font-medium transition-colors duration-200",
   "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze",
   "motion-reduce:transition-none",
 );
@@ -56,34 +56,34 @@ export const luxuryBtnOutlineSurface = cn(
 export const luxuryBtnGoldClass = cn(
   luxuryBtnCore,
   luxuryBtnGoldSurface,
-  "min-h-[46px] px-5 py-2.5 text-[0.8125rem] tracking-[0.06em]",
+  "min-h-[46px] rounded-full px-5 py-2.5 text-[0.8125rem] uppercase tracking-[0.12em]",
 );
 
 /** Compact header CTA: stays on one line from 320px without crowding the menu control. */
 export const luxuryHeaderOrderBtnClass = cn(
   luxuryBtnCore,
   luxuryBtnGoldSurface,
-  "min-h-11 shrink-0 whitespace-nowrap px-2.5 py-2 text-[0.6875rem] tracking-[0.04em] min-[360px]:px-3 min-[360px]:text-xs sm:min-h-[2.875rem] sm:px-5 sm:text-[0.8125rem]",
+  "min-h-11 shrink-0 rounded-full whitespace-nowrap px-2.5 py-2 text-[0.6875rem] uppercase tracking-[0.1em] min-[360px]:px-3 min-[360px]:text-xs sm:min-h-[2.875rem] sm:px-5 sm:text-[0.8125rem]",
 );
 
 export const luxuryBtnOutlineClass = cn(
   luxuryBtnCore,
   luxuryBtnOutlineSurface,
-  "min-h-[46px] px-5 py-2.5 text-[0.8125rem] tracking-[0.06em]",
+  "min-h-[46px] rounded-full px-5 py-2.5 text-[0.8125rem] uppercase tracking-[0.12em]",
 );
 
 /** Hero primary CTA (`Online bestellen`): full width stacked on mobile. */
 export const luxuryHeroGoldBtnClass = cn(
   luxuryBtnCore,
   luxuryBtnGoldSurface,
-  "min-h-[3.125rem] px-7 py-2.5 text-[0.8125rem] tracking-[0.06em] max-sm:w-full sm:min-h-[3.375rem]",
+  "min-h-[3.125rem] rounded-full px-7 py-2.5 text-[0.8125rem] uppercase tracking-[0.12em] max-sm:w-full sm:min-h-[3.375rem]",
 );
 
 /** Hero outline CTA (`Tisch reservieren`): full width stacked on mobile. */
 export const luxuryHeroOutlineBtnClass = cn(
   luxuryBtnCore,
   luxuryBtnOutlineSurface,
-  "min-h-[3.125rem] px-7 py-2.5 text-[0.8125rem] tracking-[0.06em] max-sm:w-full sm:min-h-[3.375rem]",
+  "min-h-[3.125rem] rounded-full px-7 py-2.5 text-[0.8125rem] uppercase tracking-[0.12em] max-sm:w-full sm:min-h-[3.375rem]",
 );
 
 export const luxuryEyebrowClass = cn(

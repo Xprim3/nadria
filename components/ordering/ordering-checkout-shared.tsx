@@ -17,7 +17,7 @@ export const ORDERING_CHECKOUT_BACK_BTN_CLASS = `${ORDERING_TOUCH} inline-flex m
 export const ORDERING_CHECKOUT_PRIMARY_BTN_CLASS = `${ORDERING_TOUCH} min-h-12 w-full whitespace-nowrap rounded-full bg-brand-wine px-3 py-3 text-sm font-semibold text-brand-gold-soft disabled:opacity-50 @min-[29rem]:min-w-0 @min-[29rem]:flex-1 lg:min-h-[3.25rem] lg:text-base xl:text-lg`;
 
 export const ORDERING_FIELD_CLASS =
-  "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-sm outline-none transition-[border-color,box-shadow] focus:border-red-900 focus:ring-2 focus:ring-red-900/20 sm:text-sm";
+  "mt-1 w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-base text-ink shadow-sm outline-none transition-[border-color,box-shadow] focus:border-brand-wine focus:ring-2 focus:ring-brand-wine/20 sm:text-sm";
 
 export const ORDER_STEP_TITLES = [
   "Warenkorb",
@@ -44,11 +44,11 @@ export function CustomRadio({ selected }: { selected: boolean }) {
   return (
     <span
       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-        selected ? "border-red-900" : "border-stone-300"
+        selected ? "border-brand-wine" : "border-border-strong"
       }`}
       aria-hidden
     >
-      {selected ? <span className="h-2.5 w-2.5 rounded-full bg-red-900" /> : null}
+      {selected ? <span className="h-2.5 w-2.5 rounded-full bg-brand-wine" /> : null}
     </span>
   );
 }
@@ -70,18 +70,18 @@ export function SelectableRow({
     <button
       type="button"
       onClick={onSelect}
-      className={`${ORDERING_TOUCH} flex w-full items-center gap-3.5 rounded-xl border bg-white px-4 py-3.5 text-left transition-colors ${
+      className={`${ORDERING_TOUCH} flex w-full items-center gap-3.5 rounded-xl border bg-surface px-4 py-3.5 text-left transition-colors ${
         selected
-          ? "border-red-900 ring-1 ring-red-900/20"
-          : "border-stone-200 hover:border-stone-300"
+          ? "border-brand-wine ring-1 ring-brand-wine/20"
+          : "border-border hover:border-border-strong"
       }`}
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-stone-100 text-red-900">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-brand-wine">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-stone-950">{title}</span>
-        <span className="mt-0.5 block text-sm text-stone-600">{subtitle}</span>
+        <span className="block font-semibold text-ink">{title}</span>
+        <span className="mt-0.5 block text-sm text-ink-muted">{subtitle}</span>
       </span>
       <CustomRadio selected={selected} />
     </button>
@@ -98,7 +98,7 @@ export function CheckoutPriceSummary({
   compact?: boolean;
 }) {
   return (
-    <dl className={`space-y-1 text-sm ${compact ? "" : "border-t border-stone-200 pt-3"}`}>
+    <dl className={`space-y-1 text-sm ${compact ? "" : "border-t border-border pt-3"}`}>
       <div className="flex justify-between gap-3">
         <dt>Zwischensumme</dt>
         <dd>{formatPriceCentsDe(breakdown.subtotalCents)}</dd>
@@ -112,7 +112,7 @@ export function CheckoutPriceSummary({
       {breakdown.deliveryFeeState.kind === "pending" ? (
         <div className="flex justify-between gap-3">
           <dt>Liefergebühr</dt>
-          <dd className="text-right text-stone-600">
+          <dd className="text-right text-ink-muted">
             {deliveryZone
               ? `ca. ${formatFeeLabel(deliveryZone.fee_cents)} (nach PLZ)`
               : "wird nach PLZ berechnet"}
@@ -122,7 +122,7 @@ export function CheckoutPriceSummary({
       {breakdown.deliveryFeeState.kind === "unavailable" ? (
         <div className="flex justify-between gap-3">
           <dt>Liefergebühr</dt>
-          <dd className="text-right font-medium text-red-800">PLZ nicht im Liefergebiet</dd>
+          <dd className="text-right font-medium text-brand-wine">PLZ nicht im Liefergebiet</dd>
         </div>
       ) : null}
       {breakdown.deliveryFeeState.kind === "fee" ? (
@@ -131,12 +131,12 @@ export function CheckoutPriceSummary({
           <dd>{formatFeeLabel(breakdown.deliveryFeeState.cents)}</dd>
         </div>
       ) : null}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-stone-200/80 pt-2 font-semibold text-stone-950">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border pt-2 font-semibold text-ink">
         <dt>Gesamt</dt>
         <dd className="text-right">
           {formatPriceCentsDe(breakdown.displayTotalCents)}
           {breakdown.displayTotalHint ? (
-            <span className="ml-1 text-xs font-normal text-stone-600">
+            <span className="ml-1 text-xs font-normal text-ink-muted">
               {breakdown.displayTotalHint}
             </span>
           ) : null}
