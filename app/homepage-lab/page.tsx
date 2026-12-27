@@ -1,7 +1,7 @@
 import { ContactSection } from "@/components/public/ContactSection";
 import { DishSliderSection } from "@/components/public/DishSliderSection";
 import { HeroSection } from "@/components/public/HeroSection";
-import { HomePublicScrollManager } from "@/components/public/HomePublicScrollManager";
+import { HomeScrollRestoration } from "@/components/public/HomeScrollRestoration";
 import { KitchenCinematicParallaxSection } from "@/components/public/KitchenCinematicParallaxSection";
 import { MarqueeBand } from "@/components/public/MarqueeBand";
 import { PromoModal } from "@/components/public/PromoModal";
@@ -24,16 +24,18 @@ import {
 } from "@/lib/dev/homepage-lab-fixture";
 import { LIVE_PROMO_TEST_POSTERS } from "@/lib/promo-test-fixtures";
 import { galleryDishesForHomepage } from "@/lib/public/homepage-showcase";
+import { getCspNonce } from "@/lib/security/nonce";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
 /** Dev-only: full public homepage layout for visual QA without a database. */
-export default function HomepageLabPage() {
+export default async function HomepageLabPage() {
   if (process.env.NODE_ENV === "production" && process.env.ALLOW_HOMEPAGE_LAB !== "1") {
     notFound();
   }
 
+  const nonce = await getCspNonce();
   const restaurantMenuHref = "/menus/dine-in-menu.pdf";
   const showcaseDishes = galleryDishesForHomepage(homepageLabGallery);
 
@@ -45,7 +47,7 @@ export default function HomepageLabPage() {
       restaurant={homepageLabReservationRestaurant}
     >
       <div className="flex min-h-svh flex-col bg-transparent" id="top">
-        <HomePublicScrollManager />
+        <HomeScrollRestoration nonce={nonce} />
         <SiteHeader restaurantName={homepageLabRestaurant.name} orderingEnabled />
         <HeroSection
           restaurant={homepageLabRestaurant}

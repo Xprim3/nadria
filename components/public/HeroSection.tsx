@@ -1,3 +1,4 @@
+import { HeroGoldLineLogo } from "@/components/public/HeroGoldLineLogo";
 import { HeroVideoBackground } from "@/components/public/HeroVideoBackground";
 import { LuxuryReserveButton } from "@/components/public/luxury/LuxuryReserveButton";
 import {
@@ -27,12 +28,17 @@ export function HeroSection({
       <HeroVideoBackground />
       <div className="luxury-hero-scrim pointer-events-none absolute inset-0 z-[1]" aria-hidden />
 
+      <div className="hero-center-gold-logo-slot pointer-events-none absolute inset-x-0 z-[10]" aria-hidden>
+        <HeroGoldLineLogo className="hero-center-gold-logo" />
+      </div>
+
       <div
         className={cn(
           "hero-copy relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-5 text-center",
-          "max-sm:justify-end max-sm:pb-[max(2.85rem,env(safe-area-inset-bottom,0px))] max-sm:pt-[calc(var(--site-header-h,5.25rem)+0.5rem)]",
-          "sm:max-lg:justify-end sm:max-lg:pb-[max(2.75rem,env(safe-area-inset-bottom,0px))] sm:max-lg:pt-[calc(var(--site-header-h,5.25rem)+0.75rem)]",
-          "pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] sm:px-6 lg:justify-center lg:pb-14 lg:pt-[calc(var(--site-header-h,6.5rem)+2rem)] xl:pb-8",
+          "max-sm:justify-end max-sm:pb-[max(5.1rem,env(safe-area-inset-bottom,0px))] max-sm:pt-[calc(var(--site-header-h,5.25rem)+0.5rem)]",
+          "sm:max-lg:justify-end sm:max-lg:pb-[max(5.75rem,env(safe-area-inset-bottom,0px))] sm:max-lg:pt-[calc(var(--site-header-h,5.25rem)+0.75rem)]",
+          /* Desktop: globals.css reserves the upper band for the absolute logo and pins copy lower. */
+          "pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] sm:px-6 lg:justify-end",
         )}
       >
         <div className="mx-auto flex w-full max-w-[36rem] flex-col items-center sm:max-w-xl lg:max-w-2xl xl:max-w-[44rem]">

@@ -31,7 +31,7 @@ export function GalleryDishCard({
           <button
             type="button"
             data-dish-photo-btn
-            className="absolute inset-0 z-10 cursor-pointer touch-pan-x rounded-[18px] border-0 bg-transparent p-0"
+            className="absolute inset-0 z-10 cursor-pointer touch-pan-y rounded-[18px] border-0 bg-transparent p-0"
             aria-label={`Nächster Teller anzeigen (${dish.title})`}
             onClick={() => {
               onPhotoActivate?.();

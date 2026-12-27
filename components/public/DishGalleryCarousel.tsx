@@ -15,10 +15,11 @@ import {
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 
 const DRAG_LOCK_PX = 6;
-const SWIPE_COMMIT_PX = 28;
+/** Commit a swipe from finger travel, not scrollLeft (more reliable on touch). */
+const SWIPE_COMMIT_PX = 24;
 const CLICK_SUPPRESS_MS = 320;
 const LOOP_COPIES = 3;
-const NORMALIZE_AFTER_SMOOTH_MS = 420;
+const SLIDE_DURATION_MS = 340;
 
 function prefersReducedMotion() {
   if (typeof window === "undefined") return false;
@@ -36,20 +37,13 @@ function useIsClient() {
 type DragState = {
   pointerId: number;
   startX: number;
+  startY: number;
+  lastX: number;
   startScrollLeft: number;
   startDomIndex: number;
   didDrag: boolean;
+  vertical: boolean;
 };
-
-function setViewportDragMode(el: HTMLDivElement, dragging: boolean) {
-  if (dragging) {
-    el.style.scrollSnapType = "none";
-    el.style.scrollBehavior = "auto";
-  } else {
-    el.style.scrollSnapType = "";
-    el.style.scrollBehavior = "";
-  }
-}
 
 function nearestDomIndexFromScroll(
   viewport: HTMLDivElement,
@@ -74,14 +68,6 @@ function logicalIndex(domIndex: number, dishCount: number) {
   return ((domIndex % dishCount) + dishCount) % dishCount;
 }
 
-function preserveWindowScrollY(run: () => void) {
-  const pageY = window.scrollY;
-  run();
-  if (window.scrollY !== pageY) {
-    window.scrollTo({ top: pageY, left: 0, behavior: "instant" });
-  }
-}
-
 function centerTargetScrollLeft(viewport: HTMLDivElement, slide: HTMLElement) {
   const maxLeft = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
   const target =
@@ -89,38 +75,9 @@ function centerTargetScrollLeft(viewport: HTMLDivElement, slide: HTMLElement) {
   return Math.min(maxLeft, Math.max(0, target));
 }
 
-function scrollSlideIntoViewportCenter(
-  viewport: HTMLDivElement,
-  slide: HTMLElement,
-  behavior: ScrollBehavior,
-) {
-  const motion = prefersReducedMotion() ? "auto" : behavior;
-  const targetLeft = centerTargetScrollLeft(viewport, slide);
-  const prevSnap = viewport.style.scrollSnapType;
-  viewport.style.scrollSnapType = "none";
-
-  const applyScroll = () => {
-    if (motion === "smooth") {
-      viewport.scrollTo({ left: targetLeft, behavior: "smooth" });
-    } else {
-      viewport.scrollLeft = targetLeft;
-    }
-  };
-
-  preserveWindowScrollY(applyScroll);
-
-  const restoreSnap = () => {
-    viewport.style.scrollSnapType = prevSnap;
-  };
-  if (motion === "smooth") {
-    if ("onscrollend" in viewport) {
-      viewport.addEventListener("scrollend", restoreSnap, { once: true });
-    } else {
-      window.setTimeout(restoreSnap, NORMALIZE_AFTER_SMOOTH_MS);
-    }
-  } else {
-    restoreSnap();
-  }
+// Horizontal-only: never use scrollIntoView — it also scrolls the page vertically.
+function setHorizontalScroll(viewport: HTMLDivElement, left: number) {
+  viewport.scrollTo({ left, top: 0, behavior: "instant" });
 }
 
 export function DishGalleryCarousel({
@@ -136,8 +93,10 @@ export function DishGalleryCarousel({
   const isDraggingRef = useRef(false);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickUntilRef = useRef(0);
-  const normalizeTimerRef = useRef(0);
+  const animationRef = useRef<number | null>(null);
+  const targetRef = useRef<number | null>(null);
   const scrollIdleTimerRef = useRef(0);
+  const interactedRef = useRef(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPointerDragging, setIsPointerDragging] = useState(false);
 
@@ -153,39 +112,51 @@ export function DishGalleryCarousel({
   const loopCount = loopSlides.length;
   const middleStart = dishCount;
 
-  const jumpToDomIndex = useCallback(
-    (domIndex: number) => {
-      const el = viewportRef.current;
-      const slide = slideRefs.current[domIndex];
-      if (!el || !slide) return;
-      scrollSlideIntoViewportCenter(el, slide, "auto");
-      setActiveIndex(logicalIndex(domIndex, dishCount));
-    },
-    [dishCount],
-  );
+  const cancelAnimation = useCallback(() => {
+    if (animationRef.current !== null) {
+      cancelAnimationFrame(animationRef.current);
+      animationRef.current = null;
+    }
+  }, []);
+
+  const restoreSnapping = useCallback(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    el.style.scrollSnapType = "";
+    el.style.scrollBehavior = "";
+  }, []);
+
+  const disableSnapping = useCallback(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    el.style.scrollSnapType = "none";
+    el.style.scrollBehavior = "auto";
+  }, []);
 
   const normalizeInfiniteScroll = useCallback(() => {
     if (!isLooping) return;
     const el = viewportRef.current;
-    if (!el || isDraggingRef.current) return;
+    if (!el || isDraggingRef.current || animationRef.current !== null) return;
     const domIndex = nearestDomIndexFromScroll(el, slideRefs.current);
     setActiveIndex(logicalIndex(domIndex, dishCount));
-    if (domIndex < dishCount) {
-      jumpToDomIndex(domIndex + dishCount);
-    } else if (domIndex >= dishCount * 2) {
-      jumpToDomIndex(domIndex - dishCount);
-    }
-  }, [dishCount, isLooping, jumpToDomIndex]);
+    let normalized = domIndex;
+    if (domIndex < dishCount) normalized = domIndex + dishCount;
+    else if (domIndex >= dishCount * 2) normalized = domIndex - dishCount;
+    if (normalized === domIndex) return;
 
-  const scheduleNormalize = useCallback(
-    (delayMs = 0) => {
-      window.clearTimeout(normalizeTimerRef.current);
-      normalizeTimerRef.current = window.setTimeout(() => {
-        normalizeInfiniteScroll();
-      }, delayMs);
-    },
-    [normalizeInfiniteScroll],
-  );
+    const from = slideRefs.current[domIndex];
+    const to = slideRefs.current[normalized];
+    if (!from || !to) return;
+    // Preserve any offset so an equivalent loop copy appears in the same place.
+    const offset =
+      centerTargetScrollLeft(el, to) - centerTargetScrollLeft(el, from);
+    setHorizontalScroll(el, el.scrollLeft + offset);
+    const drag = dragRef.current;
+    if (drag) {
+      drag.startDomIndex += normalized - domIndex;
+      drag.startScrollLeft += offset;
+    }
+  }, [dishCount, isLooping]);
 
   const snapToDomIndex = useCallback(
     (domIndex: number, behavior: ScrollBehavior = "smooth") => {
@@ -201,15 +172,73 @@ export function DishGalleryCarousel({
       const slide = slideRefs.current[bounded];
       if (!slide) return;
 
+      cancelAnimation();
+      window.clearTimeout(scrollIdleTimerRef.current);
       setActiveIndex(logicalIndex(bounded, dishCount));
-      const motion = prefersReducedMotion() ? "auto" : behavior;
-      scrollSlideIntoViewportCenter(el, slide, motion);
-      if (isLooping) {
-        scheduleNormalize(motion === "smooth" ? NORMALIZE_AFTER_SMOOTH_MS : 0);
+      targetRef.current = bounded;
+      disableSnapping();
+
+      const from = el.scrollLeft;
+      const to = centerTargetScrollLeft(el, slide);
+
+      const finish = () => {
+        animationRef.current = null;
+        const currentSlide = slideRefs.current[bounded];
+        if (currentSlide) {
+          setHorizontalScroll(el, centerTargetScrollLeft(el, currentSlide));
+        }
+        normalizeInfiniteScroll();
+        targetRef.current = null;
+        restoreSnapping();
+      };
+
+      if (
+        behavior !== "smooth" ||
+        prefersReducedMotion() ||
+        Math.abs(to - from) < 1
+      ) {
+        finish();
+        return;
       }
+
+      const startedAt = performance.now();
+      const distance = Math.abs(to - from);
+      const duration =
+        distance > el.clientWidth
+          ? Math.min(600, SLIDE_DURATION_MS + 120)
+          : SLIDE_DURATION_MS;
+      const step = (now: number) => {
+        const progress = Math.min(1, Math.max(0, (now - startedAt) / duration));
+        const eased =
+          progress < 0.5
+            ? 4 * progress * progress * progress
+            : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+        setHorizontalScroll(el, from + (to - from) * eased);
+        if (progress < 1) {
+          animationRef.current = requestAnimationFrame(step);
+        } else {
+          finish();
+        }
+      };
+      animationRef.current = requestAnimationFrame(step);
     },
-    [dishCount, isLooping, loopCount, scheduleNormalize],
+    [
+      cancelAnimation,
+      disableSnapping,
+      dishCount,
+      isLooping,
+      loopCount,
+      middleStart,
+      normalizeInfiniteScroll,
+      restoreSnapping,
+    ],
   );
+
+  const currentDomIndex = useCallback(() => {
+    if (targetRef.current !== null) return targetRef.current;
+    const el = viewportRef.current;
+    return el ? nearestDomIndexFromScroll(el, slideRefs.current) : 0;
+  }, []);
 
   const snapToLogicalIndex = useCallback(
     (index: number, behavior: ScrollBehavior = "smooth") => {
@@ -229,16 +258,14 @@ export function DishGalleryCarousel({
       if (performance.now() < suppressClickUntilRef.current) return;
       const el = viewportRef.current;
       if (!el) return;
-      const centerDom = nearestDomIndexFromScroll(el, slideRefs.current);
+      const centerDom = currentDomIndex();
       if (clickedDomIndex === centerDom) {
-        const nextDom =
-          centerDom + 1 < loopCount ? centerDom + 1 : middleStart;
-        snapToDomIndex(nextDom, "smooth");
+        snapToDomIndex(centerDom + 1, "smooth");
       } else {
         snapToDomIndex(clickedDomIndex, "smooth");
       }
     },
-    [isLooping, snapToDomIndex],
+    [currentDomIndex, isLooping, snapToDomIndex],
   );
 
   useEffect(() => {
@@ -246,20 +273,29 @@ export function DishGalleryCarousel({
     if (!el) return;
 
     const onScroll = () => {
-      if (isDraggingRef.current) return;
+      if (isDraggingRef.current || animationRef.current !== null) return;
       const domIndex = nearestDomIndexFromScroll(el, slideRefs.current);
       setActiveIndex(logicalIndex(domIndex, dishCount));
 
       if (!isLooping) return;
       window.clearTimeout(scrollIdleTimerRef.current);
       scrollIdleTimerRef.current = window.setTimeout(() => {
+        if (dragRef.current) return;
         normalizeInfiniteScroll();
       }, 140);
     };
 
+    // Non-passive: while we own the swipe, block the browser from scrolling the page.
+    const onTouchMove = (event: TouchEvent) => {
+      if (!isDraggingRef.current) return;
+      if (event.cancelable) event.preventDefault();
+    };
+
     el.addEventListener("scroll", onScroll, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
     return () => {
       el.removeEventListener("scroll", onScroll);
+      el.removeEventListener("touchmove", onTouchMove);
       window.clearTimeout(scrollIdleTimerRef.current);
     };
   }, [dishCount, isLooping, normalizeInfiniteScroll]);
@@ -268,42 +304,52 @@ export function DishGalleryCarousel({
     if (slideRefs.current.length !== loopCount) {
       slideRefs.current = Array.from({ length: loopCount }, () => null);
     }
+    interactedRef.current = false;
     const centerInitial = () => {
-      preserveWindowScrollY(() => {
-        if (isLooping) jumpToDomIndex(middleStart);
-        else jumpToDomIndex(0);
-      });
+      if (interactedRef.current) return;
+      snapToDomIndex(isLooping ? middleStart : 0, "auto");
     };
     centerInitial();
     const frame = requestAnimationFrame(centerInitial);
     return () => cancelAnimationFrame(frame);
-  }, [dishCount, isLooping, loopCount, middleStart, jumpToDomIndex]);
+  }, [isLooping, loopCount, middleStart, snapToDomIndex]);
 
   useEffect(() => {
-    const onResize = () => snapToLogicalIndex(activeIndex, "auto");
+    let width = window.innerWidth;
+    const onResize = () => {
+      // Mobile browsers resize vertically when the address bar shows or hides.
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      const el = viewportRef.current;
+      if (!el || isDraggingRef.current) return;
+      snapToDomIndex(currentDomIndex(), "auto");
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [activeIndex, snapToLogicalIndex]);
+  }, [currentDomIndex, snapToDomIndex]);
 
   useEffect(
     () => () => {
-      window.clearTimeout(normalizeTimerRef.current);
+      cancelAnimation();
       window.clearTimeout(scrollIdleTimerRef.current);
     },
-    [],
+    [cancelAnimation],
   );
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const el = viewportRef.current;
     if (!el || event.button !== 0) return;
-    if (event.pointerType === "touch") return;
     if (dragRef.current) return;
+    interactedRef.current = true;
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
       startScrollLeft: el.scrollLeft,
-      startDomIndex: nearestDomIndexFromScroll(el, slideRefs.current),
+      startDomIndex: currentDomIndex(),
       didDrag: false,
+      vertical: false,
     };
   };
 
@@ -311,19 +357,31 @@ export function DishGalleryCarousel({
     const el = viewportRef.current;
     const drag = dragRef.current;
     if (!el || !drag || drag.pointerId !== event.pointerId) return;
+    if (drag.vertical) return;
 
+    drag.lastX = event.clientX;
     const delta = event.clientX - drag.startX;
-    if (!drag.didDrag && Math.abs(delta) < DRAG_LOCK_PX) return;
-
+    const deltaY = event.clientY - drag.startY;
     if (!drag.didDrag) {
+      if (Math.abs(delta) < DRAG_LOCK_PX && Math.abs(deltaY) < DRAG_LOCK_PX) {
+        return;
+      }
+      if (Math.abs(deltaY) > Math.abs(delta)) {
+        drag.vertical = true;
+        return;
+      }
+      cancelAnimation();
+      drag.startScrollLeft = el.scrollLeft;
       drag.didDrag = true;
       isDraggingRef.current = true;
       setIsPointerDragging(true);
-      setViewportDragMode(el, true);
+      disableSnapping();
       el.setPointerCapture(event.pointerId);
     }
 
-    el.scrollLeft = drag.startScrollLeft - delta;
+    // Own horizontal scrolling; touch-action:pan-y keeps the page vertical.
+    if (event.cancelable) event.preventDefault();
+    setHorizontalScroll(el, drag.startScrollLeft - delta);
   };
 
   const finishDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -336,59 +394,59 @@ export function DishGalleryCarousel({
     }
 
     const didDrag = drag.didDrag;
-    const scrollDelta = el.scrollLeft - drag.startScrollLeft;
-
-    let target = nearestDomIndexFromScroll(el, slideRefs.current);
-    if (didDrag && scrollDelta >= SWIPE_COMMIT_PX) {
-      const nextDom = drag.startDomIndex + 1;
-      target =
-        isLooping && nextDom >= loopCount ? middleStart : nextDom;
-    } else if (didDrag && scrollDelta <= -SWIPE_COMMIT_PX) {
-      const prevDom = drag.startDomIndex - 1;
-      target =
-        isLooping && prevDom < 0
-          ? middleStart + dishCount - 1
-          : prevDom;
-    }
-
-    if (didDrag) {
-      suppressClickUntilRef.current = performance.now() + CLICK_SUPPRESS_MS;
-    }
-
+    const endX =
+      event.type === "pointerup" ? event.clientX : drag.lastX;
+    const pointerDelta = endX - drag.startX;
     dragRef.current = null;
     isDraggingRef.current = false;
     setIsPointerDragging(false);
 
-    snapToDomIndex(target, didDrag ? "smooth" : "auto");
-
-    const restoreSnapMode = () => setViewportDragMode(el, false);
     if (!didDrag) {
-      restoreSnapMode();
-    } else if ("onscrollend" in el) {
-      el.addEventListener("scrollend", restoreSnapMode, { once: true });
-      window.setTimeout(restoreSnapMode, NORMALIZE_AFTER_SMOOTH_MS + 60);
-    } else {
-      window.setTimeout(restoreSnapMode, NORMALIZE_AFTER_SMOOTH_MS + 60);
+      // Taps are handled by the photo button; vertical gestures scroll the page.
+      if (animationRef.current === null && targetRef.current !== null) {
+        snapToDomIndex(targetRef.current, "smooth");
+      }
+      return;
     }
+
+    let target = nearestDomIndexFromScroll(el, slideRefs.current);
+    if (pointerDelta <= -SWIPE_COMMIT_PX) {
+      target = drag.startDomIndex + 1;
+    } else if (pointerDelta >= SWIPE_COMMIT_PX) {
+      target = drag.startDomIndex - 1;
+    } else {
+      target = drag.startDomIndex;
+    }
+
+    suppressClickUntilRef.current = performance.now() + CLICK_SUPPRESS_MS;
+    snapToDomIndex(target, "smooth");
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const el = viewportRef.current;
     if (!el) return;
-    const centerDom = nearestDomIndexFromScroll(el, slideRefs.current);
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      snapToDomIndex(centerDom + 1);
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      snapToDomIndex(centerDom - 1);
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      snapToLogicalIndex(0);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      snapToLogicalIndex(dishCount - 1);
+    const centerDom = currentDomIndex();
+    switch (event.key) {
+      case "ArrowRight":
+        event.preventDefault();
+        snapToDomIndex(centerDom + 1);
+        break;
+      case "ArrowLeft":
+        event.preventDefault();
+        snapToDomIndex(centerDom - 1);
+        break;
+      case "Home":
+        event.preventDefault();
+        snapToLogicalIndex(0);
+        break;
+      case "End":
+        event.preventDefault();
+        snapToLogicalIndex(dishCount - 1);
+        break;
+      default:
+        return;
     }
+    interactedRef.current = true;
   };
 
   if (dishCount === 0) return null;
@@ -406,14 +464,20 @@ export function DishGalleryCarousel({
         onPointerMoveCapture={onPointerMove}
         onPointerUpCapture={finishDrag}
         onPointerCancelCapture={finishDrag}
+        onClickCapture={(event) => {
+          if (performance.now() < suppressClickUntilRef.current) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
         onDragStart={(event) => event.preventDefault()}
         className={cn(
-          "flex w-full max-w-full touch-pan-x gap-4 overflow-x-auto overscroll-x-contain py-[clamp(12px,2vw,28px)] sm:gap-5",
+          // pan-y: page keeps vertical scroll; we own horizontal finger swipes.
+          "flex w-full max-w-full touch-pan-y gap-4 overflow-x-auto overscroll-x-contain py-[clamp(12px,2vw,28px)] sm:gap-5",
           "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           isPointerDragging
             ? "snap-none scroll-auto cursor-grabbing"
-            : "snap-x snap-mandatory scroll-smooth cursor-grab",
-          "motion-reduce:scroll-auto",
+            : "snap-x snap-mandatory cursor-grab",
           "select-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze",
         )}
       >
@@ -478,7 +542,10 @@ export function DishGalleryCarousel({
                   ? "bg-luxury-gold"
                   : "bg-transparent hover:bg-luxury-gold/35",
               )}
-              onClick={() => snapToLogicalIndex(index)}
+              onClick={() => {
+                interactedRef.current = true;
+                snapToLogicalIndex(index);
+              }}
             />
           ))}
         </div>

@@ -588,7 +588,8 @@ body {
   #hero .hero-copy {
     justify-content: flex-end;
     padding-top: calc(var(--site-header-h, 5.25rem) + 0.5rem);
-    padding-bottom: max(2.85rem, env(safe-area-inset-bottom, 0px));
+    /* Modest nudge up from the bottom edge; keep a clear gap under the logo. */
+    padding-bottom: max(5.1rem, env(safe-area-inset-bottom, 0px));
   }
 
   #hero .hero-headline-italic {
@@ -621,7 +622,7 @@ body {
 
   #hero .hero-copy {
     padding-top: calc(var(--site-header-h, 5.25rem) + 0.35rem);
-    padding-bottom: max(2.25rem, env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(3.75rem, env(safe-area-inset-bottom, 0px));
   }
 
   #hero .hero-copy-actions {
@@ -654,7 +655,7 @@ body {
 
 @media (max-width: 639px) and (max-height: 680px) {
   #hero .hero-copy {
-    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(1.85rem, env(safe-area-inset-bottom, 0px));
   }
 
   #hero #hero-title {
@@ -694,7 +695,7 @@ body {
 
 @media (max-width: 639px) and (max-height: 645px) {
   #hero .hero-copy {
-    padding-bottom: max(0.625rem, env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
   }
 
   #hero #hero-title {
@@ -733,7 +734,8 @@ body {
   #hero .hero-copy {
     justify-content: flex-end;
     padding-top: calc(var(--site-header-h, 5.25rem) + 0.75rem);
-    padding-bottom: max(2.75rem, env(safe-area-inset-bottom, 0px));
+    /* Modest nudge up on tablet; desktop (≥1024) stays unchanged. */
+    padding-bottom: max(5.75rem, env(safe-area-inset-bottom, 0px));
   }
 
   .hero-interior-frame {
@@ -1023,24 +1025,111 @@ body {
   -webkit-mask-size: contain;
 }
 
-.site-header-logo-mark {
-  color: #f6e4bb;
-  filter: drop-shadow(0 1px 0 rgba(255, 248, 228, 0.42))
-    drop-shadow(0 2px 16px rgba(8, 5, 3, 0.58));
+/*
+  Thin gold-line mark — independently anchored under the header so it fills
+  the open upper hero space. Headline / CTAs stay bottom- or center-aligned.
+  Mobile: larger mark, shifted down toward the headline (clear gap kept).
+*/
+#hero .hero-center-gold-logo-slot {
+  top: calc(var(--site-header-h, 5.25rem) + 3.1rem);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
 }
 
-header[data-header-solid="false"] .site-header-logo-mark {
-  filter: drop-shadow(0 1px 0 rgba(255, 248, 228, 0.55))
-    drop-shadow(0 2px 14px rgba(8, 5, 3, 0.72))
-    drop-shadow(0 0 3px rgba(246, 228, 187, 0.4));
+#hero .hero-center-gold-logo {
+  width: min(86vw, 20.5rem);
+  height: min(86vw, 20.5rem);
+  color: #e8c98a;
+  filter: drop-shadow(0 2px 14px rgba(8, 5, 3, 0.55))
+    drop-shadow(0 0 1px rgba(246, 228, 187, 0.28));
 }
 
-header[data-header-solid="true"] .site-header-logo-mark {
-  color: #f8e8c4;
+@media (max-width: 639px) and (max-height: 760px) {
+  #hero .hero-center-gold-logo-slot {
+    top: calc(var(--site-header-h, 5.25rem) + 2.35rem);
+  }
+
+  #hero .hero-center-gold-logo {
+    width: min(76vw, 18.25rem);
+    height: min(76vw, 18.25rem);
+  }
+}
+
+@media (max-width: 639px) and (max-height: 680px) {
+  #hero .hero-center-gold-logo-slot {
+    top: calc(var(--site-header-h, 5.25rem) + 1.85rem);
+  }
+
+  #hero .hero-center-gold-logo {
+    width: min(66vw, 15.75rem);
+    height: min(66vw, 15.75rem);
+  }
+}
+
+@media (max-width: 639px) and (max-height: 640px) {
+  #hero .hero-center-gold-logo-slot {
+    top: calc(var(--site-header-h, 5.25rem) + 1.35rem);
+  }
+
+  #hero .hero-center-gold-logo {
+    width: min(58vw, 13.75rem);
+    height: min(58vw, 13.75rem);
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  #hero .hero-center-gold-logo-slot {
+    top: calc(var(--site-header-h, 5.25rem) + 1.15rem);
+  }
+
+  #hero .hero-center-gold-logo {
+    width: min(48vw, 20rem);
+    height: min(48vw, 20rem);
+  }
 }
 
 @media (min-width: 1024px) {
   #hero .hero-copy {
-    justify-content: center;
+    /* Reserve upper band for the absolute logo; keep copy lower. */
+    justify-content: flex-end;
+    padding-top: calc(var(--site-header-h, 6.5rem) + min(28vw, 23rem) + 1.5rem);
+    padding-bottom: max(3.5rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  #hero .hero-center-gold-logo-slot {
+    top: calc(var(--site-header-h, 6.5rem) + 1.15rem);
+  }
+
+  #hero .hero-center-gold-logo {
+    width: min(28vw, 23rem);
+    height: min(28vw, 23rem);
+  }
+}
+
+@media (min-width: 1280px) {
+  #hero .hero-copy {
+    padding-top: calc(var(--site-header-h, 6.5rem) + min(28vw, 26.5rem) + 1.5rem);
+    padding-bottom: max(4rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  #hero .hero-center-gold-logo-slot {
+    top: calc(var(--site-header-h, 6.5rem) + 1rem);
+  }
+
+  #hero .hero-center-gold-logo {
+    width: min(28vw, 26.5rem);
+    height: min(28vw, 26.5rem);
+  }
+}
+
+@media (min-width: 1536px) {
+  #hero .hero-center-gold-logo {
+    width: min(24vw, 28rem);
+    height: min(24vw, 28rem);
+  }
+
+  #hero .hero-copy {
+    padding-top: calc(var(--site-header-h, 6.5rem) + min(24vw, 28rem) + 1.75rem);
   }
 }
