@@ -52,9 +52,9 @@ export default function HomepageLabPage() {
       />
       <main className="flex-1">
         <StorySection restaurant={homepageLabRestaurant} />
-        <MarqueeBand />
         <DishSliderSection dishes={showcaseDishes} />
         <GallerySection items={homepageLabGallery} unoptimizedImages />
+        <MarqueeBand />
         <RestaurantMenuSection restaurantMenuHref={restaurantMenuHref} />
         <MenuCategoriesSection categories={categories} />
         <SignatureDishesSection dishes={showcaseDishes} />

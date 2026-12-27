@@ -913,22 +913,8 @@ body {
   animation: homepage-marquee 60s linear infinite;
 }
 
-@keyframes homepage-dish-slider {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.mp-slider-row {
-  animation: homepage-dish-slider 50s linear infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track,
-  .mp-slider-row {
+  .marquee-track {
     animation: none;
   }
 }

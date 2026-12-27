@@ -130,9 +130,9 @@ export default async function Home() {
       {restaurant.show_notices ? <NoticesStrip notices={data.notices} /> : null}
       <main className="flex-1">
         <StorySection restaurant={restaurant} />
-        <MarqueeBand />
         <DishSliderSection dishes={showcaseDishes} />
         <GallerySection items={data.gallery} />
+        <MarqueeBand />
         <RestaurantMenuSection restaurantMenuHref={restaurantMenuHref} />
         <MenuCategoriesSection categories={categories} />
         <SignatureDishesSection dishes={showcaseDishes} />
