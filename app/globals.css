@@ -561,6 +561,11 @@ body {
     pointer-events: none;
   }
 
+  #hero .hero-interior-frame::after {
+    top: 0;
+    height: 100%;
+  }
+
   .hero-interior-bg {
     object-fit: fill;
     object-position: 0 0;
@@ -596,8 +601,9 @@ body {
     width: 351.3vw;
   }
 
-  .hero-interior-frame::after {
-    height: 28%;
+  #hero .hero-interior-frame::after {
+    height: 100%;
+    inset: 0;
   }
 
   #hero .hero-copy-actions {
@@ -939,6 +945,11 @@ body {
   content: "";
   position: absolute;
   inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 100%;
   z-index: 1;
   pointer-events: none;
   background: linear-gradient(
@@ -999,6 +1010,8 @@ body {
 
 @media (max-width: 1023px) {
   #hero .hero-interior-frame::after {
+    height: 100%;
+    inset: 0;
     background: linear-gradient(
       180deg,
       rgba(33, 21, 14, 0.4) 0%,
@@ -1029,8 +1042,8 @@ body {
     transform: translateX(-50%);
     top: clamp(
       calc(var(--site-header-h, 5.25rem) + 1.5rem),
-      calc(100svh - 12.25rem),
-      calc(100svh - 7.75rem)
+      calc(52svh - 12.25rem),
+      calc(52svh - 7.75rem)
     );
   }
 }
@@ -1040,8 +1053,8 @@ body {
     width: min(50vw, 10.75rem);
     top: clamp(
       calc(var(--site-header-h, 5.25rem) + 1rem),
-      calc(100svh - 11.5rem),
-      calc(100svh - 7rem)
+      calc(52svh - 11.5rem),
+      calc(52svh - 7rem)
     );
   }
 }

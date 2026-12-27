@@ -32,9 +32,15 @@ async function readHeroMetrics(page) {
     const hero = document.getElementById("hero");
     const mobileLogo = hero?.querySelector(".hero-mobile-gold-logo");
     const frame = hero?.querySelector(".hero-interior-frame");
+    const eyebrowEl = hero?.querySelector(".hero-copy > div > p");
     if (!hero || !frame) return null;
     const heroRect = hero.getBoundingClientRect();
     const frameRect = frame.getBoundingClientRect();
+    const frameAfter = frame;
+    const afterStyle = getComputedStyle(frameAfter, "::after");
+    const afterHeight = Number.parseFloat(afterStyle.height) || 0;
+    const logoRect = mobileLogo?.getBoundingClientRect();
+    const eyebrowRect = eyebrowEl?.getBoundingClientRect();
     const vh = window.innerHeight;
     return {
       heroHeight: heroRect.height,
@@ -42,10 +48,19 @@ async function readHeroMetrics(page) {
       heroCoversViewport: Math.abs(heroRect.height - vh) < 4,
       frameHeight: frameRect.height,
       frameCoversHero: frameRect.height >= heroRect.height - 2,
+      afterHeightPx: afterHeight,
+      afterMatchesHero: Math.abs(afterHeight - heroRect.height) < 4,
       mobileLogoVisible:
         mobileLogo != null &&
         getComputedStyle(mobileLogo).display !== "none" &&
-        mobileLogo.getBoundingClientRect().height > 40,
+        (logoRect?.height ?? 0) > 40,
+      logoTopPx: logoRect ? Math.round(logoRect.top) : null,
+      logoBottomPx: logoRect ? Math.round(logoRect.bottom) : null,
+      eyebrowTopPx: eyebrowRect ? Math.round(eyebrowRect.top) : null,
+      logoAboveEyebrow:
+        logoRect && eyebrowRect
+          ? logoRect.bottom <= eyebrowRect.top + 8
+          : null,
     };
   });
 }
@@ -69,6 +84,14 @@ async function main() {
     const metrics = await readHeroMetrics(page);
     if (!metrics) throw new Error(`Hero metrics missing at ${width}px`);
 
+    if (width <= 1024) {
+      if (!metrics.afterMatchesHero) {
+        throw new Error(
+          `::after should match hero height at ${width}px: after=${metrics.afterHeightPx} hero=${metrics.heroHeight}`,
+        );
+      }
+    }
+
     if (width <= 430) {
       if (!metrics.heroCoversViewport) {
         throw new Error(
@@ -80,6 +103,11 @@ async function main() {
       }
       if (!metrics.mobileLogoVisible) {
         throw new Error(`Mobile gold logo missing at ${width}px`);
+      }
+      if (metrics.logoAboveEyebrow !== true) {
+        throw new Error(
+          `Logo must sit above eyebrow at ${width}px: logoTop=${metrics.logoTopPx} eyebrowTop=${metrics.eyebrowTopPx}`,
+        );
       }
     }
 
