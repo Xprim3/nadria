@@ -475,40 +475,127 @@ body {
   }
 }
 
-/* Luxury homepage hero vignette (matches approved mockup scrim) */
-.luxury-hero-scrim {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(24, 14, 8, 0.82) 0%,
-      rgba(24, 14, 8, 0.62) 14%,
-      rgba(24, 14, 8, 0.48) 28%,
-      rgba(24, 14, 8, 0.55) 45%,
-      rgba(24, 14, 8, 0.72) 75%,
-      rgba(24, 14, 8, 0.92) 100%
-    ),
-    radial-gradient(ellipse at center, transparent 25%, rgba(20, 10, 5, 0.4) 100%);
+/* Interior hero background: keep the 3D logo in frame on each breakpoint. */
+.hero-interior-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 
-/* Lift homepage hero copy on mobile only when the logo gap has room. */
-@media (max-width: 430px) and (min-height: 780px),
-  (max-width: 520px) and (min-height: 812px),
-  (max-width: 639px) and (min-height: 844px) {
-  .hero-copy-mobile-lift {
-    translate: 0 -1rem;
+.hero-interior-bg {
+  object-position: 64% 42%;
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .hero-interior-bg {
+    object-position: 86% 48%;
   }
 }
 
-@media (max-width: 640px) {
+/*
+  Below 1024px the hero is narrow, so the photo is scaled and placed
+  with the full 3D logo in the upper area and the copy underneath it.
+*/
+@media (max-width: 1023px) {
+  .hero-interior-frame {
+    inset: auto;
+    top: -4.75rem;
+    left: -169%;
+    width: 278%;
+    height: auto;
+    aspect-ratio: 1280 / 720;
+  }
+
+  .hero-interior-frame::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 34%;
+    background: linear-gradient(180deg, rgba(24, 14, 8, 0) 0%, rgba(24, 14, 8, 0.72) 62%, #180e08 100%);
+    pointer-events: none;
+  }
+
+  .hero-interior-bg {
+    object-fit: fill;
+    object-position: 0 0;
+  }
+}
+
+@media (max-width: 639px) and (max-height: 760px) {
+  .hero-interior-frame {
+    top: -3.25rem;
+    left: -148%;
+    width: 246%;
+  }
+
+  #hero .hero-copy {
+    padding-top: 26.5rem;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .hero-interior-frame {
+    top: 4.75rem;
+    left: -28%;
+    width: 128%;
+  }
+
+  #hero .hero-copy {
+    padding-top: min(62svh, 40rem);
+  }
+}
+
+/* Luxury homepage hero vignette for the interior photo. */
+.luxury-hero-scrim {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(24, 14, 8, 0.62) 0%,
+      rgba(24, 14, 8, 0.34) 32%,
+      rgba(24, 14, 8, 0.06) 56%,
+      rgba(24, 14, 8, 0.12) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(24, 14, 8, 0.28) 0%,
+      rgba(24, 14, 8, 0.04) 26%,
+      rgba(24, 14, 8, 0.12) 64%,
+      rgba(24, 14, 8, 0.48) 100%
+    );
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .luxury-hero-scrim {
+    background:
+      linear-gradient(
+        90deg,
+        rgba(24, 14, 8, 0.78) 0%,
+        rgba(24, 14, 8, 0.5) 42%,
+        rgba(24, 14, 8, 0.16) 72%,
+        rgba(24, 14, 8, 0.22) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(24, 14, 8, 0.34) 0%,
+        rgba(24, 14, 8, 0.08) 30%,
+        rgba(24, 14, 8, 0.28) 70%,
+        rgba(24, 14, 8, 0.62) 100%
+      );
+  }
+}
+
+@media (max-width: 1023px) {
   .luxury-hero-scrim {
     background: linear-gradient(
       180deg,
-      rgba(24, 14, 8, 0.86) 0%,
-      rgba(24, 14, 8, 0.68) 16%,
-      rgba(24, 14, 8, 0.52) 32%,
-      rgba(24, 14, 8, 0.58) 50%,
-      rgba(24, 14, 8, 0.8) 78%,
-      rgba(24, 14, 8, 0.94) 100%
+      rgba(24, 14, 8, 0.18) 0%,
+      rgba(24, 14, 8, 0.04) 22%,
+      rgba(24, 14, 8, 0.2) 46%,
+      rgba(24, 14, 8, 0.82) 58%,
+      rgba(24, 14, 8, 0.96) 72%,
+      #180e08 100%
     );
   }
 }
