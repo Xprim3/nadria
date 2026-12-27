@@ -13,6 +13,9 @@ const fallbackTelHref = "tel:+496519664588";
 const fallbackEmail = "pizzeria@adriatrier.de";
 const fallbackMailtoHref = "mailto:pizzeria@adriatrier.de";
 
+const contactCardClass =
+  "rounded-4xl border border-luxury-gold/20 bg-[rgba(255,247,235,0.03)] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.22)] sm:p-8";
+
 export function ContactSection({
   restaurant,
   hoursByDay,
@@ -59,71 +62,69 @@ export function ContactSection({
       surface="cream"
       className="[scroll-margin-top:calc(var(--site-header-h,5.25rem)+1.35rem)]"
     >
-      <div
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_14%_16%,rgba(217,119,6,0.1),transparent_32%),radial-gradient(circle_at_88%_80%,rgba(127,29,29,0.08),transparent_36%)]"
-        aria-hidden
-      />
       <PublicSectionContainer>
         <PublicSectionHeader
           className="mb-12"
           eyebrow="Besuche uns"
-          eyebrowTone="onCream"
+          eyebrowTone="onDarkSubtle"
           title={
             <>
               Öffnungszeiten &{" "}
-              <span className="font-luxury-display text-luxury-bronze italic">Standort</span>
+              <span className="font-luxury-display text-luxury-gold italic">Standort</span>
             </>
           }
-          titleClassName="font-luxury-serif font-normal tracking-tight"
+          titleClassName="font-luxury-serif font-normal tracking-tight text-luxury-cream"
+          titleInverse
           titleTopClass="mt-3"
+          leadOnDark
           description="Besuche unser Restaurant in Trier. Wir sind mit dem Auto oder öffentlichen Verkehrsmitteln gut erreichbar."
         />
 
         <div className="grid gap-6 lg:grid-cols-[0.86fr_1.14fr] lg:gap-8">
           <div className="grid gap-6">
-            <article className="rounded-4xl border border-white/80 bg-white/90 p-6 shadow-[0_24px_80px_rgba(68,64,60,0.11)] ring-1 ring-stone-900/3 sm:p-8">
-              <PublicEyebrow tone="onCream" tracking="tight">
+            <article className={contactCardClass}>
+              <PublicEyebrow tone="onDarkSubtle" tracking="tight">
                 Öffnungszeiten
               </PublicEyebrow>
-              <ul className="mt-6 divide-y divide-stone-200/80">
+              <ul className="mt-6 space-y-0">
                 {displayHours.map((row) => (
                   <li
                     key={row.day}
-                    className="flex items-center justify-between gap-4 py-3 text-sm"
+                    className="flex items-center justify-between gap-4 border-t border-luxury-gold/15 py-3 text-sm first:border-t-0 first:pt-0"
                   >
-                    <span className="font-medium text-stone-900">{row.label}</span>
-                    <span className="text-right text-stone-600">{row.line}</span>
+                    <span className="font-medium text-luxury-cream">{row.label}</span>
+                    <span className="text-right text-luxury-cream/75">{row.line}</span>
                   </li>
                 ))}
               </ul>
             </article>
 
-            <article className="rounded-4xl border border-white/80 bg-white/90 p-6 shadow-[0_24px_80px_rgba(68,64,60,0.09)] ring-1 ring-stone-900/3 sm:p-8">
-              <PublicEyebrow tone="onCream" tracking="tight">
+            <article className={contactCardClass}>
+              <PublicEyebrow tone="onDarkSubtle" tracking="tight">
                 Kontakt
               </PublicEyebrow>
               <div className="mt-6 space-y-5">
                 {line ? (
                   <div>
-                    <p className="text-sm font-semibold text-stone-950">Adresse</p>
-                    <p className="mt-1 whitespace-pre-line leading-relaxed text-stone-600">
+                    <p className="text-sm font-semibold text-luxury-gold">Adresse</p>
+                    <p className="mt-1 whitespace-pre-line leading-relaxed text-luxury-cream/75">
                       {line}
                     </p>
                   </div>
                 ) : null}
                 <div>
-                  <p className="text-sm font-semibold text-stone-950">Telefon</p>
+                  <p className="text-sm font-semibold text-luxury-gold">Telefon</p>
                   <a
-                    className="mt-1 inline-block font-medium text-red-900 underline-offset-4 transition hover:text-red-700 hover:underline"
+                    className="mt-1 inline-block font-medium text-luxury-cream underline-offset-4 transition hover:text-luxury-gold hover:underline"
                     href={phoneLink}
                   >
                     {phoneText}
                   </a>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-stone-950">E-Mail</p>
+                  <p className="text-sm font-semibold text-luxury-gold">E-Mail</p>
                   <a
-                    className="wrap-break-word mt-1 inline-block font-medium text-red-900 underline-offset-4 transition hover:text-red-700 hover:underline"
+                    className="wrap-break-word mt-1 inline-block font-medium text-luxury-cream underline-offset-4 transition hover:text-luxury-gold hover:underline"
                     href={emailLink}
                   >
                     {emailText}
@@ -133,7 +134,7 @@ export function ContactSection({
             </article>
           </div>
 
-          <div className="min-h-[420px] overflow-hidden rounded-4xl border border-white/80 bg-stone-100 shadow-[0_24px_80px_rgba(68,64,60,0.13)] ring-1 ring-stone-900/3 lg:min-h-full">
+          <div className="min-h-[420px] overflow-hidden rounded-4xl border border-luxury-gold/20 bg-luxury-dark/40 shadow-[0_24px_80px_rgba(0,0,0,0.28)] lg:min-h-full">
             {mapSrc ? (
               <iframe
                 title={`${restaurant.name} Standortkarte`}
@@ -145,7 +146,7 @@ export function ContactSection({
               />
             ) : (
               <div className="flex h-full min-h-[420px] flex-col items-center justify-center gap-3 p-6 text-center">
-                <p className="text-sm text-stone-600">
+                <p className="text-sm text-luxury-cream/75">
                   Füge in den Einstellungen eine Adresse oder Google-Maps-URL hinzu, damit die Karte hier angezeigt wird.
                 </p>
               </div>

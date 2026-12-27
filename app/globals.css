@@ -218,10 +218,17 @@ body:has(.public-ambient-root) {
   background-color: var(--luxury-dark);
 }
 
-html[data-public-ambient] body > *:not(.public-ambient-root),
-body:has(.public-ambient-root) > *:not(.public-ambient-root) {
+html[data-public-ambient] body > *:not(.public-ambient-root):not(.public-viewport-overlay),
+body:has(.public-ambient-root) > *:not(.public-ambient-root):not(.public-viewport-overlay) {
   position: relative;
   z-index: 1;
+}
+
+/* Viewport dialogs portaled to body (reservation modal, etc.). */
+body > .public-viewport-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
 }
 
 /* clip (not hidden) avoids breaking position: sticky on descendants in WebKit. */

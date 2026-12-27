@@ -91,23 +91,18 @@ export const publicCtaCreamClass = cn(
   "bg-amber-100 text-red-950 shadow-cta-dark hover:bg-amber-200",
 );
 
+const publicLuxurySectionBase =
+  "relative isolate scroll-mt-header overflow-hidden bg-public-dark-surface text-luxury-cream py-18 sm:py-24";
+
 export const sectionSurfaceClass = {
-  cream:
-    "relative isolate scroll-mt-header overflow-hidden border-b border-stone-200/80 bg-public-cream-surface text-stone-950 py-18 sm:py-24",
-  creamBorderAmber:
-    "relative isolate scroll-mt-header overflow-hidden border-b border-amber-200/70 bg-public-cream-surface text-stone-950 py-18 sm:py-24",
-  gallery:
-    "scroll-mt-header overflow-hidden border-b border-amber-200/70 bg-public-cream-surface text-stone-950 py-18 sm:py-24",
-  creamReviews:
-    "relative isolate scroll-mt-header overflow-hidden border-b border-amber-200/70 bg-public-cream-surface text-stone-950 py-20 sm:py-24",
-  story:
-    "relative isolate scroll-mt-header overflow-hidden border-t border-stone-200/80 bg-public-cream-surface py-18 sm:py-24 lg:py-28",
-  serviceDark:
-    "relative isolate overflow-hidden bg-stone-950 py-18 text-white sm:py-24",
-  serviceWineDeep:
-    "relative isolate overflow-hidden bg-brand-wine-deep py-18 text-white sm:py-24",
-  serviceWineBrown:
-    "relative isolate overflow-hidden border-b border-stone-900/20 bg-brand-wine-brown py-18 text-white sm:py-24",
+  cream: publicLuxurySectionBase,
+  creamBorderAmber: publicLuxurySectionBase,
+  gallery: publicLuxurySectionBase,
+  creamReviews: cn(publicLuxurySectionBase, "py-20"),
+  story: cn(publicLuxurySectionBase, "lg:py-28"),
+  serviceDark: cn(publicLuxurySectionBase),
+  serviceWineDeep: cn(publicLuxurySectionBase),
+  serviceWineBrown: cn(publicLuxurySectionBase),
 } as const;
 
 export const sectionContainerClass = "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8";

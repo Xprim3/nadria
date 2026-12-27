@@ -9,7 +9,7 @@ export function VisitPathsSection({ orderingEnabled }: { orderingEnabled: boolea
   return (
     <section
       id="wege"
-      className="scroll-mt-header border-b border-luxury-bronze/25 bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
+      className="scroll-mt-header bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
       aria-labelledby="wege-title"
     >
       <div className={luxuryWrapClass}>
@@ -33,7 +33,7 @@ export function VisitPathsSection({ orderingEnabled }: { orderingEnabled: boolea
               <span className="font-luxury-display text-luxury-gold italic">reservieren</span>
             </h3>
             <p className="mt-3 max-w-md font-luxury-sans text-sm leading-relaxed text-luxury-cream/75 sm:text-base">
-              Reservieren Sie Ihren Tisch direkt über das Formular auf dieser Seite.
+              Mit „Tisch reservieren“ öffnen Sie das Reservierungsformular.
             </p>
             <LuxuryReservePillButton className="mt-8 w-full sm:w-auto" />
           </article>

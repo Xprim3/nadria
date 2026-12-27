@@ -15,7 +15,7 @@ export function DishSliderSection({
   return (
     <section
       id="teller"
-      className="scroll-mt-header overflow-hidden border-b border-luxury-bronze/25 bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
+      className="scroll-mt-header overflow-hidden bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
       aria-labelledby="teller-title"
     >
       <div className={luxuryWrapClass}>

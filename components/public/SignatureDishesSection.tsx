@@ -14,7 +14,7 @@ export function SignatureDishesSection({ dishes }: { dishes: ShowcaseDish[] }) {
   return (
     <section
       id="klassiker"
-      className="scroll-mt-header border-b border-luxury-bronze/25 bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
+      className="scroll-mt-header bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
       aria-labelledby="klassiker-title"
     >
       <div className={luxuryWrapClass}>

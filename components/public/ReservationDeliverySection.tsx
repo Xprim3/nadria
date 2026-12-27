@@ -93,7 +93,6 @@ const orderingHighlights = [
 
 /** Existing reservation copy (VisitPaths + AGB wording). */
 const reservationHighlights = [
-  "Reservieren Sie Ihren Tisch direkt über das Formular auf dieser Seite.",
   "Eine über die Website gesendete Tischreservierung ist eine Anfrage.",
   "Die Reservierung ist erst verbindlich, wenn wir sie bestätigen.",
 ] as const;
@@ -108,7 +107,7 @@ export function RestaurantMenuSection({
   return (
     <section
       id="menu"
-      className="scroll-mt-header border-b border-luxury-bronze/25 bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
+      className="scroll-mt-header bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
     >
       <div className={luxuryWrapClass}>
         <SplitBlock
@@ -152,7 +151,7 @@ export function DeliveryOrderingSection({
   return (
     <section
       id="lieferung"
-      className="scroll-mt-header border-b border-luxury-bronze/25 py-18 text-luxury-cream sm:py-24 [background-image:linear-gradient(180deg,color-mix(in_srgb,#3a1410_86%,transparent),color-mix(in_srgb,#2c100d_86%,transparent))]"
+      className="scroll-mt-header bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
     >
       <div className={luxuryWrapClass}>
         <SplitBlock
@@ -226,7 +225,7 @@ export function HomeReservationPromoSection({
   return (
     <section
       id="reservations"
-      className="scroll-mt-header border-b border-luxury-bronze/25 py-18 text-luxury-cream sm:py-24 [background-image:linear-gradient(180deg,color-mix(in_srgb,#3a1410_86%,transparent),color-mix(in_srgb,#2c100d_86%,transparent))]"
+      className="scroll-mt-header bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
       aria-labelledby="reservations-title"
     >
       <div className={luxuryWrapClass}>
@@ -249,7 +248,7 @@ export function HomeReservationPromoSection({
             <span className="font-luxury-display text-luxury-gold italic">reservieren</span>
           </h2>
           <p className="mt-5 max-w-xl font-luxury-sans text-base leading-relaxed text-luxury-cream/75 sm:text-[1.05rem]">
-            Reservieren Sie Ihren Tisch direkt über das Formular auf dieser Seite.
+            Mit „Tisch reservieren“ öffnen Sie das Reservierungsformular.
           </p>
           <LuxuryReservePillButton className="mt-7" />
           <DotList items={reservationHighlights} />

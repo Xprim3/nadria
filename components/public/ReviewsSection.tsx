@@ -159,7 +159,7 @@ function RatingStars({
 
 function LeftTrustStrip({ locationLabel }: { locationLabel: string }) {
   return (
-    <ul className="mt-8 flex flex-col gap-3 border-y border-stone-300/70 py-5 text-sm text-stone-600 sm:flex-row sm:flex-wrap sm:gap-x-6">
+    <ul className="mt-8 flex flex-col gap-3 py-5 text-sm text-luxury-cream/75 sm:flex-row sm:flex-wrap sm:gap-x-6">
       <li className="flex items-center gap-2">
         <IconPin className="h-4 w-4 shrink-0 text-brand-wine" aria-hidden />
         <span>{locationLabel}</span>
@@ -313,23 +313,23 @@ function EditorialReviewQuote({
   detail: string | null;
 }) {
   return (
-    <article className="relative border-t border-stone-300/70 pt-8">
+    <article className="relative border-t border-luxury-gold/20 pt-8">
       <span
         className="pointer-events-none block font-serif text-6xl leading-none text-brand-wine/20"
         aria-hidden
       >
         &ldquo;
       </span>
-      <blockquote className="-mt-4 font-serif text-xl leading-relaxed text-stone-800 sm:text-[1.35rem] sm:leading-relaxed">
+      <blockquote className="-mt-4 font-serif text-xl leading-relaxed text-luxury-cream/90 sm:text-[1.35rem] sm:leading-relaxed">
         {quote}
       </blockquote>
-      <div className="mt-6 h-px bg-stone-200" aria-hidden />
+      <div className="mt-6 h-px bg-luxury-gold/20" aria-hidden />
       <footer className="mt-4">
-        <p className="text-sm font-semibold tracking-wide text-stone-950">
+        <p className="text-sm font-semibold tracking-wide text-luxury-cream">
           {name}
         </p>
         {detail ? (
-          <p className="mt-1 text-sm text-stone-500">{detail}</p>
+          <p className="mt-1 text-sm text-luxury-cream/65">{detail}</p>
         ) : null}
       </footer>
     </article>
@@ -365,10 +365,6 @@ export function ReviewsSection({
 
   return (
     <PublicSection id="reviews" surface="creamReviews">
-      <div
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_12%_22%,rgba(110,25,25,0.08),transparent_38%),radial-gradient(circle_at_88%_68%,rgba(251,191,36,0.12),transparent_36%)]"
-        aria-hidden
-      />
       <PublicSectionContainer>
         <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1.12fr_0.88fr] lg:items-center lg:gap-12 xl:gap-16">
           <div className="min-w-0 lg:max-w-none">
@@ -377,21 +373,22 @@ export function ReviewsSection({
                 className="h-px w-10 shrink-0 bg-brand-wine"
                 aria-hidden
               />
-              <PublicEyebrow tone="onCreamDark" tracking="wide">
+              <PublicEyebrow tone="onDarkSubtle" tracking="wide">
                 Gästebewertungen
               </PublicEyebrow>
             </div>
             <PublicSectionTitle
               as="h2"
               size="reviews"
-              className="mt-5 max-w-xl text-balance font-luxury-serif font-normal"
+              inverse
+              className="mt-5 max-w-xl text-balance font-luxury-serif font-normal text-luxury-cream"
             >
               Was unsere Gäste{" "}
               <span className="font-luxury-display text-luxury-bronze italic">
                 über uns sagen
               </span>
             </PublicSectionTitle>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg">
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-luxury-cream/75 sm:text-lg">
               {`Ehrliches italienisches Essen, herzliche Gastfreundschaft und entspannte Abende am Tisch bei ${restaurant.name}.`}
             </p>
 

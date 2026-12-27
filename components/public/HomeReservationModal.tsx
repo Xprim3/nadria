@@ -6,7 +6,23 @@ import type { HoursRow } from "@/lib/ordering/hours";
 import { useFocusTrap } from "@/lib/public/use-focus-trap";
 import { RESERVATION_FORM_ID } from "@/lib/public/reservation-request";
 import { cn } from "@/lib/cn";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { createPortal } from "react-dom";
+
+function useIsClient() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+}
 
 export function HomeReservationModal({
   open,
@@ -31,6 +47,7 @@ export function HomeReservationModal({
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
+  const isClient = useIsClient();
 
   useFocusTrap(panelRef, open && visible);
 
@@ -95,11 +112,11 @@ export function HomeReservationModal({
     focusTarget?.focus({ preventScroll: true });
   }, [open, visible]);
 
-  if (!open) return null;
+  if (!open || !isClient) return null;
 
-  return (
+  const overlay = (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center overscroll-contain p-4 sm:p-6"
+      className="public-viewport-overlay flex items-center justify-center overscroll-contain p-4 sm:p-6"
       role="presentation"
     >
       <button
@@ -162,4 +179,6 @@ export function HomeReservationModal({
       </div>
     </div>
   );
+
+  return createPortal(overlay, document.body);
 }

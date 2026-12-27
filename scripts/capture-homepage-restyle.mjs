@@ -6,13 +6,14 @@ const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3010";
 const OUT_DIR = process.env.OUT_DIR ?? "/opt/cursor/artifacts/homepage-restyle";
 const WIDTHS = [390, 768, 1440];
 
+const HOMEPAGE_LAB_PROMO_DISMISS_SIGNATURE =
+  "live-christmas|live-menu|live-pizza";
+
 /** @type {{ id: string; file: string }[]} */
 const SECTIONS = [
   { id: "top", file: "hero" },
+  { id: "about", file: "section-about" },
   { id: "teller", file: "section-teller" },
-  { id: "gallery", file: "section-gallery" },
-  { id: "kategorien", file: "section-kategorien" },
-  { id: "klassiker", file: "section-klassiker" },
   { id: "lieferung", file: "section-delivery" },
   { id: "reservations", file: "section-reservations" },
   { id: "reviews", file: "section-reviews" },
@@ -59,6 +60,12 @@ async function main() {
   for (const width of WIDTHS) {
     const height = width === 390 ? 844 : 900;
     const page = await browser.newPage({ viewport: { width, height } });
+    await page.addInitScript((signature) => {
+      localStorage.setItem(
+        "adriade-promo-modal-dismiss",
+        JSON.stringify({ at: Date.now(), signature, path: signature }),
+      );
+    }, HOMEPAGE_LAB_PROMO_DISMISS_SIGNATURE);
     await page.goto(`${BASE}/homepage-lab`, { waitUntil: "load", timeout: 120000 });
     await page.waitForTimeout(1500);
 
