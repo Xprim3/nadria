@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LegalConsentCheckbox } from "@/components/ordering/LegalConsentCheckbox";
 import type { PublicReservationSummary } from "@/lib/reservations/types";
 import {
   ORDERING_QTY_MINUS_BTN,
@@ -303,35 +303,18 @@ export function ReservationStepContact({
           placeholder="z. B. Kinderstuhl, Fensterplatz"
         />
       </label>
-      <label
-        className={cn(
-          "flex items-start gap-2 text-xs leading-relaxed",
-          tone === "dark" ? "text-stone-200" : "text-stone-700",
-        )}
-      >
-        <input
-          type="checkbox"
-          checked={legalAccepted}
-          onChange={(e) => setLegalAccepted(e.target.checked)}
-          className={cn(
-            "mt-0.5 size-4 shrink-0 rounded border",
-            tone === "dark"
-              ? "border-brand-gold-border/70 bg-brand-gold-soft/10 accent-brand-gold"
-              : undefined,
-          )}
-        />
-        <span>
-          Ich akzeptiere die{" "}
-          <Link href="/agb" className={reservationLinkClass(tone)}>
-            AGB
-          </Link>{" "}
-          und die{" "}
-          <Link href="/privacy" className={reservationLinkClass(tone)}>
-            Datenschutzerklärung
-          </Link>
-          .
-        </span>
-      </label>
+      <LegalConsentCheckbox
+        checked={legalAccepted}
+        onChange={setLegalAccepted}
+        tone={tone}
+        linkClassName={reservationLinkClass(tone)}
+        labelClassName={tone === "dark" ? "text-stone-200" : undefined}
+        checkboxClassName={
+          tone === "dark"
+            ? "border-brand-gold-border/70 bg-brand-gold-soft/10 accent-brand-gold"
+            : undefined
+        }
+      />
       {fieldErrors.legal ? (
         <p className={reservationErrorClass(tone)}>{fieldErrors.legal}</p>
       ) : null}
