@@ -85,7 +85,7 @@ export function buildThemedConfirmationHtml(
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:${EMAIL_COLORS.panelBg};border:1px solid ${EMAIL_COLORS.border};border-collapse:collapse;">
           <tr>
             <td align="center" style="padding:36px 28px 8px;">
-              <img src="${logoUrl}" width="120" height="120" alt="Pizzeria Adria" style="display:block;width:120px;height:120px;border:0;outline:none;text-decoration:none;" />
+              <img src="${logoUrl}" width="148" height="148" alt="Pizzeria Adria" style="display:block;width:148px;height:148px;margin:0 auto;border:0;outline:none;text-decoration:none;background-color:${EMAIL_COLORS.panelBg};" />
             </td>
           </tr>
           <tr>

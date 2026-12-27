@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import path from "node:path";
 import { describe, it } from "node:test";
+import sharp from "sharp";
 import { buildOrderConfirmationEmail } from "@/lib/email/order-confirmation";
 import { buildReservationConfirmationEmail } from "@/lib/email/reservation-confirmation";
 import {
@@ -50,6 +52,8 @@ describe("themed confirmation emails", () => {
     assert.match(email.html, new RegExp(EMAIL_RESTAURANT.phone));
     assert.match(email.html, new RegExp(EMAIL_RESTAURANT.email));
     assert.match(email.html, /src="https:\/\/adria\.example\/images\/email\/logo-gold\.png"/);
+    assert.equal((email.html.match(/<img\b/g) ?? []).length, 1);
+    assert.match(email.html, /<img[^>]+width="148" height="148"/);
     assert.doesNotMatch(email.html, /Mockup/);
     assert.doesNotMatch(email.html, /—/);
     assert.doesNotMatch(email.html, /<svg/i);
@@ -95,5 +99,26 @@ describe("themed confirmation emails", () => {
     assert.doesNotMatch(email.html, /Liefergebühr/);
     assert.match(email.html, /ca\. 25 Minuten/);
     assert.match(email.text, /Art: Abholung/);
+  });
+});
+
+describe("confirmation email logo asset", () => {
+  it("uses a high-resolution PNG with the panel background", async () => {
+    const file = path.join(process.cwd(), "public", CONFIRMATION_EMAIL_LOGO_PATH);
+    const { data, info } = await sharp(file)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    assert.equal(info.width, info.height);
+    assert.ok(info.width >= 148 * 2);
+    for (const [x, y] of [
+      [0, 0],
+      [info.width - 1, 0],
+      [0, info.height - 1],
+      [info.width - 1, info.height - 1],
+    ]) {
+      const i = (y * info.width + x) * info.channels;
+      const hex = data.subarray(i, i + 3).toString("hex");
+      assert.equal(`#${hex}`, EMAIL_COLORS.panelBg);
+    }
   });
 });
