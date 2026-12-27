@@ -2,6 +2,11 @@ import {
   formatReservationDateDe,
   formatReservationTimeDe,
 } from "@/lib/email/format-de";
+import {
+  buildConfirmationTextFooter,
+  buildThemedConfirmationHtml,
+  resolveConfirmationEmailLogoUrl,
+} from "@/lib/email/theme";
 
 export type ReservationConfirmationInput = {
   customerName: string;
@@ -9,6 +14,8 @@ export type ReservationConfirmationInput = {
   reservationDate: string;
   reservationTime: string;
   partySize: number;
+  /** Absolute logo URL override (preview / tests). */
+  logoUrl?: string;
 };
 
 export type BuiltEmail = {
@@ -26,6 +33,10 @@ export function buildReservationConfirmationEmail(
     input.partySize === 1 ? "1 Person" : `${input.partySize} Personen`;
 
   const subject = "Deine Reservierung bei Pizzeria Adria ist bestätigt";
+  const logoUrl =
+    input.logoUrl ??
+    resolveConfirmationEmailLogoUrl() ??
+    "https://example.invalid/images/email/logo-gold.png";
 
   const text = [
     `Hallo ${input.customerName},`,
@@ -39,30 +50,24 @@ export function buildReservationConfirmationEmail(
     "",
     "Wir freuen uns auf deinen Besuch.",
     "",
-    "Pizzeria Adria",
-    "Trier-Quint",
+    buildConfirmationTextFooter(),
   ].join("\n");
 
-  const html = `
-<p>Hallo ${escapeHtml(input.customerName)},</p>
-<p>wir haben deine Tischreservierung bestätigt.</p>
-<ul>
-  <li><strong>Reservierungsnummer:</strong> ${escapeHtml(input.reservationNumber)}</li>
-  <li><strong>Datum:</strong> ${escapeHtml(dateLabel)}</li>
-  <li><strong>Uhrzeit:</strong> ${escapeHtml(timeLabel)}</li>
-  <li><strong>Personen:</strong> ${escapeHtml(party)}</li>
-</ul>
-<p>Wir freuen uns auf deinen Besuch.</p>
-<p>Pizzeria Adria<br/>Trier-Quint</p>
-`.trim();
+  const html = buildThemedConfirmationHtml({
+    eyebrow: "Reservierung",
+    headline: "Tisch reserviert",
+    greetingName: input.customerName,
+    intro: "wir haben deine Tischreservierung bestätigt.",
+    closing: "Wir freuen uns auf deinen Besuch.",
+    logoUrl,
+    preheader: "Deine Tischreservierung bei Pizzeria Adria ist bestätigt.",
+    rows: [
+      { label: "Reservierungsnummer", value: input.reservationNumber },
+      { label: "Datum", value: dateLabel },
+      { label: "Uhrzeit", value: timeLabel },
+      { label: "Personen", value: party },
+    ],
+  });
 
   return { subject, html, text };
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }

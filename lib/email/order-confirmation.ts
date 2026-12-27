@@ -1,4 +1,10 @@
 import { formatPriceCentsDe } from "@/lib/email/format-de";
+import {
+  buildConfirmationTextFooter,
+  buildThemedConfirmationHtml,
+  resolveConfirmationEmailLogoUrl,
+  type EmailDetailRow,
+} from "@/lib/email/theme";
 import type { FulfillmentType } from "@/lib/ordering/types";
 
 export type OrderConfirmationInput = {
@@ -9,6 +15,8 @@ export type OrderConfirmationInput = {
   subtotalCents: number;
   deliveryFeeCents: number;
   totalCents: number;
+  /** Absolute logo URL override (preview / tests). */
+  logoUrl?: string;
 };
 
 export type BuiltEmail = {
@@ -22,23 +30,41 @@ export function buildOrderConfirmationEmail(
 ): BuiltEmail {
   const fulfillmentLabel =
     input.fulfillmentType === "delivery" ? "Lieferung" : "Abholung";
-  const etaLine =
+  const etaValue =
     input.estimatedMinutes != null && input.estimatedMinutes > 0
-      ? `Geschätzte Zeit: ca. ${input.estimatedMinutes} Minuten`
+      ? `ca. ${input.estimatedMinutes} Minuten`
       : null;
 
   const subject = "Deine Bestellung bei Pizzeria Adria ist bestätigt";
+  const logoUrl =
+    input.logoUrl ??
+    resolveConfirmationEmailLogoUrl() ??
+    "https://example.invalid/images/email/logo-gold.png";
 
-  const detailLines = [
-    `Bestellnummer: ${input.orderNumber}`,
-    `Art: ${fulfillmentLabel}`,
-    ...(etaLine ? [etaLine] : []),
-    `Zwischensumme: ${formatPriceCentsDe(input.subtotalCents)}`,
-    ...(input.fulfillmentType === "delivery"
-      ? [`Liefergebühr: ${formatPriceCentsDe(input.deliveryFeeCents)}`]
-      : []),
-    `Gesamt: ${formatPriceCentsDe(input.totalCents)}`,
+  const rows: EmailDetailRow[] = [
+    { label: "Bestellnummer", value: input.orderNumber },
+    { label: "Art", value: fulfillmentLabel },
   ];
+  if (etaValue) {
+    rows.push({ label: "Geschätzte Zeit", value: etaValue });
+  }
+  rows.push({
+    label: "Zwischensumme",
+    value: formatPriceCentsDe(input.subtotalCents),
+  });
+  if (input.fulfillmentType === "delivery") {
+    rows.push({
+      label: "Liefergebühr",
+      value: formatPriceCentsDe(input.deliveryFeeCents),
+    });
+  }
+  rows.push({
+    label: "Gesamt",
+    value: formatPriceCentsDe(input.totalCents),
+    emphasize: input.fulfillmentType === "delivery",
+  });
+
+  const detailLines = rows.map((row) => `${row.label}: ${row.value}`);
 
   const text = [
     `Hallo ${input.customerName},`,
@@ -49,35 +75,19 @@ export function buildOrderConfirmationEmail(
     "",
     "Vielen Dank und guten Appetit!",
     "",
-    "Pizzeria Adria",
-    "Trier-Quint",
+    buildConfirmationTextFooter(),
   ].join("\n");
 
-  const htmlDetails = detailLines
-    .map((line) => {
-      const [label, ...rest] = line.split(": ");
-      const value = rest.join(": ");
-      return `<li><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</li>`;
-    })
-    .join("\n  ");
-
-  const html = `
-<p>Hallo ${escapeHtml(input.customerName)},</p>
-<p>wir haben deine Bestellung angenommen und bereiten sie zu.</p>
-<ul>
-  ${htmlDetails}
-</ul>
-<p>Vielen Dank und guten Appetit!</p>
-<p>Pizzeria Adria<br/>Trier-Quint</p>
-`.trim();
+  const html = buildThemedConfirmationHtml({
+    eyebrow: "Bestellung",
+    headline: "Bestellung bestätigt",
+    greetingName: input.customerName,
+    intro: "wir haben deine Bestellung angenommen und bereiten sie zu.",
+    closing: "Vielen Dank und guten Appetit!",
+    logoUrl,
+    preheader: "Deine Bestellung bei Pizzeria Adria ist bestätigt.",
+    rows,
+  });
 
   return { subject, html, text };
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }
