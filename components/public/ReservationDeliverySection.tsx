@@ -11,7 +11,8 @@ const lieferandoUrl =
   "https://www.lieferando.de/en/menu/ristorante-pizzeria-adria-trier";
 const fallbackTelHref = "tel:+496519664588";
 const RESERVATION_DINING_PHOTO_SRC = "/images/about7.jpeg";
-const DELIVERY_BAND_PHOTO_SRC = "/images/hero-kitchen-poster.jpg";
+/** Decorative photorealistic food-prep backdrop (not a real Adria kitchen photo). */
+const DELIVERY_BAND_PHOTO_SRC = "/images/delivery-food-prep.jpg";
 
 const menuDishStack = [
   {
@@ -198,40 +199,40 @@ export function DeliveryOrderingSection({
           src={DELIVERY_BAND_PHOTO_SRC}
           alt=""
           fill
-          className="object-cover object-center"
+          className="object-cover object-[50%_42%]"
           sizes="100vw"
           priority={false}
         />
-        <div className="absolute inset-0 bg-[linear-gradient(105deg,rgba(12,8,5,0.88)_0%,rgba(12,8,5,0.72)_42%,rgba(12,8,5,0.55)_100%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_80%_at_18%_50%,rgba(12,8,5,0.35)_0%,transparent_70%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(12,8,5,0.42)_0%,rgba(12,8,5,0.52)_48%,rgba(12,8,5,0.62)_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_60%_at_50%_48%,rgba(12,8,5,0.38)_0%,rgba(12,8,5,0.12)_72%,transparent_100%)]" />
       </div>
 
       <div
-        className={`relative z-10 flex min-h-[22rem] items-center py-20 sm:min-h-[26rem] sm:py-24 lg:min-h-[30rem] lg:py-28 ${luxuryWrapClass}`}
+        className={`relative z-10 flex min-h-[22rem] items-center justify-center py-20 text-center sm:min-h-[26rem] sm:py-24 lg:min-h-[30rem] lg:py-28 ${luxuryWrapClass}`}
       >
-        <div className="max-w-2xl">
-          <LuxurySectionEyebrow>Online bestellen</LuxurySectionEyebrow>
+        <div className="mx-auto flex w-full max-w-2xl flex-col items-center">
+          <LuxurySectionEyebrow centered>Online bestellen</LuxurySectionEyebrow>
           <h2
             id="lieferung-title"
-            className="mt-4 font-luxury-serif text-[clamp(2rem,3.8vw,3.3rem)] leading-tight font-normal tracking-tight drop-shadow-[0_2px_18px_rgba(8,5,3,0.45)]"
+            className="mt-4 font-luxury-serif text-[clamp(2rem,3.8vw,3.3rem)] leading-tight font-normal tracking-tight text-balance drop-shadow-[0_2px_18px_rgba(8,5,3,0.55)]"
           >
             Lieferung &{" "}
             <span className="font-luxury-display text-luxury-gold italic">Abholung</span>
           </h2>
-          <p className="mt-5 max-w-xl font-luxury-sans text-base leading-relaxed text-luxury-cream/80 sm:text-[1.05rem]">
+          <p className="mt-5 max-w-xl font-luxury-sans text-base leading-relaxed text-pretty text-luxury-cream/88 sm:text-[1.05rem]">
             Bestelle frische Pizza, Pasta und mehr direkt online: zur Abholung im Restaurant oder bequem zur Lieferung, ohne Umwege.
           </p>
           <LuxuryPillLink href={orderHref} className="mt-7" external={!orderingEnabled}>
             Jetzt online bestellen
           </LuxuryPillLink>
-          <p className="mt-8 flex max-w-xl flex-wrap items-baseline gap-x-2.5 gap-y-1 font-luxury-sans text-sm leading-relaxed text-luxury-cream/70 sm:text-[0.95rem]">
+          <p className="mt-8 flex max-w-xl flex-wrap items-baseline justify-center gap-x-2.5 gap-y-1 font-luxury-sans text-sm leading-relaxed text-luxury-cream/78 sm:text-[0.95rem]">
             <a
               href={phoneLink}
-              className="text-luxury-cream/85 transition hover:text-luxury-gold"
+              className="text-luxury-cream/90 transition hover:text-luxury-gold"
             >
               {phoneText}
             </a>
-            <span className="text-luxury-gold/45" aria-hidden>
+            <span className="text-luxury-gold/50" aria-hidden>
               ·
             </span>
             <span>
