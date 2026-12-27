@@ -69,8 +69,8 @@ const LIGHTBOX_PHOTO_TRANSITION_MS = 280;
 const lightboxIconButtonClass =
   "inline-flex h-11 w-11 touch-manipulation sm:h-12 sm:w-12 items-center justify-center rounded-full border border-luxury-gold/40 bg-luxury-dark/75 text-luxury-cream backdrop-blur-md shadow-lg transition-colors hover:border-luxury-gold hover:bg-luxury-dark/90 hover:text-luxury-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze";
 
-const lightboxDialogMotionClass =
-  "motion-reduce:transition-none transition-opacity duration-300 ease-out";
+const lightboxContentScaleClass =
+  "motion-reduce:transition-none motion-reduce:transform-none origin-center transition-transform duration-300 ease-out";
 
 const lightboxPhotoCrossfadeClass =
   "motion-reduce:transition-none transition-opacity duration-[280ms] ease-out";
@@ -191,7 +191,10 @@ function GalleryLightbox({
   const item = items[index];
   const total = items.length;
   const touchStartX = useRef<number | null>(null);
-  const [dialogVisible, setDialogVisible] = useState(true);
+  const [contentEntered, setContentEntered] = useState(() =>
+    typeof window !== "undefined" ? prefersReducedMotion() : false,
+  );
+  const [closing, setClosing] = useState(false);
   const [crossfade, setCrossfade] = useState<PhotoCrossfade | null>(null);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const photoNavActiveRef = useRef(false);
@@ -215,16 +218,23 @@ function GalleryLightbox({
       return;
     }
 
-    setDialogVisible(false);
+    setClosing(true);
   }, [finishClose]);
 
   useEffect(() => {
-    if (dialogVisible || !exitRequestedRef.current) return;
+    if (prefersReducedMotion()) return;
 
-    if (lightboxExitDelayMs() === 0) {
-      queueMicrotask(() => finishClose());
-      return;
-    }
+    const outer = requestAnimationFrame(() => {
+      setContentEntered(true);
+    });
+
+    return () => {
+      cancelAnimationFrame(outer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!closing) return;
 
     exitTimerRef.current = setTimeout(() => {
       finishClose();
@@ -236,7 +246,7 @@ function GalleryLightbox({
         exitTimerRef.current = null;
       }
     };
-  }, [dialogVisible, finishClose]);
+  }, [closing, finishClose]);
 
   useEffect(
     () => () => {
@@ -453,25 +463,20 @@ function GalleryLightbox({
           ? "opacity-100"
           : "opacity-0";
 
-  const counterIndex = crossfade ? crossfade.toIndex : index;
+  const counterIndex = crossfade
+    ? crossfade.captionPhase === "to" && crossfade.showToCaption
+      ? crossfade.toIndex
+      : crossfade.fromIndex
+    : index;
   const incomingPhotoOpacityClass = crossfade?.showIncoming
     ? "opacity-100"
     : "opacity-0";
-  const dialogOpacityClass = dialogVisible ? "opacity-100" : "opacity-0";
+  const contentScaleClass =
+    contentEntered && !closing ? "scale-100" : "scale-[0.98]";
 
   return (
     <div
-      className={cn(
-        "fixed inset-0 z-[100] flex h-dvh items-center justify-center overscroll-contain touch-none bg-luxury-dark p-4 sm:p-6",
-        lightboxDialogMotionClass,
-        dialogOpacityClass,
-      )}
-      onTransitionEnd={(event) => {
-        if (event.target !== event.currentTarget) return;
-        if (event.propertyName !== "opacity") return;
-        if (dialogVisible || !exitRequestedRef.current) return;
-        finishClose();
-      }}
+      className="fixed inset-0 z-[100] flex h-dvh items-center justify-center overscroll-contain touch-none bg-luxury-dark p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Galerie Vollansicht"
@@ -496,14 +501,21 @@ function GalleryLightbox({
         onClick={requestClose}
         className={cn(
           lightboxIconButtonClass,
-          "absolute top-[max(1rem,env(safe-area-inset-top))] right-2.5 sm:right-4",
+          "absolute top-[max(1rem,env(safe-area-inset-top))] right-2.5 z-20 sm:right-4",
         )}
         aria-label="Schließen"
       >
         <IconClose />
       </button>
 
-      <div className="flex max-h-[min(85dvh,52rem)] w-full max-w-5xl flex-col items-center gap-4">
+      <div
+        className={cn(
+          "flex w-full max-w-5xl flex-col items-center gap-4",
+          lightboxContentScaleClass,
+          contentScaleClass,
+        )}
+      >
+        <div className="flex max-h-[min(85dvh,52rem)] w-full flex-col items-center gap-4">
         <div className="relative h-[min(70dvh,42rem)] w-full overflow-hidden">
           {crossfade ? (
             <>
@@ -583,6 +595,7 @@ function GalleryLightbox({
           <p className="font-luxury-sans text-sm tracking-[0.14em] text-luxury-cream/70 uppercase">
             {counterIndex + 1} / {total}
           </p>
+        </div>
         </div>
       </div>
     </div>
