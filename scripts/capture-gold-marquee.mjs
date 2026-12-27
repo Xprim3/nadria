@@ -45,16 +45,18 @@ async function main() {
       },
     });
 
-    const gallery = page.locator("#gallery");
-    const galleryBox = await gallery.boundingBox();
-    if (galleryBox) {
-      const orderCheck = await page.evaluate(() => {
-        const galleryEl = document.getElementById("gallery");
-        return galleryEl?.nextElementSibling?.id === "gold-marquee";
-      });
-      if (!orderCheck) {
-        throw new Error(`Gold marquee is not directly after gallery at ${width}px`);
-      }
+    const orderCheck = await page.evaluate(() => {
+      const tellerEl = document.getElementById("teller");
+      const scrollBand = tellerEl?.nextElementSibling;
+      return (
+        scrollBand?.id === "home-scroll-band" &&
+        scrollBand.nextElementSibling?.id === "gold-marquee"
+      );
+    });
+    if (!orderCheck) {
+      throw new Error(
+        `Expected #home-scroll-band then #gold-marquee after #teller at ${width}px`,
+      );
     }
 
     await page.close();

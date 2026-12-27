@@ -1,13 +1,11 @@
-"use client";
-
 import Image from "@/components/AppImage";
 import { LuxuryPillLink } from "@/components/public/luxury/LuxuryPillLink";
 import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEyebrow";
 import { luxuryWrapClass } from "@/components/public/luxury/styles";
-import { PublicInlineReservationForm } from "@/components/public/PublicInlineReservationForm";
+import { LuxuryReservePillButton } from "@/components/public/luxury/LuxuryReservePillButton";
 import type { OrderingReservationRestaurant } from "@/lib/data/ordering-storefront";
 import type { HoursRow } from "@/lib/ordering/hours";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 const lieferandoUrl =
   "https://www.lieferando.de/en/menu/ristorante-pizzeria-adria-trier";
@@ -91,6 +89,13 @@ const orderingHighlights = [
   "Direkt online bestellen für Abholung im Restaurant oder Lieferung",
   "Aktuelle Verfügbarkeit und Zeiten direkt im Bestellmenü",
   "Live-Bestellstatus nach der Aufgabe",
+] as const;
+
+/** Existing reservation copy (VisitPaths + AGB wording). */
+const reservationHighlights = [
+  "Reservieren Sie Ihren Tisch direkt über das Formular auf dieser Seite.",
+  "Eine über die Website gesendete Tischreservierung ist eine Anfrage.",
+  "Die Reservierung ist erst verbindlich, wenn wir sie bestätigen.",
 ] as const;
 
 export function RestaurantMenuSection({
@@ -210,62 +215,72 @@ export function DeliveryOrderingSection({
   );
 }
 
-export function HomeReservationSection({
+export function HomeReservationPromoSection({
   telHref,
-  hours,
-  slotIntervalMinutes,
-  restaurant,
 }: {
+  telHref: string | null;
+}) {
+  const phoneLink = telHref ?? fallbackTelHref;
+  const phoneText = displayPhoneFromTel(phoneLink);
+
+  return (
+    <section
+      id="reservations"
+      className="scroll-mt-header border-b border-luxury-bronze/25 py-18 text-luxury-cream sm:py-24 [background-image:linear-gradient(180deg,color-mix(in_srgb,#3a1410_86%,transparent),color-mix(in_srgb,#2c100d_86%,transparent))]"
+      aria-labelledby="reservations-title"
+    >
+      <div className={luxuryWrapClass}>
+        <SplitBlock
+          reverse
+          visual={
+            <SectionVisual
+              src={RESERVATION_SECTION_PHOTO_SRC}
+              alt="Gedeckter Tisch im Restaurant"
+              label="Im Restaurant"
+            />
+          }
+        >
+          <LuxurySectionEyebrow>Reservierung</LuxurySectionEyebrow>
+          <h2
+            id="reservations-title"
+            className="mt-4 font-luxury-serif text-[clamp(2rem,3.8vw,3.3rem)] leading-tight font-normal tracking-tight"
+          >
+            Tisch{" "}
+            <span className="font-luxury-display text-luxury-gold italic">reservieren</span>
+          </h2>
+          <p className="mt-5 max-w-xl font-luxury-sans text-base leading-relaxed text-luxury-cream/75 sm:text-[1.05rem]">
+            Reservieren Sie Ihren Tisch direkt über das Formular auf dieser Seite.
+          </p>
+          <LuxuryReservePillButton className="mt-7" />
+          <DotList items={reservationHighlights} />
+          <div className="mt-8 border-t border-luxury-gold/20 pt-6">
+            <LuxurySectionEyebrow className="text-[0.68rem]">
+              Im Restaurant
+            </LuxurySectionEyebrow>
+            <a
+              href={phoneLink}
+              className="mt-3 block font-luxury-serif text-[clamp(1.8rem,2.6vw,2.4rem)] text-luxury-cream transition hover:text-luxury-gold"
+            >
+              {phoneText}
+            </a>
+            <p className="mt-2 font-luxury-sans text-sm text-luxury-cream/75">
+              Für Tischreservierungen erreichen Sie uns telefonisch.
+            </p>
+          </div>
+        </SplitBlock>
+      </div>
+    </section>
+  );
+}
+
+/** @deprecated Use {@link HomeReservationPromoSection} plus {@link PublicReservationModalHost}. */
+export function HomeReservationSection(props: {
   telHref: string | null;
   hours: HoursRow[];
   slotIntervalMinutes: number;
   restaurant: OrderingReservationRestaurant;
 }) {
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
-
-  return (
-    <div id="reservations" className="scroll-mt-header">
-      <section className="relative overflow-hidden border-b border-luxury-bronze/25 py-12 text-white [overflow-anchor:none] sm:py-16 lg:py-20">
-        <div
-          className="pointer-events-none absolute inset-0 z-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${RESERVATION_SECTION_PHOTO_SRC})` }}
-          aria-hidden
-        />
-        <div className="pointer-events-none absolute inset-0 z-0" aria-hidden>
-          <Image
-            src={RESERVATION_SECTION_PHOTO_SRC}
-            alt=""
-            fill
-            unoptimized
-            className="object-cover object-center opacity-0"
-            sizes="100vw"
-            priority
-          />
-        </div>
-        <div
-          className="pointer-events-none absolute inset-0 z-[1] bg-[rgba(24,14,8,0.28)]"
-          aria-hidden
-        />
-        <div className={`${luxuryWrapClass} relative z-[2] flex justify-center py-4 sm:py-8`}>
-          <PublicInlineReservationForm
-            className="w-full max-w-xl sm:max-w-2xl lg:max-w-3xl"
-            hours={hours}
-            slotIntervalMinutes={slotIntervalMinutes}
-            restaurant={restaurant}
-            telHref={telHref}
-            customerName={customerName}
-            setCustomerName={setCustomerName}
-            customerPhone={customerPhone}
-            setCustomerPhone={setCustomerPhone}
-            customerEmail={customerEmail}
-            setCustomerEmail={setCustomerEmail}
-          />
-        </div>
-      </section>
-    </div>
-  );
+  return <HomeReservationPromoSection telHref={props.telHref} />;
 }
 
 /** @deprecated Use individual section exports in page order. Kept for compatibility. */

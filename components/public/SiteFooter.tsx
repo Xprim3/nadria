@@ -2,6 +2,7 @@ import { BRAND_LOGO_SRC } from "@/lib/brand-logo";
 import Link from "next/link";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import { isSafeHttpsUrlForRender } from "@/lib/validate-https-url";
+import { OpenReservationModalLink } from "@/components/public/OpenReservationModalLink";
 import { luxuryWrapClass } from "@/components/public/luxury/styles";
 
 const fallbackAddress = ["Koblenzer Str. 1F", "54293 Trier", "Deutschland"];
@@ -24,7 +25,7 @@ export function SiteFooter({
 }) {
   const footerNav = [
     { href: "#about", label: "Über uns" },
-    { href: "#gallery", label: "Galerie" },
+    { href: "#teller", label: "Teller" },
     { href: "#reviews", label: "Bewertungen" },
     { href: "#contact", label: "Kontakt" },
   ] as const;
@@ -150,9 +151,9 @@ export function SiteFooter({
                 </a>
               </p>
               <p>
-                <Link href="#reservations" className="transition hover:text-luxury-gold">
+                <OpenReservationModalLink className="transition hover:text-luxury-gold">
                   Tisch reservieren
-                </Link>
+                </OpenReservationModalLink>
               </p>
               <p>
                 <Link href="/bestellen" className="transition hover:text-luxury-gold">

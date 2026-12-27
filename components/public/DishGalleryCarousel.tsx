@@ -48,6 +48,16 @@ type DragState = {
   didDrag: boolean;
 };
 
+function setViewportDragMode(el: HTMLDivElement, dragging: boolean) {
+  if (dragging) {
+    el.style.scrollSnapType = "none";
+    el.style.scrollBehavior = "auto";
+  } else {
+    el.style.scrollSnapType = "";
+    el.style.scrollBehavior = "";
+  }
+}
+
 export function DishGalleryCarousel({
   dishes,
   unoptimizedImages = false,
@@ -57,9 +67,11 @@ export function DishGalleryCarousel({
 }) {
   const isClient = useIsClient();
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const isDraggingRef = useRef(false);
   const [itemsPerPage, setItemsPerPage] = useState(1);
   const dragRef = useRef<DragState | null>(null);
   const [activePage, setActivePage] = useState(0);
+  const [isPointerDragging, setIsPointerDragging] = useState(false);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -100,7 +112,7 @@ export function DishGalleryCarousel({
       el.scrollTo({ left: clamped * el.clientWidth, behavior: motion });
       setActivePage(clamped);
     },
-    [pageCount, viewportRef],
+    [pageCount],
   );
 
   useEffect(() => {
@@ -108,6 +120,7 @@ export function DishGalleryCarousel({
     if (!el) return;
 
     const onScroll = () => {
+      if (isDraggingRef.current) return;
       const width = el.clientWidth;
       if (width <= 0) return;
       const next = Math.round(el.scrollLeft / width);
@@ -116,7 +129,7 @@ export function DishGalleryCarousel({
 
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
-  }, [pageCount, viewportRef]);
+  }, [pageCount]);
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -128,6 +141,11 @@ export function DishGalleryCarousel({
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const el = viewportRef.current;
     if (!el || event.button !== 0) return;
+    if (dragRef.current) return;
+    event.preventDefault();
+    isDraggingRef.current = true;
+    setIsPointerDragging(true);
+    setViewportDragMode(el, true);
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -156,6 +174,9 @@ export function DishGalleryCarousel({
       el.releasePointerCapture(event.pointerId);
     }
     dragRef.current = null;
+    isDraggingRef.current = false;
+    setIsPointerDragging(false);
+    setViewportDragMode(el, false);
 
     const width = el.clientWidth;
     if (width <= 0) return;
@@ -179,6 +200,8 @@ export function DishGalleryCarousel({
     }
   };
 
+  const dualDesktop = itemsPerPage >= 2;
+
   return (
     <div className="relative">
       <div
@@ -188,36 +211,54 @@ export function DishGalleryCarousel({
         aria-label="Teller-Karussell"
         tabIndex={0}
         onKeyDown={onKeyDown}
-        onPointerDown={onPointerDown}
+        onPointerDownCapture={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
+        onDragStart={(event) => event.preventDefault()}
         className={cn(
-          "flex w-full max-w-full touch-pan-x snap-x snap-mandatory scroll-smooth overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-          "cursor-grab active:cursor-grabbing motion-reduce:scroll-auto",
+          "flex w-full max-w-full touch-pan-x overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          isPointerDragging
+            ? "snap-none scroll-auto cursor-grabbing"
+            : "snap-x snap-mandatory scroll-smooth cursor-grab",
+          "motion-reduce:scroll-auto",
           "select-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze",
+          "[&_img]:pointer-events-none [&_img]:[-webkit-user-drag:none]",
         )}
       >
-        {pages.map((pageDishes, pageIndex) => (
-          <div
-            key={`page-${pageIndex}`}
-            className="flex w-full shrink-0 snap-start snap-always items-stretch justify-center gap-4 px-[max(16px,calc((100vw-100%)/2))] py-[clamp(12px,2vw,28px)] sm:gap-5 sm:px-6 lg:px-10"
-            aria-hidden={isClient && pageIndex !== activePage ? true : undefined}
-          >
-            {pageDishes.map((dish, cardIndex) => (
-              <div
-                key={dish.title}
-                className="mx-auto w-full max-w-[min(560px,92vw)] flex-1"
-              >
-                <GalleryDishCard
-                  dish={dish}
-                  unoptimizedImages={unoptimizedImages}
-                  priority={pageIndex === 0 && cardIndex === 0}
-                />
-              </div>
-            ))}
-          </div>
-        ))}
+        {pages.map((pageDishes, pageIndex) => {
+          const isDualPage = dualDesktop && pageDishes.length >= 2;
+          return (
+            <div
+              key={`page-${pageIndex}`}
+              data-dish-page
+              className={cn(
+                "w-full shrink-0 items-stretch py-[clamp(12px,2vw,28px)]",
+                isPointerDragging ? "snap-none" : "snap-start snap-always",
+                isDualPage
+                  ? "grid grid-cols-1 gap-5 px-[max(16px,calc((100vw-100%)/2))] sm:px-6 lg:mx-auto lg:w-full lg:max-w-[1180px] lg:grid-cols-2 lg:gap-6 lg:px-10"
+                  : "flex justify-center gap-4 px-[max(16px,calc((100vw-100%)/2))] sm:gap-5 sm:px-6 lg:px-10",
+              )}
+              aria-hidden={isClient && pageIndex !== activePage ? true : undefined}
+            >
+              {pageDishes.map((dish, cardIndex) => (
+                <div
+                  key={dish.title}
+                  className={cn(
+                    "min-w-0 w-full",
+                    isDualPage ? "" : "mx-auto max-w-[min(560px,92vw)]",
+                  )}
+                >
+                  <GalleryDishCard
+                    dish={dish}
+                    unoptimizedImages={unoptimizedImages}
+                    priority={pageIndex === 0 && cardIndex === 0}
+                  />
+                </div>
+              ))}
+            </div>
+          );
+        })}
       </div>
       {pageCount > 1 ? (
         <div

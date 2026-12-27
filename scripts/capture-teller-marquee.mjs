@@ -48,25 +48,24 @@ async function main() {
       path: path.join(OUT_DIR, `section-teller-${width}.png`),
     });
 
-    await scrollToId(page, "gallery", 8);
-    await page.waitForTimeout(500);
-    const galleryBox = await page.locator("#gallery").boundingBox();
-    const marqueeBand = page.locator("#gallery").locator("xpath=following-sibling::*[1]");
+    const marqueeBand = page.locator("#gold-marquee");
+    await marqueeBand.waitFor({ state: "attached", timeout: 60000 });
+    await marqueeBand.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    const tellerBox = await page.locator("#teller").boundingBox();
     const marqueeBox = await marqueeBand.boundingBox().catch(() => null);
-    if (galleryBox && marqueeBox) {
-      const clip = {
-        x: 0,
-        y: Math.max(0, galleryBox.y - 40),
-        width,
-        height: Math.min(
-          height,
-          marqueeBox.y + marqueeBox.height - galleryBox.y + 80,
-        ),
-      };
-      await page.screenshot({
-        path: path.join(OUT_DIR, `section-gallery-marquee-${width}.png`),
-        clip,
-      });
+    if (tellerBox && marqueeBox) {
+      const clipY = Math.max(0, marqueeBox.y - Math.min(220, tellerBox.height * 0.35));
+      const clipHeight = Math.min(
+        height - clipY,
+        marqueeBox.y + marqueeBox.height - clipY + 32,
+      );
+      if (clipHeight > 48) {
+        await page.screenshot({
+          path: path.join(OUT_DIR, `section-teller-marquee-${width}.png`),
+          clip: { x: 0, y: clipY, width, height: clipHeight },
+        });
+      }
     }
 
     await page.close();
@@ -81,7 +80,46 @@ async function main() {
   await carousel.waitFor({ state: "visible", timeout: 60000 });
   const before = await carousel.evaluate((el) => el.scrollLeft);
 
-  const box = await carousel.boundingBox();
+  const dishPhoto = dragPage.locator("#teller img").first();
+  await dishPhoto.waitFor({ state: "attached", timeout: 15000 }).catch(() => {});
+  const photoBox = await dishPhoto.boundingBox().catch(() => null);
+  const box = (await carousel.boundingBox()) ?? undefined;
+  if (photoBox && box) {
+    const photoY = photoBox.y + photoBox.height * 0.5;
+    const photoStartX = photoBox.x + photoBox.width * 0.7;
+    const photoDragX = photoStartX - 120;
+    await carousel.dispatchEvent("pointerdown", {
+      pointerId: 7,
+      button: 0,
+      clientX: photoStartX,
+      clientY: photoY,
+      bubbles: true,
+    });
+    await carousel.dispatchEvent("pointermove", {
+      pointerId: 7,
+      clientX: photoDragX,
+      clientY: photoY,
+      bubbles: true,
+    });
+    const scrollAfterPhotoDrag = await carousel.evaluate((el) => el.scrollLeft);
+    if (scrollAfterPhotoDrag < 12) {
+      throw new Error(
+        `Expected immediate scroll follow when dragging from dish photo; scrollLeft=${scrollAfterPhotoDrag}`,
+      );
+    }
+    console.log(`Photo drag follow OK: scrollLeft=${scrollAfterPhotoDrag}`);
+    await carousel.dispatchEvent("pointerup", {
+      pointerId: 7,
+      clientX: photoDragX,
+      clientY: photoY,
+      bubbles: true,
+    });
+    await carousel.evaluate((el) => {
+      el.scrollLeft = 0;
+    });
+    await dragPage.waitForTimeout(300);
+  }
+
   if (box) {
     const y = box.y + box.height * 0.5;
     const startX = box.x + box.width * 0.75;
@@ -193,7 +231,7 @@ async function main() {
   await dragPage.close();
 
   await browser.close();
-  console.log(`Saved Teller / gallery-marquee screenshots to ${OUT_DIR}`);
+  console.log(`Saved Teller / marquee screenshots to ${OUT_DIR}`);
 }
 
 main().catch((err) => {

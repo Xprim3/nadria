@@ -1,5 +1,4 @@
 import { DishGalleryCarousel } from "@/components/public/DishGalleryCarousel";
-import { LuxuryPillLink } from "@/components/public/luxury/LuxuryPillLink";
 import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEyebrow";
 import { luxuryWrapClass } from "@/components/public/luxury/styles";
 import type { ShowcaseDish } from "@/lib/public/homepage-showcase";
@@ -33,11 +32,6 @@ export function DishSliderSection({
       </div>
       <div className="mt-10 sm:mt-12 lg:mt-14">
         <DishGalleryCarousel dishes={dishes} unoptimizedImages={unoptimizedImages} />
-      </div>
-      <div className={`${luxuryWrapClass} mt-8 flex justify-center sm:mt-10`}>
-        <LuxuryPillLink variant="outline" href="#gallery">
-          Zur Galerie
-        </LuxuryPillLink>
       </div>
     </section>
   );

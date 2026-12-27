@@ -1,0 +1,165 @@
+"use client";
+
+import { PublicInlineReservationForm } from "@/components/public/PublicInlineReservationForm";
+import type { OrderingReservationRestaurant } from "@/lib/data/ordering-storefront";
+import type { HoursRow } from "@/lib/ordering/hours";
+import { useFocusTrap } from "@/lib/public/use-focus-trap";
+import { RESERVATION_FORM_ID } from "@/lib/public/reservation-request";
+import { cn } from "@/lib/cn";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+
+export function HomeReservationModal({
+  open,
+  onClose,
+  telHref,
+  hours,
+  slotIntervalMinutes,
+  restaurant,
+}: {
+  open: boolean;
+  onClose: () => void;
+  telHref: string | null;
+  hours: HoursRow[];
+  slotIntervalMinutes: number;
+  restaurant: OrderingReservationRestaurant;
+}) {
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const [visible, setVisible] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+
+  useFocusTrap(panelRef, open && visible);
+
+  const handleClose = useCallback(() => {
+    setVisible(false);
+    window.setTimeout(() => {
+      onClose();
+      const previous = restoreFocusRef.current;
+      restoreFocusRef.current = null;
+      if (previous && document.contains(previous)) {
+        previous.focus({ preventScroll: true });
+      }
+    }, 180);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) {
+      setVisible(false);
+      return;
+    }
+    restoreFocusRef.current = document.activeElement as HTMLElement | null;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduceMotion) {
+      setVisible(true);
+    } else {
+      const id = requestAnimationFrame(() => {
+        requestAnimationFrame(() => setVisible(true));
+      });
+      return () => cancelAnimationFrame(id);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !visible) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        handleClose();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, visible, handleClose]);
+
+  useEffect(() => {
+    if (!open || !visible) return;
+    const focusTarget =
+      closeButtonRef.current ??
+      panelRef.current?.querySelector<HTMLElement>(`#${RESERVATION_FORM_ID}`) ??
+      panelRef.current;
+    focusTarget?.focus({ preventScroll: true });
+  }, [open, visible]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center overscroll-contain p-4 sm:p-6"
+      role="presentation"
+    >
+      <button
+        type="button"
+        className={cn(
+          "absolute inset-0 touch-manipulation bg-[rgba(12,8,6,0.72)] backdrop-blur-[3px] transition-opacity duration-200",
+          visible ? "opacity-100" : "opacity-0",
+        )}
+        aria-label="Reservierungsdialog schließen"
+        onClick={handleClose}
+      />
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={cn(
+          "relative z-10 flex max-h-[min(92dvh,920px)] w-full max-w-[min(42rem,calc(100vw-2rem))] flex-col transition-[opacity,transform] duration-200 ease-out",
+          visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[0.98] opacity-0",
+        )}
+      >
+        <button
+          ref={closeButtonRef}
+          type="button"
+          onClick={handleClose}
+          className="absolute top-3 right-3 z-20 flex h-10 w-10 touch-manipulation items-center justify-center rounded-full border border-luxury-gold/45 bg-luxury-dark/90 text-luxury-cream shadow-lg transition hover:border-luxury-gold hover:text-luxury-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-luxury-gold sm:top-4 sm:right-4"
+          aria-label="Schließen"
+        >
+          <svg
+            className="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={1.75}
+            aria-hidden
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+        <h2 id={titleId} className="sr-only">
+          Tisch reservieren
+        </h2>
+        <div className="min-h-0 overflow-y-auto overscroll-contain rounded-[22px] sm:rounded-[26px]">
+          <PublicInlineReservationForm
+            className="w-full shadow-none"
+            hours={hours}
+            slotIntervalMinutes={slotIntervalMinutes}
+            restaurant={restaurant}
+            telHref={telHref}
+            customerName={customerName}
+            setCustomerName={setCustomerName}
+            customerPhone={customerPhone}
+            setCustomerPhone={setCustomerPhone}
+            customerEmail={customerEmail}
+            setCustomerEmail={setCustomerEmail}
+            embedded={false}
+            onRequestClose={handleClose}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

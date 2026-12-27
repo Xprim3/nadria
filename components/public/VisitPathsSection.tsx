@@ -1,4 +1,5 @@
 import { LuxuryPillLink } from "@/components/public/luxury/LuxuryPillLink";
+import { LuxuryReservePillButton } from "@/components/public/luxury/LuxuryReservePillButton";
 import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEyebrow";
 import { luxuryWrapClass } from "@/components/public/luxury/styles";
 
@@ -34,9 +35,7 @@ export function VisitPathsSection({ orderingEnabled }: { orderingEnabled: boolea
             <p className="mt-3 max-w-md font-luxury-sans text-sm leading-relaxed text-luxury-cream/75 sm:text-base">
               Reservieren Sie Ihren Tisch direkt über das Formular auf dieser Seite.
             </p>
-            <LuxuryPillLink href="#reservations" className="mt-8 w-full sm:w-auto">
-              Tisch reservieren
-            </LuxuryPillLink>
+            <LuxuryReservePillButton className="mt-8 w-full sm:w-auto" />
           </article>
           <article className="flex flex-col rounded-[20px] border border-luxury-gold/25 bg-[rgba(255,247,235,0.02)] p-7 sm:p-10">
             <p className="font-luxury-sans text-[0.72rem] tracking-[0.26em] text-luxury-gold uppercase">

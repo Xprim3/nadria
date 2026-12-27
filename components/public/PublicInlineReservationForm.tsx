@@ -62,6 +62,8 @@ export function PublicInlineReservationForm({
   customerEmail,
   setCustomerEmail,
   className,
+  embedded = true,
+  onRequestClose,
 }: {
   hours: HoursRow[];
   slotIntervalMinutes: number;
@@ -74,6 +76,9 @@ export function PublicInlineReservationForm({
   customerEmail: string;
   setCustomerEmail: (v: string) => void;
   className?: string;
+  /** When false (modal), skip inline page scroll anchoring. */
+  embedded?: boolean;
+  onRequestClose?: () => void;
 }) {
   const inlineScrollAnchorRef = useRef<ReturnType<
     typeof captureInlineReservationScrollAnchor
@@ -120,6 +125,7 @@ export function PublicInlineReservationForm({
   };
 
   useEffect(() => {
+    if (!embedded) return;
     let timer: number | undefined;
     const onScroll = () => {
       if (timer) window.clearTimeout(timer);
@@ -131,10 +137,10 @@ export function PublicInlineReservationForm({
       window.removeEventListener("scroll", onScroll);
       if (timer) window.clearTimeout(timer);
     };
-  }, [reservationSubmitting, reservationResult]);
+  }, [embedded, reservationSubmitting, reservationResult]);
 
   useEffect(() => {
-    if (!reservationResult) return;
+    if (!embedded || !reservationResult) return;
     const anchor = inlineScrollAnchorRef.current;
     if (!anchor) return;
     const restore = () => restoreInlineReservationScrollAnchor(anchor);
@@ -147,7 +153,7 @@ export function PublicInlineReservationForm({
       for (const id of timers) window.clearTimeout(id);
       window.clearTimeout(stopId);
     };
-  }, [reservationResult]);
+  }, [embedded, reservationResult]);
 
   const panelClass = cn(
     "scroll-mt-header [overflow-anchor:none] outline-none",
@@ -178,6 +184,7 @@ export function PublicInlineReservationForm({
           onDone={() => {
             confirmPanelMinHeightRef.current = null;
             resetForm();
+            onRequestClose?.();
           }}
           tone="dark"
         />
@@ -194,9 +201,11 @@ export function PublicInlineReservationForm({
         event.preventDefault();
         const panel = event.currentTarget;
         confirmPanelMinHeightRef.current = panel.offsetHeight;
-        if (!inlineScrollAnchorRef.current) rememberScrollAnchor();
-        const anchor = inlineScrollAnchorRef.current;
-        if (anchor) scheduleInlineReservationScrollRestore(anchor);
+        if (embedded) {
+          if (!inlineScrollAnchorRef.current) rememberScrollAnchor();
+          const anchor = inlineScrollAnchorRef.current;
+          if (anchor) scheduleInlineReservationScrollRestore(anchor);
+        }
         handleCombinedSubmit();
       }}
       className={cn(panelClass, "px-6 py-10 sm:px-10 sm:py-12")}

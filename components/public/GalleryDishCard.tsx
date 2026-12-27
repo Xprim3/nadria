@@ -28,11 +28,13 @@ export function GalleryDishCard({
           src={dish.imageUrl}
           alt={dish.alt}
           fill
-          className="object-cover"
+          className="pointer-events-none object-cover select-none [-webkit-user-drag:none]"
           sizes="(min-width: 1024px) 560px, 88vw"
           loading={priority ? "eager" : "lazy"}
           priority={priority}
           unoptimized={useRemote}
+          draggable={false}
+          onDragStart={(event) => event.preventDefault()}
         />
         <div
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-luxury-dark/90 via-luxury-dark/25 to-transparent"
