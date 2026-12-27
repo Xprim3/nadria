@@ -12,15 +12,13 @@ import {
 import { createPortal } from "react-dom";
 import { ActiveOrderHeaderButton } from "@/components/ordering/ActiveOrderHeaderButton";
 import {
-  luxuryBrandLeadClass,
-  luxuryBrandSubClass,
   luxuryHeaderOrderBtnClass,
   luxuryNav,
   luxuryNavLinkClass,
   luxuryPhoneLinkClass,
   luxuryWrapClass,
 } from "@/components/public/luxury/styles";
-import { getHeaderBrand } from "@/lib/brand-name";
+import { HeroGoldLineLogo } from "@/components/public/HeroGoldLineLogo";
 import { cn } from "@/lib/cn";
 
 const PHONE_DISPLAY = "0651 966 45 88";
@@ -48,14 +46,10 @@ function MobileMenuDrawer({
   open,
   onClose,
   panelId,
-  brandLead,
-  brandSub,
 }: {
   open: boolean;
   onClose: () => void;
   panelId: string;
-  brandLead: string;
-  brandSub: string;
 }) {
   const nav = luxuryNav;
   const canUseDom = useSyncExternalStore(
@@ -108,10 +102,7 @@ function MobileMenuDrawer({
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-luxury-gold/25 px-5 py-3 pr-[max(1.25rem,env(safe-area-inset-right,1.25rem))] pl-[max(1.25rem,env(safe-area-inset-left,1.25rem))] sm:gap-3">
           <div className="min-w-0 flex-1 pr-1">
-            <p className={cn(luxuryBrandLeadClass(true), "text-[1.875rem] sm:text-[2.25rem]")}>
-              {brandLead}
-            </p>
-            <p className={cn(luxuryBrandSubClass(true), "mt-1.5")}>{brandSub}</p>
+            <HeroGoldLineLogo className="h-[2.65rem] w-[2.65rem] sm:h-[3rem] sm:w-[3rem]" />
           </div>
           <button
             type="button"
@@ -154,7 +145,6 @@ export function SiteHeader({
   restaurantName: string;
   orderingEnabled?: boolean;
 }) {
-  const { lead: brandLead, sub: brandSub } = getHeaderBrand();
   const [menuOpen, setMenuOpen] = useState(false);
   const panelId = useId();
   const headerRef = useRef<HTMLElement | null>(null);
@@ -216,11 +206,10 @@ export function SiteHeader({
           <div className="flex min-h-[4.25rem] min-w-0 items-center justify-between gap-2 min-[360px]:min-h-[4.5rem] min-[360px]:gap-2.5 sm:min-h-[5rem] sm:gap-3 lg:min-h-[6.5rem]">
             <a
               href="#top"
-              className="luxury-hero-focus flex min-w-0 max-w-[46%] shrink flex-col touch-manipulation min-[360px]:max-w-[50%] sm:max-w-none"
+              className="luxury-hero-focus flex shrink-0 touch-manipulation"
               aria-label={restaurantName}
             >
-              <span className={luxuryBrandLeadClass(true)}>{brandLead}</span>
-              <span className={luxuryBrandSubClass(true)}>{brandSub}</span>
+              <HeroGoldLineLogo className="h-[2.35rem] w-[2.35rem] min-[360px]:h-[2.5rem] min-[360px]:w-[2.5rem] sm:h-[2.75rem] sm:w-[2.75rem] lg:h-[3.35rem] lg:w-[3.35rem]" />
             </a>
 
             <nav
@@ -273,13 +262,7 @@ export function SiteHeader({
         </div>
       </header>
 
-      <MobileMenuDrawer
-        open={menuOpen}
-        onClose={closeMenu}
-        panelId={panelId}
-        brandLead={brandLead}
-        brandSub={brandSub}
-      />
+      <MobileMenuDrawer open={menuOpen} onClose={closeMenu} panelId={panelId} />
     </>
   );
 }
