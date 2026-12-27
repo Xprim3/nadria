@@ -1,7 +1,13 @@
 "use client";
 
 import { cn } from "@/lib/cn";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 /** Same subline as the homepage hero — no new marketing copy. */
 export const HOME_SCROLL_REVEAL_COPY =
@@ -30,7 +36,15 @@ export function HomeScrollRevealBand({
   const showOverlay = Boolean(overlayText?.trim());
   const bandRef = useRef<HTMLElement | null>(null);
   const [shadowProgress, setShadowProgress] = useState(0.5);
-  const [reduceMotion, setReduceMotion] = useState(true);
+  const reduceMotion = useSyncExternalStore(
+    (onStoreChange) => {
+      const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+      mq.addEventListener("change", onStoreChange);
+      return () => mq.removeEventListener("change", onStoreChange);
+    },
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => true,
+  );
 
   const measure = () => {
     const band = bandRef.current;
@@ -41,8 +55,6 @@ export function HomeScrollRevealBand({
   };
 
   useLayoutEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduceMotion(mq.matches);
     measure();
     window.addEventListener("resize", measure, { passive: true });
     return () => window.removeEventListener("resize", measure);

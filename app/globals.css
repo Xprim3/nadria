@@ -236,6 +236,26 @@ body > .public-viewport-overlay {
   z-index: 60;
 }
 
+@keyframes home-reservation-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes home-reservation-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* clip (not hidden) avoids breaking position: sticky on descendants in WebKit. */
 html {
   scroll-behavior: smooth;

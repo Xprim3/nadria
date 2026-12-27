@@ -192,12 +192,10 @@ export function useReservationCheckout(params: UseReservationCheckoutParams) {
               ? body.message
               : "Reservierung konnte nicht gesendet werden.";
         setReservationError(errMsg);
-        if (params.inlineScrollAnchorRef) params.inlineScrollAnchorRef.current = null;
         return;
       }
       if (!body || !("reservationNumber" in body)) {
         setReservationError("Unerwartete Antwort vom Server.");
-        if (params.inlineScrollAnchorRef) params.inlineScrollAnchorRef.current = null;
         return;
       }
       if (params.initializeOnMount) {
@@ -208,7 +206,6 @@ export function useReservationCheckout(params: UseReservationCheckoutParams) {
       }
     } catch {
       setReservationError("Netzwerkfehler. Bitte versuche es erneut.");
-      if (params.inlineScrollAnchorRef) params.inlineScrollAnchorRef.current = null;
     } finally {
       setReservationSubmitting(false);
     }

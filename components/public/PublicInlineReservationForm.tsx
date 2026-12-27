@@ -12,7 +12,7 @@ import {
 } from "@/lib/public/inline-reservation-scroll";
 import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEyebrow";
 import { RESERVATION_FORM_ID } from "@/lib/public/reservation-request";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 const ORDERING_TOUCH = "touch-manipulation";
@@ -117,7 +117,9 @@ export function PublicInlineReservationForm({
     restaurantAddressLine,
   } = checkout;
 
-  const confirmPanelMinHeightRef = useRef<number | null>(null);
+  const [confirmPanelMinHeight, setConfirmPanelMinHeight] = useState<
+    number | null
+  >(null);
 
   const rememberScrollAnchor = () => {
     if (reservationSubmitting || reservationResult) return;
@@ -155,6 +157,11 @@ export function PublicInlineReservationForm({
     };
   }, [embedded, reservationResult]);
 
+  useEffect(() => {
+    if (!reservationError) return;
+    inlineScrollAnchorRef.current = null;
+  }, [reservationError]);
+
   const panelClass = cn(
     "scroll-mt-header [overflow-anchor:none] outline-none text-luxury-cream",
     embedded
@@ -173,8 +180,8 @@ export function PublicInlineReservationForm({
           embedded ? "px-6 py-10 sm:px-10 sm:py-12" : "px-0 py-2 sm:py-4",
         )}
         style={
-          confirmPanelMinHeightRef.current
-            ? { minHeight: confirmPanelMinHeightRef.current }
+          confirmPanelMinHeight
+            ? { minHeight: confirmPanelMinHeight }
             : undefined
         }
       >
@@ -185,7 +192,7 @@ export function PublicInlineReservationForm({
           telHref={telHref}
           phone={restaurant.phone}
           onDone={() => {
-            confirmPanelMinHeightRef.current = null;
+            setConfirmPanelMinHeight(null);
             resetForm();
             onRequestClose?.();
           }}
@@ -203,7 +210,7 @@ export function PublicInlineReservationForm({
       onSubmit={(event) => {
         event.preventDefault();
         const panel = event.currentTarget;
-        confirmPanelMinHeightRef.current = panel.offsetHeight;
+        setConfirmPanelMinHeight(panel.offsetHeight);
         if (embedded) {
           if (!inlineScrollAnchorRef.current) rememberScrollAnchor();
           const anchor = inlineScrollAnchorRef.current;

@@ -43,16 +43,27 @@ export function HomeReservationModal({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
-  const [visible, setVisible] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [openCycle, setOpenCycle] = useState(open);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const isClient = useIsClient();
 
-  useFocusTrap(panelRef, open && visible);
+  // Adjust local exit state when the controlled `open` prop changes (no effect setState).
+  if (open !== openCycle) {
+    setOpenCycle(open);
+    if (open) {
+      setClosing(false);
+    }
+  }
+
+  const visible = open && !closing;
+
+  useFocusTrap(panelRef, visible);
 
   const handleClose = useCallback(() => {
-    setVisible(false);
+    setClosing(true);
     window.setTimeout(() => {
       onClose();
       const previous = restoreFocusRef.current;
@@ -64,22 +75,8 @@ export function HomeReservationModal({
   }, [onClose]);
 
   useEffect(() => {
-    if (!open) {
-      setVisible(false);
-      return;
-    }
+    if (!open) return;
     restoreFocusRef.current = document.activeElement as HTMLElement | null;
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reduceMotion) {
-      setVisible(true);
-    } else {
-      const id = requestAnimationFrame(() => {
-        requestAnimationFrame(() => setVisible(true));
-      });
-      return () => cancelAnimationFrame(id);
-    }
   }, [open]);
 
   useEffect(() => {
@@ -92,7 +89,7 @@ export function HomeReservationModal({
   }, [open]);
 
   useEffect(() => {
-    if (!open || !visible) return;
+    if (!visible) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -101,16 +98,16 @@ export function HomeReservationModal({
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, visible, handleClose]);
+  }, [visible, handleClose]);
 
   useEffect(() => {
-    if (!open || !visible) return;
+    if (!visible) return;
     const focusTarget =
       closeButtonRef.current ??
       panelRef.current?.querySelector<HTMLElement>(`#${RESERVATION_FORM_ID}`) ??
       panelRef.current;
     focusTarget?.focus({ preventScroll: true });
-  }, [open, visible]);
+  }, [visible]);
 
   if (!open || !isClient) return null;
 
@@ -122,8 +119,10 @@ export function HomeReservationModal({
       <button
         type="button"
         className={cn(
-          "absolute inset-0 touch-manipulation bg-[rgba(12,8,6,0.72)] backdrop-blur-[3px] transition-opacity duration-200",
-          visible ? "opacity-100" : "opacity-0",
+          "absolute inset-0 touch-manipulation bg-[rgba(12,8,6,0.72)] backdrop-blur-[3px]",
+          closing
+            ? "opacity-0 transition-opacity duration-200 motion-reduce:transition-none"
+            : "animate-[home-reservation-overlay-in_200ms_ease-out_forwards] motion-reduce:animate-none motion-reduce:opacity-100",
         )}
         aria-label="Reservierungsdialog schließen"
         onClick={handleClose}
@@ -136,8 +135,9 @@ export function HomeReservationModal({
         className={cn(
           "relative z-10 flex h-[100dvh] max-h-[100dvh] w-full flex-col",
           "bg-luxury-dark text-luxury-cream",
-          "transition-[opacity,transform] duration-200 ease-out",
-          visible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
+          closing
+            ? "translate-y-3 opacity-0 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none motion-reduce:translate-y-0"
+            : "animate-[home-reservation-panel-in_200ms_ease-out_forwards] motion-reduce:animate-none motion-reduce:translate-y-0 motion-reduce:opacity-100",
         )}
       >
         <button

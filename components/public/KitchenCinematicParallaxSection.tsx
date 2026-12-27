@@ -90,10 +90,7 @@ export function KitchenCinematicParallaxSection({
   }, [reduceMotion, useFixedBg]);
 
   useEffect(() => {
-    if (reduceMotion) {
-      setRevealed(true);
-      return;
-    }
+    if (reduceMotion) return;
     const target = contentRef.current;
     if (!target) return;
     const observer = new IntersectionObserver(
