@@ -95,10 +95,14 @@ export function DishGalleryCarousel({
 
       setActiveIndex(clamped);
       const motion = prefersReducedMotion() ? "auto" : behavior;
-      slide.scrollIntoView({
+      // Horizontal-only: never use scrollIntoView — it also scrolls the page
+      // vertically to the gallery on mount / snap / resize.
+      const slideCenter = slide.offsetLeft + slide.offsetWidth / 2;
+      const left = Math.max(0, slideCenter - el.clientWidth / 2);
+      el.scrollTo({
+        left,
+        top: 0,
         behavior: motion === "smooth" ? "smooth" : "instant",
-        inline: "center",
-        block: "nearest",
       });
     },
     [dishCount],
