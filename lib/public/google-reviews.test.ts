@@ -6,6 +6,8 @@ import {
   DEFAULT_GOOGLE_RATING,
   DEFAULT_GOOGLE_REVIEW_COUNT,
   formatGermanRating,
+  formatGoogleGuestRatedLineDe,
+  formatGoogleReviewAttributionDe,
   formatGoogleReviewBasisLabelDe,
   formatGoogleReviewCountLabelDe,
   formatGuestbookSharedCountLine,
@@ -43,6 +45,25 @@ describe("formatGoogleReviewBasisLabelDe", () => {
     assert.equal(
       formatGoogleReviewBasisLabelDe(376),
       "Basierend auf 376 Google-Bewertungen",
+    );
+  });
+});
+
+describe("formatGoogleGuestRatedLineDe", () => {
+  it("formats the centered guest-count line", () => {
+    assert.equal(
+      formatGoogleGuestRatedLineDe(376),
+      "Bewertet von 376 Gästen auf Google",
+    );
+    assert.equal(formatGoogleGuestRatedLineDe(1), "Bewertet von 1 Gast auf Google");
+  });
+});
+
+describe("formatGoogleReviewAttributionDe", () => {
+  it("uppercases the reviewer for the gold attribution line", () => {
+    assert.equal(
+      formatGoogleReviewAttributionDe("Steffen Engler"),
+      "STEFFEN ENGLER · GOOGLE-BEWERTUNG",
     );
   });
 });

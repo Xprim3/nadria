@@ -21,6 +21,7 @@ import {
   homepageLabHoursByDay,
   homepageLabReservationRestaurant,
   homepageLabRestaurant,
+  homepageLabReviews,
 } from "@/lib/dev/homepage-lab-fixture";
 import { LIVE_PROMO_TEST_POSTERS } from "@/lib/promo-test-fixtures";
 import { galleryDishesForHomepage } from "@/lib/public/homepage-showcase";
@@ -64,7 +65,7 @@ export default async function HomepageLabPage() {
           <HomeReservationPromoSection telHref="tel:+496519664588" />
           <ReviewsSection
             restaurant={homepageLabRestaurant}
-            reviews={[]}
+            reviews={homepageLabReviews}
             googleReviewSummary={homepageLabGoogleSummary}
           />
           <ContactSection

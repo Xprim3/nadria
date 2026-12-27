@@ -1,5 +1,6 @@
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import type { OrderingReservationRestaurant } from "@/lib/data/ordering-storefront";
+import { ADRIA_VERIFIED_GOOGLE_REVIEWS } from "@/lib/public/adria-google-reviews";
 import {
   DEFAULT_GOOGLE_LISTING_URL,
   DEFAULT_GOOGLE_WRITE_REVIEW_URL,
@@ -116,6 +117,10 @@ export const homepageLabGoogleSummary = {
   listingUrl: DEFAULT_GOOGLE_LISTING_URL,
   writeReviewUrl: DEFAULT_GOOGLE_WRITE_REVIEW_URL,
 } as PublicSitePayload["googleReviewSummary"];
+
+/** Real Google reviews for visual QA. Production `public.review` is currently empty. */
+export const homepageLabReviews: PublicSitePayload["reviews"] =
+  ADRIA_VERIFIED_GOOGLE_REVIEWS;
 
 export const homepageLabHoursByDay = [
   { day: 0, label: "Montag", line: "Geschlossen" },
