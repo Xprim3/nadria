@@ -156,10 +156,10 @@ export function PublicInlineReservationForm({
   }, [embedded, reservationResult]);
 
   const panelClass = cn(
-    "scroll-mt-header [overflow-anchor:none] outline-none",
-    "rounded-[22px] border border-luxury-gold/35 text-luxury-cream sm:rounded-[26px]",
-    "bg-[rgba(28,18,12,0.55)] shadow-[0_28px_64px_rgba(0,0,0,0.32)] backdrop-blur-[4px]",
-    "ring-1 ring-luxury-gold/15 focus-visible:ring-2 focus-visible:ring-luxury-gold/50",
+    "scroll-mt-header [overflow-anchor:none] outline-none text-luxury-cream",
+    embedded
+      ? "rounded-[22px] border border-luxury-gold/35 bg-[rgba(28,18,12,0.55)] shadow-[0_28px_64px_rgba(0,0,0,0.32)] backdrop-blur-[4px] ring-1 ring-luxury-gold/15 focus-visible:ring-2 focus-visible:ring-luxury-gold/50 sm:rounded-[26px]"
+      : "rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-luxury-gold",
     className,
   );
 
@@ -168,7 +168,10 @@ export function PublicInlineReservationForm({
       <div
         id={RESERVATION_FORM_ID}
         tabIndex={-1}
-        className={cn(panelClass, "px-6 py-10 sm:px-10 sm:py-12")}
+        className={cn(
+          panelClass,
+          embedded ? "px-6 py-10 sm:px-10 sm:py-12" : "px-0 py-2 sm:py-4",
+        )}
         style={
           confirmPanelMinHeightRef.current
             ? { minHeight: confirmPanelMinHeightRef.current }
@@ -208,7 +211,10 @@ export function PublicInlineReservationForm({
         }
         handleCombinedSubmit();
       }}
-      className={cn(panelClass, "px-6 py-10 sm:px-10 sm:py-12")}
+      className={cn(
+        panelClass,
+        embedded ? "px-6 py-10 sm:px-10 sm:py-12" : "px-0 py-2 sm:py-4",
+      )}
       aria-labelledby="public-reservation-form-title"
     >
       <header className="text-center">

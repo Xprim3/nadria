@@ -116,7 +116,7 @@ export function HomeReservationModal({
 
   const overlay = (
     <div
-      className="public-viewport-overlay flex items-center justify-center overscroll-contain p-4 sm:p-6"
+      className="public-viewport-overlay overscroll-contain"
       role="presentation"
     >
       <button
@@ -134,15 +134,21 @@ export function HomeReservationModal({
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          "relative z-10 flex max-h-[min(92dvh,920px)] w-full max-w-[min(42rem,calc(100vw-2rem))] flex-col transition-[opacity,transform] duration-200 ease-out",
-          visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[0.98] opacity-0",
+          "relative z-10 flex h-[100dvh] max-h-[100dvh] w-full flex-col",
+          "bg-luxury-dark text-luxury-cream",
+          "transition-[opacity,transform] duration-200 ease-out",
+          visible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
         )}
       >
         <button
           ref={closeButtonRef}
           type="button"
           onClick={handleClose}
-          className="absolute top-3 right-3 z-20 flex h-10 w-10 touch-manipulation items-center justify-center rounded-full border border-luxury-gold/45 bg-luxury-dark/90 text-luxury-cream shadow-lg transition hover:border-luxury-gold hover:text-luxury-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-luxury-gold sm:top-4 sm:right-4"
+          className="absolute z-20 flex h-10 w-10 touch-manipulation items-center justify-center rounded-full border border-luxury-gold/45 bg-luxury-dark/90 text-luxury-cream shadow-lg transition hover:border-luxury-gold hover:text-luxury-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-luxury-gold"
+          style={{
+            top: "max(0.75rem, env(safe-area-inset-top, 0px))",
+            right: "max(0.75rem, env(safe-area-inset-right, 0px))",
+          }}
           aria-label="Schließen"
         >
           <svg
@@ -159,22 +165,32 @@ export function HomeReservationModal({
         <h2 id={titleId} className="sr-only">
           Tisch reservieren
         </h2>
-        <div className="min-h-0 overflow-y-auto overscroll-contain rounded-[22px] sm:rounded-[26px]">
-          <PublicInlineReservationForm
-            className="w-full shadow-none"
-            hours={hours}
-            slotIntervalMinutes={slotIntervalMinutes}
-            restaurant={restaurant}
-            telHref={telHref}
-            customerName={customerName}
-            setCustomerName={setCustomerName}
-            customerPhone={customerPhone}
-            setCustomerPhone={setCustomerPhone}
-            customerEmail={customerEmail}
-            setCustomerEmail={setCustomerEmail}
-            embedded={false}
-            onRequestClose={handleClose}
-          />
+        <div
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          style={{
+            paddingTop: "max(3.25rem, calc(env(safe-area-inset-top, 0px) + 2.75rem))",
+            paddingRight: "max(1.25rem, env(safe-area-inset-right, 0px))",
+            paddingBottom: "max(1.5rem, env(safe-area-inset-bottom, 0px))",
+            paddingLeft: "max(1.25rem, env(safe-area-inset-left, 0px))",
+          }}
+        >
+          <div className="mx-auto w-full max-w-3xl pb-4 sm:pb-6">
+            <PublicInlineReservationForm
+              className="w-full shadow-none"
+              hours={hours}
+              slotIntervalMinutes={slotIntervalMinutes}
+              restaurant={restaurant}
+              telHref={telHref}
+              customerName={customerName}
+              setCustomerName={setCustomerName}
+              customerPhone={customerPhone}
+              setCustomerPhone={setCustomerPhone}
+              customerEmail={customerEmail}
+              setCustomerEmail={setCustomerEmail}
+              embedded={false}
+              onRequestClose={handleClose}
+            />
+          </div>
         </div>
       </div>
     </div>

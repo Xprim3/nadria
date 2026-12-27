@@ -20,7 +20,7 @@ async function dismissPromo(page) {
   }
 }
 
-async function assertModalViewportCentered(page, label) {
+async function assertModalViewportFill(page, label) {
   const dialog = page.locator("body > .public-viewport-overlay [role='dialog']");
   await dialog.waitFor({ state: "visible", timeout: 15000 });
   const metrics = await page.evaluate(() => {
@@ -35,9 +35,13 @@ async function assertModalViewportCentered(page, label) {
       scrollY: window.scrollY,
       overlayTop: rect.top,
       overlayHeight: rect.height,
+      overlayWidth: rect.width,
       viewportHeight: window.innerHeight,
+      viewportWidth: window.innerWidth,
       dialogTop: dialogRect?.top ?? null,
+      dialogLeft: dialogRect?.left ?? null,
       dialogHeight: dialogRect?.height ?? null,
+      dialogWidth: dialogRect?.width ?? null,
     };
   });
   if (!metrics) throw new Error(`${label}: overlay missing`);
@@ -52,14 +56,22 @@ async function assertModalViewportCentered(page, label) {
   if (Math.abs(metrics.overlayHeight - metrics.viewportHeight) > 4) {
     throw new Error(`${label}: overlay height ${metrics.overlayHeight} vs viewport ${metrics.viewportHeight}`);
   }
-  if (metrics.dialogTop == null || metrics.dialogHeight == null) {
+  if (metrics.dialogTop == null || metrics.dialogHeight == null || metrics.dialogWidth == null) {
     throw new Error(`${label}: dialog panel not found`);
   }
-  const dialogCenter = metrics.dialogTop + metrics.dialogHeight / 2;
-  const viewportCenter = metrics.viewportHeight / 2;
-  if (Math.abs(dialogCenter - viewportCenter) > metrics.viewportHeight * 0.22) {
+  if (Math.abs(metrics.dialogTop) > 2 || Math.abs(metrics.dialogLeft ?? 0) > 2) {
     throw new Error(
-      `${label}: dialog not centered (center ${dialogCenter}, viewport ${viewportCenter})`,
+      `${label}: dialog not flush to viewport (top ${metrics.dialogTop}, left ${metrics.dialogLeft})`,
+    );
+  }
+  if (Math.abs(metrics.dialogHeight - metrics.viewportHeight) > 4) {
+    throw new Error(
+      `${label}: dialog height ${metrics.dialogHeight} vs viewport ${metrics.viewportHeight}`,
+    );
+  }
+  if (Math.abs(metrics.dialogWidth - metrics.viewportWidth) > 4) {
+    throw new Error(
+      `${label}: dialog width ${metrics.dialogWidth} vs viewport ${metrics.viewportWidth}`,
     );
   }
 }
@@ -83,7 +95,7 @@ async function main() {
     await page.locator("#reservations").scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
     await page.locator("#reservations button").filter({ hasText: "Tisch reservieren" }).click();
-    await assertModalViewportCentered(page, `promo-section@${width}`);
+    await assertModalViewportFill(page, `promo-section@${width}`);
     await page.screenshot({
       path: path.join(OUT_DIR, `modal-reservation-promo-${width}.png`),
       fullPage: false,
@@ -97,7 +109,7 @@ async function main() {
       .locator("#hero button:visible")
       .filter({ hasText: "Tisch reservieren" });
     await heroReserve.first().click({ timeout: 15000 });
-    await assertModalViewportCentered(page, `hero@${width}`);
+    await assertModalViewportFill(page, `hero@${width}`);
     await page.screenshot({
       path: path.join(OUT_DIR, `modal-reservation-hero-${width}.png`),
       fullPage: false,
