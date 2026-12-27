@@ -54,7 +54,7 @@ export function LegalConsentCheckbox({
   return (
     <label
       className={cn(
-        "flex items-start gap-2 text-[0.6875rem] leading-snug text-pretty min-[430px]:text-xs min-[430px]:leading-relaxed sm:gap-2.5",
+        "flex items-start gap-2 text-[0.6875rem] leading-snug min-[430px]:text-xs min-[430px]:leading-relaxed sm:gap-2.5",
         tone === "dark" ? "text-stone-300" : "text-stone-700",
         labelClassName,
         className,
