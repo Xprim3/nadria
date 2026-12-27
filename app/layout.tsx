@@ -7,6 +7,7 @@ import {
   Jost,
   Marcellus,
 } from "next/font/google";
+import { PublicAmbientBackground } from "@/components/public/ambient/PublicAmbientBackground";
 import { getSiteUrl } from "@/lib/seo";
 import { connection } from "next/server";
 import "./globals.css";
@@ -145,6 +146,7 @@ export default async function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${display.variable} ${cormorantItalic.variable} ${marcellus.variable} ${jost.variable} ${welcomeScript.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
+        <PublicAmbientBackground />
         {children}
       </body>
     </html>

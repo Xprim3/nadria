@@ -753,7 +753,7 @@ export function OrderingStorefront({
   );
 
   return (
-    <div className="ordering-ui min-h-svh bg-background text-foreground">
+    <div className="ordering-ui min-h-svh bg-background/88 text-foreground">
       {showAdminPreviewBanner ? (
         <div
           className="border-b border-status-warning-border bg-status-warning-bg px-4 py-2.5 text-center text-sm font-medium text-status-warning-text"

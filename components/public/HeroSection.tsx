@@ -21,7 +21,7 @@ export function HeroSection({
   return (
     <section
       id="hero"
-      className="relative isolate flex min-h-[max(680px,100svh)] flex-col overflow-hidden bg-luxury-dark text-luxury-cream max-sm:min-h-svh max-sm:max-h-svh max-sm:h-svh"
+      className="relative isolate flex min-h-[max(680px,100svh)] flex-col overflow-hidden bg-public-dark-surface text-luxury-cream max-sm:min-h-svh max-sm:max-h-svh max-sm:h-svh"
       aria-labelledby="hero-title"
     >
       <HeroVideoBackground />

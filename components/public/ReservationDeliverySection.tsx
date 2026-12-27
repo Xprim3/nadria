@@ -103,7 +103,7 @@ export function RestaurantMenuSection({
   return (
     <section
       id="menu"
-      className="scroll-mt-header border-b border-luxury-bronze/25 bg-luxury-dark py-18 text-luxury-cream sm:py-24"
+      className="scroll-mt-header border-b border-luxury-bronze/25 bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
     >
       <div className={luxuryWrapClass}>
         <SplitBlock
@@ -147,7 +147,7 @@ export function DeliveryOrderingSection({
   return (
     <section
       id="lieferung"
-      className="scroll-mt-header border-b border-luxury-bronze/25 bg-[linear-gradient(180deg,#3a1410,#2c100d)] py-18 text-luxury-cream sm:py-24"
+      className="scroll-mt-header border-b border-luxury-bronze/25 py-18 text-luxury-cream sm:py-24 [background-image:linear-gradient(180deg,color-mix(in_srgb,#3a1410_86%,transparent),color-mix(in_srgb,#2c100d_86%,transparent))]"
     >
       <div className={luxuryWrapClass}>
         <SplitBlock

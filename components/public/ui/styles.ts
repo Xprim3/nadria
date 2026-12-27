@@ -93,15 +93,15 @@ export const publicCtaCreamClass = cn(
 
 export const sectionSurfaceClass = {
   cream:
-    "relative isolate scroll-mt-header overflow-hidden border-b border-stone-200/80 bg-surface-cream text-stone-950 py-18 sm:py-24",
+    "relative isolate scroll-mt-header overflow-hidden border-b border-stone-200/80 bg-public-cream-surface text-stone-950 py-18 sm:py-24",
   creamBorderAmber:
-    "relative isolate scroll-mt-header overflow-hidden border-b border-amber-200/70 bg-surface-cream text-stone-950 py-18 sm:py-24",
+    "relative isolate scroll-mt-header overflow-hidden border-b border-amber-200/70 bg-public-cream-surface text-stone-950 py-18 sm:py-24",
   gallery:
-    "scroll-mt-header overflow-hidden border-b border-amber-200/70 bg-surface-cream text-stone-950 py-18 sm:py-24",
+    "scroll-mt-header overflow-hidden border-b border-amber-200/70 bg-public-cream-surface text-stone-950 py-18 sm:py-24",
   creamReviews:
-    "relative isolate scroll-mt-header overflow-hidden border-b border-amber-200/70 bg-surface-cream text-stone-950 py-20 sm:py-24",
+    "relative isolate scroll-mt-header overflow-hidden border-b border-amber-200/70 bg-public-cream-surface text-stone-950 py-20 sm:py-24",
   story:
-    "relative isolate scroll-mt-header overflow-hidden border-t border-stone-200/80 bg-surface-cream py-18 sm:py-24 lg:py-28",
+    "relative isolate scroll-mt-header overflow-hidden border-t border-stone-200/80 bg-public-cream-surface py-18 sm:py-24 lg:py-28",
   serviceDark:
     "relative isolate overflow-hidden bg-stone-950 py-18 text-white sm:py-24",
   serviceWineDeep:

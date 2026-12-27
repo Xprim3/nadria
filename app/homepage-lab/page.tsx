@@ -43,7 +43,7 @@ export default function HomepageLabPage() {
   const categories = menuCategoryCards(restaurantMenuHref, homepageLabGallery);
 
   return (
-    <div className="flex min-h-svh flex-col bg-luxury-dark" id="top">
+    <div className="flex min-h-svh flex-col bg-transparent" id="top">
       <SiteHeader restaurantName={homepageLabRestaurant.name} orderingEnabled />
       <HeroSection
         restaurant={homepageLabRestaurant}

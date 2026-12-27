@@ -22,7 +22,7 @@ describe("homepage typography styles", () => {
   });
 
   it("uses surface-cream token on light homepage sections", () => {
-    assert.match(sectionSurfaceClass.cream, /bg-surface-cream/);
+    assert.match(sectionSurfaceClass.cream, /bg-public-cream-surface/);
     assert.match(heroScriptClass, /text-hero-script/);
   });
 });

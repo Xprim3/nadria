@@ -200,6 +200,36 @@
   scroll-margin-top: max(0.75rem, calc(var(--site-header-h, 5.25rem) + 1rem));
 }
 
+/* Translucent surfaces so the public starfield shows through section backgrounds. */
+@utility bg-public-dark-surface {
+  background-color: color-mix(in srgb, var(--luxury-dark) 84%, transparent);
+}
+
+@utility bg-public-cream-surface {
+  background-color: color-mix(in srgb, var(--surface-cream) 92%, transparent);
+}
+
+.public-ambient-base {
+  background-color: var(--luxury-dark);
+}
+
+.public-ambient-pattern {
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath fill='%23e8c58e' fill-opacity='0.9' d='M60 8c4 14 18 18 18 18s-14 4-18 18c-4-14-18-18-18-18s14-4 18-18Zm-34 42c3 10 12 13 12 13s-9 3-12 13c-3-10-12-13-12-13s9-3 12-13Zm68 0c3 10 12 13 12 13s-9 3-12 13c-3-10-12-13-12-13s9-3 12-13Zm-34 38c4 14 18 18 18 18s-14 4-18 18c-4-14-18-18-18-18s14-4 18-18Z'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+html[data-public-ambient] body,
+body:has(.public-ambient-root) {
+  background-color: var(--luxury-dark);
+}
+
+html[data-public-ambient] body > *:not(.public-ambient-root),
+body:has(.public-ambient-root) > *:not(.public-ambient-root) {
+  position: relative;
+  z-index: 1;
+}
+
 /* clip (not hidden) avoids breaking position: sticky on descendants in WebKit. */
 html {
   scroll-behavior: smooth;

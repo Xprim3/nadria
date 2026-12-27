@@ -22,7 +22,7 @@ export function MenuCategoriesSection({
   return (
     <section
       id="kategorien"
-      className="scroll-mt-header border-b border-luxury-bronze/25 bg-luxury-dark py-18 text-luxury-cream sm:py-24"
+      className="scroll-mt-header border-b border-luxury-bronze/25 bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
       aria-labelledby="kategorien-title"
     >
       <div className={luxuryWrapClass}>

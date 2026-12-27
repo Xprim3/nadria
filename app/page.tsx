@@ -115,7 +115,7 @@ export default async function Home() {
   };
 
   return (
-    <div className="flex min-h-svh flex-col bg-luxury-dark" id="top">
+    <div className="flex min-h-svh flex-col bg-transparent" id="top">
       <script
         type="application/ld+json"
         nonce={nonce}

@@ -19,7 +19,7 @@ export default async function AgbPage() {
   const body = legal?.agb_content?.trim() || defaultAgbBodyForPage();
 
   return (
-    <div className="min-h-svh bg-[#faf7f2]">
+    <div className="min-h-svh bg-public-cream-surface">
       <div className="border-b border-stone-200/80 bg-white/90">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <Link

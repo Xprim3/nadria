@@ -13,7 +13,7 @@ export function FeaturedSection({
   return (
     <section
       id="featured"
-      className="scroll-mt-header border-b border-luxury-bronze/25 bg-luxury-dark py-18 text-luxury-cream sm:py-24"
+      className="scroll-mt-header border-b border-luxury-bronze/25 bg-public-dark-surface py-18 text-luxury-cream sm:py-24"
       aria-labelledby="featured-title"
     >
       <div className={luxuryWrapClass}>

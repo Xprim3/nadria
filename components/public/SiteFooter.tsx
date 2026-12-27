@@ -56,7 +56,7 @@ export function SiteFooter({
   return (
     <footer
       id="footer"
-      className="relative mt-16 overflow-hidden border-t border-luxury-gold/20 bg-luxury-dark text-luxury-cream sm:mt-24"
+      className="relative mt-16 overflow-hidden border-t border-luxury-gold/20 bg-public-dark-surface text-luxury-cream sm:mt-24"
     >
       <div
         className="pointer-events-none select-none overflow-hidden pt-12 text-center font-luxury-serif text-[clamp(6rem,24vw,24rem)] leading-[0.9] tracking-[0.08em] text-luxury-gold-fill opacity-90 pl-[0.08em] [mask-image:linear-gradient(180deg,#000_0%,#000_22%,rgba(0,0,0,0.06)_100%)]"
