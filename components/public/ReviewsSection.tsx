@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "@/components/AppImage";
+import { LuxuryPillLink } from "@/components/public/luxury/LuxuryPillLink";
 import { luxuryWrapClass } from "@/components/public/luxury/styles";
+import { cn } from "@/lib/cn";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import { resolvePublicReviews } from "@/lib/public/adria-google-reviews";
 import type { ResolvedGoogleReviewSummary } from "@/lib/public/google-reviews";
@@ -39,17 +41,29 @@ function RatingStars({ rating }: { rating: number }) {
   );
 }
 
-function ReviewSlide({ review }: { review: ReviewRow }) {
+function ReviewSlide({
+  review,
+  active,
+}: {
+  review: ReviewRow;
+  active: boolean;
+}) {
   return (
-    <figure className="mx-auto flex max-w-[44rem] flex-col items-center px-1 text-center">
-      <blockquote className="font-luxury-serif text-[clamp(1.15rem,2.8vw,1.65rem)] leading-[1.55] font-normal text-pretty text-luxury-cream italic">
+    <figure
+      className={cn(
+        "absolute inset-x-0 top-0 mx-auto flex w-full max-w-[40rem] flex-col items-center px-1 text-center transition-opacity duration-700 ease-out motion-reduce:transition-none",
+        active ? "opacity-100" : "pointer-events-none opacity-0",
+      )}
+      aria-hidden={!active}
+    >
+      <blockquote className="line-clamp-6 font-luxury-serif text-[clamp(0.95rem,2.1vw,1.2rem)] leading-[1.55] font-normal text-pretty text-luxury-cream italic sm:line-clamp-5">
         &ldquo;{review.quote}&rdquo;
       </blockquote>
-      <figcaption className="mt-7 sm:mt-8">
-        <p className="font-luxury-serif text-[clamp(1.05rem,2vw,1.35rem)] leading-snug text-luxury-cream">
+      <figcaption className="mt-5 sm:mt-6">
+        <p className="font-luxury-serif text-[clamp(0.98rem,1.8vw,1.2rem)] leading-snug text-luxury-cream">
           {review.name}
         </p>
-        <p className="mt-3 font-luxury-sans text-[0.68rem] font-medium tracking-[0.22em] text-luxury-gold uppercase sm:text-[0.72rem]">
+        <p className="mt-2.5 font-luxury-sans text-[0.65rem] font-medium tracking-[0.22em] text-luxury-gold uppercase sm:text-[0.7rem]">
           {formatGoogleReviewAttributionDe(review.name)}
         </p>
       </figcaption>
@@ -71,7 +85,6 @@ export function ReviewsSection({
   const safeIndex = hasQuotes
     ? Math.min(activeIndex, activeReviews.length - 1)
     : 0;
-  const activeReview = hasQuotes ? activeReviews[safeIndex] : null;
   const guestLine = formatGoogleGuestRatedLineDe(googleReviewSummary.reviewCount);
 
   useEffect(() => {
@@ -80,7 +93,7 @@ export function ReviewsSection({
       setActiveIndex((current) => (current + 1) % activeReviews.length);
     }, 9000);
     return () => window.clearInterval(id);
-  }, [activeReviews.length]);
+  }, [activeReviews.length, activeIndex]);
 
   return (
     <section
@@ -102,7 +115,7 @@ export function ReviewsSection({
       </div>
 
       <div
-        className={`relative z-10 flex min-h-[28rem] flex-col items-center justify-center py-20 text-center sm:min-h-[32rem] sm:py-24 lg:min-h-[36rem] lg:py-28 ${luxuryWrapClass}`}
+        className={`relative z-10 flex min-h-[30rem] flex-col items-center justify-center py-18 text-center sm:min-h-[34rem] sm:py-22 lg:min-h-[36rem] lg:py-24 ${luxuryWrapClass}`}
       >
         <div className="flex flex-col items-center">
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
@@ -126,9 +139,18 @@ export function ReviewsSection({
           </p>
         </div>
 
-        {activeReview ? (
-          <div className="mt-10 w-full sm:mt-12 lg:mt-14" aria-live="polite">
-            <ReviewSlide review={activeReview} />
+        {hasQuotes ? (
+          <div
+            className="relative mt-9 w-full min-h-[14.5rem] overflow-hidden sm:mt-10 sm:min-h-[16rem] lg:mt-11"
+            aria-live="polite"
+          >
+            {activeReviews.map((review, index) => (
+              <ReviewSlide
+                key={review.id}
+                review={review}
+                active={index === safeIndex}
+              />
+            ))}
           </div>
         ) : (
           <p className="mt-10 max-w-xl font-luxury-sans text-base leading-relaxed text-luxury-cream/70 sm:mt-12 sm:text-[1.05rem]">
@@ -138,7 +160,7 @@ export function ReviewsSection({
 
         {activeReviews.length > 1 ? (
           <div
-            className="mt-10 flex items-center justify-center gap-2.5 sm:mt-12"
+            className="mt-8 flex items-center justify-center gap-2.5 sm:mt-9"
             role="tablist"
             aria-label="Bewertungen"
           >
@@ -162,6 +184,24 @@ export function ReviewsSection({
             })}
           </div>
         ) : null}
+
+        <div className="mt-8 flex w-full max-w-xl flex-col items-stretch justify-center gap-3 sm:mt-9 sm:flex-row sm:items-center sm:justify-center sm:gap-4">
+          <LuxuryPillLink
+            href={googleReviewSummary.listingUrl}
+            variant="outline"
+            external
+            className="w-full justify-center sm:w-auto"
+          >
+            Bewertungen ansehen
+          </LuxuryPillLink>
+          <LuxuryPillLink
+            href={googleReviewSummary.writeReviewUrl}
+            external
+            className="w-full justify-center sm:w-auto"
+          >
+            Auf Google bewerten
+          </LuxuryPillLink>
+        </div>
       </div>
     </section>
   );
