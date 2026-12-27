@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   useEffect,
   useId,
@@ -10,21 +9,34 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import { ActiveOrderHeaderButton } from "@/components/ordering/ActiveOrderHeaderButton";
 import {
-  luxuryHeaderOrderBtnClass,
   luxuryNav,
   luxuryNavLinkClass,
-  luxuryPhoneLinkClass,
   luxuryWrapClass,
 } from "@/components/public/luxury/styles";
 import { HeroGoldLineLogo } from "@/components/public/HeroGoldLineLogo";
 import { cn } from "@/lib/cn";
 
-const PHONE_DISPLAY = "0651 966 45 88";
-const PHONE_HREF = "tel:+496519664588";
-
 const drawerEase = "cubic-bezier(0.32, 0.72, 0, 1)";
+
+/** Match Qissa-style reveal: hero bleeds under the bar until the guest scrolls. */
+const HEADER_SOLID_SCROLL_Y = 36;
+
+function subscribeHeaderScroll(onStoreChange: () => void) {
+  const onScroll = () => {
+    onStoreChange();
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  return () => window.removeEventListener("scroll", onScroll);
+}
+
+function getHeaderScrollSnapshot() {
+  return window.scrollY > HEADER_SOLID_SCROLL_Y;
+}
+
+function getHeaderScrollServerSnapshot() {
+  return false;
+}
 
 function IconMenu(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -52,6 +64,8 @@ function MobileMenuDrawer({
   panelId: string;
 }) {
   const nav = luxuryNav;
+  const drawerLinkClass =
+    "luxury-hero-focus block touch-manipulation py-4 pr-[max(1.25rem,env(safe-area-inset-right,1.25rem))] pl-5 font-luxury-sans text-xl font-medium uppercase tracking-[0.14em] text-luxury-cream transition active:bg-luxury-cream/10 hover:bg-luxury-cream/5 focus-visible:bg-luxury-cream/5 sm:py-5 sm:pr-5 sm:text-2xl";
   const canUseDom = useSyncExternalStore(
     () => () => {
       // no-op: document availability does not change after mount
@@ -66,7 +80,6 @@ function MobileMenuDrawer({
 
   return createPortal(
     <div
-      className="lg:hidden"
       style={{
         position: "fixed",
         inset: 0,
@@ -121,11 +134,7 @@ function MobileMenuDrawer({
           <ul className="divide-y divide-luxury-gold/20">
             {nav.map((item) => (
               <li key={item.href}>
-                <a
-                  href={item.href}
-                  className="luxury-hero-focus block touch-manipulation py-4 pr-[max(1.25rem,env(safe-area-inset-right,1.25rem))] pl-5 font-luxury-sans text-xl font-medium uppercase tracking-[0.14em] text-luxury-cream transition active:bg-luxury-cream/10 hover:bg-luxury-cream/5 focus-visible:bg-luxury-cream/5 sm:py-5 sm:pr-5 sm:text-2xl"
-                  onClick={onClose}
-                >
+                <a href={item.href} className={drawerLinkClass} onClick={onClose}>
                   {item.label}
                 </a>
               </li>
@@ -140,7 +149,7 @@ function MobileMenuDrawer({
 
 export function SiteHeader({
   restaurantName,
-  orderingEnabled = true,
+  orderingEnabled: _orderingEnabled = true,
 }: {
   restaurantName: string;
   orderingEnabled?: boolean;
@@ -148,8 +157,14 @@ export function SiteHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   const panelId = useId();
   const headerRef = useRef<HTMLElement | null>(null);
+  const scrolled = useSyncExternalStore(
+    subscribeHeaderScroll,
+    getHeaderScrollSnapshot,
+    getHeaderScrollServerSnapshot,
+  );
 
   const closeMenu = () => setMenuOpen(false);
+  const headerSolid = scrolled || menuOpen;
 
   useLayoutEffect(() => {
     const el = headerRef.current;
@@ -185,25 +200,29 @@ export function SiteHeader({
     };
   }, [menuOpen]);
 
-  const orderTone = "site-hero" as const;
-
   const headerShell = cn(
-    "fixed top-0 right-0 left-0 z-50 border-b border-luxury-gold/30 bg-luxury-dark/95 pt-[env(safe-area-inset-top,0px)] text-luxury-cream backdrop-blur-sm",
+    "fixed top-0 right-0 left-0 z-50 pt-[env(safe-area-inset-top,0px)] text-luxury-cream",
+    "transition-[background-color,border-color,box-shadow] duration-300 ease-out motion-reduce:transition-none",
+    headerSolid
+      ? "border-b border-luxury-gold/30 bg-luxury-dark/95 shadow-[0_8px_32px_rgba(8,5,3,0.35)] backdrop-blur-sm"
+      : "border-b border-transparent bg-transparent shadow-none backdrop-blur-none",
   );
 
   const menuButtonClass = cn(
-    "inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 touch-manipulation items-center justify-center border transition active:scale-[0.98] lg:hidden",
+    "inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 touch-manipulation items-center justify-center border transition active:scale-[0.98]",
     "luxury-hero-focus",
     "border-luxury-cream/65 bg-transparent text-luxury-cream hover:bg-luxury-cream/10",
   );
 
-  const orderHref = orderingEnabled ? "/bestellen" : "https://skanom.com/adriatrier";
-
   return (
     <>
-      <header ref={headerRef} className={cn(headerShell, "overflow-x-clip")}>
+      <header
+        ref={headerRef}
+        data-header-solid={headerSolid ? "true" : "false"}
+        className={cn(headerShell, "overflow-x-clip")}
+      >
         <div className={cn(luxuryWrapClass, "min-w-0")}>
-          <div className="flex min-h-[4.25rem] min-w-0 items-center justify-between gap-2 min-[360px]:min-h-[4.5rem] min-[360px]:gap-2.5 sm:min-h-[5rem] sm:gap-3 lg:min-h-[6.5rem]">
+          <div className="flex min-h-[4.25rem] min-w-0 items-center justify-between gap-3 min-[360px]:min-h-[4.5rem] sm:min-h-[5rem] lg:min-h-[6.5rem]">
             <a
               href="#top"
               className="luxury-hero-focus flex shrink-0 touch-manipulation"
@@ -213,7 +232,7 @@ export function SiteHeader({
             </a>
 
             <nav
-              className="hidden min-w-0 items-center gap-6 xl:gap-8 lg:flex"
+              className="hidden min-w-0 items-center justify-end gap-6 lg:flex xl:gap-8"
               aria-label="Hauptnavigation"
             >
               {luxuryNav.map((item) => (
@@ -227,37 +246,20 @@ export function SiteHeader({
               ))}
             </nav>
 
-            <div className="flex min-w-0 shrink-0 items-center gap-1 min-[360px]:gap-1.5 sm:gap-2">
-              <a href={PHONE_HREF} className={luxuryPhoneLinkClass(true)}>
-                {PHONE_DISPLAY}
-              </a>
-              <div className="hidden items-center gap-2 lg:flex">
-                <ActiveOrderHeaderButton tone={orderTone} className="shrink-0" />
-              </div>
-              <Link
-                href={orderHref}
-                {...(orderingEnabled
-                  ? {}
-                  : { target: "_blank", rel: "external noopener noreferrer" })}
-                className={luxuryHeaderOrderBtnClass}
-              >
-                Online bestellen
-              </Link>
-              <button
-                type="button"
-                className={menuButtonClass}
-                aria-expanded={menuOpen}
-                aria-controls={panelId}
-                aria-label={menuOpen ? "Menü schließen" : "Menü öffnen"}
-                onClick={() => setMenuOpen((o) => !o)}
-              >
-                {menuOpen ? (
-                  <IconClose className="h-6 w-6" />
-                ) : (
-                  <IconMenu className="h-6 w-6" />
-                )}
-              </button>
-            </div>
+            <button
+              type="button"
+              className={cn(menuButtonClass, "lg:hidden")}
+              aria-expanded={menuOpen}
+              aria-controls={panelId}
+              aria-label={menuOpen ? "Menü schließen" : "Menü öffnen"}
+              onClick={() => setMenuOpen((o) => !o)}
+            >
+              {menuOpen ? (
+                <IconClose className="h-6 w-6" />
+              ) : (
+                <IconMenu className="h-6 w-6" />
+              )}
+            </button>
           </div>
         </div>
       </header>

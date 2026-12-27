@@ -966,19 +966,34 @@ body {
 
   #hero .luxury-hero-scrim {
     background:
-      linear-gradient(
-        90deg,
-        rgba(33, 21, 14, 0.5) 0%,
-        rgba(33, 21, 14, 0.2) 32%,
-        rgba(33, 21, 14, 0.04) 54%,
-        rgba(33, 21, 14, 0) 72%
+      radial-gradient(
+        ellipse 90% 75% at 50% 44%,
+        rgba(33, 21, 14, 0.08) 0%,
+        rgba(33, 21, 14, 0.42) 100%
       ),
       linear-gradient(
         180deg,
-        rgba(33, 21, 14, 0.14) 0%,
-        rgba(33, 21, 14, 0) 20%,
+        rgba(33, 21, 14, 0.16) 0%,
+        rgba(33, 21, 14, 0) 24%,
         rgba(33, 21, 14, 0) 100%
       );
+  }
+
+  #hero .hero-desktop-gold-logo {
+    position: absolute;
+    top: 50%;
+    right: clamp(1rem, 3.5vw, 3.25rem);
+    width: min(16.5rem, 21vw);
+    max-width: 19rem;
+    transform: translateY(-50%);
+    opacity: 0.9;
+  }
+
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    #hero .hero-desktop-gold-logo {
+      width: min(13.5rem, 18vw);
+      opacity: 0.82;
+    }
   }
 }
 
@@ -1023,52 +1038,12 @@ body {
   }
 
   #hero .hero-copy {
-    justify-content: flex-end;
-    min-height: calc(52svh + 18rem);
-    padding-top: calc(52svh - 2rem);
-    padding-bottom: max(2.5rem, env(safe-area-inset-bottom, 0px));
-  }
-
-  #hero .hero-copy-spacer {
-    display: none;
-  }
-
-  .hero-mobile-gold-logo {
-    position: absolute;
-    z-index: 10;
-    left: 50%;
-    width: min(56vw, 12rem);
-    transform: translateX(-50%);
-    top: clamp(
-      calc(var(--site-header-h, 5.25rem) + 1.5rem),
-      calc(52svh - 12.25rem),
-      calc(52svh - 7.75rem)
-    );
-  }
-}
-
-@media (max-width: 639px) and (max-height: 760px) {
-  .hero-mobile-gold-logo {
-    width: min(50vw, 10.75rem);
-    top: clamp(
-      calc(var(--site-header-h, 5.25rem) + 1rem),
-      calc(52svh - 11.5rem),
-      calc(52svh - 7rem)
-    );
-  }
-}
-
-@media (max-width: 639px) and (max-height: 640px) {
-  .hero-mobile-gold-logo {
-    width: min(46vw, 9.25rem);
+    min-height: 0;
+    padding-top: 0;
   }
 }
 
 @media (min-width: 1024px) {
-  #hero .hero-desktop-gold-logo {
-    opacity: 0.95;
-  }
-
   #hero .hero-copy {
     justify-content: center;
   }
