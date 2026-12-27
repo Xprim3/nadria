@@ -41,14 +41,14 @@ export function HeroSection({
       <div className="luxury-hero-scrim pointer-events-none absolute inset-0 z-[1]" aria-hidden />
 
       <div className="relative z-10 flex flex-1 flex-col">
-        <div className="hero-copy flex flex-1 flex-col items-center justify-between px-5 pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] pt-[min(54svh,28.75rem)] text-center lg:items-start lg:justify-center lg:px-10 lg:pb-14 lg:pt-[calc(var(--site-header-h,5.25rem)+2rem)] lg:text-left xl:px-16 xl:pb-6 xl:pt-[calc(var(--site-header-h,6.5rem)+4.5rem)]">
+        <div className="hero-copy flex flex-1 flex-col items-center justify-between px-5 pb-[max(1.6rem,env(safe-area-inset-bottom,0px))] pt-[min(54svh,28.75rem)] text-center lg:items-start lg:justify-center lg:px-10 lg:pb-14 lg:pt-[calc(var(--site-header-h,5.25rem)+2rem)] lg:text-left xl:px-12 xl:pb-8 xl:pt-[calc(var(--site-header-h,6.5rem)+3.35rem)] xl:-translate-y-2">
           <div className="flex w-full max-w-[36rem] flex-col items-center lg:items-start xl:max-w-[44rem]">
             <p className="font-luxury-sans text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-luxury-cream/90 sm:text-xs">
               Ristorante Pizzeria
             </p>
             <h1
               id="hero-title"
-              className="mt-3 font-luxury-serif text-[clamp(2.6rem,11vw,3.35rem)] font-normal leading-[0.95] tracking-[-0.02em] text-luxury-cream lg:mt-4 lg:text-[clamp(3.25rem,5.4vw,4.5rem)] xl:text-[5.5rem]"
+              className="mt-3 font-luxury-serif text-[clamp(2.6rem,11vw,3.35rem)] font-normal leading-[0.95] tracking-[-0.02em] text-luxury-cream lg:mt-4 lg:text-[clamp(3.25rem,5.4vw,4.5rem)] xl:text-[4.6rem]"
             >
               <span className="sr-only">{restaurant.name}. </span>
               Traditionelle
@@ -59,22 +59,22 @@ export function HeroSection({
             <p className="mt-4 max-w-[22rem] font-luxury-sans text-[0.9375rem] leading-relaxed text-luxury-cream/90 sm:text-base xl:mt-5 xl:max-w-none xl:text-lg">
               Ein herzlicher Ort für italienisches Essen.
             </p>
-            <div className="mt-7 hidden w-auto flex-row items-center gap-3.5 lg:mt-8 lg:flex">
+            <div className="mt-7 hidden w-auto flex-row items-center gap-3.5 lg:mt-8 lg:flex xl:mt-5">
               <Link
                 href={orderHref}
                 {...(orderingEnabled
                   ? {}
                   : { target: "_blank", rel: "external noopener noreferrer" })}
-                className={luxuryHeroGoldBtnClass}
+                className={`${luxuryHeroGoldBtnClass} xl:min-w-[12.3rem] xl:px-8`}
               >
                 Online bestellen
               </Link>
-              <LuxuryReserveButton className={luxuryHeroOutlineBtnClass}>
+              <LuxuryReserveButton className={`${luxuryHeroOutlineBtnClass} xl:min-w-[12.3rem] xl:px-8`}>
                 Tisch reservieren
               </LuxuryReserveButton>
             </div>
           </div>
-          <div className="mt-8 flex w-full max-w-[28rem] flex-col items-stretch gap-3 lg:hidden">
+          <div className="hero-copy-actions mt-8 flex w-full max-w-[28rem] flex-col items-stretch gap-3 lg:hidden">
             <Link
               href={orderHref}
               {...(orderingEnabled
