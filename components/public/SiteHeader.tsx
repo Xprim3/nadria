@@ -225,10 +225,10 @@ export function SiteHeader({
           <div className="flex min-h-[4.25rem] min-w-0 items-center justify-between gap-3 min-[360px]:min-h-[4.5rem] sm:min-h-[5rem] lg:min-h-[6.5rem]">
             <a
               href="#top"
-              className="luxury-hero-focus flex shrink-0 touch-manipulation"
+              className="site-header-logo-link luxury-hero-focus flex shrink-0 touch-manipulation items-center py-1"
               aria-label={restaurantName}
             >
-              <HeroGoldLineLogo className="h-[2.35rem] w-[2.35rem] min-[360px]:h-[2.5rem] min-[360px]:w-[2.5rem] sm:h-[2.75rem] sm:w-[2.75rem] lg:h-[3.35rem] lg:w-[3.35rem]" />
+              <HeroGoldLineLogo className="site-header-logo-mark h-[3.35rem] w-[3.35rem] min-[360px]:h-[3.6rem] min-[360px]:w-[3.6rem] sm:h-[3.85rem] sm:w-[3.85rem] lg:h-[4.85rem] lg:w-[4.85rem]" />
             </a>
 
             <nav

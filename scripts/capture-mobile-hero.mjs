@@ -30,18 +30,17 @@ async function dismissPromo(page) {
 async function readHeroMetrics(page) {
   return page.evaluate(() => {
     const hero = document.getElementById("hero");
-    const mobileLogo = hero?.querySelector(".hero-mobile-gold-logo");
     const frame = hero?.querySelector(".hero-interior-frame");
-    const eyebrowEl = hero?.querySelector(".hero-copy > div > p");
     if (!hero || !frame) return null;
     const heroRect = hero.getBoundingClientRect();
     const frameRect = frame.getBoundingClientRect();
     const frameAfter = frame;
     const afterStyle = getComputedStyle(frameAfter, "::after");
     const afterHeight = Number.parseFloat(afterStyle.height) || 0;
-    const logoRect = mobileLogo?.getBoundingClientRect();
-    const eyebrowRect = eyebrowEl?.getBoundingClientRect();
     const vh = window.innerHeight;
+    const heroLogo = hero?.querySelector(
+      ".hero-mobile-gold-logo, .hero-desktop-gold-logo",
+    );
     return {
       heroHeight: heroRect.height,
       viewportHeight: vh,
@@ -50,17 +49,7 @@ async function readHeroMetrics(page) {
       frameCoversHero: frameRect.height >= heroRect.height - 2,
       afterHeightPx: afterHeight,
       afterMatchesHero: Math.abs(afterHeight - heroRect.height) < 4,
-      mobileLogoVisible:
-        mobileLogo != null &&
-        getComputedStyle(mobileLogo).display !== "none" &&
-        (logoRect?.height ?? 0) > 40,
-      logoTopPx: logoRect ? Math.round(logoRect.top) : null,
-      logoBottomPx: logoRect ? Math.round(logoRect.bottom) : null,
-      eyebrowTopPx: eyebrowRect ? Math.round(eyebrowRect.top) : null,
-      logoAboveEyebrow:
-        logoRect && eyebrowRect
-          ? logoRect.bottom <= eyebrowRect.top + 8
-          : null,
+      heroHasLogo: heroLogo != null,
     };
   });
 }
@@ -101,13 +90,8 @@ async function main() {
       if (!metrics.frameCoversHero) {
         throw new Error(`Video frame should cover hero at ${width}px`);
       }
-      if (!metrics.mobileLogoVisible) {
-        throw new Error(`Mobile gold logo missing at ${width}px`);
-      }
-      if (metrics.logoAboveEyebrow !== true) {
-        throw new Error(
-          `Logo must sit above eyebrow at ${width}px: logoTop=${metrics.logoTopPx} eyebrowTop=${metrics.eyebrowTopPx}`,
-        );
+      if (metrics.heroHasLogo) {
+        throw new Error(`Hero gold logo should be removed at ${width}px`);
       }
     }
 
