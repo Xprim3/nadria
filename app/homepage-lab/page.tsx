@@ -6,11 +6,7 @@ import { KitchenCinematicParallaxSection } from "@/components/public/KitchenCine
 import { MarqueeBand } from "@/components/public/MarqueeBand";
 import { PromoModal } from "@/components/public/PromoModal";
 import { PublicReservationModalHost } from "@/components/public/PublicReservationModalHost";
-import {
-  DeliveryOrderingSection,
-  HomeReservationPromoSection,
-  RestaurantMenuSection,
-} from "@/components/public/ReservationDeliverySection";
+import { ReservationDeliverySection } from "@/components/public/ReservationDeliverySection";
 import { ReviewsSection } from "@/components/public/ReviewsSection";
 import { SiteFooter } from "@/components/public/SiteFooter";
 import { SiteHeader } from "@/components/public/SiteHeader";
@@ -60,9 +56,7 @@ export default async function HomepageLabPage() {
           <DishSliderSection dishes={showcaseDishes} unoptimizedImages />
           <MarqueeBand />
           <KitchenCinematicParallaxSection />
-          <RestaurantMenuSection restaurantMenuHref={restaurantMenuHref} />
-          <DeliveryOrderingSection telHref="tel:+496519664588" orderingEnabled />
-          <HomeReservationPromoSection telHref="tel:+496519664588" />
+          <ReservationDeliverySection restaurantMenuHref={restaurantMenuHref} telHref="tel:+496519664588" orderingEnabled />
           <ReviewsSection
             restaurant={homepageLabRestaurant}
             reviews={homepageLabReviews}

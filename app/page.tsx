@@ -10,11 +10,7 @@ import { NoticesStrip } from "@/components/public/NoticesStrip";
 import { PromoModal } from "@/components/public/PromoModal";
 import { PublicReservationModalHost } from "@/components/public/PublicReservationModalHost";
 import { PublicSetupFallback } from "@/components/public/PublicSetupFallback";
-import {
-  DeliveryOrderingSection,
-  HomeReservationPromoSection,
-  RestaurantMenuSection,
-} from "@/components/public/ReservationDeliverySection";
+import { ReservationDeliverySection } from "@/components/public/ReservationDeliverySection";
 import { ReviewsSection } from "@/components/public/ReviewsSection";
 import { SiteFooter } from "@/components/public/SiteFooter";
 import { SiteHeader } from "@/components/public/SiteHeader";
@@ -140,13 +136,11 @@ export default async function Home() {
           <DishSliderSection dishes={showcaseDishes} />
           <MarqueeBand />
           <KitchenCinematicParallaxSection />
-          <RestaurantMenuSection restaurantMenuHref={restaurantMenuHref} />
-          <FeaturedSection items={data.featuredItems} />
-          <DeliveryOrderingSection
+          <ReservationDeliverySection restaurantMenuHref={restaurantMenuHref}
             telHref={data.telHref}
             orderingEnabled={orderingEnabled}
           />
-          <HomeReservationPromoSection telHref={data.telHref} />
+          <FeaturedSection items={data.featuredItems} />
           <ReviewsSection
             restaurant={restaurant}
             reviews={data.reviews}
