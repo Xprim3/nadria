@@ -35,7 +35,7 @@ export function ReservationsBoard() {
   const pendingBootstrapped = useRef(false);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/admin/reservations", { cache: "no-store" });
+    const res = await fetch("/api/admin/reservations", { cache: "no-store", signal: AbortSignal.timeout(15000) });
     if (!res.ok) return;
     const json = (await res.json()) as ApiResponse;
     setRows(json.reservations);
@@ -52,7 +52,7 @@ export function ReservationsBoard() {
     pendingBootstrapped.current = true;
   }, [soundOn]);
 
-  useIntervalWhenVisible(() => void load(), 8000);
+  useIntervalWhenVisible(load, 8000);
 
   const grouped = useMemo(() => {
     const pending: AdminReservationRow[] = [];

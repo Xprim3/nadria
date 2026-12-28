@@ -75,7 +75,7 @@ export function OrdersBoard() {
     return result.data.orders;
   }, [soundOn]);
 
-  useIntervalWhenVisible(() => void load(), 6000);
+  useIntervalWhenVisible(load, 6000);
 
   const fulfillmentScoped = useMemo(() => {
     switch (fulfillment) {

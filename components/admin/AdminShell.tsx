@@ -214,6 +214,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const fetchCounts = useCallback(async () => {
     try {
       const res = await fetch("/api/admin/pending-counts", {
+        signal: AbortSignal.timeout(15000),
         cache: "no-store",
       });
       if (!res.ok) return;
@@ -224,7 +225,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  useIntervalWhenVisible(() => void fetchCounts(), 10_000);
+  useIntervalWhenVisible(fetchCounts, 10_000);
 
   useEffect(() => {
     if (!drawerOpen) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 type VisibleIntervalOptions = {
   /** Run once when the tab becomes visible again (and on mount while visible). */
@@ -14,46 +14,57 @@ type VisibleIntervalOptions = {
  * Pauses timers in background tabs to avoid waking the database.
  */
 export function useIntervalWhenVisible(
-  tick: () => void,
+  tick: () => unknown,
   intervalMs: number,
   options: VisibleIntervalOptions = {},
 ) {
   const { refreshOnVisible = true, refreshOnFocus = false } = options;
 
+  // Read the latest callback without restarting the timer after each state update.
+  const poll = useEffectEvent(tick);
+
   useEffect(() => {
-    let paused = document.visibilityState === "hidden";
+    let timer: number | undefined;
+    let pending = false;
+    let lastStart = -Infinity;
 
-    const runIfActive = () => {
-      if (!paused) tick();
-    };
-
-    const onVisibility = () => {
-      const wasPaused = paused;
-      paused = document.visibilityState === "hidden";
-      if (refreshOnVisible && wasPaused && !paused) {
-        tick();
+    const run = async () => {
+      if (document.hidden || pending) return;
+      pending = true;
+      lastStart = performance.now();
+      try {
+        await poll();
+      } catch (error) {
+        console.error("Admin refresh failed", error);
+      } finally {
+        pending = false;
       }
     };
 
+    const schedule = (immediate: boolean) => {
+      window.clearTimeout(timer);
+      if (document.hidden) return;
+      // Focus and visibilitychange often arrive together when restoring a tab.
+      const refresh = immediate && performance.now() - lastStart >= 500;
+      timer = window.setTimeout(() => {
+        if (document.hidden) return;
+        void run();
+        schedule(false);
+      }, refresh ? 0 : intervalMs);
+    };
+
+    const onVisibility = () => schedule(refreshOnVisible);
     const onFocus = () => {
-      if (refreshOnFocus && !paused) tick();
+      if (!document.hidden && performance.now() - lastStart >= 500) schedule(true);
     };
 
     document.addEventListener("visibilitychange", onVisibility);
-    if (refreshOnFocus) {
-      window.addEventListener("focus", onFocus);
-    }
-
-    const boot = window.setTimeout(runIfActive, 0);
-    const id = window.setInterval(runIfActive, intervalMs);
-
+    if (refreshOnFocus) window.addEventListener("focus", onFocus);
+    schedule(true);
     return () => {
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
-      if (refreshOnFocus) {
-        window.removeEventListener("focus", onFocus);
-      }
-      window.clearTimeout(boot);
-      window.clearInterval(id);
+      window.removeEventListener("focus", onFocus);
     };
-  }, [tick, intervalMs, refreshOnFocus, refreshOnVisible]);
+  }, [intervalMs, refreshOnFocus, refreshOnVisible]);
 }

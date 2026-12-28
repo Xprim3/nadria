@@ -186,7 +186,7 @@ export function PosBoard() {
     }
   }, [alertsOn, noteChimePlayed]);
 
-  useIntervalWhenVisible(() => void load(), POLL_MS, {
+  useIntervalWhenVisible(load, POLL_MS, {
     refreshOnFocus: true,
   });
 

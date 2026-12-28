@@ -10,7 +10,7 @@ export async function fetchAdminOrders(): Promise<
   { ok: true; data: AdminOrdersApiResponse } | { ok: false }
 > {
   try {
-    const res = await fetch("/api/admin/orders", { cache: "no-store" });
+    const res = await fetch("/api/admin/orders", { cache: "no-store", signal: AbortSignal.timeout(15000) });
     if (!res.ok) return { ok: false };
     const data = (await res.json()) as AdminOrdersApiResponse;
     return { ok: true, data };
