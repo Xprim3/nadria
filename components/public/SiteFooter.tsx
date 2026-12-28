@@ -11,6 +11,7 @@ const footerDescription =
 
 const footerNav = [
   { href: "#about", label: "Über uns" },
+  { href: "/bestellen", label: "Menü" },
   { href: "#teller", label: "Galerie" },
   { href: "#reviews", label: "Bewertungen" },
   { href: "#contact", label: "Kontakt" },
