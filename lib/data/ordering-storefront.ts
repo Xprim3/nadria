@@ -1,4 +1,8 @@
 import {
+  PublicContentLoadError,
+  createPublicContentCache,
+} from "@/lib/data/public-content-cache";
+import {
   mapMenuItemRow,
   type CatalogDeliveryZone,
   type CatalogModifierGroup,
@@ -94,10 +98,13 @@ export async function loadOrderingOpenStatus(): Promise<OpenStatusResult> {
   }
 }
 
-export async function loadOrderingEnabledFlag(): Promise<boolean> {
+async function loadOrderingEnabledFlagUncached(): Promise<boolean> {
+  const sql = getSql();
+  if (!sql) {
+    throw new PublicContentLoadError("DATABASE_URL is not configured.");
+  }
+
   try {
-    const sql = getSql();
-    if (!sql) return false;
     const row = firstRow<{ ordering_enabled: boolean }>(
       await sql`
         select ordering_enabled
@@ -107,15 +114,33 @@ export async function loadOrderingEnabledFlag(): Promise<boolean> {
       `,
     );
     return Boolean(row?.ordering_enabled);
+  } catch (error) {
+    throw new PublicContentLoadError(undefined, { cause: error });
+  }
+}
+
+const loadOrderingEnabledFlagCached = createPublicContentCache(
+  loadOrderingEnabledFlagUncached,
+  ["loadOrderingEnabledFlag"],
+);
+
+export async function loadOrderingEnabledFlag(): Promise<boolean> {
+  try {
+    return await loadOrderingEnabledFlagCached();
   } catch {
     return false;
   }
 }
 
-export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayload | null> {
+type OrderingStorefrontCached = Omit<OrderingStorefrontPayload, "openStatus">;
+
+async function loadOrderingStorefrontUncached(): Promise<OrderingStorefrontCached | null> {
+  const sql = getSql();
+  if (!sql) {
+    throw new PublicContentLoadError("DATABASE_URL is not configured.");
+  }
+
   try {
-    const sql = getSql();
-    if (!sql) return null;
 
     const restaurant = firstRow<{
       id: string;
@@ -199,7 +224,6 @@ export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayloa
         };
 
     const hours = rowsAsArray<HoursRow>(hoursQ);
-    const openStatus = getOpenStatus(new Date(), hours);
 
     const deliveryZones = rowsAsArray<CatalogDeliveryZone>(zonesQ).map((z) => ({
       ...z,
@@ -324,7 +348,6 @@ export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayloa
       restaurant: mapOrderingReservationRestaurant(restaurant, galleryPaths),
       settings,
       hours,
-      openStatus,
       deliveryZones,
       categories: categories.map((c) => ({
         ...c,
@@ -332,6 +355,22 @@ export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayloa
       })),
       telHref,
     };
+  } catch (error) {
+    throw new PublicContentLoadError(undefined, { cause: error });
+  }
+}
+
+const loadOrderingStorefrontCached = createPublicContentCache(
+  loadOrderingStorefrontUncached,
+  ["loadOrderingStorefront"],
+);
+
+export async function loadOrderingStorefront(): Promise<OrderingStorefrontPayload | null> {
+  try {
+    const data = await loadOrderingStorefrontCached();
+    if (!data) return null;
+    const openStatus = getOpenStatus(new Date(), data.hours);
+    return { ...data, openStatus };
   } catch {
     return null;
   }

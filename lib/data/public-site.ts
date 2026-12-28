@@ -1,3 +1,7 @@
+import {
+  PublicContentLoadError,
+  createPublicContentCache,
+} from "@/lib/data/public-content-cache";
 import { formatOpeningHoursLine, weekdayLabel } from "@/lib/format";
 import { getOpenStatus, type OpenStatusResult } from "@/lib/open-status";
 import type { PublicPromoPoster } from "@/lib/promo";
@@ -120,6 +124,18 @@ export type PublicSitePayload = {
   slotIntervalMinutes: number;
 };
 
+export type PublicSitePayloadCached = Omit<PublicSitePayload, "openStatus">;
+
+export function attachPublicSiteOpenStatus(
+  cached: PublicSitePayloadCached,
+  at: Date = new Date(),
+): PublicSitePayload {
+  return {
+    ...cached,
+    openStatus: getOpenStatus(at, cached.hours),
+  };
+}
+
 function buildDirectionsUrl(
   r: Pick<
     RestaurantRow,
@@ -190,10 +206,13 @@ function mapActivePromoPosters(
   ];
 }
 
-export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
+async function loadPublicSiteDataUncached(): Promise<PublicSitePayloadCached | null> {
+  const sql = getSql();
+  if (!sql) {
+    throw new PublicContentLoadError("DATABASE_URL is not configured.");
+  }
+
   try {
-    const sql = getSql();
-    if (!sql) return null;
 
     const restaurantRows = await sql`
       select
@@ -260,7 +279,6 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
       ]);
 
     const hours = rowsAsArray<HoursRow>(hoursQ);
-    const openStatus = getOpenStatus(new Date(), hours);
 
     const orderingSettingsRaw = firstRow<{ slot_interval_minutes: number }>(
       orderingSettingsQ,
@@ -373,7 +391,6 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
           restaurantRow.promo_modal_image_path,
         ),
       },
-      openStatus,
       notices,
       heroNotice,
       hours,
@@ -400,15 +417,33 @@ export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
       mailtoHref: mailtoHref(restaurantRow.email),
       slotIntervalMinutes,
     };
+  } catch (error) {
+    throw new PublicContentLoadError(undefined, { cause: error });
+  }
+}
+
+const loadPublicSiteDataCached = createPublicContentCache(
+  loadPublicSiteDataUncached,
+  ["loadPublicSiteData"],
+);
+
+export async function loadPublicSiteData(): Promise<PublicSitePayload | null> {
+  try {
+    const cached = await loadPublicSiteDataCached();
+    if (!cached) return null;
+    return attachPublicSiteOpenStatus(cached);
   } catch {
     return null;
   }
 }
 
-export async function loadRestaurantLegal() {
+async function loadRestaurantLegalUncached() {
+  const sql = getSql();
+  if (!sql) {
+    throw new PublicContentLoadError("DATABASE_URL is not configured.");
+  }
+
   try {
-    const sql = getSql();
-    if (!sql) return null;
     const rows = await sql`
       select name, impressum_content, datenschutz_content, agb_content
       from restaurant
@@ -422,6 +457,19 @@ export async function loadRestaurantLegal() {
     }>(rows);
     if (!data) return null;
     return data;
+  } catch (error) {
+    throw new PublicContentLoadError(undefined, { cause: error });
+  }
+}
+
+const loadRestaurantLegalCached = createPublicContentCache(
+  loadRestaurantLegalUncached,
+  ["loadRestaurantLegal"],
+);
+
+export async function loadRestaurantLegal() {
+  try {
+    return await loadRestaurantLegalCached();
   } catch {
     return null;
   }

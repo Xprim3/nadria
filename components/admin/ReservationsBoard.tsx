@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   playAdminChime,
   playAdminConfirmChime,
@@ -20,6 +20,7 @@ import { AdminBadge } from "@/components/admin/ui/AdminBadge";
 import { formatAdminReservationWhen } from "@/lib/admin/admin-reservation-display";
 import type { AdminReservationRow } from "@/lib/reservations/admin-reservations";
 import type { ReservationStatus } from "@/lib/reservations/types";
+import { useIntervalWhenVisible } from "@/lib/admin/use-interval-when-visible";
 
 type ApiResponse = { reservations: AdminReservationRow[]; pendingCount: number };
 
@@ -51,15 +52,7 @@ export function ReservationsBoard() {
     pendingBootstrapped.current = true;
   }, [soundOn]);
 
-  useEffect(() => {
-    const tick = () => void load();
-    const boot = window.setTimeout(tick, 0);
-    const id = window.setInterval(tick, 8000);
-    return () => {
-      window.clearTimeout(boot);
-      window.clearInterval(id);
-    };
-  }, [load]);
+  useIntervalWhenVisible(() => void load(), 8000);
 
   const grouped = useMemo(() => {
     const pending: AdminReservationRow[] = [];

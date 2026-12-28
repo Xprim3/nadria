@@ -70,6 +70,7 @@ import {
 } from "@/lib/admin/pos-sound";
 import { buildAdminOrderActiveDisplayNumberById } from "@/lib/admin/admin-order-sequential";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
+import { useIntervalWhenVisible } from "@/lib/admin/use-interval-when-visible";
 
 const POLL_MS = 6000;
 
@@ -185,29 +186,9 @@ export function PosBoard() {
     }
   }, [alertsOn, noteChimePlayed]);
 
-  useEffect(() => {
-    const tick = () => {
-      void load();
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") {
-        void load();
-      }
-    };
-    const onFocus = () => {
-      void load();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("focus", onFocus);
-    const boot = window.setTimeout(tick, 0);
-    const id = window.setInterval(tick, POLL_MS);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("focus", onFocus);
-      window.clearTimeout(boot);
-      window.clearInterval(id);
-    };
-  }, [load]);
+  useIntervalWhenVisible(() => void load(), POLL_MS, {
+    refreshOnFocus: true,
+  });
 
   useEffect(() => {
     document.title = formatPosDocumentTitle(pendingCount);
@@ -228,36 +209,34 @@ export function PosBoard() {
     [detailOrderId, orders],
   );
 
-  useEffect(() => {
+  const tickReminder = useCallback(() => {
     if (!alertsOn || buckets.pending.length === 0) {
       return;
     }
-    const tickReminder = () => {
-      const nowMs = Date.now();
-      if (
-        shouldSkipReminderBecausePollJustChimed({
-          nowMs,
-          lastChimePlayedAtMs: lastChimePlayedAtRef.current,
-        })
-      ) {
-        return;
-      }
-      if (
-        !shouldPlayPendingReminderChime({
-          soundOn: alertsOn,
-          pendingCount: buckets.pending.length,
-          nowMs,
-          lastChimePlayedAtMs: lastChimePlayedAtRef.current,
-        })
-      ) {
-        return;
-      }
-      noteChimePlayed();
-      void playAdminChime();
-    };
-    const id = window.setInterval(tickReminder, POS_PENDING_REMINDER_MS);
-    return () => window.clearInterval(id);
+    const nowMs = Date.now();
+    if (
+      shouldSkipReminderBecausePollJustChimed({
+        nowMs,
+        lastChimePlayedAtMs: lastChimePlayedAtRef.current,
+      })
+    ) {
+      return;
+    }
+    if (
+      !shouldPlayPendingReminderChime({
+        soundOn: alertsOn,
+        pendingCount: buckets.pending.length,
+        nowMs,
+        lastChimePlayedAtMs: lastChimePlayedAtRef.current,
+      })
+    ) {
+      return;
+    }
+    noteChimePlayed();
+    void playAdminChime();
   }, [alertsOn, buckets.pending.length, noteChimePlayed]);
+
+  useIntervalWhenVisible(tickReminder, POS_PENDING_REMINDER_MS);
 
   const mobileOrders = useMemo(
     () => filterPosOrdersForMobile(buckets, mobileFilter),

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidatePublicContentCache } from "@/lib/data/public-content-cache";
 import {
   galleryStoragePathForRestaurant,
   menuItemImagePathForRestaurant,
@@ -153,6 +154,7 @@ function noticeKind(formData: FormData) {
 }
 
 function revalidateAdmin() {
+  revalidatePublicContentCache();
   for (const path of ADMIN_PATHS) revalidatePath(path);
 }
 
