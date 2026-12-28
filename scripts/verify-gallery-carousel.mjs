@@ -1,4 +1,4 @@
-import { chromium, devices } from "playwright";
+import { chromium } from "playwright";
 
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3055";
 const HOMEPAGE_LAB_PROMO_DISMISS_SIGNATURE =
@@ -46,7 +46,7 @@ async function waitForStableScrollY(page, ms, label) {
 }
 
 async function main() {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   let failed = false;
 
   for (const { width, height, hasTouch, name } of [
@@ -57,6 +57,7 @@ async function main() {
     const page = await browser.newPage({
       viewport: { width, height },
       hasTouch,
+      isMobile: hasTouch,
     });
     await dismissPromo(page);
     await page.goto(`${BASE}/homepage-lab`, { waitUntil: "load", timeout: 120000 });
@@ -78,20 +79,57 @@ async function main() {
     );
     if (!loadOk) failed = true;
 
-    await page.locator("#teller").scrollIntoViewIfNeeded();
+    await page.keyboard.press("Escape");
+    await page.locator("#teller [role=region]").evaluate((el) =>
+      el.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
     await page.waitForTimeout(400);
     const beforeSwipe = await readCarousel(page);
 
     const carousel = page.locator("#teller [aria-label='Teller-Karussell']");
     const box = await carousel.boundingBox();
+    let touchResult;
     if (box && hasTouch) {
       const y = box.y + box.height / 2;
       const fromX = box.x + box.width * 0.78;
       const toX = box.x + box.width * 0.22;
-      await page.touchscreen.tap(fromX, y);
-      await page.waitForTimeout(100);
-      await page.touchscreen.swipe(fromX, y, toX, y, 280);
-      await page.waitForTimeout(900);
+      const session = await page.context().newCDPSession(page);
+      const swipe = async (x1, y1, x2, y2) => {
+        for (let i = 0; i <= 14; i++) {
+          const x = x1 + ((x2 - x1) * i) / 14;
+          const y = y1 + ((y2 - y1) * i) / 14;
+          await session.send("Input.dispatchTouchEvent", {
+            type: i === 0 ? "touchStart" : "touchMove",
+            touchPoints: [{ x, y }],
+          });
+          await page.waitForTimeout(16);
+        }
+        await session.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+        await page.waitForTimeout(750);
+      };
+      await swipe(fromX, y, toX, y);
+      const next = await readCarousel(page);
+      touchResult = next;
+      if (next.title === beforeSwipe.title || next.scrollY !== beforeSwipe.scrollY) failed = true;
+      await swipe(toX, y, fromX, y);
+      if ((await readCarousel(page)).title !== beforeSwipe.title) failed = true;
+      // Cross the loop boundary from the first dish to the last.
+      await swipe(toX, y, fromX, y);
+      const last = await readCarousel(page);
+      await swipe(fromX, y, fromX - 10, y - 150);
+      const vertical = await readCarousel(page);
+      if (vertical.scrollY <= last.scrollY || vertical.title !== last.title) failed = true;
+      const tabs = page.locator("#teller [role=tab]");
+      const loopOk = (await tabs.last().getAttribute("aria-selected")) === "true";
+      await page.touchscreen.tap(box.x + box.width / 2, y - 150);
+      await page.waitForTimeout(700);
+      const tapOk = (await readCarousel(page)).title === beforeSwipe.title;
+      console.log({ name, loopOk, tapOk, verticalScroll: vertical.scrollY - last.scrollY });
+      if (!loopOk || !tapOk) failed = true;
+      await session.detach();
     } else if (box) {
       const y = box.y + box.height / 2;
       await page.mouse.move(box.x + box.width * 0.78, y);
@@ -101,7 +139,7 @@ async function main() {
       await page.waitForTimeout(900);
     }
 
-    const afterSwipe = await readCarousel(page);
+    const afterSwipe = hasTouch ? touchResult : await readCarousel(page);
     const swipeOk =
       beforeSwipe?.title &&
       afterSwipe?.title &&

@@ -15,7 +15,7 @@ import {
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 
 const DRAG_LOCK_PX = 6;
-/** Commit a swipe from finger travel, not scrollLeft (more reliable on touch). */
+/** Commit a swipe from finger travel, not scrollLeft. */
 const SWIPE_COMMIT_PX = 24;
 const CLICK_SUPPRESS_MS = 320;
 const LOOP_COPIES = 3;
@@ -272,33 +272,25 @@ export function DishGalleryCarousel({
     const el = viewportRef.current;
     if (!el) return;
 
+    // Let native touch momentum and CSS snapping finish before moving loop copies.
+    const supportsScrollEnd = Reflect.has(el, "onscrollend");
     const onScroll = () => {
       if (isDraggingRef.current || animationRef.current !== null) return;
-      const domIndex = nearestDomIndexFromScroll(el, slideRefs.current);
-      setActiveIndex(logicalIndex(domIndex, dishCount));
-
-      if (!isLooping) return;
       window.clearTimeout(scrollIdleTimerRef.current);
-      scrollIdleTimerRef.current = window.setTimeout(() => {
-        if (dragRef.current) return;
-        normalizeInfiniteScroll();
-      }, 140);
+      scrollIdleTimerRef.current = window.setTimeout(normalizeInfiniteScroll, 180);
     };
 
-    // Non-passive: while we own the swipe, block the browser from scrolling the page.
-    const onTouchMove = (event: TouchEvent) => {
-      if (!isDraggingRef.current) return;
-      if (event.cancelable) event.preventDefault();
-    };
-
-    el.addEventListener("scroll", onScroll, { passive: true });
-    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    if (supportsScrollEnd) {
+      el.addEventListener("scrollend", normalizeInfiniteScroll);
+    } else {
+      el.addEventListener("scroll", onScroll, { passive: true });
+    }
     return () => {
+      el.removeEventListener("scrollend", normalizeInfiniteScroll);
       el.removeEventListener("scroll", onScroll);
-      el.removeEventListener("touchmove", onTouchMove);
       window.clearTimeout(scrollIdleTimerRef.current);
     };
-  }, [dishCount, isLooping, normalizeInfiniteScroll]);
+  }, [normalizeInfiniteScroll]);
 
   useLayoutEffect(() => {
     if (slideRefs.current.length !== loopCount) {
@@ -341,6 +333,15 @@ export function DishGalleryCarousel({
     if (!el || event.button !== 0) return;
     if (dragRef.current) return;
     interactedRef.current = true;
+    // Touch uses browser scrolling. Only mouse and pen need simulated dragging.
+    if (event.pointerType === "touch") {
+      if (animationRef.current !== null) {
+        cancelAnimation();
+        targetRef.current = null;
+        restoreSnapping();
+      }
+      return;
+    }
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -379,7 +380,6 @@ export function DishGalleryCarousel({
       el.setPointerCapture(event.pointerId);
     }
 
-    // Own horizontal scrolling; touch-action:pan-y keeps the page vertical.
     if (event.cancelable) event.preventDefault();
     setHorizontalScroll(el, drag.startScrollLeft - delta);
   };
@@ -472,8 +472,7 @@ export function DishGalleryCarousel({
         }}
         onDragStart={(event) => event.preventDefault()}
         className={cn(
-          // pan-y: page keeps vertical scroll; we own horizontal finger swipes.
-          "flex w-full max-w-full touch-pan-y gap-4 overflow-x-auto overscroll-x-contain py-[clamp(12px,2vw,28px)] sm:gap-5",
+          "flex w-full max-w-full gap-4 overflow-x-auto overscroll-x-contain py-[clamp(12px,2vw,28px)] sm:gap-5",
           "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           isPointerDragging
             ? "snap-none scroll-auto cursor-grabbing"
