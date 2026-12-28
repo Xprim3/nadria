@@ -203,7 +203,7 @@ export function SiteHeader({
     "fixed top-0 right-0 left-0 z-50 pt-[env(safe-area-inset-top,0px)] text-luxury-cream",
     "transition-[background-color,border-color,box-shadow] duration-300 ease-out motion-reduce:transition-none",
     headerSolid
-      ? "border-b border-luxury-gold/30 bg-luxury-dark/95 shadow-[0_8px_32px_rgba(8,5,3,0.35)] backdrop-blur-sm"
+      ? "border-b border-luxury-gold/30 bg-luxury-dark/95 shadow-[0_8px_32px_rgba(8,5,3,0.35)]"
       : "border-b border-transparent bg-transparent shadow-none backdrop-blur-none",
   );
 

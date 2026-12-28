@@ -35,48 +35,42 @@ export function HeroVideoBackground() {
     const video = videoRef.current;
     if (!video) return;
 
-    const startPlayback = () => {
-      void video.play().catch(() => {
-        /* autoplay may be blocked until a gesture */
-      });
-    };
-
-    const schedule =
-      typeof window.requestIdleCallback === "function"
-        ? (cb: () => void) =>
-            window.requestIdleCallback(cb, { timeout: 2500 })
-        : (cb: () => void) => window.setTimeout(cb, 400);
-
-    const idleId = schedule(startPlayback);
-    return () => {
-      if (typeof window.cancelIdleCallback === "function") {
-        window.cancelIdleCallback(idleId as number);
+    let onScreen = false;
+    const sync = () => {
+      if (!onScreen || document.hidden) {
+        video.pause();
       } else {
-        window.clearTimeout(idleId as number);
+        void video.play().catch(() => {
+          // Autoplay may be blocked. Leave the poster visible.
+        });
       }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(video.closest("#hero") ?? video);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      video.pause();
     };
   }, [reduceMotion]);
 
   return (
     <div className="hero-interior-frame z-0">
-      {reduceMotion ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={HERO_POSTER_SRC}
-          alt=""
-          className="hero-interior-bg h-full w-full object-cover"
-          fetchPriority="high"
-        />
-      ) : (
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={HERO_POSTER_SRC} alt="" className="hero-interior-bg absolute inset-0" fetchPriority="high" />
+      {!reduceMotion && (
         <video
           ref={videoRef}
-          className="hero-interior-bg h-full w-full object-cover"
-          autoPlay
+          className="hero-interior-bg absolute inset-0 opacity-0 transition-opacity duration-500"
+          onPlaying={(event) => { event.currentTarget.style.opacity = "1"; }}
           muted
           loop
           playsInline
-          preload="metadata"
-          poster={HERO_POSTER_SRC}
+          preload="none"
           aria-hidden
         >
           <source

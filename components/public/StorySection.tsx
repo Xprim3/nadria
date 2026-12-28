@@ -90,7 +90,11 @@ export function StorySection({
   const hasStory = storyParagraphs.length > 0;
 
   return (
-    <section id="about" aria-labelledby="about-title" className={styles.about}>
+    <section
+      id="about"
+      aria-labelledby="about-title"
+      className={`bg-public-dark-surface ${styles.about}`}
+    >
       <div className={styles.layout}>
         <header>
           <small>Unsere Geschichte</small>

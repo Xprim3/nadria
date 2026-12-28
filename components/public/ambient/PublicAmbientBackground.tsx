@@ -87,8 +87,18 @@ export function PublicAmbientBackground() {
       );
     };
 
+    // Keep the last canvas frame during rapid swipes. Do not accumulate a
+    // large parallax offset that would jump when the viewport settles.
+    let lastY = window.scrollY;
+    let lastTime = performance.now();
+    let holdUntil = 0;
     const onScroll = () => {
-      scrollRef.current = window.scrollY;
+      const now = performance.now();
+      const delta = window.scrollY - lastY;
+      if (Math.abs(delta) > Math.max(10, now - lastTime)) holdUntil = now + 100;
+      if (now >= holdUntil) scrollRef.current += delta;
+      lastTime = now;
+      lastY = window.scrollY;
     };
 
     const onPointerMove = (event: PointerEvent) => {
@@ -107,11 +117,11 @@ export function PublicAmbientBackground() {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
 
-    const FRAME_MS = 1000 / 30;
+    const FRAME_MS = 1000 / (window.matchMedia("(pointer: coarse)").matches ? 20 : 30);
 
     const draw = (timeMs: number) => {
       if (!reduceMotion) {
-        if (timeMs - lastDrawMsRef.current < FRAME_MS) {
+        if (timeMs < holdUntil || timeMs - lastDrawMsRef.current < FRAME_MS) {
           rafRef.current = window.requestAnimationFrame(draw);
           return;
         }

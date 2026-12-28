@@ -3,7 +3,6 @@
 import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEyebrow";
 import { cn } from "@/lib/cn";
 import {
-  useCallback,
   useEffect,
   useRef,
   useState,
@@ -28,7 +27,7 @@ const CINEMATIC_RADIAL =
   "radial-gradient(ellipse 80% 100% at center, transparent 0%, rgba(20, 13, 9, 0.4) 100%)";
 
 const REVEAL_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-const REVEAL_MS = 1000;
+const REVEAL_MS = 560;
 
 function subscribeReducedMotion(onChange: () => void) {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -67,27 +66,11 @@ export function KitchenCinematicParallaxSection({
   imageSrc?: string;
   imageAlt?: string;
 }) {
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const bgRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const reduceMotion = usePrefersReducedMotion();
-  const useFixedBg = useDesktopFixedBackground();
+  const useFixedBg = useDesktopFixedBackground() && !reduceMotion;
   const [revealed, setRevealed] = useState(false);
   const showRevealed = reduceMotion || revealed;
-
-  const applyMobileParallax = useCallback(() => {
-    if (useFixedBg || reduceMotion) return;
-    const section = sectionRef.current;
-    const bg = bgRef.current;
-    if (!section || !bg) return;
-    const rect = section.getBoundingClientRect();
-    const vh = window.innerHeight;
-    const span = rect.height + vh;
-    if (span <= 0) return;
-    const progress = (vh - rect.top) / span;
-    const shift = (progress - 0.5) * 36;
-    bg.style.transform = `translate3d(0, ${shift.toFixed(2)}px, 0) scale(1.12)`;
-  }, [reduceMotion, useFixedBg]);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -100,47 +83,24 @@ export function KitchenCinematicParallaxSection({
           observer.disconnect();
         }
       },
-      { threshold: 0.28, rootMargin: "0px 0px -8% 0px" },
+      { threshold: 0.12, rootMargin: "0px 0px 0px 0px" },
     );
     observer.observe(target);
     return () => observer.disconnect();
   }, [reduceMotion]);
 
-  useEffect(() => {
-    if (useFixedBg || reduceMotion) {
-      const bg = bgRef.current;
-      if (bg) bg.style.transform = "";
-      return;
-    }
-    let rafId = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(applyMobileParallax);
-    };
-    applyMobileParallax();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [applyMobileParallax, reduceMotion, useFixedBg]);
-
   return (
     <section
-      ref={sectionRef}
       id="kitchen-parallax"
       className="relative isolate w-full overflow-hidden"
       style={{ height: "clamp(85svh, 88svh, 90svh)" }}
       aria-labelledby="kitchen-parallax-title"
     >
       <div
-        ref={bgRef}
         data-kitchen-parallax-bg
         data-fixed-bg={useFixedBg ? "true" : "false"}
         className={cn(
-          "absolute inset-0 bg-cover bg-center bg-no-repeat will-change-transform motion-reduce:transform-none",
+          "absolute inset-0 bg-cover bg-center bg-no-repeat motion-reduce:transform-none",
           useFixedBg && "kitchen-parallax-bg-fixed",
         )}
         style={{ backgroundImage: `url(${imageSrc})` }}
@@ -167,7 +127,7 @@ export function KitchenCinematicParallaxSection({
                 transitionDuration: `${REVEAL_MS}ms`,
                 transitionTimingFunction: REVEAL_EASE,
                 opacity: showRevealed ? 1 : 0,
-                transform: showRevealed ? "translateY(0)" : "translateY(34px)",
+                transform: showRevealed ? "translateY(0)" : "translateY(14px)",
               }
         }
       >

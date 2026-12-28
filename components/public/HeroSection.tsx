@@ -1,3 +1,4 @@
+import { HomepageMotion } from "./HomepageMotion";
 import { HeroGoldLineLogo } from "@/components/public/HeroGoldLineLogo";
 import { HeroVideoBackground } from "@/components/public/HeroVideoBackground";
 import { LuxuryReserveButton } from "@/components/public/luxury/LuxuryReserveButton";
@@ -25,6 +26,7 @@ export function HeroSection({
       className="relative isolate flex min-h-[max(680px,100svh)] flex-col overflow-hidden bg-public-dark-surface text-luxury-cream max-sm:min-h-svh max-sm:max-h-svh max-sm:h-svh"
       aria-labelledby="hero-title"
     >
+      <HomepageMotion />
       <HeroVideoBackground />
       <div className="luxury-hero-scrim pointer-events-none absolute inset-0 z-[1]" aria-hidden />
 

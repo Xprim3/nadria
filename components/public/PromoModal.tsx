@@ -31,8 +31,8 @@ const SWIPE_AXIS_LOCK_PX = 10;
 const SWIPE_COMMIT_PX = 44;
 const SWIPE_VELOCITY_PX_MS = 0.45;
 const SWIPE_TRANSITION_MS = 400;
-const OPEN_ANIMATION_MS = 360;
-const CLOSE_ANIMATION_MS = 320;
+const OPEN_ANIMATION_MS = 350;
+const CLOSE_ANIMATION_MS = 260;
 const PROMO_ARROW_GAP_PX = 14;
 const BACKDROP_CLOSE_SUPPRESS_MS = 280;
 const CLOSE_ICON_TAP_MOVE_PX = 12;
@@ -370,10 +370,12 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     if (!shouldShow(signature)) return;
 
     const openTimer = window.setTimeout(() => {
+      // Do not interrupt a visitor who already navigated away from the hero.
+      if (window.scrollY > 80 || document.querySelector('[aria-modal="true"]:not([aria-hidden="true"])')) return;
       setIndex(0);
       setDragOffsetPx(0);
       setOpen(true);
-    }, 450);
+    }, 1400);
 
     return () => window.clearTimeout(openTimer);
   }, [mounted, posters.length, signature]);
@@ -703,10 +705,10 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
     >
       <button
         type="button"
-        className={`absolute inset-0 touch-manipulation bg-stone-950/82 backdrop-blur-md transition-opacity duration-300 sm:bg-stone-950/78 sm:backdrop-blur-lg ${
+        className={`absolute inset-0 touch-manipulation bg-stone-950/82 transition-opacity motion-reduce:transition-none sm:bg-stone-950/78 sm:backdrop-blur-sm ${
           visible ? "opacity-100" : "opacity-0"
         }`}
-        style={{ transitionTimingFunction: PROMO_EASE }}
+        style={{ transitionTimingFunction: PROMO_EASE, transitionDuration: (visible ? OPEN_ANIMATION_MS : CLOSE_ANIMATION_MS) + "ms" }}
         aria-label="Schließen"
         onClick={onBackdropClose}
       />
@@ -747,7 +749,7 @@ export function PromoModal({ posters }: { posters: PublicPromoPoster[] }) {
           width: layout.columnWidth,
           transition: prefersReducedMotion()
             ? "none"
-            : `opacity ${OPEN_ANIMATION_MS}ms ${PROMO_EASE}, transform ${OPEN_ANIMATION_MS}ms ${PROMO_EASE}`,
+            : `opacity ${visible ? OPEN_ANIMATION_MS : CLOSE_ANIMATION_MS}ms ${PROMO_EASE}, transform ${visible ? OPEN_ANIMATION_MS : CLOSE_ANIMATION_MS}ms ${PROMO_EASE}`,
         }}
       >
         <h2 id={titleId} className="sr-only">
