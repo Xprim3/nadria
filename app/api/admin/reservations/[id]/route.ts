@@ -7,6 +7,11 @@ import {
   readBoundedString,
 } from "@/lib/api/parse-json-object";
 import { isUuid } from "@/lib/validate-uuid";
+import { markReservationConfirmationEmailSent } from "@/lib/email/mark-confirmation-sent";
+import {
+  logAcceptEmailOutcome,
+  sendReservationConfirmationOnAccept,
+} from "@/lib/email/send-on-accept";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -52,9 +57,29 @@ export async function PATCH(request: Request, { params }: Params) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
 
-  const existing = firstRow<{ id: string; status: string }>(
+  const existing = firstRow<{
+    id: string;
+    status: string;
+    customer_name: string;
+    customer_email: string | null;
+    reservation_number: string;
+    reservation_date: string;
+    reservation_time: string;
+    party_size: number;
+    confirmation_email_sent_at: string | null;
+  }>(
     await sql`
-      select id, status from table_reservation
+      select
+        id,
+        status,
+        customer_name,
+        customer_email,
+        reservation_number,
+        reservation_date::text as reservation_date,
+        reservation_time::text as reservation_time,
+        party_size,
+        confirmation_email_sent_at
+      from table_reservation
       where id = ${id} and restaurant_id = ${restaurant.id}
       limit 1
     `,
@@ -63,7 +88,8 @@ export async function PATCH(request: Request, { params }: Params) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
 
-  const nextStatus = body.status ?? (existing.status as ReservationStatus);
+  const previousStatus = existing.status as ReservationStatus;
+  const nextStatus = body.status ?? previousStatus;
   let adminNote: string | null | undefined = undefined;
   if (body.adminNote !== undefined) {
     if (
@@ -99,6 +125,25 @@ export async function PATCH(request: Request, { params }: Params) {
 
   if (!updated) {
     return NextResponse.json({ error: "Update failed." }, { status: 409 });
+  }
+
+  if (nextStatus === "confirmed" && previousStatus !== "confirmed") {
+    try {
+      const outcome = await sendReservationConfirmationOnAccept({
+        previousStatus,
+        nextStatus,
+        reservation: existing,
+        markSent: (reservationId) =>
+          markReservationConfirmationEmailSent(sql, reservationId),
+      });
+      logAcceptEmailOutcome("reservation", id, outcome);
+    } catch (error) {
+      console.error("[email] confirmation unexpected error", {
+        kind: "reservation",
+        entityId: id,
+        error: error instanceof Error ? error.message : "unknown",
+      });
+    }
   }
 
   return NextResponse.json({ ok: true, status: updated.status });

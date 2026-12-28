@@ -15,6 +15,11 @@ import {
 import { defaultAcceptEstimatedMinutes } from "@/lib/ordering/accept-estimated-minutes";
 import { isUuid } from "@/lib/validate-uuid";
 import { advanceOrderStatusWithPayment } from "@/lib/ordering/advance-order-status";
+import { markOrderConfirmationEmailSent } from "@/lib/email/mark-confirmation-sent";
+import {
+  logAcceptEmailOutcome,
+  sendOrderConfirmationOnAccept,
+} from "@/lib/email/send-on-accept";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -54,6 +59,13 @@ export async function PATCH(request: Request, { params }: Params) {
     default_pickup_minutes: number | null;
     default_delivery_minutes: number | null;
     payment_status: string | null;
+    customer_name: string;
+    customer_email: string | null;
+    order_number: string;
+    subtotal_cents: number;
+    delivery_fee_cents: number;
+    total_cents: number;
+    confirmation_email_sent_at: string | null;
   }>(
     await sql`
       select
@@ -61,6 +73,13 @@ export async function PATCH(request: Request, { params }: Params) {
         o.status,
         o.fulfillment_type,
         o.payment_status,
+        o.customer_name,
+        o.customer_email,
+        o.order_number,
+        o.subtotal_cents,
+        o.delivery_fee_cents,
+        o.total_cents,
+        o.confirmation_email_sent_at,
         os.default_pickup_minutes,
         os.default_delivery_minutes
       from customer_order o
@@ -113,6 +132,32 @@ export async function PATCH(request: Request, { params }: Params) {
     if (!updated) {
       return NextResponse.json({ error: "Order already updated." }, { status: 409 });
     }
+
+    try {
+      const outcome = await sendOrderConfirmationOnAccept({
+        order: {
+          id: existing.id,
+          customer_name: existing.customer_name,
+          customer_email: existing.customer_email,
+          order_number: existing.order_number,
+          fulfillment_type: fulfillment,
+          estimated_minutes: minutes,
+          subtotal_cents: existing.subtotal_cents,
+          delivery_fee_cents: existing.delivery_fee_cents,
+          total_cents: existing.total_cents,
+          confirmation_email_sent_at: existing.confirmation_email_sent_at,
+        },
+        markSent: (orderId) => markOrderConfirmationEmailSent(sql, orderId),
+      });
+      logAcceptEmailOutcome("order", id, outcome);
+    } catch (error) {
+      console.error("[email] confirmation unexpected error", {
+        kind: "order",
+        entityId: id,
+        error: error instanceof Error ? error.message : "unknown",
+      });
+    }
+
     return NextResponse.json({ ok: true, status: "preparing" });
   }
 
