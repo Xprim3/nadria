@@ -8,15 +8,17 @@ export async function markOrderFailedPreservingCaptureId(
   paypalCaptureId: string,
 ): Promise<boolean> {
   try {
-    await sql`
+    const rows = await sql`
       update customer_order
       set
         payment_status = 'failed',
         paypal_capture_id = ${paypalCaptureId},
         updated_at = now()
-      where id = ${orderId}
+      where id = ${orderId} and payment_method = 'paypal'
+        and payment_status in ('pending', 'failed')
+      returning id
     `;
-    return true;
+    return Array.isArray(rows) && rows.length > 0;
   } catch (err) {
     if (isPostgresUndefinedColumn(err)) return false;
     throw err;
@@ -29,12 +31,14 @@ export async function setOrderPaymentStatus(
   paymentStatus: PaymentStatus,
 ): Promise<boolean> {
   try {
-    await sql`
+    const rows = await sql`
       update customer_order
       set payment_status = ${paymentStatus}, updated_at = now()
-      where id = ${orderId}
+      where id = ${orderId} and payment_method = 'paypal'
+        and payment_status in ('pending', 'failed')
+      returning id
     `;
-    return true;
+    return Array.isArray(rows) && rows.length > 0;
   } catch (err) {
     if (isPostgresUndefinedColumn(err)) return false;
     throw err;
@@ -48,16 +52,18 @@ export async function markOrderPaidFromCapture(
 ): Promise<boolean> {
   const paidAt = input.paidAt ?? new Date();
   try {
-    await sql`
+    const rows = await sql`
       update customer_order
       set
         payment_status = 'paid',
         paypal_capture_id = ${input.paypalCaptureId},
         paid_at = ${paidAt},
         updated_at = now()
-      where id = ${orderId}
+      where id = ${orderId} and payment_method = 'paypal'
+        and payment_status in ('pending', 'failed')
+      returning id
     `;
-    return true;
+    return Array.isArray(rows) && rows.length > 0;
   } catch (err) {
     if (isPostgresUndefinedColumn(err)) return false;
     throw err;

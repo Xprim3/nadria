@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useCallback,
@@ -154,7 +153,8 @@ export function OrderingStorefront({
   const [requestedForIso, setRequestedForIso] = useState("");
   const [checkoutPaymentMode, setCheckoutPaymentMode] =
     useState<CheckoutPaymentMode>("cash");
-  const paypalClientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID?.trim() || null;
+  const paypalClientId = process.env.NEXT_PUBLIC_PAYPAL_ENABLED === "true"
+    ? process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID?.trim() || null : null;
   const [honeypot, setHoneypot] = useState("");
 
   useEffect(() => {

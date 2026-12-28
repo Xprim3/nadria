@@ -27,6 +27,7 @@ type PatchBody = {
   action: "accept" | "reject" | "advance";
   estimatedMinutes?: number;
   rejectionReason?: string;
+  cashReceived?: boolean;
   target?: "preparing" | "ready" | "complete";
 };
 
@@ -58,6 +59,7 @@ export async function PATCH(request: Request, { params }: Params) {
     fulfillment_type: string;
     default_pickup_minutes: number | null;
     default_delivery_minutes: number | null;
+    payment_method: string;
     payment_status: string | null;
     customer_name: string;
     customer_email: string | null;
@@ -72,6 +74,7 @@ export async function PATCH(request: Request, { params }: Params) {
         o.id,
         o.status,
         o.fulfillment_type,
+        o.payment_method,
         o.payment_status,
         o.customer_name,
         o.customer_email,
@@ -126,6 +129,7 @@ export async function PATCH(request: Request, { params }: Params) {
           estimated_minutes = ${minutes},
           rejection_reason = null
         where id = ${id} and status = ${current}
+          and (payment_method <> 'paypal' or payment_status in ('paid', 'partially_refunded'))
         returning id
       `,
     );
@@ -197,6 +201,8 @@ export async function PATCH(request: Request, { params }: Params) {
       currentStatus: current,
       nextStatus: next,
       paymentStatus: existing.payment_status,
+      paymentMethod: existing.payment_method,
+      cashReceived: body.cashReceived === true,
     });
     if (!updated) {
       return NextResponse.json({ error: "Order already updated." }, { status: 409 });

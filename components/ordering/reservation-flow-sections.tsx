@@ -119,7 +119,6 @@ export function ReservationStepDateTime({
   fieldErrors: Record<string, string>;
   tone?: ReservationFormTone;
 }) {
-  const fieldClass = reservationFieldClass(tone);
   const selectClass = reservationSelectClass(tone);
   const minusBtnClass = tone === "dark" ? RESERVATION_QTY_MINUS_ON_DARK : ORDERING_QTY_MINUS_BTN;
   const plusBtnClass = tone === "dark" ? RESERVATION_QTY_PLUS_ON_DARK : ORDERING_QTY_PLUS_BTN;

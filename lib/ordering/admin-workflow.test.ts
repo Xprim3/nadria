@@ -24,8 +24,8 @@ describe("adminOrderWorkflowTileKinds", () => {
 });
 
 describe("admin one-step finish workflow", () => {
-  it("uses complete target from preparing for delivery and pickup labels", () => {
-    assert.equal(adminOrderPrimaryAdvanceTarget("preparing"), "complete");
+  it("uses ready target from preparing for delivery and pickup labels", () => {
+    assert.equal(adminOrderPrimaryAdvanceTarget("preparing"), "ready");
     assert.equal(
       adminOrderPrimaryTileActionLabel("preparing", "delivery"),
       "Delivery",
@@ -38,9 +38,9 @@ describe("admin one-step finish workflow", () => {
 });
 
 describe("adminOrderPrimaryAdvanceTarget", () => {
-  it("finishes directly from preparing", () => {
-    assert.equal(adminOrderPrimaryAdvanceTarget("preparing"), "complete");
-    assert.equal(adminOrderPrimaryAdvanceTarget("confirmed"), "complete");
+  it("keeps prepared orders active until handoff", () => {
+    assert.equal(adminOrderPrimaryAdvanceTarget("preparing"), "ready");
+    assert.equal(adminOrderPrimaryAdvanceTarget("confirmed"), "ready");
   });
 
   it("still supports legacy ready and out_for_delivery", () => {

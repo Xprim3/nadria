@@ -284,7 +284,7 @@ export type PayPalWebhookEvent = {
     status?: string;
     amount?: { currency_code?: string; value?: string };
     supplementary_data?: {
-      related_ids?: { order_id?: string };
+      related_ids?: { order_id?: string; capture_id?: string };
     };
     custom_id?: string;
   };

@@ -17,7 +17,7 @@ async function nextReservationSequence(
       from table_reservation
       where restaurant_id = ${restaurantId}
         and reservation_number like ${`${prefix}%`}
-      order by created_at desc
+      order by length(reservation_number) desc, reservation_number desc
       limit 1
     `,
   );

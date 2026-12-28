@@ -24,14 +24,15 @@ export type FulfillmentBucket = {
 export function buildFulfillmentBuckets(
   rows: { fulfillment_type: string; total_cents: number }[],
 ): FulfillmentBucket[] {
-  const map = new Map<"delivery" | "pickup", { count: number; total: number }>();
-  map.set("delivery", { count: 0, total: 0 });
-  map.set("pickup", { count: 0, total: 0 });
+  const map = new Map<"delivery" | "pickup", { count: number; paidCount: number; total: number }>();
+  map.set("delivery", { count: 0, paidCount: 0, total: 0 });
+  map.set("pickup", { count: 0, paidCount: 0, total: 0 });
 
   for (const row of rows) {
     const key = row.fulfillment_type === "pickup" ? "pickup" : "delivery";
     const bucket = map.get(key)!;
     bucket.count += 1;
+    if (row.total_cents > 0) bucket.paidCount += 1;
     bucket.total += Number(row.total_cents);
   }
 
@@ -41,7 +42,7 @@ export function buildFulfillmentBuckets(
       fulfillment,
       orderCount: bucket.count,
       totalCents: bucket.total,
-      averageTicketCents: averageTicketCents(bucket.total, bucket.count),
+      averageTicketCents: averageTicketCents(bucket.total, bucket.paidCount),
     };
   });
 }

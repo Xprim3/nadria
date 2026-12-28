@@ -13,6 +13,9 @@ import { clientIpFromRequest } from "@/lib/payments/client-ip";
 import { verifySameOriginRequest } from "@/lib/security/same-origin";
 
 export async function POST(request: Request) {
+  if (process.env.NEXT_PUBLIC_PAYPAL_ENABLED !== "true" || !process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID?.trim()) {
+    return NextResponse.json({ error: "Online-Zahlung ist deaktiviert." }, { status: 503 });
+  }
   if (!verifySameOriginRequest(request)) {
     return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 403 });
   }
@@ -35,8 +38,7 @@ export async function POST(request: Request) {
   }
 
   const ip = clientIpFromRequest(request);
-  const phoneKey = body.customerPhone.replace(/\D/g, "").slice(0, 24);
-  const rate = checkOrderPostRateLimit(ip, phoneKey);
+  const rate = await checkOrderPostRateLimit(ip);
   if (!rate.ok) {
     return NextResponse.json(
       { error: "Zu viele Anfragen. Bitte versuche es später erneut." },

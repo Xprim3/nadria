@@ -1,7 +1,7 @@
 import { firstRow, type Sql } from "@/lib/db";
 import { isPostgresUndefinedColumn } from "@/lib/public/google-reviews";
 import type { OrderStatus } from "@/lib/ordering/types";
-import { resolvePaymentStatusAfterOrderAdvance } from "@/lib/ordering/order-status-payment";
+import { canFinishOrder, needsCashConfirmation } from "@/lib/ordering/order-status-payment";
 
 export async function advanceOrderStatusWithPayment(
   sql: Sql,
@@ -9,14 +9,16 @@ export async function advanceOrderStatusWithPayment(
     orderId: string;
     currentStatus: OrderStatus;
     nextStatus: OrderStatus;
+    cashReceived: boolean;
+    paymentMethod: string;
     paymentStatus: string | null;
   },
 ): Promise<{ id: string } | null> {
-  const nextPayment = resolvePaymentStatusAfterOrderAdvance(
-    input.nextStatus,
-    input.paymentStatus,
-  );
-  const markPaid = nextPayment === "paid";
+  if (input.nextStatus === "completed" && !canFinishOrder(
+    input.currentStatus, input.paymentMethod, input.paymentStatus, input.cashReceived,
+  )) return null;
+  const markPaid = input.nextStatus === "completed" && input.cashReceived &&
+    needsCashConfirmation(input.paymentMethod, input.paymentStatus);
 
   try {
     return (
@@ -35,6 +37,9 @@ export async function advanceOrderStatusWithPayment(
             end,
             updated_at = now()
           where id = ${input.orderId} and status = ${input.currentStatus}
+          and payment_method = ${input.paymentMethod}
+          and payment_status is not distinct from ${input.paymentStatus}
+          and (payment_method <> 'paypal' or payment_status in ('paid', 'partially_refunded'))
           returning id
         `,
       ) ?? null
@@ -55,6 +60,9 @@ export async function advanceOrderStatusWithPayment(
           end,
           updated_at = now()
         where id = ${input.orderId} and status = ${input.currentStatus}
+          and payment_method = ${input.paymentMethod}
+          and payment_status is not distinct from ${input.paymentStatus}
+          and (payment_method <> 'paypal' or payment_status in ('paid', 'partially_refunded'))
         returning id
       `,
     ) ?? null

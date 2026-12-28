@@ -35,11 +35,16 @@ describe("sales dashboard aggregate", () => {
         dayYmds: ["2026-12-20"],
       },
       currentRows: [
+        ...(["pending", "failed", "refunded", "unpaid", "partially_refunded"] as const).map(payment_status => ({
+          status: "completed", payment_status, payment_method: "paypal",
+          fulfillment_type: "pickup", total_cents: 2000, refunded_cents: 500,
+          berlin_ymd: "2026-12-20",
+        })),
         {
           status: "completed",
           fulfillment_type: "pickup",
           payment_method: "cash",
-          payment_status: "unpaid",
+          payment_status: "paid",
           total_cents: 1000,
           berlin_ymd: "2026-12-20",
         },
@@ -54,7 +59,9 @@ describe("sales dashboard aggregate", () => {
       ],
       previousRows: [],
     });
-    assert.equal(payload.kpis.orderCount, 2);
-    assert.equal(payload.kpis.totalSalesCents, 1000);
+    assert.equal(payload.kpis.orderCount, 7);
+    assert.equal(payload.kpis.totalSalesCents, 2500);
+    assert.equal(payload.dailyCurrent[0].totalCents, 2500);
+    assert.equal(payload.kpis.averageTicketCents, 1250);
   });
 });

@@ -1,3 +1,4 @@
+import { netSalesCents } from "./revenue";
 import type { SalesDateRange } from "@/lib/admin/sales/date-range";
 import { enumerateDayYmdsFromRange } from "@/lib/admin/sales/dashboard-aggregate-days";
 import {
@@ -41,6 +42,7 @@ type RawRow = {
   fulfillment_type: string;
   payment_method: string;
   payment_status: PaymentStatus | null;
+  refunded_cents?: number;
   total_cents: number;
   berlin_ymd: string;
 };
@@ -126,14 +128,17 @@ export function buildSalesDashboardPayload(input: {
   currentRows: RawRow[];
   previousRows: RawRow[];
 }): SalesDashboardPayload {
-  const { range, currentRows, previousRows } = input;
+  const { range } = input;
+  const withNetSales = (row: RawRow) => ({ ...row, total_cents: netSalesCents(row) });
+  const currentRows = input.currentRows.map(withNetSales);
+  const previousRows = input.previousRows.map(withNetSales);
 
   const currentCount = currentRows.length;
   const previousCount = previousRows.length;
   const currentRevenue = sumRevenue(currentRows);
   const previousRevenue = sumRevenue(previousRows);
-  const currentAvg = averageTicketCents(currentRevenue, currentCount);
-  const previousAvg = averageTicketCents(previousRevenue, previousCount);
+  const currentAvg = averageTicketCents(currentRevenue, currentRows.filter(r => r.total_cents > 0).length);
+  const previousAvg = averageTicketCents(previousRevenue, previousRows.filter(r => r.total_cents > 0).length);
 
   const prevDayYmds = enumerateDayYmdsFromRange(range.prevFromYmd, range.prevToYmd);
 

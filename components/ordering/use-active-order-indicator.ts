@@ -55,7 +55,7 @@ export function useActiveOrderIndicator(): {
     }
   }, [raw]);
 
-  const [dismissedToken, setDismissedToken] = useState<string | null>(null);
+  const [dismissedToken] = useState<string | null>(null);
   const sessionDismissed = order ? readSessionDismissed(order.token) : false;
 
   const visible = shouldShowActiveOrderPill({

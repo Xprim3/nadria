@@ -1,26 +1,12 @@
 import type { OrderStatus } from "@/lib/ordering/types";
 
-const REFUND_LOCKED_STATUSES = new Set(["refunded", "partially_refunded"]);
-
-/** Statuses that imply the customer has paid (delivery handed off or pickup collected). */
-export function shouldAutoMarkOrderPaidOnStatus(nextStatus: OrderStatus): boolean {
-  return (
-    nextStatus === "completed" ||
-    nextStatus === "ready" ||
-    nextStatus === "out_for_delivery"
-  );
+export function needsCashConfirmation(method: string, status?: string | null) {
+  return method === "cash" && (status ?? "unpaid") === "unpaid";
 }
 
-export function resolvePaymentStatusAfterOrderAdvance(
-  nextStatus: OrderStatus,
-  currentPaymentStatus: string | null | undefined,
-): string | null {
-  if (!shouldAutoMarkOrderPaidOnStatus(nextStatus)) {
-    return null;
-  }
-  const current = currentPaymentStatus ?? "unpaid";
-  if (REFUND_LOCKED_STATUSES.has(current)) {
-    return null;
-  }
-  return "paid";
+export function canFinishOrder(current: OrderStatus, method: string,
+  payment: string | null, cashReceived: boolean) {
+  if (current !== "ready" && current !== "out_for_delivery") return false;
+  return payment === "paid" || payment === "partially_refunded" ||
+    (cashReceived && needsCashConfirmation(method, payment));
 }

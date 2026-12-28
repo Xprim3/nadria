@@ -12,7 +12,7 @@ import {
 } from "@/lib/public/inline-reservation-scroll";
 import { LuxurySectionEyebrow } from "@/components/public/luxury/LuxurySectionEyebrow";
 import { RESERVATION_FORM_ID } from "@/lib/public/reservation-request";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 const ORDERING_TOUCH = "touch-manipulation";
@@ -121,10 +121,10 @@ export function PublicInlineReservationForm({
     number | null
   >(null);
 
-  const rememberScrollAnchor = () => {
+  const rememberScrollAnchor = useCallback(() => {
     if (reservationSubmitting || reservationResult) return;
     inlineScrollAnchorRef.current = captureInlineReservationScrollAnchor();
-  };
+  }, [reservationSubmitting, reservationResult]);
 
   useEffect(() => {
     if (!embedded) return;
@@ -139,7 +139,7 @@ export function PublicInlineReservationForm({
       window.removeEventListener("scroll", onScroll);
       if (timer) window.clearTimeout(timer);
     };
-  }, [embedded, reservationSubmitting, reservationResult]);
+  }, [embedded, rememberScrollAnchor]);
 
   useEffect(() => {
     if (!embedded || !reservationResult) return;

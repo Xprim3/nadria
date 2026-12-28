@@ -1,3 +1,4 @@
+import { netSalesCents } from "./revenue";
 import type { Sql } from "@/lib/db";
 import { rowsAsArray } from "@/lib/db";
 import { isPostgresUndefinedColumn } from "@/lib/public/google-reviews";
@@ -24,6 +25,7 @@ export type SalesOrderListRow = {
   customer_email: string | null;
   payment_method: string;
   payment_status: PaymentStatus | null;
+  refunded_cents?: number;
   total_cents: number;
   created_at: string;
   updated_at: string;
@@ -73,6 +75,7 @@ async function fetchSalesOrderRowsInRange(
             o.customer_email,
             o.payment_method,
             o.payment_status,
+            o.refunded_cents,
             o.total_cents,
             o.created_at,
             o.updated_at,
@@ -97,6 +100,7 @@ async function fetchSalesOrderRowsInRange(
           o.customer_email,
           o.payment_method,
           o.payment_status,
+          o.refunded_cents,
           o.total_cents,
           o.created_at,
           o.updated_at,
@@ -187,6 +191,7 @@ export async function querySalesOrdersForList(
     search: string | null;
     page: number;
     pageSize: number;
+    exportAll?: boolean;
   },
 ): Promise<{
   rows: SalesOrderListRow[];
@@ -226,14 +231,13 @@ export async function querySalesOrdersForList(
     return matchesSearchQuery(q, row);
   });
 
-  const revenueRows = filtered.filter((row) => row.status !== "cancelled");
-  const totalRevenueCents = revenueRows.reduce((sum, row) => sum + row.total_cents, 0);
+  const totalRevenueCents = filtered.reduce((sum, row) => sum + netSalesCents(row), 0);
   const totalCount = filtered.length;
 
   const page = Math.max(1, filters.page);
   const pageSize = Math.min(100, Math.max(1, filters.pageSize));
   const start = (page - 1) * pageSize;
-  const pageRows = filtered.slice(start, start + pageSize);
+  const pageRows = filters.exportAll ? filtered : filtered.slice(start, start + pageSize);
 
   return {
     rows: pageRows.map(({ berlin_ymd, ...row }) => {
@@ -259,7 +263,8 @@ export async function querySalesOrdersForExport(
   const result = await querySalesOrdersForList(sql, restaurantId, range, {
     ...filters,
     page: 1,
-    pageSize: 50_000,
+    pageSize: 100,
+    exportAll: true,
   });
   return result.rows;
 }
@@ -275,6 +280,7 @@ export async function querySalesDashboardRaw(
     fulfillment_type: string;
     payment_method: string;
     payment_status: PaymentStatus | null;
+    refunded_cents?: number;
     total_cents: number;
     berlin_ymd: string;
   }[]
@@ -306,6 +312,7 @@ export async function querySalesDashboardRaw(
     fulfillment_type: row.fulfillment_type,
     payment_method: row.payment_method,
     payment_status: row.payment_status,
+    refunded_cents: row.refunded_cents,
     total_cents: row.total_cents,
     berlin_ymd: row.berlin_ymd,
   }));

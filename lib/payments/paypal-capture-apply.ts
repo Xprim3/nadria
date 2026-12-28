@@ -1,4 +1,4 @@
-import type { Sql } from "@/lib/db";
+import { firstRow, type Sql } from "@/lib/db";
 import {
   markOrderFailedPreservingCaptureId,
   markOrderPaidFromCapture,
@@ -61,5 +61,9 @@ export async function applyCompletedPayPalCapture(
   const updated = await markOrderPaidFromCapture(sql, order.id, {
     paypalCaptureId: capture.captureId,
   });
-  return updated ? { kind: "paid" } : { kind: "schema_unavailable" };
+  if (updated) return { kind: "paid" };
+  const latest = firstRow<{ payment_status: string }>(await sql`select payment_status from customer_order where id = ${order.id}`);
+  return latest?.payment_status === "paid"
+    ? { kind: "already_paid" }
+    : { kind: "schema_unavailable" };
 }

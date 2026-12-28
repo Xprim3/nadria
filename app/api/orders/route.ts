@@ -42,8 +42,7 @@ export async function POST(request: Request) {
   }
 
   const ip = clientIp(request);
-  const phoneKey = body.customerPhone.replace(/\D/g, "").slice(0, 24);
-  const rate = checkOrderPostRateLimit(ip, phoneKey);
+  const rate = await checkOrderPostRateLimit(ip);
   if (!rate.ok) {
     return NextResponse.json(
       { error: "Zu viele Anfragen. Bitte versuche es später erneut." },

@@ -1,6 +1,6 @@
 # Pizzeria Adria Website & Admin
 
-Modern restaurant website and admin panel built with Next.js and Supabase.
+Modern restaurant website and admin panel built with Next.js and Neon.
 
 ## Overview
 
@@ -14,7 +14,7 @@ This project includes:
   - Reviews
   - Opening hours + location map
 - A protected admin area to manage content without code changes
-- Supabase-backed data and storage
+- Neon-backed data and storage
 - SEO-ready metadata, Open Graph/Twitter share images, `robots.txt`, and `sitemap.xml`
 
 ## Tech Stack
@@ -22,29 +22,24 @@ This project includes:
 - Next.js (App Router)
 - React + TypeScript
 - Tailwind CSS
-- Supabase (Postgres, Auth, Storage)
+- Neon (Postgres, Auth, Storage)
 
 ## Local Development
 
 ### 1) Install dependencies
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 2) Configure environment
 
-Create `.env.local` using your Supabase project values:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=...
-NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-```
+Copy `.env.example` to `.env.local` and configure Neon, storage and the admin allowlist using [MIGRATION.md](MIGRATION.md).
+Leave `NEXT_PUBLIC_PAYPAL_ENABLED=false` for cash-only operation. A client ID alone cannot enable checkout.
 
 ### 3) Run database migrations
 
-Apply SQL migrations in `supabase/migrations` to your Supabase database.
+Follow [the database setup instructions](MIGRATION.md#1-neon-postgres) before starting the application.
 
 ### 4) Start the app
 
@@ -74,6 +69,14 @@ From admin you can manage:
 - Menu PDFs (dine-in + delivery)
 - Reviews (add/edit/delete/activate/reorder)
 
+## Cash checkout and reporting
+
+1. Accept an order and prepare it. Select **Ready** for pickup or **Delivery** for dispatch. The order remains active and unpaid.
+2. Select **Finish** after handoff. Confirm the cash amount only after collection. Cancelling the confirmation leaves the order open.
+3. Sales reports attribute paid amounts less refunds to the original order date and exclude cancellations. Order counts include all matching records. Average ticket uses orders with positive net sales. CSV exports retain the original total alongside net sales.
+
+This change leaves historical payment states intact. Reconcile older automatically marked payments with receipts before relying on historical totals. Refresh open POS tabs when deploying so staff use the new confirmation flow.
+
 ## SEO & Sharing
 
 Implemented:
@@ -95,9 +98,9 @@ Set `NEXT_PUBLIC_SITE_URL` correctly in production to generate absolute URLs.
 - `components/admin/` – admin UI components
 - `app/admin/` – protected admin pages + server actions
 - `lib/` – data loaders, helpers, SEO utilities
-- `supabase/migrations/` – schema and policy migrations
+- `db/migrations/` – schema and policy migrations
 
 ## Notes
 
-- Public site and admin are intentionally decoupled: admin edits update Supabase, public site reads from it.
+- Public site and admin are intentionally decoupled: admin edits update Neon, public site reads from it.
 - If content does not appear after changes, refresh and verify migrations/policies are applied.

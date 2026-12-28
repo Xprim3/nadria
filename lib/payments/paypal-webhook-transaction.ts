@@ -23,6 +23,7 @@ export function captureCompletedMayUpdatePaymentStatus(
 export type WebhookOrderLookup =
   | { kind: "order_uuid"; orderId: string }
   | { kind: "paypal_order_id"; paypalOrderId: string }
+  | { kind: "capture_id"; captureId: string }
   | { kind: "none" };
 
 export function resolveWebhookOrderLookup(
@@ -38,6 +39,8 @@ export function resolveWebhookOrderLookup(
   if (paypalOrderId) {
     return { kind: "paypal_order_id", paypalOrderId };
   }
+  const captureId = resource?.supplementary_data?.related_ids?.capture_id?.trim();
+  if (captureId) return { kind: "capture_id", captureId };
   return { kind: "none" };
 }
 
@@ -76,23 +79,26 @@ function buildCaptureCompletedQuery(
   const lookup = resolveWebhookOrderLookup(event);
 
   if (!captureId || capturedCents === null || lookup.kind === "none") {
-    return buildInsertOnlyQuery(txn, event, payload);
+    throw new Error("Cannot reconcile PayPal event");
   }
 
   const orderWhere =
     lookup.kind === "order_uuid"
       ? txn`co.id = ${lookup.orderId}::uuid`
-      : txn`co.paypal_order_id = ${lookup.paypalOrderId}`;
+      : lookup.kind === "capture_id"
+        ? txn`co.paypal_capture_id = ${lookup.captureId}`
+        : txn`co.paypal_order_id = ${lookup.paypalOrderId}`;
 
   return txn`
     with ins as (
       insert into payment_event (
-        provider, event_id, event_type, payload
-      ) values (
-        'paypal', ${event.id}, ${event.event_type}, ${payload}::jsonb
+        provider, event_id, event_type, payload, order_id
       )
+      select 'paypal', ${event.id}, ${event.event_type}, ${payload}::jsonb, co.id
+      from customer_order co
+      where ${orderWhere} and co.payment_method = 'paypal'
       on conflict (event_id) do nothing
-      returning id
+      returning order_id
     ),
     order_touch as (
       update customer_order co
@@ -107,9 +113,8 @@ function buildCaptureCompletedQuery(
           else co.paid_at
         end,
         updated_at = now()
-      where ${orderWhere}
+      where co.id = (select order_id from ins)
         and co.payment_status not in ('paid', 'refunded', 'partially_refunded')
-        and exists (select 1 from ins)
       returning
         co.id,
         co.order_number,
@@ -117,13 +122,6 @@ function buildCaptureCompletedQuery(
         co.total_cents,
         co.payment_status,
         co.paypal_capture_id
-    ),
-    link as (
-      update payment_event pe
-      set order_id = order_touch.id
-      from order_touch, ins
-      where pe.id = ins.id
-      returning pe.id
     )
     select
       (select count(*)::int from ins) as inserted_count,
@@ -154,37 +152,32 @@ function buildCaptureDeniedQuery(
   payload: string,
 ) {
   const lookup = resolveWebhookOrderLookup(event);
-  if (lookup.kind === "none") return buildInsertOnlyQuery(txn, event, payload);
+  if (lookup.kind === "none") throw new Error("Cannot reconcile PayPal event");
 
   const orderWhere =
     lookup.kind === "order_uuid"
       ? txn`co.id = ${lookup.orderId}::uuid`
-      : txn`co.paypal_order_id = ${lookup.paypalOrderId}`;
+      : lookup.kind === "capture_id"
+        ? txn`co.paypal_capture_id = ${lookup.captureId}`
+        : txn`co.paypal_order_id = ${lookup.paypalOrderId}`;
 
   return txn`
     with ins as (
       insert into payment_event (
-        provider, event_id, event_type, payload
-      ) values (
-        'paypal', ${event.id}, ${event.event_type}, ${payload}::jsonb
+        provider, event_id, event_type, payload, order_id
       )
+      select 'paypal', ${event.id}, ${event.event_type}, ${payload}::jsonb, co.id
+      from customer_order co
+      where ${orderWhere} and co.payment_method = 'paypal'
       on conflict (event_id) do nothing
-      returning id
+      returning order_id
     ),
     order_touch as (
       update customer_order co
       set payment_status = 'failed', updated_at = now()
-      where ${orderWhere}
+      where co.id = (select order_id from ins)
         and co.payment_status not in ('paid', 'refunded', 'partially_refunded')
-        and exists (select 1 from ins)
       returning co.id, co.order_number, co.paypal_order_id, co.total_cents, co.payment_status, co.paypal_capture_id
-    ),
-    link as (
-      update payment_event pe
-      set order_id = order_touch.id
-      from order_touch, ins
-      where pe.id = ins.id
-      returning pe.id
     )
     select
       (select count(*)::int from ins) as inserted_count,
@@ -215,23 +208,26 @@ function buildCaptureRefundedQuery(
   const refundCents = parsePayPalAmountToCents(value, currency);
   const lookup = resolveWebhookOrderLookup(event);
   if (lookup.kind === "none" || refundCents === null) {
-    return buildInsertOnlyQuery(txn, event, payload);
+    throw new Error("Cannot reconcile PayPal event");
   }
 
   const orderWhere =
     lookup.kind === "order_uuid"
       ? txn`co.id = ${lookup.orderId}::uuid`
-      : txn`co.paypal_order_id = ${lookup.paypalOrderId}`;
+      : lookup.kind === "capture_id"
+        ? txn`co.paypal_capture_id = ${lookup.captureId}`
+        : txn`co.paypal_order_id = ${lookup.paypalOrderId}`;
 
   return txn`
     with ins as (
       insert into payment_event (
-        provider, event_id, event_type, payload
-      ) values (
-        'paypal', ${event.id}, ${event.event_type}, ${payload}::jsonb
+        provider, event_id, event_type, payload, order_id
       )
+      select 'paypal', ${event.id}, ${event.event_type}, ${payload}::jsonb, co.id
+      from customer_order co
+      where ${orderWhere} and co.payment_method = 'paypal'
       on conflict (event_id) do nothing
-      returning id
+      returning order_id
     ),
     order_touch as (
       update customer_order co
@@ -242,16 +238,8 @@ function buildCaptureRefundedQuery(
           else 'partially_refunded'
         end,
         updated_at = now()
-      where ${orderWhere}
-        and exists (select 1 from ins)
+      where co.id = (select order_id from ins)
       returning co.id, co.order_number, co.paypal_order_id, co.total_cents, co.payment_status, co.paypal_capture_id
-    ),
-    link as (
-      update payment_event pe
-      set order_id = order_touch.id
-      from order_touch, ins
-      where pe.id = ins.id
-      returning pe.id
     )
     select
       (select count(*)::int from ins) as inserted_count,

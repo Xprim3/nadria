@@ -16,12 +16,15 @@ type Body = {
 };
 
 export async function POST(request: Request) {
+  if (process.env.NEXT_PUBLIC_PAYPAL_ENABLED !== "true" || !process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID?.trim()) {
+    return NextResponse.json({ error: "Online-Zahlung ist deaktiviert." }, { status: 503 });
+  }
   if (!verifySameOriginRequest(request)) {
     return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 403 });
   }
 
   const ip = clientIpFromRequest(request);
-  const rate = checkPayPalCaptureRateLimit(ip);
+  const rate = await checkPayPalCaptureRateLimit(ip);
   if (!rate.ok) {
     return NextResponse.json(
       { error: "Zu viele Anfragen. Bitte versuche es später erneut." },
@@ -39,8 +42,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 400 });
   }
 
-  const paypalOrderId = body.paypalOrderId?.trim();
-  const publicToken = body.publicToken?.trim();
+  if (typeof body?.paypalOrderId !== "string" || typeof body.publicToken !== "string") {
+    return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 400 });
+  }
+  const paypalOrderId = body.paypalOrderId.trim();
+  const publicToken = body.publicToken.trim();
   if (!paypalOrderId || !publicToken) {
     return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 400 });
   }
@@ -56,7 +62,7 @@ export async function POST(request: Request) {
     await sql`
       select id, order_number, total_cents, payment_status, paypal_order_id
       from customer_order
-      where paypal_order_id = ${paypalOrderId}
+      where payment_method = 'paypal' and paypal_order_id = ${paypalOrderId}
         and public_token = ${publicToken}
       limit 1
     `,
@@ -68,6 +74,10 @@ export async function POST(request: Request) {
 
   if (order.payment_status === "paid") {
     return NextResponse.json({ ok: true, publicToken });
+  }
+
+  if (!["pending", "failed"].includes(order.payment_status)) {
+    return NextResponse.json({ error: "Zahlungsstatus geändert." }, { status: 409 });
   }
 
   try {

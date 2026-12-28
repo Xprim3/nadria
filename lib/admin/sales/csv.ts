@@ -1,3 +1,4 @@
+import { netSalesCents } from "./revenue";
 import { formatOrderPlacedBerlin } from "@/lib/admin/order-time";
 import { adminPaymentBadgeLabel } from "@/lib/ordering/payment-labels";
 import { adminStatusLabel } from "@/lib/ordering/status";
@@ -12,6 +13,7 @@ export type SalesCsvOrderRow = {
   customer_phone: string;
   payment_method: string;
   payment_status: string | null;
+  refunded_cents?: number;
   total_cents: number;
 };
 
@@ -54,6 +56,7 @@ export function salesOrdersToCsv(rows: SalesCsvOrderRow[]): string {
     "Phone",
     "Payment",
     "Total (EUR)",
+    "Net sales (EUR)",
   ].join(",");
 
   const lines = rows.map((row) => {
@@ -72,6 +75,7 @@ export function salesOrdersToCsv(rows: SalesCsvOrderRow[]): string {
       csvEscape(row.customer_phone),
       csvEscape(payment),
       csvEscape(centsToCsv(row.total_cents)),
+      csvEscape(centsToCsv(netSalesCents(row))),
     ].join(",");
   });
 

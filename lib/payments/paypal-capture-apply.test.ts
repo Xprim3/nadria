@@ -16,7 +16,7 @@ function mockSqlRecordingUpdates(): { sql: Sql; updates: string[] } {
   const sql = (async (strings: TemplateStringsArray) => {
     const query = strings.join("?");
     updates.push(query);
-    return [];
+    return [{ id: order.id }];
   }) as unknown as Sql;
   return { sql, updates };
 }

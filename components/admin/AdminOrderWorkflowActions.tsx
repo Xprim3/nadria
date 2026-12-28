@@ -14,6 +14,7 @@ import {
   adminOrderShowAcceptAction,
   adminOrderShowRejectAction,
 } from "@/lib/ordering/admin-workflow";
+import { needsCashConfirmation } from "@/lib/ordering/order-status-payment";
 import type { AdminOrderRow } from "@/lib/ordering/admin-orders";
 
 export type AdminOrderWorkflowActionsLayout = "default" | "actionBar";
@@ -154,7 +155,13 @@ export function AdminOrderWorkflowActions({
           className="h-[52px] min-w-[88px]"
           onClick={(e) => {
             e.stopPropagation();
-            void onPatch(order.id, { action: "advance", target: advanceTarget });
+            const cashReceived = isFinish && needsCashConfirmation(
+              order.payment_method, order.payment_status,
+            );
+            if (cashReceived && !window.confirm(
+              `Confirm cash received for order ${order.order_number} (€${(order.total_cents / 100).toFixed(2)})?`,
+            )) return;
+            void onPatch(order.id, { action: "advance", target: advanceTarget, cashReceived });
           }}
         />
       );

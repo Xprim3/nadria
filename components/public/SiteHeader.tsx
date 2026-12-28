@@ -149,7 +149,6 @@ function MobileMenuDrawer({
 
 export function SiteHeader({
   restaurantName,
-  orderingEnabled: _orderingEnabled = true,
 }: {
   restaurantName: string;
   orderingEnabled?: boolean;

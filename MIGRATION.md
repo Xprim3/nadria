@@ -6,20 +6,28 @@ This branch runs **Pizzeria Adria** on Neon (Postgres, Auth, Object Storage) ins
 
 1. Create a Neon project (free tier).
 2. Copy the **pooled** connection string into `DATABASE_URL`.
-3. If an older database is missing columns, also run:
-
-   ```sql
-   alter table restaurant add column if not exists show_daily_menu boolean not null default false;
-   alter table notice add column if not exists kind text not null default 'strip';
-   ```
-
-4. Run the schema in the Neon SQL Editor (or `psql`):
+3. For an empty database, run the baseline and all migrations in order from the repository root. Use a disposable Neon branch first.
 
    ```bash
-   psql "$DATABASE_URL" -f db/schema.sql
+   set -e
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
+   for migration in db/migrations/*.sql; do
+     psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f "$migration"
+   done
    ```
 
-5. Migrate existing data from Supabase with your own dump/restore if needed (tables match `supabase/migrations` minus RLS and storage).
+4. For an existing installation, take a backup and run only outstanding migrations in filename order. Before applying `20261228000000_checkout_safety.sql`, check for existing duplicate references.
+
+   ```sql
+   select restaurant_id, reservation_number, count(*)
+   from table_reservation
+   group by restaurant_id, reservation_number
+   having count(*) > 1;
+   ```
+
+   Review any duplicates with the restaurant before changing references. The migration stops on duplicates and never renumbers records. It adds a uniqueness index and a shared rate limit table. Older app versions can run with these additions.
+
+5. Keep online checkout disabled during rollout. Test cash pickup and delivery, payment confirmation, sales totals, and simultaneous reservations on staging. Only enable PayPal in an isolated sandbox build with test credentials and a separate webhook. The webhook remains available for signed events even with new online checkouts disabled.
 
 ## 2. Neon Auth (admin login)
 
