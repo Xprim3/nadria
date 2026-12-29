@@ -1,4 +1,5 @@
 "use client";
+import { ShareButton } from "@/components/public/ShareButton";
 
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -84,6 +85,7 @@ export function OrderingStorefrontHeader({
   sticky = false,
   bottomSlot,
   srTitle,
+  shareMenu = false,
 }: {
   openStatus: OpenStatusResult;
   /** Pin header while scrolling (tracking page). */
@@ -91,6 +93,7 @@ export function OrderingStorefrontHeader({
   /** Row below brand row (e.g. mobile menu search on /bestellen). */
   bottomSlot?: ReactNode;
   srTitle?: string;
+  shareMenu?: boolean;
 }) {
   const brand = getHeaderBrand();
 
@@ -124,6 +127,7 @@ export function OrderingStorefrontHeader({
           </Link>
 
           <div className="flex min-w-0 shrink-0 items-center justify-end gap-2">
+            {shareMenu && <ShareButton menu />}
             <OrderingHeaderStatus status={openStatus} />
             <ActiveOrderHeaderButton
               tone="ordering"

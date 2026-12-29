@@ -764,6 +764,7 @@ export function OrderingStorefront({
         </div>
       ) : null}
       <OrderingStorefrontHeader
+        shareMenu
         openStatus={data.openStatus}
         srTitle="Online bestellen"
         bottomSlot={

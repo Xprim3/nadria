@@ -1,17 +1,11 @@
+import { publicMetadata } from "@/lib/seo/public-pages";
 import { loadRestaurantLegal } from "@/lib/data/public-site";
-import { loadPublicSeo } from "@/lib/data/public-seo";
 import { privacyBodyFromStoredContent } from "@/lib/public/default-datenschutz-content";
 import Link from "next/link";
 import type { Metadata } from "next";
 
 
-export async function generateMetadata(): Promise<Metadata> {
-  const seo = await loadPublicSeo();
-  return {
-    title: "Datenschutz",
-    description: `Datenschutzhinweise — ${seo?.name ?? "Restaurant"}`,
-  };
-}
+export const metadata: Metadata = publicMetadata("/privacy");
 
 export default async function PrivacyPage() {
   const legal = await loadRestaurantLegal();

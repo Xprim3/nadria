@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/seo/public-pages";
 import { BackToTopButton } from "@/components/public/BackToTopButton";
 import { ContactSection } from "@/components/public/ContactSection";
 import { DishSliderSection } from "@/components/public/DishSliderSection";
@@ -21,51 +22,14 @@ import {
 } from "@/lib/data/ordering-storefront";
 import { loadPublicSiteData } from "@/lib/data/public-site";
 import { getMenuPdfUrl } from "@/lib/storage/public-urls";
-import { loadPublicSeo } from "@/lib/data/public-seo";
 import { galleryDishesForHomepage } from "@/lib/public/homepage-showcase";
 import { getCspNonce } from "@/lib/security/nonce";
-import { getSiteUrl } from "@/lib/seo";
+import { restaurantSchema } from "@/lib/seo/restaurant";
 import { serializeJsonLd } from "@/lib/seo/serialize-json-ld";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const seo = await loadPublicSeo();
-  const siteUrl = getSiteUrl();
-  const name = seo?.name ?? "Pizzeria Adria";
-  const description =
-    seo?.tagline?.trim() ||
-    "Authentische italienische Küche in Trier-Quint mit Pizza, Pasta und Antipasti. Öffnungszeiten, Speisekarte, Reservierung und Kontakt auf einen Blick.";
-  const pageTitle = `${name} in Trier-Quint | Italienisches Restaurant`;
-  return {
-    title: pageTitle,
-    description,
-    keywords: [
-      "Pizzeria Trier",
-      "Restaurant Trier-Quint",
-      "Italienisches Essen Trier",
-      "Pizza und Pasta Trier",
-      "Pizzeria Adria",
-    ],
-    alternates: {
-      canonical: "/",
-    },
-    openGraph: {
-      type: "website",
-      url: siteUrl,
-      title: pageTitle,
-      description,
-      locale: "de_DE",
-      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: name }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: pageTitle,
-      description,
-      images: ["/twitter-image"],
-    },
-  };
-}
+export const metadata: Metadata = publicMetadata("/");
 
 export default async function Home() {
   await connection();
@@ -89,26 +53,7 @@ export default async function Home() {
     data.gallery,
   );
 
-  const ldJson = {
-    "@context": "https://schema.org",
-    "@type": "Restaurant",
-    name: restaurant.name,
-    description: restaurant.tagline || undefined,
-    image: `${getSiteUrl()}/opengraph-image`,
-    url: getSiteUrl(),
-    telephone: restaurant.phone || undefined,
-    email: restaurant.email || undefined,
-    servesCuisine: "Italian",
-    priceRange: "$$",
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: restaurant.address_line || undefined,
-      postalCode: restaurant.postal_code || undefined,
-      addressLocality: restaurant.city || undefined,
-      addressCountry: restaurant.country || "DE",
-    },
-    sameAs: [restaurant.social_instagram, restaurant.social_facebook].filter(Boolean),
-  };
+  const ldJson = restaurantSchema(data, restaurantMenuHref, orderingEnabled);
 
   return (
     <PublicReservationModalHost

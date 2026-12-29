@@ -1,17 +1,11 @@
+import { publicMetadata } from "@/lib/seo/public-pages";
 import { loadRestaurantLegal } from "@/lib/data/public-site";
-import { loadPublicSeo } from "@/lib/data/public-seo";
 import { defaultAgbBodyForPage } from "@/lib/public/default-agb-content";
 import Link from "next/link";
 import type { Metadata } from "next";
 
 
-export async function generateMetadata(): Promise<Metadata> {
-  const seo = await loadPublicSeo();
-  return {
-    title: "AGB",
-    description: `Allgemeine Geschäftsbedingungen – ${seo?.name ?? "Restaurant"}`,
-  };
-}
+export const metadata: Metadata = publicMetadata("/agb");
 
 export default async function AgbPage() {
   const legal = await loadRestaurantLegal();

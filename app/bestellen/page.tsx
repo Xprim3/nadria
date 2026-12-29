@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/seo/public-pages";
 import { OrderingPublicDisabled } from "@/components/ordering/OrderingPublicDisabled";
 import { OrderingStorefront } from "@/components/ordering/OrderingStorefront";
 import { PublicSetupFallback } from "@/components/public/PublicSetupFallback";
@@ -10,12 +11,7 @@ import { connection } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Online bestellen",
-  description:
-    "Bestelle bei Pizzeria Adria zum Abholen oder zur Lieferung in Trier-Quint.",
-  robots: { index: true, follow: true },
-};
+export const metadata: Metadata = publicMetadata("/bestellen");
 
 export default async function BestellenPage() {
   await connection();

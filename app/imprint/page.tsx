@@ -1,16 +1,10 @@
+import { publicMetadata } from "@/lib/seo/public-pages";
 import { loadRestaurantLegal } from "@/lib/data/public-site";
-import { loadPublicSeo } from "@/lib/data/public-seo";
 import Link from "next/link";
 import type { Metadata } from "next";
 
 
-export async function generateMetadata(): Promise<Metadata> {
-  const seo = await loadPublicSeo();
-  return {
-    title: "Impressum",
-    description: `Impressum — ${seo?.name ?? "Restaurant"}`,
-  };
-}
+export const metadata: Metadata = publicMetadata("/imprint");
 
 const PLACEHOLDER =
   "Rechtliche Informationen zum Betreiber dieser Website (Unternehmensdaten, Registrierung, Kontakt für offizielle Mitteilungen). Hinterlege den vollständigen Impressumstext im Adminbereich (Restaurant-Einstellungen).";

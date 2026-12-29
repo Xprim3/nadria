@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/opengraph-image", destination: "/share/adria.jpg", permanent: true },
+      { source: "/twitter-image", destination: "/share/adria.jpg", permanent: true },
       { source: "/impressum", destination: "/imprint", permanent: true },
       { source: "/datenschutz", destination: "/privacy", permanent: true },
     ];

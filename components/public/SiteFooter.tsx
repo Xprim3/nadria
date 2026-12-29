@@ -1,3 +1,4 @@
+import { ShareButton } from "./ShareButton";
 import Link from "next/link";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 import { luxuryWrapClass } from "@/components/public/luxury/styles";
@@ -5,7 +6,7 @@ import { luxuryWrapClass } from "@/components/public/luxury/styles";
 const fallbackAddressLine = "Koblenzer Str. 1F, 54293 Trier, Deutschland";
 const fallbackPhone = "0651 / 9664588";
 const fallbackEmail = "pizzeria@adriatrier.de";
-const footerTagline = "Authentic Italian Cuisine";
+const footerTagline = "Italienische Küche seit 2008";
 const footerDescription =
   "Authentische italienische Küche, herzliche Gastfreundschaft und entspannte Abende in Trier-Quint.";
 
@@ -82,6 +83,7 @@ export function SiteFooter({
                   </Link>
                 </li>
               ))}
+              <li><ShareButton /></li>
             </ul>
           </nav>
 
