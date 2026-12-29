@@ -7,16 +7,17 @@ import {
   updateModifierOption,
 } from "@/app/admin/actions";
 import {
+  AdminCheckbox,
+  AdminEmptyState,
   AdminExpandableRow,
+  AdminField,
+  AdminInput,
   AdminInsetDividers,
-  AdminPanel,
-  EmptyState,
-  Field,
+  AdminSection,
+  AdminSubmitButton,
   adminFormActions,
   adminFormGrid,
-  inputClass,
-} from "@/components/admin/AdminUi";
-import { SubmitButton } from "@/components/admin/SubmitButton";
+} from "@/components/admin/ui";
 import { centsToEuroInput } from "@/lib/admin/euro";
 import type { ModifierGroup } from "@/lib/admin/data";
 
@@ -26,7 +27,7 @@ export function MenuModifiersPanel({
   modifierGroups: ModifierGroup[];
 }) {
   return (
-    <AdminPanel
+    <AdminSection
       title="Extras & options"
       description='For example "Extra toppings", pasta swaps, or sides with a surcharge.'
     >
@@ -34,56 +35,53 @@ export function MenuModifiersPanel({
         <AdminExpandableRow
           defaultOpen
           summary={
-            <p className="font-semibold text-[#1c1917]">New modifier group</p>
+            <p className="font-semibold text-ink">New modifier group</p>
           }
         >
           <form
             action={createModifierGroup}
             className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
           >
-            <Field label="Group name">
-              <input
-                className={inputClass}
+            <AdminField label="Group name" id="new-mod-group-name">
+              <AdminInput
+                id="new-mod-group-name"
                 name="name"
                 required
                 placeholder="Extra toppings"
               />
-            </Field>
-            <Field label="Description">
-              <input className={inputClass} name="description" />
-            </Field>
-            <Field label="Min select">
-              <input
-                className={inputClass}
+            </AdminField>
+            <AdminField label="Description" id="new-mod-group-desc">
+              <AdminInput id="new-mod-group-desc" name="description" />
+            </AdminField>
+            <AdminField label="Min select" id="new-mod-group-min">
+              <AdminInput
+                id="new-mod-group-min"
                 name="min_select"
                 type="number"
                 min={0}
                 defaultValue={0}
               />
-            </Field>
-            <Field label="Max select">
-              <input
-                className={inputClass}
+            </AdminField>
+            <AdminField label="Max select" id="new-mod-group-max">
+              <AdminInput
+                id="new-mod-group-max"
                 name="max_select"
                 type="number"
                 min={0}
                 defaultValue={1}
               />
-            </Field>
-            <Field label="Order">
-              <input
-                className={inputClass}
+            </AdminField>
+            <AdminField label="Order" id="new-mod-group-order">
+              <AdminInput
+                id="new-mod-group-order"
                 name="sort_order"
                 type="number"
                 defaultValue={modifierGroups.length + 1}
               />
-            </Field>
+            </AdminField>
             <div className="flex flex-col justify-end gap-3 sm:col-span-2 lg:col-span-3">
-              <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
-                <input name="is_required" type="checkbox" />
-                Required selection
-              </label>
-              <SubmitButton>Add group</SubmitButton>
+              <AdminCheckbox name="is_required" label="Required selection" />
+              <AdminSubmitButton>Add group</AdminSubmitButton>
             </div>
           </form>
         </AdminExpandableRow>
@@ -93,8 +91,8 @@ export function MenuModifiersPanel({
             key={group.id}
             summary={
               <div>
-                <p className="font-semibold text-[#1c1917]">{group.name}</p>
-                <p className="text-sm text-[#57534e]">
+                <p className="font-semibold text-ink">{group.name}</p>
+                <p className="text-admin-body text-ink-muted">
                   {group.options.length} option
                   {group.options.length === 1 ? "" : "s"}
                   {group.is_required ? " · Required" : ""}
@@ -105,73 +103,70 @@ export function MenuModifiersPanel({
             <form action={updateModifierGroup} className="space-y-4">
               <input type="hidden" name="id" value={group.id} />
               <div className={adminFormGrid}>
-                <Field label="Name">
-                  <input
-                    className={inputClass}
+                <AdminField label="Name" id={`mod-name-${group.id}`}>
+                  <AdminInput
+                    id={`mod-name-${group.id}`}
                     name="name"
                     required
                     defaultValue={group.name}
                   />
-                </Field>
-                <Field label="Description">
-                  <input
-                    className={inputClass}
+                </AdminField>
+                <AdminField label="Description" id={`mod-desc-${group.id}`}>
+                  <AdminInput
+                    id={`mod-desc-${group.id}`}
                     name="description"
                     defaultValue={group.description ?? ""}
                   />
-                </Field>
-                <Field label="Min">
-                  <input
-                    className={inputClass}
+                </AdminField>
+                <AdminField label="Min" id={`mod-min-${group.id}`}>
+                  <AdminInput
+                    id={`mod-min-${group.id}`}
                     name="min_select"
                     type="number"
                     defaultValue={group.min_select}
                   />
-                </Field>
-                <Field label="Max">
-                  <input
-                    className={inputClass}
+                </AdminField>
+                <AdminField label="Max" id={`mod-max-${group.id}`}>
+                  <AdminInput
+                    id={`mod-max-${group.id}`}
                     name="max_select"
                     type="number"
                     defaultValue={group.max_select}
                   />
-                </Field>
-                <Field label="Order">
-                  <input
-                    className={inputClass}
+                </AdminField>
+                <AdminField label="Order" id={`mod-order-${group.id}`}>
+                  <AdminInput
+                    id={`mod-order-${group.id}`}
                     name="sort_order"
                     type="number"
                     defaultValue={group.sort_order}
                   />
-                </Field>
-                <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
-                  <input
-                    name="is_required"
-                    type="checkbox"
-                    defaultChecked={group.is_required}
-                  />
-                  Required
-                </label>
+                </AdminField>
+                <AdminCheckbox
+                  name="is_required"
+                  label="Required"
+                  defaultChecked={group.is_required}
+                />
               </div>
               <div className={adminFormActions}>
-                <SubmitButton variant="secondary">Save group</SubmitButton>
-                <SubmitButton variant="danger" formAction={deleteModifierGroup}>
+                <AdminSubmitButton variant="secondary">Save group</AdminSubmitButton>
+                <AdminSubmitButton variant="danger" formAction={deleteModifierGroup}>
                   Delete group
-                </SubmitButton>
+                </AdminSubmitButton>
               </div>
             </form>
 
-            <div className="mt-6 border-t border-[#e7e5e4] pt-4">
-              <p className="text-sm font-semibold text-[#1c1917]">Options</p>
-              <div className="mt-3 divide-y divide-[#e7e5e4]">
+            <div className="mt-6 border-t border-border pt-4">
+              <p className="text-admin-body font-semibold text-ink">Options</p>
+              <div className="mt-3 divide-y divide-border">
                 {group.options.map((option) => (
                   <AdminExpandableRow
                     key={option.id}
                     className="px-0 sm:px-0"
                     summary={
-                      <p className="text-sm font-medium text-[#1c1917]">
+                      <p className="text-admin-body font-medium text-ink">
                         {option.name}{" "}
-                        <span className="tabular-nums text-[#57534e]">
+                        <span className="tabular-nums text-ink-muted">
                           +{centsToEuroInput(option.price_cents)} €
                         </span>
                       </p>
@@ -181,26 +176,31 @@ export function MenuModifiersPanel({
                       <input type="hidden" name="id" value={option.id} />
                       <ModifierOptionFields option={option} />
                       <div className={adminFormActions}>
-                        <SubmitButton variant="secondary">Save option</SubmitButton>
-                        <SubmitButton
+                        <AdminSubmitButton variant="secondary">
+                          Save option
+                        </AdminSubmitButton>
+                        <AdminSubmitButton
                           variant="danger"
                           formAction={deleteModifierOption}
                         >
                           Delete
-                        </SubmitButton>
+                        </AdminSubmitButton>
                       </div>
                     </form>
                   </AdminExpandableRow>
                 ))}
               </div>
-              <div className="border-t border-[#e7e5e4] pt-4">
-                <p className="mb-3 text-sm font-medium text-[#57534e]">
+              <div className="border-t border-border pt-4">
+                <p className="mb-3 text-admin-body font-medium text-ink-muted">
                   New option
                 </p>
                 <form action={createModifierOption} className="space-y-4">
                   <input type="hidden" name="group_id" value={group.id} />
-                  <ModifierNewOptionFields optionCount={group.options.length} />
-                  <SubmitButton>Add option</SubmitButton>
+                  <ModifierNewOptionFields
+                    groupId={group.id}
+                    optionCount={group.options.length}
+                  />
+                  <AdminSubmitButton>Add option</AdminSubmitButton>
                 </form>
               </div>
             </div>
@@ -209,13 +209,13 @@ export function MenuModifiersPanel({
       </AdminInsetDividers>
       {modifierGroups.length === 0 ? (
         <div className="mt-4">
-          <EmptyState
+          <AdminEmptyState
             title="No modifier groups yet"
             description="Create groups, then assign them to menu items."
           />
         </div>
       ) : null}
-    </AdminPanel>
+    </AdminSection>
   );
 }
 
@@ -226,62 +226,66 @@ function ModifierOptionFields({
 }) {
   return (
     <div className={adminFormGrid}>
-      <Field label="Option">
-        <input
-          className={inputClass}
+      <AdminField label="Option" id={`opt-name-${option.id}`}>
+        <AdminInput
+          id={`opt-name-${option.id}`}
           name="name"
           required
           defaultValue={option.name}
         />
-      </Field>
-      <Field label="Extra price (EUR)">
-        <input
-          className={inputClass}
+      </AdminField>
+      <AdminField label="Extra price (EUR)" id={`opt-price-${option.id}`}>
+        <AdminInput
+          id={`opt-price-${option.id}`}
           name="price"
           defaultValue={centsToEuroInput(option.price_cents)}
         />
-      </Field>
-      <Field label="Order">
-        <input
-          className={inputClass}
+      </AdminField>
+      <AdminField label="Order" id={`opt-order-${option.id}`}>
+        <AdminInput
+          id={`opt-order-${option.id}`}
           name="sort_order"
           type="number"
           defaultValue={option.sort_order}
         />
-      </Field>
-      <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
-        <input
-          name="is_available"
-          type="checkbox"
-          defaultChecked={option.is_available}
-        />
-        Available
-      </label>
+      </AdminField>
+      <AdminCheckbox
+        name="is_available"
+        label="Available"
+        defaultChecked={option.is_available}
+      />
     </div>
   );
 }
 
-function ModifierNewOptionFields({ optionCount }: { optionCount: number }) {
+function ModifierNewOptionFields({
+  groupId,
+  optionCount,
+}: {
+  groupId: string;
+  optionCount: number;
+}) {
   return (
     <div className={adminFormGrid}>
-      <Field label="Name">
-        <input className={inputClass} name="name" required />
-      </Field>
-      <Field label="Extra price (EUR)">
-        <input className={inputClass} name="price" defaultValue="0.00" />
-      </Field>
-      <Field label="Order">
-        <input
-          className={inputClass}
+      <AdminField label="Name" id={`opt-new-name-${groupId}`}>
+        <AdminInput id={`opt-new-name-${groupId}`} name="name" required />
+      </AdminField>
+      <AdminField label="Extra price (EUR)" id={`opt-new-price-${groupId}`}>
+        <AdminInput
+          id={`opt-new-price-${groupId}`}
+          name="price"
+          defaultValue="0.00"
+        />
+      </AdminField>
+      <AdminField label="Order" id={`opt-new-order-${groupId}`}>
+        <AdminInput
+          id={`opt-new-order-${groupId}`}
           name="sort_order"
           type="number"
           defaultValue={optionCount + 1}
         />
-      </Field>
-      <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
-        <input name="is_available" type="checkbox" defaultChecked />
-        Available
-      </label>
+      </AdminField>
+      <AdminCheckbox name="is_available" label="Available" defaultChecked />
     </div>
   );
 }

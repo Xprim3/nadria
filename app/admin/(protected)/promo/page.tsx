@@ -2,17 +2,19 @@ import { deletePromoPoster, updatePromoPoster } from "@/app/admin/actions";
 import { AddPromoPosterForm } from "./AddPromoPosterForm";
 import Image from "@/components/AppImage";
 import {
+  AdminBadge,
+  AdminCheckbox,
+  AdminEmptyState,
   AdminExpandableRow,
+  AdminField,
+  AdminInput,
   AdminInsetDividers,
   AdminPageHeader,
-  AdminPanel,
-  EmptyState,
-  Field,
+  AdminSection,
+  AdminSubmitButton,
   adminFormActions,
   adminFormGrid,
-  inputClass,
-} from "@/components/admin/AdminUi";
-import { SubmitButton } from "@/components/admin/SubmitButton";
+} from "@/components/admin/ui";
 import { getPromoPosters } from "@/lib/admin/data";
 
 export const metadata = { title: "Promo modal" };
@@ -28,19 +30,19 @@ export default async function AdminPromoPage() {
         description="Upload posters for the homepage popup. Several can be active at once. Visitors see every active poster, newest first. Closing the popup hides it for 2 hours until the set of active posters changes."
       />
 
-      <AdminPanel
+      <AdminSection
         title="Add posters"
         description="Saving adds one poster per image, with the same link and active setting."
       >
         <AddPromoPosterForm />
-      </AdminPanel>
+      </AdminSection>
 
-      <AdminPanel
+      <AdminSection
         title="Saved posters"
         description="Newest first. Each poster has its own active switch."
       >
         {posters.length === 0 ? (
-          <EmptyState
+          <AdminEmptyState
             title="No posters yet"
             description="Add a poster to show it in the homepage popup."
           />
@@ -51,7 +53,7 @@ export default async function AdminPromoPage() {
                 key={poster.id}
                 summary={
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-stone-200">
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-control bg-surface-muted">
                       {poster.imageUrl ? (
                         <Image
                           src={poster.imageUrl}
@@ -62,13 +64,15 @@ export default async function AdminPromoPage() {
                         />
                       ) : null}
                     </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-[#1c1917]">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-admin-body font-medium text-ink">
                         {poster.link_url || "No link set"}
                       </p>
-                      <p className="text-xs text-[#57534e]">
-                        {poster.is_active ? "Active" : "Hidden"}
-                      </p>
+                      {poster.is_active ? (
+                        <AdminBadge variant="success">Active</AdminBadge>
+                      ) : (
+                        <AdminBadge variant="neutral">Hidden</AdminBadge>
+                      )}
                     </div>
                   </div>
                 }
@@ -76,7 +80,7 @@ export default async function AdminPromoPage() {
                 <form action={updatePromoPoster} className="space-y-4">
                   <input type="hidden" name="id" value={poster.id} />
                   {poster.imageUrl ? (
-                    <div className="relative aspect-video max-w-xs overflow-hidden rounded-xl bg-stone-200">
+                    <div className="relative aspect-video max-w-xs overflow-hidden rounded-control bg-surface-muted">
                       <Image
                         src={poster.imageUrl}
                         alt="Promo poster"
@@ -87,36 +91,33 @@ export default async function AdminPromoPage() {
                     </div>
                   ) : null}
                   <div className={adminFormGrid}>
-                    <Field label="Link URL">
-                      <input
-                        className={inputClass}
+                    <AdminField label="Link URL" id={`promo-link-${poster.id}`}>
+                      <AdminInput
+                        id={`promo-link-${poster.id}`}
                         name="link_url"
                         type="url"
                         placeholder="https://example.com"
                         defaultValue={poster.link_url ?? ""}
                       />
-                    </Field>
-                    <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#57534e]">
-                      <input
-                        name="is_active"
-                        type="checkbox"
-                        defaultChecked={poster.is_active}
-                      />
-                      Active
-                    </label>
+                    </AdminField>
+                    <AdminCheckbox
+                      name="is_active"
+                      label="Active"
+                      defaultChecked={poster.is_active}
+                    />
                   </div>
                   <div className={adminFormActions}>
-                    <SubmitButton variant="secondary">Save</SubmitButton>
-                    <SubmitButton variant="danger" formAction={deletePromoPoster}>
+                    <AdminSubmitButton variant="secondary">Save</AdminSubmitButton>
+                    <AdminSubmitButton variant="danger" formAction={deletePromoPoster}>
                       Delete
-                    </SubmitButton>
+                    </AdminSubmitButton>
                   </div>
                 </form>
               </AdminExpandableRow>
             ))}
           </AdminInsetDividers>
         )}
-      </AdminPanel>
+      </AdminSection>
     </div>
   );
 }

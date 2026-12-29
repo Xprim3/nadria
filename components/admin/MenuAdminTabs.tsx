@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { AdminFilterTabs, AdminTabPanels } from "@/components/admin/ui";
+import {
+  AdminTabPanels,
+  AdminTabs,
+} from "@/components/admin/ui/AdminTabs";
 
 const TABS = [
   { id: "items", label: "Items" },
@@ -27,10 +30,12 @@ export function MenuAdminTabs({
 
   return (
     <div className="space-y-6">
-      <AdminFilterTabs
+      <AdminTabs
         tabs={TABS.map((t) => ({ id: t.id, label: t.label }))}
         activeId={active}
         onChange={(id) => setActive(id as MenuTabId)}
+        scrollable
+        ariaLabel="Menu management"
       />
       <AdminTabPanels
         activeId={active}

@@ -1,19 +1,20 @@
 import { updateMenuPdf } from "@/app/admin/actions";
 import {
+  adminButtonClass,
   AdminExpandableRow,
+  AdminField,
   AdminInsetDividers,
-  AdminPanel,
-  Field,
+  AdminInput,
+  AdminSection,
+  AdminSubmitButton,
   adminFormActions,
-  inputClass,
-} from "@/components/admin/AdminUi";
-import { adminButtonClass } from "@/components/admin/ui/AdminButton";
-import { SubmitButton } from "@/components/admin/SubmitButton";
+  fileInputClass,
+} from "@/components/admin/ui";
 import { getMenuPdfUrl } from "@/lib/storage/public-urls";
 
 export function MenuPdfsPanel() {
   return (
-    <AdminPanel
+    <AdminSection
       title="Menu PDFs"
       description="These downloads stay on the homepage until you replace the files."
     >
@@ -31,7 +32,7 @@ export function MenuPdfsPanel() {
           href={getMenuPdfUrl("delivery")}
         />
       </AdminInsetDividers>
-    </AdminPanel>
+    </AdminSection>
   );
 }
 
@@ -50,24 +51,29 @@ function MenuPdfRow({
     <AdminExpandableRow
       summary={
         <div>
-          <p className="font-semibold text-[#1c1917]">{title}</p>
-          <p className="text-sm text-[#57534e]">{description}</p>
+          <p className="font-semibold text-ink">{title}</p>
+          <p className="text-admin-body text-ink-muted">{description}</p>
         </div>
       }
     >
       <form action={updateMenuPdf} className="space-y-4">
         <input type="hidden" name="menu_kind" value={kind} />
-        <Field label="PDF file" hint="Uploading again replaces the current file.">
-          <input
-            className={inputClass}
+        <AdminField
+          label="PDF file"
+          hint="Uploading again replaces the current file."
+          id={`pdf-${kind}`}
+        >
+          <AdminInput
+            id={`pdf-${kind}`}
             name="pdf"
             type="file"
             accept="application/pdf,.pdf"
             required
+            className={fileInputClass}
           />
-        </Field>
+        </AdminField>
         <div className={adminFormActions}>
-          <SubmitButton>Upload PDF</SubmitButton>
+          <AdminSubmitButton>Upload PDF</AdminSubmitButton>
           <a
             href={href}
             target="_blank"
