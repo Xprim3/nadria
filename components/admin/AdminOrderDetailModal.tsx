@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
-import { AdminModal, AdminModalActions, AdminOrderStatusPill } from "@/components/admin/AdminUi";
+import {
+  AdminModalActions,
+  AdminOrderStatusPill,
+} from "@/components/admin/AdminUi";
 import { AdminField } from "@/components/admin/ui/AdminField";
 import { AdminTextarea } from "@/components/admin/ui/AdminTextarea";
 import {
@@ -10,7 +13,9 @@ import {
   IconDelivery,
   IconMapPin,
   IconPickup,
-  IconUser,
+  IconPhone,
+  IconExternal,
+  IconCash,
 } from "@/components/admin/icons";
 import { AdminOrderWorkflowActions } from "@/components/admin/AdminOrderWorkflowActions";
 import type { OrderPlacedDisplay } from "@/components/admin/AdminOrderCard";
@@ -18,10 +23,9 @@ import {
   adminOrderPrepTimeLabel,
   formatAdminOrderBoardDateTime,
 } from "@/lib/admin/admin-order-display";
-import { adminOrderDrawerHeaderClass } from "@/lib/admin/admin-order-fulfillment-theme";
+import { AdminSheet, AdminSheetClose } from "./ui/AdminSheet";
 import { formatAdminOrderQueueDisplayLabel } from "@/lib/admin/admin-order-sequential";
 import {
-  RECEIPT_RESTAURANT,
   formatModifierLine,
   orderItemLineTotalCents,
 } from "@/lib/admin/admin-print-receipt";
@@ -67,7 +71,9 @@ export function AdminOrderDetailModal({
   const titleId = useId();
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
-  const [orderSnapshot, setOrderSnapshot] = useState<AdminOrderRow | null>(null);
+  const [orderSnapshot, setOrderSnapshot] = useState<AdminOrderRow | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!order) return;
@@ -83,7 +89,13 @@ export function AdminOrderDetailModal({
   }, [onClose]);
 
   const handleDetailExitComplete = useCallback(() => {
-    setOrderSnapshot((prev) => (open ? prev : adminModalOrderSnapshotAfterExitComplete(false)));
+    if (!open) {
+      setRejectOpen(false);
+      setRejectReason("");
+    }
+    setOrderSnapshot((prev) =>
+      open ? prev : adminModalOrderSnapshotAfterExitComplete(false),
+    );
   }, [open]);
 
   const displayOrder = mergeAdminModalOrderSnapshot(orderSnapshot, order);
@@ -102,11 +114,6 @@ export function AdminOrderDetailModal({
   const FulfillmentIcon =
     displayOrder.fulfillment_type === "delivery" ? IconDelivery : IconPickup;
   const orderStatus = displayOrder.status as OrderStatus;
-  const drawerHeaderClass = adminOrderDrawerHeaderClass(
-    displayOrder.fulfillment_type,
-    orderStatus,
-  );
-  const headerCloseUsesLightFg = orderStatus !== "pending";
   const queueLabel = formatAdminOrderQueueDisplayLabel(displayNumber);
   const boardDateSource =
     displayOrder.requested_time_type !== "asap" && displayOrder.requested_for
@@ -114,7 +121,10 @@ export function AdminOrderDetailModal({
       : displayOrder.created_at;
   const boardDateTime = formatAdminOrderBoardDateTime(boardDateSource);
   const prepLabel = adminOrderPrepTimeLabel(displayOrder, nowMs);
-  const itemCount = displayOrder.items.reduce((sum, item) => sum + item.quantity, 0);
+  const itemCount = displayOrder.items.reduce(
+    (sum, item) => sum + item.quantity,
+    0,
+  );
   const deliveryLine =
     displayOrder.fulfillment_type === "delivery"
       ? formatAdminDeliveryAddress(displayOrder)
@@ -123,11 +133,9 @@ export function AdminOrderDetailModal({
     payment_method: displayOrder.payment_method,
     payment_status: displayOrder.payment_status,
   });
-  const pickupLocationLine =
-    displayOrder.fulfillment_type === "pickup"
-      ? `In-store pickup, ${RECEIPT_RESTAURANT.addressLine}, ${RECEIPT_RESTAURANT.cityLine}`
-      : null;
-  const locationLine = deliveryLine ?? pickupLocationLine;
+  const phone = displayOrder.customer_phone.replace(/[^+0-9]/g, "");
+  const scheduled =
+    displayOrder.requested_time_type !== "asap" && !!displayOrder.requested_for;
   const itemCountLabel = itemCount === 1 ? "1 item" : `${itemCount} items`;
   const deliveryTotalLabel =
     displayOrder.fulfillment_type === "delivery"
@@ -139,7 +147,10 @@ export function AdminOrderDetailModal({
   const submitReject = () => {
     const trimmed = rejectReason.trim();
     if (!trimmed) return;
-    void onPatch(displayOrder.id, { action: "reject", rejectionReason: trimmed });
+    void onPatch(displayOrder.id, {
+      action: "reject",
+      rejectionReason: trimmed,
+    });
     setRejectOpen(false);
     setRejectReason("");
     handleClose();
@@ -147,53 +158,43 @@ export function AdminOrderDetailModal({
 
   const headerSlot = (
     <div className="min-w-0 overflow-hidden">
-      <div
-        className={[
-          "flex items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 md:px-5",
-          drawerHeaderClass,
-        ].join(" ")}
-      >
+      <div className="flex items-center justify-between gap-2 bg-surface px-3 pt-2 sm:px-5">
         <h2
           id={titleId}
-          className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-bold leading-tight sm:text-base"
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold leading-tight sm:text-base"
         >
           {queueLabel ? (
-            <span className="shrink-0 tabular-nums">{queueLabel}</span>
+            <span className="shrink-0 text-[28px] font-bold tracking-tight tabular-nums text-ink">
+              {queueLabel}
+            </span>
           ) : null}
-          <span className="inline-flex min-w-0 max-w-[5.5rem] items-center gap-1 sm:max-w-none">
-            <FulfillmentIcon className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden />
+          <span className="inline-flex min-w-0 max-w-[5.5rem] items-center gap-1 text-ink sm:max-w-none">
+            <FulfillmentIcon
+              className="h-4 w-4 shrink-0 sm:h-5 sm:w-5"
+              aria-hidden
+            />
             <span className="truncate">{fulfillmentLabel}</span>
           </span>
-          <span className="h-3.5 w-px shrink-0 bg-current opacity-35" aria-hidden />
-          <AdminOrderStatusPill status={orderStatus} />
-        </h2>
-        <button
-          type="button"
-          className={[
-            "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg touch-manipulation admin-focus-ring motion-reduce:transition-none transition-colors",
-            headerCloseUsesLightFg
-              ? "text-surface hover:bg-surface/15"
-              : "text-status-warning-text hover:bg-ink/10",
-          ].join(" ")}
-          aria-label="Close"
-          onClick={handleClose}
-        >
-          <span aria-hidden className="text-[1.75rem] font-light leading-none">
-            ×
+          <span className="ml-auto">
+            <AdminOrderStatusPill status={orderStatus} />
           </span>
-        </button>
+        </h2>
+        <AdminSheetClose title="" onClose={handleClose} />
       </div>
-      <div className="border-b border-border bg-surface px-3 py-2 sm:px-4 md:px-5">
-        <div className="flex min-w-0 flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
+      <div className="border-b border-border bg-surface px-3 pb-3 pt-1 sm:px-5">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5 sm:gap-2">
           <p className="flex min-w-0 shrink items-center gap-1.5 overflow-hidden text-xs text-ink-muted">
             <AdminWebSourcePill />
             <span className="truncate font-medium tabular-nums text-ink">
               {displayOrder.order_number}
             </span>
           </p>
-          <div className="flex shrink-0 flex-nowrap items-center gap-1.5 whitespace-nowrap text-xs tabular-nums text-ink-muted">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums text-ink-muted">
             <span className="inline-flex items-center gap-1">
               <IconCalendar className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              {scheduled && (
+                <strong className="text-admin-accent">Scheduled</strong>
+              )}
               {boardDateTime}
             </span>
             {prepLabel ? (
@@ -210,43 +211,56 @@ export function AdminOrderDetailModal({
 
   return (
     <>
-      <AdminModal
+      <AdminSheet
         open={open}
         variant="drawer"
-        size="lg"
         title={displayOrder.order_number}
         onClose={handleClose}
         onExitComplete={handleDetailExitComplete}
-        disableEscapeClose={rejectOpen}
         headerSlot={headerSlot}
         footer={
           <div className="w-full min-w-0">
-            <dl className="space-y-1.5 text-sm">
-              <div className="flex justify-between gap-4">
-                <dt className="text-ink-muted">Payment</dt>
-                <dd className="font-medium tabular-nums text-ink">{paymentMethodLabel}</dd>
+            <dl className="space-y-1 text-sm tabular-nums">
+              <div className="flex justify-between text-ink-muted">
+                <dt>Subtotal</dt>
+                <dd>{formatPriceCents(displayOrder.subtotal_cents)}</dd>
               </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-ink-muted">Subtotal</dt>
-                <dd className="font-medium tabular-nums text-ink">
-                  {formatPriceCents(displayOrder.subtotal_cents)}
-                </dd>
-              </div>
-              {deliveryTotalLabel != null ? (
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-muted">Delivery</dt>
-                  <dd className="font-medium tabular-nums text-ink">{deliveryTotalLabel}</dd>
+              {deliveryTotalLabel != null && (
+                <div className="flex justify-between text-ink-muted">
+                  <dt>Delivery fee</dt>
+                  <dd>{deliveryTotalLabel}</dd>
                 </div>
-              ) : null}
-              <div className="flex items-center justify-between gap-4 pt-0.5">
-                <dt className="text-base font-bold text-ink">Total</dt>
-                <dd className="text-base font-bold tabular-nums text-ink">
+              )}
+              <div className="flex items-center justify-between gap-3">
+                <dt className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-ink">
+                  <span className="text-lg">Total</span>
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-surface-muted px-2 py-1 text-xs font-medium">
+                    {paymentMethodLabel === "Cash" ? (
+                      <>
+                        <IconCash
+                          aria-hidden
+                          className="size-5 text-ink-muted"
+                        />
+                        Cash
+                      </>
+                    ) : (
+                      paymentMethodLabel
+                    )}
+                  </span>
+                </dt>
+                <dd className="text-2xl font-bold tracking-tight text-ink">
                   {formatPriceCents(displayOrder.total_cents)}
                 </dd>
               </div>
             </dl>
-            <div className="mt-3 border-t border-border pt-3">
+            <div className="mt-3">
               <AdminOrderWorkflowActions
+                key={JSON.stringify([
+                  displayOrder.id,
+                  displayOrder.status,
+                  displayOrder.payment_status,
+                  displayOrder.total_cents,
+                ])}
                 order={displayOrder}
                 onPatch={onPatch}
                 onPrint={onPrint}
@@ -258,91 +272,106 @@ export function AdminOrderDetailModal({
           </div>
         }
       >
-        <div className="min-w-0 px-3 py-3 sm:px-4 md:px-5">
-          <section className="border-b border-border pb-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-              Client Information
-            </h3>
-            <div className="mt-2 flex items-start gap-2.5 py-1">
-              <IconUser className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" aria-hidden />
-              <div className="min-w-0 space-y-0.5">
-                <p className="font-semibold text-ink">{displayOrder.customer_name}</p>
-                <p className="text-sm font-medium tabular-nums text-admin-accent">
-                  {displayOrder.customer_phone}
-                </p>
-                {displayOrder.customer_email ? (
-                  <p className="text-sm text-ink-muted">{displayOrder.customer_email}</p>
-                ) : null}
-                {locationLine ? (
-                  <div className="flex items-start gap-2 pt-1">
-                    <IconMapPin
-                      className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted"
-                      aria-hidden
-                    />
-                    <div className="min-w-0">
-                      <p className="text-sm leading-snug text-ink">{locationLine}</p>
-                      {displayOrder.delivery_floor_notes ? (
-                        <p className="mt-1 text-sm text-ink-muted">
-                          <span className="font-medium text-ink">Floor / access:</span>{" "}
-                          {displayOrder.delivery_floor_notes}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : null}
+        <div className="min-w-0 px-4 py-5 [overflow-wrap:anywhere] sm:px-5">
+          <section aria-label="Customer">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-xl font-semibold tracking-tight">
+                  {displayOrder.customer_name}
+                </h3>
+                {phone && (
+                  <a
+                    className="admin-focus-ring text-base font-medium text-admin-accent hover:underline"
+                    href={`tel:${phone}`}
+                  >
+                    {displayOrder.customer_phone}
+                  </a>
+                )}
+                {displayOrder.customer_email && (
+                  <p className="text-sm text-ink-muted">
+                    {displayOrder.customer_email}
+                  </p>
+                )}
               </div>
+              {phone && (
+                <a
+                  href={`tel:${phone}`}
+                  aria-label={`Call ${displayOrder.customer_name}`}
+                  className="admin-focus-ring grid size-11 shrink-0 place-items-center rounded-full bg-admin-accent-soft text-admin-accent hover:bg-admin-accent-soft-strong"
+                >
+                  <IconPhone className="size-5" aria-hidden />
+                </a>
+              )}
             </div>
-            {displayOrder.customer_notes ? (
-              <div className="mt-2 border-t border-border pt-2 text-sm text-ink-muted">
-                <span className="font-medium text-ink">Note:</span>{" "}
+            {deliveryLine && (
+              <div className="mt-4 flex items-start gap-2 rounded-xl bg-background px-3 py-2 text-sm">
+                <IconMapPin
+                  className="mt-1 size-4 shrink-0 text-ink-muted"
+                  aria-hidden
+                />
+                <div className="min-w-0 flex-1 py-1">
+                  <p className="font-semibold">{deliveryLine}</p>
+                  {displayOrder.delivery_floor_notes && (
+                    <p className="mt-1 text-ink-muted">
+                      Floor / access: {displayOrder.delivery_floor_notes}
+                    </p>
+                  )}
+                </div>
+                <a
+                  className="admin-focus-ring inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-admin-accent"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(deliveryLine)}`}
+                >
+                  Maps <IconExternal className="size-4" aria-hidden />
+                </a>
+              </div>
+            )}
+            {displayOrder.customer_notes && (
+              <div className="mt-4 rounded-xl bg-amber-50 px-3 py-3 text-sm leading-relaxed text-amber-950">
+                <strong>Note: </strong>
                 {displayOrder.customer_notes}
               </div>
-            ) : null}
+            )}
           </section>
-
-          <section className="mt-3">
-            <div className="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0 border-b border-border bg-surface-muted px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted sm:px-3 sm:text-xs">
-              <span>QTY</span>
-              <span>Products</span>
-              <span className="tabular-nums">{itemCountLabel}</span>
+          <section className="mt-6">
+            <div className="flex items-baseline justify-between gap-2 border-b border-border pb-2">
+              <h3 className="text-base font-semibold tracking-tight">
+                Order details
+              </h3>
+              <span className="text-sm text-ink-muted">{itemCountLabel}</span>
             </div>
             <ul className="divide-y divide-border">
               {displayOrder.items.map((item) => (
-                <li
-                  key={item.id}
-                  className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2 gap-y-0 py-2.5 text-sm sm:gap-x-2.5"
-                >
-                  <span className="font-bold tabular-nums text-ink">{item.quantity}x</span>
-                  <div className="min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="min-w-0 font-medium leading-snug text-ink">
-                        {item.name_snapshot}
-                      </p>
-                      <p className="shrink-0 font-semibold tabular-nums text-ink">
+                <li key={item.id} className="flex items-start gap-3 py-3.5">
+                  <span className="min-w-8 shrink-0 rounded-lg bg-admin-accent-soft px-1.5 py-1 text-center text-sm font-bold tabular-nums text-admin-accent">
+                    {item.quantity}×
+                  </span>
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="font-medium">{item.name_snapshot}</p>
+                      <p className="shrink-0 font-semibold tabular-nums">
                         {formatPriceCents(orderItemLineTotalCents(item))}
                       </p>
                     </div>
-                    {item.modifiers.length > 0 ? (
-                      <ul className="mt-1 space-y-0.5 pl-0.5 text-xs text-ink-muted">
-                        {item.modifiers.map((mod) => (
-                          <li key={`${mod.group_name_snapshot}:${mod.option_name_snapshot}`}>
-                            {formatModifierLine(mod)}
-                          </li>
+                    {item.modifiers.length > 0 && (
+                      <ul className="mt-1 space-y-1 border-l-2 border-border pl-2 text-sm text-ink-muted">
+                        {item.modifiers.map((mod, i) => (
+                          <li key={i}>{formatModifierLine(mod)}</li>
                         ))}
                       </ul>
-                    ) : null}
-                    {item.item_notes ? (
-                      <p className="mt-1 pl-0.5 text-xs text-ink-muted">
-                        <span className="font-medium text-ink">Item note:</span>{" "}
+                    )}
+                    {item.item_notes && (
+                      <p className="mt-1 text-sm text-amber-900">
+                        <span className="font-medium">Item note: </span>
                         {item.item_notes}
                       </p>
-                    ) : null}
+                    )}
                   </div>
                 </li>
               ))}
             </ul>
           </section>
-
           {displayOrder.rejection_reason ? (
             <p className="mt-4 text-sm text-status-danger-text">
               <span className="font-semibold">Rejection reason:</span>{" "}
@@ -350,11 +379,11 @@ export function AdminOrderDetailModal({
             </p>
           ) : null}
         </div>
-      </AdminModal>
+      </AdminSheet>
 
-      <AdminModal
-        open={rejectOpen}
-        layer="stacked"
+      <AdminSheet
+        open={open && rejectOpen}
+        variant="confirmation"
         title="Reject order"
         description="Tell the customer why this order cannot be fulfilled."
         onClose={() => {
@@ -383,7 +412,7 @@ export function AdminOrderDetailModal({
             placeholder="Example: We are closed for delivery tonight."
           />
         </AdminField>
-      </AdminModal>
+      </AdminSheet>
     </>
   );
 }

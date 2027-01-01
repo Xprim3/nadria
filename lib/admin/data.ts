@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { isAdminUserAllowed } from "@/lib/auth/admin-allowlist";
 import { resolveAdminSessionUser } from "@/lib/auth/admin-session";
@@ -205,7 +206,7 @@ export async function getAdminClient() {
   return { user };
 }
 
-export async function getRestaurant() {
+export const getRestaurant = cache(async function getRestaurant() {
   await getAdminClient();
   const sql = requireSql();
 
@@ -239,7 +240,7 @@ export async function getRestaurant() {
   return withRestaurantUrls(
     firstRow<Record<string, unknown>>(created) ?? {},
   );
-}
+});
 
 export async function getCategories() {
   const restaurant = await getRestaurant();
@@ -403,8 +404,8 @@ export async function getOpeningHours() {
   return { restaurant, hours: rowsAsArray<OpeningHour>(rows) };
 }
 
-export async function getNotices() {
-  const restaurant = await getRestaurant();
+export async function getNotices(context?: Pick<Restaurant,"id">) {
+  const restaurant = context ?? await getRestaurant();
   const sql = requireSql();
   const rows = await sql`
     select id, restaurant_id, title, body, starts_on, ends_on, is_active, kind, image_path
@@ -426,7 +427,7 @@ export async function getGalleryImages() {
     select id, restaurant_id, storage_path, caption, sort_order
     from gallery_image
     where restaurant_id = ${restaurant.id}
-    order by sort_order asc
+    order by sort_order asc, created_at desc, id asc
   `;
   return rowsAsArray<Omit<GalleryImage, "imageUrl">>(rows).map((image) => ({
     ...image,
@@ -434,8 +435,8 @@ export async function getGalleryImages() {
   }));
 }
 
-export async function getPromoPosters() {
-  const restaurant = await getRestaurant();
+export async function getPromoPosters(context?: Pick<Restaurant,"id">) {
+  const restaurant = context ?? await getRestaurant();
   const sql = requireSql();
   const rows = await sql`
     select id, restaurant_id, storage_path, link_url, is_active

@@ -5,10 +5,9 @@ import {
   IconDelivery,
   IconMenu,
   IconNotice,
-  IconOrders,
+  IconLivePos,
   IconReservations,
   IconPromo,
-  IconReview,
   IconSettings,
   IconSales,
 } from "@/components/admin/icons";
@@ -55,9 +54,9 @@ export const adminNavGroups: AdminNavGroup[] = [
     title: "Operations",
     items: [
       {
-        href: "/admin/orders",
-        label: "Order POS",
-        Icon: IconOrders,
+        href: "/admin/pos",
+        label: "Live POS",
+        Icon: IconLivePos,
         pendingBadge: "orders",
       },
       {
@@ -80,7 +79,6 @@ export const adminNavGroups: AdminNavGroup[] = [
     title: "Website",
     items: [
       { href: "/admin/notices", label: "Notices", Icon: IconNotice },
-      { href: "/admin/reviews", label: "Reviews", Icon: IconReview },
       { href: "/admin/gallery", label: "Gallery", Icon: IconGallery },
       { href: "/admin/promo", label: "Promo", Icon: IconPromo },
     ],
@@ -93,9 +91,9 @@ export const adminNavGroups: AdminNavGroup[] = [
 
 export const mobileBottomNavItems: AdminNavItem[] = [
   {
-    href: "/admin/orders",
-    label: "Order POS",
-    Icon: IconOrders,
+    href: "/admin/pos",
+    label: "Live POS",
+    Icon: IconLivePos,
     pendingBadge: "orders",
   },
   {
@@ -122,7 +120,7 @@ export function adminPathTitle(pathname: string): string {
     (item) => item.href === pathname || pathname.startsWith(`${item.href}/`),
   );
   if (exact) return exact.label;
-  if (pathname === "/admin" || pathname === "/admin/") return "Order POS";
+  if (pathname === "/admin" || pathname === "/admin/") return "Live POS";
   return "Admin";
 }
 

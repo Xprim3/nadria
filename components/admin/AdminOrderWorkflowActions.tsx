@@ -1,6 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { AdminSheet } from "./ui/AdminSheet";
+import { AdminButton } from "./ui/AdminButton";
+import { formatPriceCents } from "@/lib/format";
 import {
   IconCheck,
   IconDelivery,
@@ -43,7 +46,7 @@ function PosActionTile({
       case "primary":
         return "border-transparent bg-admin-accent text-surface hover:bg-admin-accent-hover";
       case "finish":
-        return "border-border-strong bg-surface text-ink hover:bg-surface-muted";
+        return "border-transparent bg-emerald-800 text-white hover:bg-emerald-900";
       default: {
         const _exhaustive: never = tone;
         return _exhaustive;
@@ -58,7 +61,7 @@ function PosActionTile({
       title={label ?? ariaLabel}
       onClick={onClick}
       className={[
-        "inline-flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl border px-2 touch-manipulation admin-focus-ring disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border px-2 touch-manipulation admin-focus-ring disabled:cursor-not-allowed disabled:opacity-60",
         toneClass,
         className,
       ]
@@ -69,7 +72,7 @@ function PosActionTile({
         {icon}
       </span>
       {label ? (
-        <span className="text-[10px] font-semibold leading-none">{label}</span>
+        <span className="text-sm font-semibold leading-none">{label}</span>
       ) : null}
     </button>
   );
@@ -91,12 +94,13 @@ export function AdminOrderWorkflowActions({
   className?: string;
   layout?: AdminOrderWorkflowActionsLayout;
 }) {
+  const [confirmCash, setConfirmCash] = useState(false);
   const printTile = (
     <PosActionTile
       tone="print"
       icon={<IconPrint />}
       ariaLabel="Print"
-      className="h-[52px] w-11"
+      className="h-[52px] w-12"
       onClick={(e) => {
         e.stopPropagation();
         onPrint(order);
@@ -109,7 +113,7 @@ export function AdminOrderWorkflowActions({
       tone="reject"
       label="Reject"
       icon={<IconXMark />}
-      className="h-[52px] min-w-[76px]"
+      className="h-[52px] flex-1"
       onClick={(e) => {
         e.stopPropagation();
         onReject();
@@ -130,7 +134,7 @@ export function AdminOrderWorkflowActions({
           tone="primary"
           label="Accept"
           icon={<IconCheck />}
-          className="h-[52px] min-w-[88px]"
+          className="h-[52px] flex-[1.4]"
           onClick={(e) => {
             e.stopPropagation();
             void onPatch(order.id, { action: "accept" });
@@ -152,16 +156,21 @@ export function AdminOrderWorkflowActions({
           tone={isFinish ? "finish" : "primary"}
           label={tileLabel}
           icon={<AdvanceIcon />}
-          className="h-[52px] min-w-[88px]"
+          className="h-[52px] flex-[1.4]"
           onClick={(e) => {
             e.stopPropagation();
-            const cashReceived = isFinish && needsCashConfirmation(
-              order.payment_method, order.payment_status,
-            );
-            if (cashReceived && !window.confirm(
-              `Confirm cash received for order ${order.order_number} (€${(order.total_cents / 100).toFixed(2)})?`,
-            )) return;
-            void onPatch(order.id, { action: "advance", target: advanceTarget, cashReceived });
+            const cashReceived =
+              isFinish &&
+              needsCashConfirmation(order.payment_method, order.payment_status);
+            if (cashReceived) {
+              setConfirmCash(true);
+              return;
+            }
+            void onPatch(order.id, {
+              action: "advance",
+              target: advanceTarget,
+              cashReceived,
+            });
           }}
         />
       );
@@ -171,11 +180,62 @@ export function AdminOrderWorkflowActions({
 
   const tiles = (
     <div className="flex items-center justify-end gap-2">
+      <AdminSheet
+        variant="confirmation"
+        title="Confirm cash payment"
+        open={confirmCash}
+        onClose={() => setConfirmCash(false)}
+        footer={
+          <>
+            <AdminButton
+              className="flex-1"
+              onClick={() => setConfirmCash(false)}
+            >
+              Cancel
+            </AdminButton>
+            <AdminButton
+              variant="primary"
+              className="flex-1 !bg-emerald-800 whitespace-nowrap"
+              onClick={() => {
+                if (
+                  !confirmCash ||
+                  advanceTarget !== "complete" ||
+                  !needsCashConfirmation(
+                    order.payment_method,
+                    order.payment_status,
+                  )
+                )
+                  return;
+                setConfirmCash(false);
+                void onPatch(order.id, {
+                  action: "advance",
+                  target: advanceTarget,
+                  cashReceived: true,
+                });
+              }}
+            >
+              Cash received
+            </AdminButton>
+          </>
+        }
+      >
+        <div className="text-center">
+          <p className="text-sm font-medium">
+            {order.order_number} ·{" "}
+            {order.fulfillment_type === "pickup" ? "Pickup" : "Delivery"}
+          </p>
+          <p className="my-2 text-4xl font-semibold tracking-tight">
+            {formatPriceCents(order.total_cents)}
+          </p>
+          <p className="text-sm text-ink-muted">
+            Have you received the full amount in cash? This completes the order.
+          </p>
+        </div>
+      </AdminSheet>
       {printTile}
       {rejectTile || primaryTile ? (
         <>
-          <span className="mx-0.5 h-9 w-px shrink-0 bg-border" aria-hidden />
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             {rejectTile}
             {primaryTile}
           </div>

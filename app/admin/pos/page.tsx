@@ -1,12 +1,17 @@
+import { RestaurantProvider } from "@/components/admin/RestaurantProfile";
+import { restaurantProfile } from "@/lib/restaurant-profile";
+import { getRestaurant } from "@/lib/admin/data";
 import { PosBoard } from "@/components/admin/PosBoard";
-import { getAdminClient } from "@/lib/admin/data";
 
 export const metadata = {
-  title: "Live Order POS",
+  title: "Live POS",
   robots: { index: false, follow: false },
 };
 
 export default async function AdminPosPage() {
-  await getAdminClient();
-  return <PosBoard />;
+  return (
+    <RestaurantProvider value={restaurantProfile(await getRestaurant())}>
+      <PosBoard />
+    </RestaurantProvider>
+  );
 }

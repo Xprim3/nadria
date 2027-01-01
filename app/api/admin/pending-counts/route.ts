@@ -5,7 +5,7 @@ import { countPendingOrdersForAdminAlert } from "@/lib/ordering/admin-pending-co
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   const authResult = await requireAdminSession();
   if ("error" in authResult) return authResult.error;
 
@@ -18,6 +18,12 @@ export async function GET() {
       { pendingOrders: 0, pendingReservations: 0 },
       { headers: { "Cache-Control": "no-store" } },
     );
+  }
+
+  // The reservations board already returns its own pending count.
+  if (new URL(request.url).searchParams.get("ordersOnly") === "1") {
+    const pendingOrders = await countPendingOrdersForAdminAlert(sql, restaurant.id);
+    return NextResponse.json({ pendingOrders }, { headers: { "Cache-Control": "no-store" } });
   }
 
   const [pendingOrders, reservationsCount] = await Promise.all([

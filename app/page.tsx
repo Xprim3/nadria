@@ -77,7 +77,7 @@ export default async function Home() {
         />
         {restaurant.show_notices ? <NoticesStrip notices={data.notices} /> : null}
         <main className="flex-1">
-          <StorySection restaurant={restaurant} />
+          <StorySection restaurant={restaurant} gallery={data.gallery} />
           <DishSliderSection dishes={showcaseDishes} />
           <MarqueeBand />
           <KitchenCinematicParallaxSection />

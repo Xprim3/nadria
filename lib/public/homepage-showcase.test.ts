@@ -98,3 +98,10 @@ test("menuCategoryCards prefers gallery dish photos per category", () => {
     "https://example.test/tagliata.jpg",
   );
 });
+test("About photos stay separate from carousel dishes, including legacy static images", () => {
+  const dishes = galleryDishesForHomepage([
+    {id:"about",storage_path:"story/2/room.jpg",caption:"Terrace",sort_order:2,imageUrl:"/room.jpg"},
+    {id:"dish",storage_path:"static/old.jpg",caption:"Pizza",sort_order:3,imageUrl:"/pizza.jpg"},
+  ]);
+  assert.deepEqual(dishes.map(d=>d.title),["Pizza"]);
+});

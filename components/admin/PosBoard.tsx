@@ -27,6 +27,9 @@ import {
   IconArrowsExpand,
   IconBellAlert,
   IconDashboard,
+  IconClock,
+  IconOrders,
+  IconCheck,
   IconRefresh,
 } from "@/components/admin/icons";
 import { AdminFilterTabs } from "@/components/admin/ui/AdminFilterTabs";
@@ -61,7 +64,6 @@ import { formatRelativeSyncLabel } from "@/lib/admin/order-time";
 import {
   filterPosOrdersForMobile,
   groupOrdersForPos,
-  posActiveCount,
   type PosMobileFilter,
 } from "@/lib/admin/pos-buckets";
 import {
@@ -113,8 +115,7 @@ export function PosBoard() {
   const [lastSynced, setLastSynced] = useState<Date | null>(null);
   const [pollError, setPollError] = useState(false);
   const [conflictNotice, setConflictNotice] = useState<string | null>(null);
-  const [mobileFilter, setMobileFilter] = useState<PosMobileFilter>("all_active");
-  const [completedOpen, setCompletedOpen] = useState(false);
+  const [mobileFilter, setMobileFilter] = useState<PosMobileFilter>("pending");
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
   const [printSessionKey, setPrintSessionKey] = useState(0);
   const printSessionKeyRef = useRef(0);
@@ -301,19 +302,9 @@ export function PosBoard() {
   };
 
   const mobileTabs = [
-    {
-      id: "all_active",
-      label: "All Active",
-      count: posActiveCount(buckets),
-    },
     { id: "pending", label: "Pending", count: buckets.pending.length },
     { id: "in_kitchen", label: "In Kitchen", count: buckets.inKitchen.length },
     { id: "ready", label: "Ready", count: buckets.readyDelivery.length },
-    {
-      id: "completed",
-      label: "Completed",
-      count: buckets.completedCancelledToday.length,
-    },
   ];
 
   const syncLabel = lastSynced
@@ -331,19 +322,19 @@ export function PosBoard() {
   const mobileGridClass = fullscreenEnabled ? "grid-cols-4" : "grid-cols-3";
 
   return (
-    <div className="flex min-h-svh min-w-0 flex-col bg-[#f8f7f5] text-[#1c1917]">
-      <header className="sticky top-0 z-30 border-b border-[#e7e5e4] bg-[#f8f7f5]/95 backdrop-blur-sm">
-        <div className="mx-auto max-w-[1920px] px-2 py-2 sm:px-4 sm:py-3">
+    <div className="flex min-h-svh min-w-0 flex-col bg-background text-ink">
+      <header className="sticky top-0 z-30 border-b border-border bg-surface shadow-[0_1px_4px_#43241408]">
+        <div className="mx-auto max-w-[1920px] px-3 py-2.5 sm:px-4 sm:py-3">
           <div className="flex flex-col gap-2 sm:hidden">
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
-                <h1 className="truncate text-base font-semibold tracking-tight">
-                  Live Order POS
+                <h1 className="truncate text-xl font-semibold tracking-tight">
+                  Live POS
                 </h1>
                 <PosLivePill compact />
               </div>
               {pendingCount > 0 ? (
-                <span className="shrink-0 rounded-full bg-[#6e1919] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">
+                <span className="shrink-0 rounded-full bg-admin-accent px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">
                   {pendingCount}
                 </span>
               ) : null}
@@ -374,7 +365,7 @@ export function PosBoard() {
                 </PosCompactTool>
               ) : null}
               <Link
-                href="/admin/orders"
+                href="/admin/sales/dashboard"
                 className={adminButtonClass(
                   "secondary",
                   "min-h-[44px] flex-col gap-0.5 px-1 py-1.5 text-[10px] font-semibold leading-tight",
@@ -384,51 +375,52 @@ export function PosBoard() {
                 Admin
               </Link>
             </div>
-            <p className="truncate text-[11px] text-[#57534e]">{syncLabel}</p>
+            <p className="truncate text-[11px] text-ink-muted">{syncLabel}</p>
           </div>
 
           <div className="hidden flex-col gap-3 sm:flex lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
-              <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
-                Live Order POS
+              <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+                Live POS
               </h1>
               <PosLivePill />
               {pendingCount > 0 ? (
-                <span className="rounded-full bg-[#6e1919] px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
+                <span className="rounded-full bg-admin-accent px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
                   {pendingCount} pending
                 </span>
               ) : null}
-              <p className="w-full text-xs text-[#57534e] lg:w-auto lg:text-sm">
+              <p className="w-full text-xs text-ink-muted lg:w-auto lg:text-sm">
                 {syncLabel}
                 {berlinTime ? (
                   <span className="tabular-nums"> ({berlinTime} Berlin)</span>
                 ) : null}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 [&>*]:!min-h-11">
               <AdminButton
                 variant={alertsOn ? "primary" : "secondary"}
                 title={alertsTooltip}
                 onClick={toggleAlerts}
               >
-                {alertsDesktopLabel}
+                <IconBellAlert className="size-4" /> {alertsDesktopLabel}
               </AdminButton>
               <AdminButton variant="secondary" onClick={() => void load()}>
-                Refresh
+                <IconRefresh className="size-4" /> Refresh
               </AdminButton>
-              {fullscreenEnabled ? (
-                <AdminButton
-                  variant="secondary"
-                  onClick={() => void toggleFullscreen()}
-                >
-                  {fullscreen ? "Exit fullscreen" : "Fullscreen"}
-                </AdminButton>
-              ) : null}
+              <AdminButton
+                variant="primary"
+                disabled={!fullscreenEnabled}
+                title={fullscreenEnabled ? undefined : "Open in a browser tab that supports fullscreen"}
+                onClick={() => void toggleFullscreen()}
+              >
+                <IconArrowsExpand className="size-5" />
+                {fullscreen ? "Exit fullscreen" : "Fullscreen"}
+              </AdminButton>
               <Link
-                href="/admin/orders"
+                href="/admin/sales/dashboard"
                 className={adminButtonClass("secondary")}
               >
-                Admin
+                <IconDashboard className="size-4" /> Admin
               </Link>
             </div>
           </div>
@@ -444,9 +436,9 @@ export function PosBoard() {
             </p>
           ) : null}
 
-          <div className="mt-2 border-t border-[#e7e5e4] pt-2 xl:hidden">
+          <div className="mt-2 border-t border-border pt-2 xl:hidden">
             <AdminFilterTabs
-              className="gap-1.5 [&_button]:min-h-10 [&_button]:min-w-[calc(33.333%-0.375rem)] [&_button]:px-2 [&_button]:text-xs sm:[&_button]:min-h-[38px] sm:[&_button]:min-w-0 sm:[&_button]:flex-none sm:[&_button]:px-4 sm:[&_button]:text-sm"
+              className="!grid grid-cols-3 !gap-1.5 sm:!gap-2 [&_button]:flex-col-reverse [&_button]:!gap-0.5 [&_button]:py-1.5 [&_button>span+span]:!bg-transparent [&_button>span+span]:!p-0 [&_button>span+span]:!text-xl [&_button>span+span]:!font-bold [&_button]:!min-h-11 [&_button]:!rounded-xl [&_button]:!px-1 [&_button]:!text-xs"
               tabs={mobileTabs}
               activeId={mobileFilter}
               onChange={(id) => setMobileFilter(id as PosMobileFilter)}
@@ -464,7 +456,7 @@ export function PosBoard() {
                 description="New tickets appear here as customers check out."
               />
             ) : (
-              <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {mobileOrders.map((o) => (
                   <AdminOrderCard
                     key={o.id}
@@ -481,8 +473,9 @@ export function PosBoard() {
             )}
           </div>
 
-          <div className="hidden min-w-0 xl:grid xl:grid-cols-3 xl:gap-4">
+          <div className="hidden min-w-0 xl:grid xl:grid-cols-3 xl:gap-5">
             <PosColumn
+              icon={<IconOrders className="size-5" />}
               title="Incoming"
               subtitle="Pending"
               count={buckets.pending.length}
@@ -496,6 +489,7 @@ export function PosBoard() {
               nowMs={nowMs}
             />
             <PosColumn
+              icon={<IconClock className="size-5" />}
               title="In Kitchen"
               subtitle="Confirmed and preparing"
               count={buckets.inKitchen.length}
@@ -508,6 +502,7 @@ export function PosBoard() {
               nowMs={nowMs}
             />
             <PosColumn
+              icon={<IconCheck className="size-5" />}
               title="Ready and delivery"
               subtitle="Pickup ready or on the way"
               count={buckets.readyDelivery.length}
@@ -520,36 +515,6 @@ export function PosBoard() {
               nowMs={nowMs}
             />
           </div>
-
-          <div className="hidden xl:block">
-            <CompletedToggle
-              open={completedOpen}
-              onToggle={() => setCompletedOpen((v) => !v)}
-              count={buckets.completedCancelledToday.length}
-            >
-              {buckets.completedCancelledToday.length === 0 ? (
-                <AdminEmptyState
-                  title="No completed or cancelled orders today"
-                  description="Finished tickets for today show up here."
-                />
-              ) : (
-                <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                  {buckets.completedCancelledToday.map((o) => (
-                    <AdminOrderCard
-                      key={o.id}
-                      order={o}
-                      displayNumber={activeDisplayNumberById.get(o.id) ?? null}
-                      onPatch={patch}
-                      onPrint={openOrderPrint}
-                      onOpenDetail={() => setDetailOrderId(o.id)}
-                      placedDisplay="elapsed"
-                      nowMs={nowMs}
-                    />
-                  ))}
-                </ul>
-              )}
-            </CompletedToggle>
-          </div>
         </div>
       </main>
 
@@ -559,7 +524,7 @@ export function PosBoard() {
 
       <AdminOrderDetailModal
         order={detailOrder}
-        open={detailOrderId != null}
+        open={detailOrder != null}
         onClose={() => setDetailOrderId(null)}
         onPatch={patch}
         onPrint={openOrderPrint}
@@ -625,6 +590,7 @@ function PosCompactTool({
 }
 
 function PosColumn({
+  icon,
   title,
   subtitle,
   count,
@@ -637,6 +603,7 @@ function PosColumn({
   onOpenDetail,
   nowMs,
 }: {
+  icon: ReactNode;
   title: string;
   subtitle: string;
   count: number;
@@ -652,17 +619,18 @@ function PosColumn({
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <PosColumnHeader
+        icon={icon}
         title={title}
         subtitle={subtitle}
         count={count}
         highlight={highlight}
       />
       {orders.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#e7e5e4] bg-white/60 px-4 py-8 text-center text-sm text-[#57534e]">
+        <p className="rounded-xl border border-dashed border-border bg-surface/60 px-4 py-8 text-center text-sm text-ink-muted">
           {emptyTitle}
         </p>
       ) : (
-        <ul className="flex min-w-0 flex-col gap-4">
+        <ul className="flex min-w-0 flex-col gap-3">
           {orders.map((o) => (
             <AdminOrderCard
               key={o.id}
@@ -682,11 +650,13 @@ function PosColumn({
 }
 
 function PosColumnHeader({
+  icon,
   title,
   subtitle,
   count,
   highlight,
 }: {
+  icon: ReactNode;
   title: string;
   subtitle: string;
   count: number;
@@ -695,54 +665,27 @@ function PosColumnHeader({
   return (
     <div
       className={[
-        "rounded-xl border px-4 py-3",
+        "rounded-2xl border px-4 py-3",
         highlight
-          ? "border-[#6e1919]/30 bg-[#fdf2f2]"
-          : "border-[#e7e5e4] bg-white",
+          ? "border-amber-200 bg-amber-50"
+          : "border-border bg-surface",
       ].join(" ")}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-base font-semibold text-[#1c1917]">{title}</p>
-          <p className="text-xs text-[#57534e]">{subtitle}</p>
+      <div className="flex items-center gap-3">
+        <span className={`rounded-xl p-2.5 ${highlight?"bg-amber-100 text-amber-900":"bg-admin-accent-soft text-admin-accent"}`}>{icon}</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold text-ink">{title}</p>
+          <p className="text-xs text-ink-muted">{subtitle}</p>
         </div>
         <span
           className={[
             "shrink-0 rounded-full px-2.5 py-1 text-sm font-semibold tabular-nums",
-            highlight ? "bg-[#6e1919] text-white" : "bg-stone-100 text-stone-800",
+            highlight ? "bg-admin-accent text-white" : "bg-stone-100 text-stone-800",
           ].join(" ")}
         >
           {count}
         </span>
       </div>
     </div>
-  );
-}
-
-function CompletedToggle({
-  open,
-  onToggle,
-  count,
-  children,
-}: {
-  open: boolean;
-  onToggle: () => void;
-  count: number;
-  children: ReactNode;
-}) {
-  return (
-    <section className="border-t border-[#e7e5e4] pt-4">
-      <button
-        type="button"
-        onClick={onToggle}
-        className="flex w-full min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[#e7e5e4] bg-white px-4 py-3 text-left text-sm font-semibold text-[#1c1917] touch-manipulation hover:bg-stone-50"
-      >
-        <span>Completed and cancelled today ({count})</span>
-        <span className="text-xs font-medium text-[#57534e]">
-          {open ? "Hide" : "Show"}
-        </span>
-      </button>
-      {open ? children : null}
-    </section>
   );
 }

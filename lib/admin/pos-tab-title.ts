@@ -1,4 +1,4 @@
-export const POS_BASE_DOCUMENT_TITLE = "Live Order POS";
+export const POS_BASE_DOCUMENT_TITLE = "Live POS";
 
 export function formatPosDocumentTitle(pendingCount: number): string {
   if (pendingCount <= 0) {

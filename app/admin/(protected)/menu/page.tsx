@@ -28,10 +28,9 @@ export default async function AdminMenuPage() {
   const itemModifierGroupIds = Object.fromEntries(itemModifierMap.entries());
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <AdminPageHeader
         title="Menu"
-        description="Categories, dishes, modifiers, and PDF menus for the public site and /bestellen."
       />
       <MenuManager
         initial={{

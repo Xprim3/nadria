@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { acquireBodyScrollLock } from "@/components/ordering/body-scroll-lock";
+import { AdminSheetClose } from "./AdminSheet";
 import { AdminButton } from "@/components/admin/ui/AdminButton";
 import {
   adminDialogUnmountDelayMs,
@@ -239,6 +240,7 @@ export function AdminModal({
                   </p>
                 ) : null}
               </div>
+              {layer === "stacked" ? <AdminSheetClose title="" onClose={onClose} /> : (
               <AdminButton
                 type="button"
                 variant="ghost"
@@ -250,7 +252,7 @@ export function AdminModal({
                 <span aria-hidden className="text-lg leading-none">
                   ×
                 </span>
-              </AdminButton>
+              </AdminButton>)}
             </div>
             {headerExtra ? <div className="mt-3">{headerExtra}</div> : null}
           </div>

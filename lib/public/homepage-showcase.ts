@@ -1,3 +1,4 @@
+import {carouselRows} from "@/lib/gallery-layout";
 import type { PublicSitePayload } from "@/lib/data/public-site";
 
 export type ShowcaseDish = {
@@ -67,22 +68,10 @@ export function galleryDishesForHomepage(
   items: PublicSitePayload["gallery"],
   menuItems: MenuDescriptionSource[] = [],
 ): ShowcaseDish[] {
-  const withUrl = items
-    .filter(
-      (item): item is typeof item & { imageUrl: string } =>
-        Boolean(item.imageUrl) && !item.storage_path.startsWith("hero/"),
-    )
-    .sort((a, b) => a.sort_order - b.sort_order);
-
-  const seen = new Set<string>();
   const dishes: ShowcaseDish[] = [];
-
-  for (const item of withUrl) {
-    const title = item.caption?.trim();
-    if (!title) continue;
-    const key = title.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
+  for (const {image:item,issue} of carouselRows(items)) {
+    const title=item.caption?.trim();
+    if(issue || !title || !item.imageUrl) continue;
     const category = inferCategoryFromCaption(title);
     dishes.push({
       imageUrl: item.imageUrl,
@@ -130,7 +119,7 @@ function firstGalleryImageForCategory(
   if (!gallery?.length) return undefined;
   const sorted = [...gallery]
     .filter((item): item is typeof item & { imageUrl: string; caption: string } =>
-      Boolean(item.imageUrl && item.caption?.trim()),
+      Boolean(!item.storage_path.startsWith("story/") && item.imageUrl && item.caption?.trim()),
     )
     .sort((a, b) => a.sort_order - b.sort_order);
 

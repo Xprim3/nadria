@@ -1,4 +1,6 @@
 "use client";
+import {useRestaurantProfile} from "./RestaurantProfile";
+import { AdminSheet } from "@/components/admin/ui/AdminSheet";
 
 import {
   useEffect,
@@ -10,7 +12,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import {
-  AdminModal,
   AdminModalActions,
   AdminOrderStatusPill,
 } from "@/components/admin/AdminUi";
@@ -19,6 +20,7 @@ import { AdminTextarea } from "@/components/admin/ui/AdminTextarea";
 import { AdminOrderWorkflowActions } from "@/components/admin/AdminOrderWorkflowActions";
 import {
   IconCalendar,
+  IconChevronRight,
   IconCard,
   IconCash,
   IconClock,
@@ -41,7 +43,6 @@ import {
   ADMIN_PRINT_RECEIPT_HOST_ID,
   ADMIN_PRINT_RECEIPT_PORTAL_ID,
   A4_ORDER_RECEIPT_PRINT_ROOT_ID,
-  RECEIPT_RESTAURANT,
   formatModifierLine,
   formatReceiptDateTimeBerlin,
   orderItemLineTotalCents,
@@ -84,42 +85,30 @@ function AdminOrderCompactTicket({
   priceClassName: string;
 }) {
   return (
-    <div className="min-w-0 space-y-2">
-      <div className="flex items-start justify-between gap-2">
-        <p
-          className={[
-            "flex min-w-0 items-center gap-1.5 text-sm font-bold",
-            headlineClass,
-          ].join(" ")}
-        >
-          {sequentialLabel ? (
-            <span className="shrink-0 tabular-nums">{sequentialLabel}</span>
-          ) : null}
-          <FulfillmentIcon className="h-4 w-4 shrink-0" aria-hidden />
-          <span className="truncate">{fulfillmentLabel}</span>
-        </p>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <AdminOrderStatusPill status={status} />
-          <AdminWebSourcePill />
-        </div>
-      </div>
-      <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-        <span className="inline-flex min-w-0 items-center gap-1 tabular-nums">
-          <IconCalendar className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          <span className="truncate">{boardDateTimeLabel}</span>
+    <div className="min-w-0 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {sequentialLabel && <span className="text-2xl font-bold leading-none tracking-tight tabular-nums text-ink">{sequentialLabel}</span>}
+        <span className={`inline-flex items-center gap-1.5 text-sm font-semibold ${headlineClass}`}>
+          <FulfillmentIcon className="size-4" aria-hidden />
+          {fulfillmentLabel}
         </span>
-        {prepLabel ? (
-          <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
-            <IconClock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            {prepLabel}
-          </span>
-        ) : null}
+        <span className="ml-auto"><AdminOrderStatusPill status={status} /></span>
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <p className={priceClassName}>{formatPriceCents(totalCents)}</p>
-        <div className="flex flex-wrap items-center justify-end gap-1">
-          <AdminPaymentMethodPill method={paymentMethod} />
-          {refundPillLabel ? <AdminRefundPill label={refundPillLabel} /> : null}
+      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-medium tabular-nums text-ink-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <IconCalendar className="size-4" aria-hidden />{boardDateTimeLabel}
+        </span>
+        {prepLabel && <span className="inline-flex items-center gap-1">
+          <IconClock className="size-4" aria-hidden />{prepLabel}
+        </span>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
+        <AdminWebSourcePill />
+        <AdminPaymentMethodPill method={paymentMethod} />
+        {refundPillLabel && <AdminRefundPill label={refundPillLabel} />}
+        <div className="ml-auto flex items-center gap-1.5">
+          <p className={priceClassName}>{formatPriceCents(totalCents)}</p>
+          <IconChevronRight className="size-4 text-ink-muted" aria-hidden />
         </div>
       </div>
     </div>
@@ -260,7 +249,7 @@ export function AdminOrderCard({
       totalCents={o.total_cents}
       paymentMethod={o.payment_method}
       refundPillLabel={refundPillLabel}
-      priceClassName="text-base font-bold tabular-nums text-ink"
+      priceClassName="text-lg font-semibold tracking-tight tabular-nums text-ink"
     />
   );
 
@@ -277,7 +266,7 @@ export function AdminOrderCard({
   );
 
   const rejectModal = (
-    <AdminModal
+    <AdminSheet
       open={rejectOpen}
       title="Reject order"
       description="Tell the customer why this order cannot be fulfilled."
@@ -307,7 +296,7 @@ export function AdminOrderCard({
           placeholder="Example: We are closed for delivery tonight."
         />
       </AdminField>
-    </AdminModal>
+    </AdminSheet>
   );
 
   const articleProps = onOpenDetail
@@ -429,8 +418,8 @@ export function AdminOrderCard({
   return (
     <li
       className={[
-        "flex min-w-0 overflow-hidden rounded-xl border border-border bg-surface shadow-sm",
-        isPending ? "border-status-warning-border bg-status-warning-bg/40" : "",
+        "flex min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_2px_6px_#43241409] transition-colors hover:border-admin-accent/50",
+        isPending ? "border-status-warning-border" : "",
       ].join(" ")}
     >
       <span
@@ -439,7 +428,7 @@ export function AdminOrderCard({
       />
       <article
         className={[
-          "min-w-0 flex-1 p-3.5 sm:p-4 touch-manipulation transition-colors",
+          "min-w-0 flex-1 px-4 py-3.5 sm:px-5 sm:py-4 touch-manipulation transition-colors",
           openableFocusClass,
         ].join(" ")}
         {...articleProps}
@@ -497,6 +486,7 @@ export function AdminPrintReceipt({
     return startAdminReceiptPrintSession();
   }, [printSessionKey]);
 
+  const profile = useRestaurantProfile();
   const paymentBannerHeadline = receiptPaymentBannerHeadline(
     order.payment_method,
     order.payment_status,
@@ -514,11 +504,11 @@ export function AdminPrintReceipt({
           <header className="border-b-2 border-ink pb-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="text-lg font-bold tracking-tight">{RECEIPT_RESTAURANT.name}</p>
-                <p className="mt-1 text-sm text-ink-secondary">{RECEIPT_RESTAURANT.addressLine}</p>
-                <p className="text-sm text-ink-secondary">{RECEIPT_RESTAURANT.cityLine}</p>
+                <p className="text-lg font-bold tracking-tight">{profile.name}</p>
+                <p className="mt-1 text-sm text-ink-secondary">{profile.addressLine}</p>
+                <p className="text-sm text-ink-secondary">{profile.cityLine}</p>
                 <p className="mt-1 text-sm tabular-nums text-ink-secondary">
-                  {RECEIPT_RESTAURANT.phone}
+                  {profile.phone}
                 </p>
               </div>
               <div className="text-right">

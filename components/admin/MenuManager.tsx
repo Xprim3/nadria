@@ -1,17 +1,18 @@
 "use client";
 
+import { selectChevronStyle } from "./ui/form-classes";
+import { AdminSheet } from "./ui/AdminSheet";
 import { MenuAdminTabs } from "@/components/admin/MenuAdminTabs";
 import {
   AdminButton,
   AdminDividedList,
   AdminDividedListItem,
   AdminEmptyState,
-  AdminModal,
   AdminModalActions,
   AdminSection,
   AdminToggle,
   Field,
-  adminFormGrid,
+  fileInputClass,
   inputClass,
   selectClass,
   textareaClass,
@@ -20,12 +21,10 @@ import { swapInOrderedIds } from "@/lib/admin/menu-reorder";
 import { centsToEuroInput } from "@/lib/admin/euro";
 import type { Category, MenuItemWithCategory } from "@/lib/admin/data";
 import Image from "@/components/AppImage";
-import { formatPriceCentsDe } from "@/lib/format";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-const DISH_IMAGE_ACCEPT =
-  "image/jpeg,image/png,image/webp,image/avif";
+const DISH_IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
 
 function IconChevron({
   direction,
@@ -118,7 +117,9 @@ function emptyDishImageState(): DishImageFormState {
   };
 }
 
-function dishImageStateFromItem(item: MenuItemWithCategory): DishImageFormState {
+function dishImageStateFromItem(
+  item: MenuItemWithCategory,
+): DishImageFormState {
   return {
     file: null,
     previewUrl: null,
@@ -155,6 +156,7 @@ function appendDishFormFields(
 }
 
 type ItemFormState = {
+  availability?: boolean;
   category_id: string;
   name: string;
   item_number: string;
@@ -269,7 +271,7 @@ function ItemsTab({
 }) {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [addOpen, setAddOpen] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<ItemFormState>(() =>
     emptyItemForm(categories),
@@ -293,6 +295,9 @@ function ItemsTab({
     return map;
   }, [items]);
 
+  const [arranging, setArranging] = useState(false);
+  const [hiddenOnly, setHiddenOnly] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const needle = search.trim().toLowerCase();
 
   const filteredItems = useMemo(() => {
@@ -300,6 +305,7 @@ function ItemsTab({
       if (categoryFilter !== "all" && item.category_id !== categoryFilter) {
         return false;
       }
+      if (hiddenOnly && item.is_available) return false;
       if (!needle) return true;
       const hay = [
         item.name,
@@ -311,7 +317,7 @@ function ItemsTab({
         .toLowerCase();
       return hay.includes(needle);
     });
-  }, [items, categoryFilter, needle]);
+  }, [items, categoryFilter, needle, hiddenOnly]);
 
   const groupsToRender = useMemo(() => {
     if (categoryFilter !== "all") {
@@ -338,11 +344,15 @@ function ItemsTab({
   }, [categoryFilter, categories, filteredItems]);
 
   const openAdd = () => {
-    setForm(emptyItemForm(categories));
+    setForm({
+      ...emptyItemForm(categories),
+      ...(categoryFilter === "all" ? {} : { category_id: categoryFilter }),
+    });
     setDishImage(emptyDishImageState());
     setFormError(null);
     setDeleteConfirm(false);
-    setAddOpen(true);
+    setEditId(null);
+    setEditorOpen(true);
   };
 
   const openEdit = (item: MenuItemWithCategory) => {
@@ -351,10 +361,11 @@ function ItemsTab({
     setFormError(null);
     setDeleteConfirm(false);
     setEditId(item.id);
+    setEditorOpen(true);
   };
 
-  const closeModals = () => {
-    setAddOpen(false);
+  const closeModals = () => setEditorOpen(false);
+  const resetEditor = () => {
     setEditId(null);
     setDeleteConfirm(false);
     setFormError(null);
@@ -422,7 +433,10 @@ function ItemsTab({
     try {
       const formData = new FormData();
       appendDishFormFields(formData, form, dishImage);
+      if (form.availability !== undefined)
+        formData.set("is_available", String(form.availability));
       const result = await menuMultipart<{
+        is_available: boolean;
         image_path: string | null;
         imageUrl: string | null;
       }>(`/api/admin/menu/items/${editId}`, formData, "PATCH");
@@ -435,6 +449,7 @@ function ItemsTab({
           );
           return {
             ...item,
+            is_available: result.is_available,
             category_id: form.category_id,
             categoryName: category?.name ?? item.categoryName,
             name: form.name.trim(),
@@ -520,6 +535,25 @@ function ItemsTab({
 
   const dishFormBody = (showDelete: boolean) => (
     <>
+      {editId && (
+        <div
+          className={`mb-4 flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-1 text-sm font-medium ${form.availability === undefined ? "sm:hidden" : ""}`}
+        >
+          Visible on menu
+          <AdminToggle
+            label="Visible on menu"
+            checked={
+              form.availability ??
+              items.find((item) => item.id === editId)?.is_available ??
+              false
+            }
+            disabled={saving}
+            onChange={(availability) =>
+              setForm((prev) => ({ ...prev, availability }))
+            }
+          />
+        </div>
+      )}
       <ItemFormFields
         form={form}
         setForm={setForm}
@@ -573,40 +607,100 @@ function ItemsTab({
   return (
     <>
       <AdminSection
-        title="Menu items"
-        description="Search, filter, reorder, and update prices in a few taps."
+        className="[&>div:first-child]:flex-row [&>div:first-child]:items-center [&>div:first-child]:justify-between"
+        title="Dishes"
         actions={
           <AdminButton variant="primary" type="button" onClick={openAdd}>
             + Add dish
           </AdminButton>
         }
       >
-        <div className="mb-4 flex flex-col gap-3">
+        <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_auto] [&>*]:min-w-0">
           <input
             type="search"
-            className={inputClass}
-            placeholder="Search dishes…"
+            aria-label="Search dishes"
+            className={`${inputClass} max-sm:col-span-full`}
+            placeholder="Search dish or number…"
             value={search}
+            disabled={arranging}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            <CategoryPill
-              active={categoryFilter === "all"}
-              onClick={() => setCategoryFilter("all")}
-              label={`All (${items.length})`}
-            />
-            {categories.map((category) => (
-              <CategoryPill
-                key={category.id}
-                active={categoryFilter === category.id}
-                onClick={() => setCategoryFilter(category.id)}
-                label={`${category.name} (${counts.get(category.id) ?? 0})`}
-              />
+          <select
+            aria-label="Category"
+            style={selectChevronStyle}
+            className={selectClass}
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+          >
+            <option value="all">All categories ({items.length})</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({counts.get(c.id) ?? 0})
+              </option>
             ))}
-          </div>
+          </select>
+          {arranging ? (
+            <AdminButton variant="primary" onClick={() => setArranging(false)}>
+              Done
+            </AdminButton>
+          ) : (
+            <AdminButton
+              variant="secondary"
+              aria-label="Dish options"
+              aria-haspopup="dialog"
+              className="size-11"
+              onClick={() => setOptionsOpen(true)}
+            >
+              <span aria-hidden className="tracking-widest">
+                •••
+              </span>
+            </AdminButton>
+          )}
+          {hiddenOnly && (
+            <button
+              type="button"
+              className="col-span-full min-h-10 justify-self-start rounded-full bg-admin-accent-soft px-3 text-sm font-medium text-admin-accent"
+              onClick={() => setHiddenOnly(false)}
+            >
+              Hidden only ×
+            </button>
+          )}
+          <AdminSheet
+            title="Dish options"
+            open={optionsOpen}
+            onClose={() => setOptionsOpen(false)}
+          >
+            <div className="grid gap-3">
+              <AdminButton
+                variant="secondary"
+                onClick={() => {
+                  setHiddenOnly(!hiddenOnly);
+                  setOptionsOpen(false);
+                }}
+              >
+                {hiddenOnly ? "Show all dishes" : "Show hidden dishes"}
+              </AdminButton>
+              <AdminButton
+                variant="secondary"
+                onClick={() => {
+                  setHiddenOnly(false);
+                  setSearch("");
+                  setArranging(true);
+                  setOptionsOpen(false);
+                }}
+              >
+                Arrange dishes
+              </AdminButton>
+              {(needle || hiddenOnly) && (
+                <p className="text-sm text-ink-muted">
+                  Arranging clears search and shows all dishes in the selected
+                  category.
+                </p>
+              )}
+            </div>
+          </AdminSheet>
         </div>
-
-        {groupsToRender.length === 0 ? (
+        {filteredItems.length === 0 || groupsToRender.length === 0 ? (
           <AdminEmptyState
             title={items.length === 0 ? "No dishes yet" : "No matches"}
             description={
@@ -619,26 +713,22 @@ function ItemsTab({
           <div className="space-y-6">
             {groupsToRender.map((group) => (
               <div key={group.categoryId}>
-                {categoryFilter === "all" ? (
-                  <h3 className="mb-2 text-sm font-semibold text-[#1c1917]">
-                    {group.title}
-                  </h3>
-                ) : null}
-                <div className="mb-1 hidden px-5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#78716c] sm:grid sm:grid-cols-[4.75rem_minmax(0,1fr)_11.5rem_3.5rem_4.75rem] sm:items-center sm:gap-x-3">
-                  <span>Order</span>
-                  <span>Dish</span>
-                  <span className="text-right">Price</span>
-                  <span className="text-center">Menu</span>
-                  <span className="sr-only">Edit</span>
-                </div>
+                <h3 className="mb-2 flex items-center justify-between px-1 text-base font-semibold text-ink">
+                  {group.title}
+                  <span className="text-xs font-medium text-ink-muted">
+                    {group.list.length}{" "}
+                    {group.list.length === 1 ? "dish" : "dishes"}
+                  </span>
+                </h3>
                 <AdminDividedList>
                   {group.list.map((item, index) => (
-                    <AdminDividedListItem key={item.id} className="py-3 sm:py-3">
+                    <AdminDividedListItem
+                      key={item.id}
+                      className="py-3 sm:py-3"
+                    >
                       <DishRow
+                        arranging={arranging}
                         item={item}
-                        modifierCount={
-                          (modifierMap[item.id] ?? []).length
-                        }
                         isFirst={index === 0}
                         isLast={index === group.list.length - 1}
                         onMove={(dir) =>
@@ -663,15 +753,6 @@ function ItemsTab({
                             setItems(prev);
                           }
                         }}
-                        onPriceSaved={(cents) => {
-                          setItems((all) =>
-                            all.map((row) =>
-                              row.id === item.id
-                                ? { ...row, price_cents: cents }
-                                : row,
-                            ),
-                          );
-                        }}
                       />
                     </AdminDividedListItem>
                   ))}
@@ -682,132 +763,56 @@ function ItemsTab({
         )}
       </AdminSection>
 
-      <AdminModal
-        open={addOpen}
-        title="Add dish"
+      <AdminSheet
+        open={editorOpen}
+        title={editId ? "Edit dish" : "Add dish"}
         onClose={closeModals}
+        onExitComplete={resetEditor}
         footer={
           <AdminModalActions
             onCancel={closeModals}
-            onConfirm={submitCreate}
+            onConfirm={editId ? submitEdit : submitCreate}
             confirmLabel={saving ? "Saving…" : "Save"}
             confirmDisabled={saving}
           />
         }
       >
-        {dishFormBody(false)}
-      </AdminModal>
-      <AdminModal
-        open={editId !== null}
-        title="Edit dish"
-        onClose={closeModals}
-        footer={
-          <AdminModalActions
-            onCancel={closeModals}
-            onConfirm={submitEdit}
-            confirmLabel={saving ? "Saving…" : "Save"}
-            confirmDisabled={saving}
-          />
-        }
-      >
-        {dishFormBody(true)}
-      </AdminModal>
+        {dishFormBody(!!editId)}
+      </AdminSheet>
     </>
   );
 }
 
-function CategoryPill({
-  active,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={[
-        "shrink-0 rounded-full px-3 py-2 text-sm font-medium touch-manipulation",
-        "min-h-[44px]",
-        active
-          ? "bg-[#6e1919] text-white"
-          : "border border-[#e7e5e4] bg-white text-[#57534e] hover:bg-stone-50",
-      ].join(" ")}
-    >
-      {label}
-    </button>
-  );
-}
-
 function DishRow({
+  arranging,
   item,
-  modifierCount,
   isFirst,
   isLast,
   onMove,
   onEdit,
   onToggleAvailable,
-  onPriceSaved,
 }: {
   item: MenuItemWithCategory;
-  modifierCount: number;
+  arranging: boolean;
   isFirst: boolean;
   isLast: boolean;
   onMove: (direction: "up" | "down") => void;
   onEdit: () => void;
   onToggleAvailable: (next: boolean) => void | Promise<void>;
-  onPriceSaved: (cents: number) => void;
 }) {
-  const [editingPrice, setEditingPrice] = useState(false);
-  const [priceInput, setPriceInput] = useState("");
-  const [priceBusy, setPriceBusy] = useState(false);
-  const [savedFlash, setSavedFlash] = useState(false);
-
-  const startPriceEdit = () => {
-    setPriceInput(centsToEuroInput(item.price_cents));
-    setEditingPrice(true);
-  };
-
-  const cancelPrice = () => {
-    setEditingPrice(false);
-    setPriceInput("");
-  };
-
-  const savePrice = async () => {
-    setPriceBusy(true);
-    try {
-      const result = await menuJson<{ price_cents: number }>(
-        `/api/admin/menu/items/${item.id}`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({ price: priceInput }),
-        },
-      );
-      onPriceSaved(result.price_cents);
-      setEditingPrice(false);
-      setSavedFlash(true);
-      window.setTimeout(() => setSavedFlash(false), 1500);
-    } catch {
-      /* keep editor open */
-    } finally {
-      setPriceBusy(false);
-    }
-  };
-
   return (
-    <div className="flex flex-col gap-2 sm:grid sm:grid-cols-[4.75rem_minmax(0,1fr)_11.5rem_3.5rem_4.75rem] sm:items-center sm:gap-x-3">
-      <ReorderControls
-        className="hidden shrink-0 gap-1 sm:flex"
-        isFirst={isFirst}
-        isLast={isLast}
-        onMove={onMove}
-      />
-      <div className="flex min-w-0 items-start gap-2 sm:items-center">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-col sm:items-stretch md:flex-row md:items-center md:gap-4">
+      {arranging && (
+        <ReorderControls
+          className="col-span-full flex shrink-0 gap-1"
+          isFirst={isFirst}
+          isLast={isLast}
+          onMove={onMove}
+        />
+      )}
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         {item.imageUrl ? (
-          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-stone-100 sm:h-10 sm:w-10">
+          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-stone-100 sm:h-14 sm:w-14">
             <Image
               src={item.imageUrl}
               alt=""
@@ -816,23 +821,17 @@ function DishRow({
               sizes="48px"
             />
           </div>
-        ) : null}
+        ) : (
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-stone-100 font-semibold text-stone-500 sm:h-14 sm:w-14">
+            {item.name.slice(0, 1)}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
-          <p className="break-words text-sm font-semibold text-[#1c1917] sm:text-base">
-            {item.item_number ? (
-              <span className="tabular-nums text-[#57534e]">
-                {item.item_number}{" "}
-              </span>
-            ) : null}
+          <p className="min-w-0 break-words text-sm font-semibold text-[#1c1917] sm:text-base">
             {item.name}
-            {modifierCount > 0 ? (
-              <span className="ml-2 inline-flex rounded-md bg-[#f5f5f4] px-2 py-0.5 text-xs font-medium text-[#57534e]">
-                {modifierCount} extra{modifierCount === 1 ? "" : "s"}
-              </span>
-            ) : null}
           </p>
           {item.description ? (
-            <p className="line-clamp-2 text-xs leading-snug text-[#57534e] sm:truncate sm:text-sm sm:leading-normal sm:line-clamp-none">
+            <p className="line-clamp-2 text-xs leading-snug text-[#57534e] sm:text-sm sm:leading-normal">
               {item.description}
             </p>
           ) : null}
@@ -840,64 +839,22 @@ function DishRow({
             <p className="text-xs font-medium text-[#9f1239]">Hidden on menu</p>
           ) : null}
         </div>
-        <ReorderControls
-          className="flex shrink-0 gap-1 sm:hidden"
-          isFirst={isFirst}
-          isLast={isLast}
-          onMove={onMove}
-        />
       </div>
-      <div className="flex min-w-0 items-center gap-2 sm:contents">
-        <div className="flex items-center gap-2 sm:justify-end">
-          {editingPrice ? (
-            <div className="flex items-center gap-1">
-              <input
-                className="w-24 max-w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-base tabular-nums text-[#1c1917] outline-none transition focus:border-[#6e1919] focus:ring-2 focus:ring-[#6e1919]/20 sm:py-2 sm:text-sm touch-manipulation"
-                inputMode="decimal"
-                value={priceInput}
-                onChange={(e) => setPriceInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") void savePrice();
-                  if (e.key === "Escape") cancelPrice();
-                }}
-                autoFocus
-              />
-              <IconAction
-                label="Save price"
-                onClick={() => void savePrice()}
-                disabled={priceBusy}
-              >
-                ✓
-              </IconAction>
-              <IconAction label="Cancel" onClick={cancelPrice} disabled={priceBusy}>
-                ×
-              </IconAction>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={startPriceEdit}
-              className="min-h-9 rounded-lg border border-[#e7e5e4] bg-white px-2.5 text-sm font-semibold tabular-nums text-[#1c1917] hover:bg-stone-50 sm:min-h-9 sm:w-full sm:rounded-xl sm:border-transparent sm:bg-transparent sm:px-0 sm:text-right sm:text-base sm:hover:bg-stone-50"
-            >
-              {formatPriceCentsDe(item.price_cents)}
-            </button>
-          )}
-          {savedFlash ? (
-            <span className="text-xs font-medium text-[#15803d]">Saved</span>
-          ) : null}
+      <div className="flex items-center justify-end gap-3 md:gap-4">
+        <div className="hidden sm:flex">
+          <AdminToggle
+            checked={item.is_available}
+            label={item.is_available ? "Visible on menu" : "Hidden on menu"}
+            onChange={(next) => void onToggleAvailable(next)}
+          />
         </div>
-        <AdminToggle
-          checked={item.is_available}
-          label={item.is_available ? "Visible on menu" : "Hidden on menu"}
-          onChange={(next) => void onToggleAvailable(next)}
-        />
         <button
           type="button"
           aria-label={`Edit ${item.name}`}
           onClick={onEdit}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 hover:bg-stone-50 sm:hidden"
+          className="admin-focus-ring -mr-2 inline-flex size-11 items-center justify-center rounded-full text-ink-muted active:bg-surface-muted sm:hidden"
         >
-          <IconPencil className="h-4 w-4" />
+          <IconPencil className="size-3.5" />
         </button>
         <span className="hidden sm:inline-flex">
           <AdminButton variant="secondary" type="button" onClick={onEdit}>
@@ -958,30 +915,6 @@ function ReorderButton({
   );
 }
 
-function IconAction({
-  children,
-  label,
-  onClick,
-  disabled,
-}: {
-  children: ReactNode;
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#e7e5e4] text-base font-semibold hover:bg-stone-50 disabled:opacity-50"
-    >
-      {children}
-    </button>
-  );
-}
-
 function ItemFormFields({
   form,
   setForm,
@@ -1007,9 +940,10 @@ function ItemFormFields({
   };
 
   return (
-    <div className={adminFormGrid}>
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(6.75rem,34%)] gap-3 [&>*]:min-w-0">
       <Field label="Category">
         <select
+          style={selectChevronStyle}
           className={selectClass}
           value={form.category_id}
           onChange={(e) =>
@@ -1034,16 +968,19 @@ function ItemFormFields({
           placeholder="201"
         />
       </Field>
-      <Field label="Name">
-        <input
-          className={inputClass}
-          value={form.name}
-          onChange={(e) =>
-            setForm((prev) => ({ ...prev, name: e.target.value }))
-          }
-          required
-        />
-      </Field>
+      <div className="col-span-full">
+        {" "}
+        <Field label="Name">
+          <input
+            className={inputClass}
+            value={form.name}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, name: e.target.value }))
+            }
+            required
+          />
+        </Field>
+      </div>
       <Field label="Price (EUR)">
         <input
           className={inputClass}
@@ -1055,23 +992,9 @@ function ItemFormFields({
           required
         />
       </Field>
-      <div className="md:col-span-2">
-        <Field label="Description">
-          <textarea
-            className={`${textareaClass} min-h-20`}
-            value={form.description}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, description: e.target.value }))
-            }
-            rows={3}
-          />
-        </Field>
-      </div>
-      <div className="md:col-span-2">
-        <DishImageField dishImage={dishImage} setDishImage={setDishImage} />
-      </div>
       <Field label="VAT">
         <select
+          style={selectChevronStyle}
           className={selectClass}
           value={form.vat_rate}
           onChange={(e) =>
@@ -1085,8 +1008,23 @@ function ItemFormFields({
           <option value={19}>19%</option>
         </select>
       </Field>
+      <div className="col-span-full">
+        <Field label="Description">
+          <textarea
+            className={`${textareaClass} !min-h-20`}
+            value={form.description}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, description: e.target.value }))
+            }
+            rows={2}
+          />
+        </Field>
+      </div>
+      <div className="col-span-full">
+        <DishImageField dishImage={dishImage} setDishImage={setDishImage} />
+      </div>
       {modifierGroups.length > 0 ? (
-        <div className="md:col-span-2">
+        <div className="col-span-full">
           <p className="mb-2 text-sm font-medium text-[#1c1917]">
             Modifier groups
           </p>
@@ -1151,7 +1089,7 @@ function DishImageField({
     <Field label="Dish photo">
       {displayUrl ? (
         <div className="mb-3 flex items-start gap-3">
-          <div className="relative aspect-square h-32 w-32 shrink-0 overflow-hidden rounded-xl bg-stone-100">
+          <div className="relative aspect-square size-20 sm:size-24 shrink-0 overflow-hidden rounded-xl bg-stone-100">
             <Image
               src={displayUrl}
               alt="Dish preview"
@@ -1161,7 +1099,7 @@ function DishImageField({
               unoptimized={displayUrl.startsWith("blob:")}
             />
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <AdminButton variant="secondary" type="button" onClick={onRemove}>
               Remove photo
             </AdminButton>
@@ -1172,10 +1110,13 @@ function DishImageField({
         </div>
       ) : null}
       <input
-        className={inputClass}
+        className={`w-full min-w-0 text-sm ${fileInputClass}`}
         type="file"
         accept={DISH_IMAGE_ACCEPT}
-        onChange={(e) => onPickFile(e.target.files?.[0])}
+        onChange={(e) => {
+          onPickFile(e.currentTarget.files?.[0]);
+          e.currentTarget.value = "";
+        }}
       />
       <p className="mt-1.5 text-xs text-[#57534e]">
         JPEG, PNG, WebP, or AVIF, up to 10 MB. Photos are optimized for mobile.
@@ -1195,7 +1136,7 @@ function CategoriesTab({
   setCategories: React.Dispatch<React.SetStateAction<Category[]>>;
   setItems: React.Dispatch<React.SetStateAction<MenuItemWithCategory[]>>;
 }) {
-  const [addOpen, setAddOpen] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -1215,7 +1156,8 @@ function CategoriesTab({
     setName("");
     setDescription("");
     setError(null);
-    setAddOpen(true);
+    setEditId(null);
+    setEditorOpen(true);
   };
 
   const openEdit = (category: Category) => {
@@ -1224,10 +1166,11 @@ function CategoriesTab({
     setError(null);
     setDeleteConfirm(false);
     setEditId(category.id);
+    setEditorOpen(true);
   };
 
-  const close = () => {
-    setAddOpen(false);
+  const close = () => setEditorOpen(false);
+  const resetEditor = () => {
     setEditId(null);
     setDeleteConfirm(false);
     setError(null);
@@ -1339,9 +1282,14 @@ function CategoriesTab({
     }
   };
 
-  const categoryForm = (onSave: () => void, title: string, withDelete: boolean) => (
-    <AdminModal
-      open
+  const categoryForm = (
+    onSave: () => void,
+    title: string,
+    withDelete: boolean,
+  ) => (
+    <AdminSheet
+      open={editorOpen}
+      onExitComplete={resetEditor}
       title={title}
       onClose={close}
       footer={
@@ -1391,7 +1339,11 @@ function CategoriesTab({
               >
                 Yes, delete
               </AdminButton>
-              <AdminButton variant="secondary" type="button" onClick={() => setDeleteConfirm(false)}>
+              <AdminButton
+                variant="secondary"
+                type="button"
+                onClick={() => setDeleteConfirm(false)}
+              >
                 Cancel
               </AdminButton>
             </div>
@@ -1406,7 +1358,7 @@ function CategoriesTab({
           )}
         </div>
       ) : null}
-    </AdminModal>
+    </AdminSheet>
   );
 
   return (
@@ -1469,8 +1421,11 @@ function CategoriesTab({
           </AdminDividedList>
         )}
       </AdminSection>
-      {addOpen ? categoryForm(createCategory, "Add category", false) : null}
-      {editId ? categoryForm(saveCategory, "Edit category", true) : null}
+      {categoryForm(
+        editId ? saveCategory : createCategory,
+        editId ? "Edit category" : "Add category",
+        !!editId,
+      )}
     </>
   );
 }

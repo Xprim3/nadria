@@ -1,5 +1,7 @@
 "use client";
+import {useRestaurantProfile} from "./RestaurantProfile";
 
+import { ReservationCountContext } from "./reservations/useReservations";
 import type { SVGProps } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -194,10 +196,9 @@ function MobileBottomNav({
 }
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
+  const {name}=useRestaurantProfile();
   const pathname = usePathname() ?? "/admin";
   const fullWidthContent =
-    pathname === "/admin/orders" ||
-    pathname.startsWith("/admin/orders/") ||
     pathname === "/admin/reservations" ||
     pathname.startsWith("/admin/reservations/") ||
     pathname.startsWith("/admin/sales/");
@@ -211,19 +212,23 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pendingAlertTotal =
     pendingCounts.pendingOrders + pendingCounts.pendingReservations;
 
+  const onReservations = pathname === "/admin/reservations";
+  const reportReservations = useCallback((pendingReservations: number) => {
+    setPendingCounts(old => old.pendingReservations === pendingReservations ? old : {...old, pendingReservations});
+  }, []);
   const fetchCounts = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/pending-counts", {
+      const res = await fetch(onReservations ? "/api/admin/pending-counts?ordersOnly=1" : "/api/admin/pending-counts", {
         signal: AbortSignal.timeout(15000),
         cache: "no-store",
       });
       if (!res.ok) return;
       const json = (await res.json()) as PendingCounts;
-      setPendingCounts(json);
+      setPendingCounts(old => onReservations ? {...old, pendingOrders: json.pendingOrders} : json);
     } catch {
       // ignore
     }
-  }, []);
+  }, [onReservations]);
 
   useIntervalWhenVisible(fetchCounts, 10_000);
 
@@ -269,7 +274,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </button>
           <div className="min-w-0 lg:hidden">
             <p className="truncate text-admin-body font-semibold text-ink">
-              Pizzeria Adria
+              {name}
             </p>
           </div>
           <div className="hidden min-w-0 lg:block">
@@ -277,7 +282,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               {sectionTitle}
             </p>
             <p className="truncate text-admin-body font-semibold text-ink">
-              Pizzeria Adria Admin
+              {name} Admin
             </p>
           </div>
         </div>
@@ -315,7 +320,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <GroupedNav pathname={pathname} pendingCounts={pendingCounts} />
           </div>
           <div className="border-t border-border p-4">
-            <p className="text-admin-caption font-medium text-ink-muted">Pizzeria Adria</p>
+            <p className="text-admin-caption font-medium text-ink-muted">{name}</p>
             <p className="text-admin-body font-semibold text-ink">Admin</p>
             <form action={signOut} className="mt-3">
               <AdminButton variant="secondary" type="submit" className="w-full">
@@ -378,7 +383,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 : "mx-auto w-full max-w-6xl px-4 py-6 sm:px-5 sm:py-8 lg:max-w-7xl"
             }
           >
-            {children}
+            <ReservationCountContext.Provider value={reportReservations}>
+              {children}
+            </ReservationCountContext.Provider>
           </div>
         </main>
       </div>

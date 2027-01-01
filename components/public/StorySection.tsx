@@ -1,3 +1,4 @@
+import {aboutPhoto,aboutPhotos} from "@/lib/gallery-layout";
 import Image from "next/image";
 import styles from "./StorySection.module.css";
 import type { PublicSitePayload } from "@/lib/data/public-site";
@@ -79,7 +80,9 @@ const STORY_HIGHLIGHTS = [
 
 export function StorySection({
   restaurant,
+  gallery = [],
 }: {
+  gallery?: PublicSitePayload["gallery"];
   restaurant: PublicSitePayload["restaurant"];
 }) {
   const storyParagraphs =
@@ -103,27 +106,15 @@ export function StorySection({
           </h2>
         </header>
         <figure>
-          <Image
-            src="/images/about4.jpeg"
-            alt="Sonnenterrasse"
-            width={1600}
-            height={1200}
-            sizes="(max-width: 720px) 90vw, 36vw"
-          />
-          <Image
-            src="/images/about1.jpeg"
-            alt="Gedeckte Tische am Fenster"
-            width={1600}
-            height={1200}
-            sizes="(max-width: 720px) 90vw, 36vw"
-          />
-          <Image
-            src="/images/about3.jpeg"
-            alt="Detail der gedeckten Tafel"
-            width={1200}
-            height={1600}
-            sizes="(max-width: 720px) 90vw, 36vw"
-          />
+          {aboutPhotos.map(photo=>{
+            const saved=aboutPhoto(gallery,photo.slot);
+            return <Image key={photo.slot}
+              src={saved?.imageUrl || photo.src}
+              alt={saved?.imageUrl ? saved.caption || "Ristorante Adria" : photo.alt}
+              width={photo.width} height={photo.height}
+              sizes="(max-width: 720px) 90vw, 36vw"
+            />;
+          })}
         </figure>
         <article>
           <svg className={styles.seal} viewBox="0 0 120 120" aria-hidden="true">

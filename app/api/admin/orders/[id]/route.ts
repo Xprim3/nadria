@@ -1,3 +1,4 @@
+import {restaurantProfile,type ProfileFields} from "@/lib/restaurant-profile";
 import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/auth/admin-api";
 import { firstRow, requireSql } from "@/lib/db";
@@ -53,7 +54,7 @@ export async function PATCH(request: Request, { params }: Params) {
   const body = parsedBody.value as PatchBody;
 
   const sql = requireSql();
-  const existing = firstRow<{
+  const existing = firstRow<ProfileFields & {
     id: string;
     status: string;
     fulfillment_type: string;
@@ -71,6 +72,7 @@ export async function PATCH(request: Request, { params }: Params) {
   }>(
     await sql`
       select
+        r.name, r.phone, r.email, r.address_line, r.postal_code, r.city,
         o.id,
         o.status,
         o.fulfillment_type,
@@ -86,6 +88,7 @@ export async function PATCH(request: Request, { params }: Params) {
         os.default_pickup_minutes,
         os.default_delivery_minutes
       from customer_order o
+      join restaurant r on r.id = o.restaurant_id
       left join ordering_settings os on os.restaurant_id = o.restaurant_id
       where o.id = ${id}
       limit 1
@@ -139,6 +142,7 @@ export async function PATCH(request: Request, { params }: Params) {
 
     try {
       const outcome = await sendOrderConfirmationOnAccept({
+        restaurant:restaurantProfile(existing),
         order: {
           id: existing.id,
           customer_name: existing.customer_name,

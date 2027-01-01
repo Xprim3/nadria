@@ -1,3 +1,4 @@
+import { restaurantProfile,type RestaurantProfile } from "@/lib/restaurant-profile";
 import {
   formatReservationDateDe,
   formatReservationTimeDe,
@@ -9,6 +10,7 @@ import {
 } from "@/lib/email/theme";
 
 export type ReservationConfirmationInput = {
+  restaurant?:RestaurantProfile;
   customerName: string;
   reservationNumber: string;
   reservationDate: string;
@@ -32,7 +34,8 @@ export function buildReservationConfirmationEmail(
   const party =
     input.partySize === 1 ? "1 Person" : `${input.partySize} Personen`;
 
-  const subject = "Deine Reservierung bei Pizzeria Adria ist bestätigt";
+  const restaurant=input.restaurant??restaurantProfile();
+  const subject = `Deine Reservierung bei ${restaurant.name} ist bestätigt`;
   const logoUrl =
     input.logoUrl ??
     resolveConfirmationEmailLogoUrl() ??
@@ -50,7 +53,7 @@ export function buildReservationConfirmationEmail(
     "",
     "Wir freuen uns auf deinen Besuch.",
     "",
-    buildConfirmationTextFooter(),
+    buildConfirmationTextFooter(restaurant),
   ].join("\n");
 
   const html = buildThemedConfirmationHtml({
@@ -60,7 +63,8 @@ export function buildReservationConfirmationEmail(
     intro: "wir haben deine Tischreservierung bestätigt.",
     closing: "Wir freuen uns auf deinen Besuch.",
     logoUrl,
-    preheader: "Deine Tischreservierung bei Pizzeria Adria ist bestätigt.",
+    restaurant,
+    preheader: `Deine Tischreservierung bei ${restaurant.name} ist bestätigt.`,
     rows: [
       { label: "Reservierungsnummer", value: input.reservationNumber },
       { label: "Datum", value: dateLabel },

@@ -14,6 +14,7 @@ export type AdminReservationRow = {
   admin_note: string | null;
   created_at: string;
   updated_at: string;
+  version?: string;
 };
 
 export function reservationStatusLabel(status: ReservationStatus): string {

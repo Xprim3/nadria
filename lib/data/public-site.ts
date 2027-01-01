@@ -250,7 +250,7 @@ async function loadPublicSiteDataUncached(): Promise<PublicSitePayloadCached | n
           select id, storage_path, caption, sort_order
           from gallery_image
           where restaurant_id = ${rid}
-          order by sort_order asc
+          order by sort_order asc, created_at desc, id asc
         `,
         sql`
           select id, name, description, sort_order

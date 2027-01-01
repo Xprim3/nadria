@@ -1,3 +1,4 @@
+import { restaurantProfile,type RestaurantProfile } from "@/lib/restaurant-profile";
 import { formatPriceCentsDe } from "@/lib/email/format-de";
 import {
   buildConfirmationTextFooter,
@@ -8,6 +9,7 @@ import {
 import type { FulfillmentType } from "@/lib/ordering/types";
 
 export type OrderConfirmationInput = {
+  restaurant?:RestaurantProfile;
   customerName: string;
   orderNumber: string;
   fulfillmentType: FulfillmentType;
@@ -35,7 +37,8 @@ export function buildOrderConfirmationEmail(
       ? `ca. ${input.estimatedMinutes} Minuten`
       : null;
 
-  const subject = "Deine Bestellung bei Pizzeria Adria ist bestätigt";
+  const restaurant=input.restaurant??restaurantProfile();
+  const subject = `Deine Bestellung bei ${restaurant.name} ist bestätigt`;
   const logoUrl =
     input.logoUrl ??
     resolveConfirmationEmailLogoUrl() ??
@@ -75,7 +78,7 @@ export function buildOrderConfirmationEmail(
     "",
     "Vielen Dank und guten Appetit!",
     "",
-    buildConfirmationTextFooter(),
+    buildConfirmationTextFooter(restaurant),
   ].join("\n");
 
   const html = buildThemedConfirmationHtml({
@@ -85,7 +88,8 @@ export function buildOrderConfirmationEmail(
     intro: "wir haben deine Bestellung angenommen und bereiten sie zu.",
     closing: "Vielen Dank und guten Appetit!",
     logoUrl,
-    preheader: "Deine Bestellung bei Pizzeria Adria ist bestätigt.",
+    restaurant,
+    preheader: `Deine Bestellung bei ${restaurant.name} ist bestätigt.`,
     rows,
   });
 

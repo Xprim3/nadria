@@ -1,10 +1,10 @@
 "use client";
+import { AdminSheet } from "@/components/admin/ui/AdminSheet";
 
 import { useEffect, useState } from "react";
 import { AdminPrintReceipt } from "@/components/admin/AdminOrderCard";
 import {
   AdminButton,
-  AdminModal,
   AdminNoteBlock,
   AdminOrderStatusPill,
 } from "@/components/admin/AdminUi";
@@ -139,7 +139,7 @@ export function SalesOrderDetailModal({
 
   return (
   <>
-    <AdminModal
+    <AdminSheet
       open={open}
       title={order ? `Order ${order.order_number}` : "Order details"}
       description={
@@ -243,7 +243,7 @@ export function SalesOrderDetailModal({
           </ul>
         </div>
       ) : null}
-    </AdminModal>
+    </AdminSheet>
     {order ? (
       <AdminPrintReceipt order={order} printSessionKey={printSessionKey} />
     ) : null}

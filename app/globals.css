@@ -1284,3 +1284,46 @@ body {
   animation: none;
 }
 }
+
+/* Keep the dialog in the top layer until both the panel and backdrop finish. */
+dialog[data-sheet] {
+  --sheet-exit: translateX(100%);
+  margin: 0 0 0 auto;
+  bottom: var(--sheet-bottom, 0px);
+  top: auto;
+  height: var(--sheet-height, 100dvh);
+  max-height: 100dvh;
+}
+dialog[data-sheet]::backdrop { background: rgb(28 19 15 / 35%); }
+dialog[data-sheet][data-closing="true"] { pointer-events: none; }
+dialog[data-sheet] .admin-modal-scroll { scroll-padding-block: 12px; }
+@media (width < 640px) {
+  dialog[data-sheet] {
+    --sheet-exit: translateY(100%);
+    margin: 0;
+    height: auto;
+    max-height: min(94dvh, calc(var(--sheet-height, 100dvh) - 8px));
+    max-width: 100%;
+    border-radius: 1rem 1rem 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[data-sheet][open] {
+    transform: translate(0);
+    transition: transform 240ms cubic-bezier(.22,.8,.24,1);
+  }
+  dialog[data-sheet]::backdrop { transition: background-color 200ms; }
+  dialog[data-sheet][data-closing="true"] {
+    transform: var(--sheet-exit);
+    transition: transform 200ms cubic-bezier(.4,0,.7,.2);
+  }
+  dialog[data-sheet][data-closing="true"]::backdrop { background-color: transparent; }
+  @starting-style {
+    dialog[data-sheet][open] { transform: var(--sheet-exit); }
+    dialog[data-sheet][open]::backdrop { background-color: transparent; }
+  }
+}
+@media (height < 520px) {
+  dialog[data-sheet] .admin-modal-scroll { padding-block: 8px; }
+  dialog[data-sheet] > div:first-child { padding-block: 0; }
+}

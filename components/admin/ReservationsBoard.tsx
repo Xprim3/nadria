@@ -1,266 +1,339 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useState, useRef, useEffect, useSyncExternalStore } from "react";
+import { AdminButton } from "./ui/AdminButton";
+import { AdminDayPicker } from "./ui/AdminDayPicker";
+import { AdminPagination } from "./ui/AdminPagination";
+import { AdminMetric } from "./ui/AdminMetric";
+import { AdminSheet, AdminSheetClose } from "./ui/AdminSheet";
 import {
-  playAdminChime,
-  playAdminConfirmChime,
-} from "@/components/admin/admin-chime";
+  IconClock,
+  IconCalendar,
+  IconUser,
+  IconRefresh,
+  IconBellAlert,
+} from "./icons";
+import { BookingList } from "./reservations/BookingList";
+import { ReservationDetails } from "./reservations/ReservationDetails";
+import { useReservations, type Edit } from "./reservations/useReservations";
+import { playAdminConfirmChime } from "./admin-chime";
+import { getTodayYmdInZone } from "@/lib/format";
 import {
-  AdminButton,
-  AdminEmptyState,
-  AdminFilterTabs,
-  AdminNoteBlock,
-  AdminPageHeader,
-  AdminReservationStatusPill,
-  AdminTable,
-  type AdminTableColumn,
-} from "@/components/admin/AdminUi";
-import { IconCalendar } from "@/components/admin/icons";
-import { AdminBadge } from "@/components/admin/ui/AdminBadge";
-import { formatAdminReservationWhen } from "@/lib/admin/admin-reservation-display";
-import type { AdminReservationRow } from "@/lib/reservations/admin-reservations";
-import type { ReservationStatus } from "@/lib/reservations/types";
-import { useIntervalWhenVisible } from "@/lib/admin/use-interval-when-visible";
+  formatBerlinDayLabel,
+  formatBerlinDayShort,
+  SALES_BERLIN_TZ,
+} from "@/lib/admin/sales/date-range";
+import { filters, type Filter } from "@/lib/reservations/board";
+import {
+  reservationStatusLabel,
+  type AdminReservationRow,
+} from "@/lib/reservations/admin-reservations";
 
-type ApiResponse = { reservations: AdminReservationRow[]; pendingCount: number };
+const smallScreen = "(max-width: 900px)";
+function subscribe(update: () => void) {
+  const media = window.matchMedia(smallScreen);
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+}
+function todayBerlin() {
+  return getTodayYmdInZone(SALES_BERLIN_TZ);
+}
 
-type FilterId = "all" | "pending" | "confirmed" | "past";
-
-export function ReservationsBoard() {
-  const [rows, setRows] = useState<AdminReservationRow[]>([]);
-  const [pendingCount, setPendingCount] = useState(0);
-  const [soundOn, setSoundOn] = useState(false);
-  const [filter, setFilter] = useState<FilterId>("all");
-  const seenPending = useRef<Set<string>>(new Set());
-  const pendingBootstrapped = useRef(false);
-
-  const load = useCallback(async () => {
-    const res = await fetch("/api/admin/reservations", { cache: "no-store", signal: AbortSignal.timeout(15000) });
-    if (!res.ok) return;
-    const json = (await res.json()) as ApiResponse;
-    setRows(json.reservations);
-    setPendingCount(json.pendingCount);
-
-    for (const r of json.reservations) {
-      if (r.status !== "pending") continue;
-      if (seenPending.current.has(r.id)) continue;
-      seenPending.current.add(r.id);
-      if (pendingBootstrapped.current && soundOn) {
-        void playAdminChime();
-      }
-    }
-    pendingBootstrapped.current = true;
-  }, [soundOn]);
-
-  useIntervalWhenVisible(load, 8000);
-
-  const grouped = useMemo(() => {
-    const pending: AdminReservationRow[] = [];
-    const upcoming: AdminReservationRow[] = [];
-    const done: AdminReservationRow[] = [];
-    for (const r of rows) {
-      if (r.status === "pending") pending.push(r);
-      else if (r.status === "confirmed") upcoming.push(r);
-      else done.push(r);
-    }
-    return { pending, upcoming, done, all: rows };
-  }, [rows]);
-
-  const filtered = useMemo(() => {
-    switch (filter) {
-      case "pending":
-        return grouped.pending;
-      case "confirmed":
-        return grouped.upcoming;
-      case "past":
-        return grouped.done;
-      case "all":
-        return grouped.all;
-      default: {
-        const _exhaustive: never = filter;
-        return _exhaustive;
-      }
-    }
-  }, [filter, grouped]);
-
-  const patch = async (id: string, status: ReservationStatus) => {
-    await fetch(`/api/admin/reservations/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
-    await load();
-  };
-
-  const tabs = [
-    { id: "all", label: "All", count: rows.length },
-    { id: "pending", label: "Pending", count: grouped.pending.length },
-    { id: "confirmed", label: "Confirmed", count: grouped.upcoming.length },
-    { id: "past", label: "Past", count: grouped.done.length },
-  ] as const;
-
-  const columns: AdminTableColumn<AdminReservationRow>[] = [
+export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
+  const mobile = useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(smallScreen).matches,
+    () => false,
+  );
+  const [today, setToday] = useState(todayBerlin);
+  const [chosenDate, date] = useState("");
+  const day = chosenDate || today;
+  const [queue, inbox] = useState(true);
+  const [status, filter] = useState<Filter>("active");
+  const [search, find] = useState("");
+  const [page, turn] = useState(1);
+  const [sound, toggle] = useState(false);
+  const [selected, pick] = useState<AdminReservationRow>();
+  const [notice, announce] = useState("");
+  const top = useRef<HTMLDivElement>(null);
+  const mode = search.trim() ? "search" : queue ? "queue" : "day";
+  const size = mobile ? 5 : 10;
+  const { data, summary, problem, load, saving, save } = useReservations(
     {
-      id: "booking",
-      header: "Booking",
-      mobileFullWidth: true,
-      cell: (r) => <ReservationSummary r={r} />,
+      view: queue ? "queue" : "day",
+      status,
+      search: search.trim(),
+      date: day,
+      page,
+      size,
     },
-    {
-      id: "party",
-      header: "Guests",
-      numeric: true,
-      cell: (r) => (
-        <AdminBadge variant="neutral" className="font-mono tabular-nums">
-          {r.party_size} guests
-        </AdminBadge>
-      ),
-    },
-    {
-      id: "status",
-      header: "Status",
-      cell: (r) => <AdminReservationStatusPill status={r.status} />,
-    },
-    {
-      id: "actions",
-      header: "Actions",
-      mobileLabel: "Actions",
-      cell: (r) => <ReservationActions r={r} onPatch={patch} />,
-    },
-  ];
-
-  return (
-    <div className="space-y-6">
-      <AdminPageHeader
-        title="Reservations"
-        description={
-          pendingCount > 0
-            ? `${pendingCount} pending ${pendingCount === 1 ? "request" : "requests"} awaiting a reply.`
-            : "Table booking requests from the public storefront."
-        }
-      >
-        <AdminButton
-          variant="secondary"
-          onClick={() =>
-            setSoundOn((v) => {
-              const next = !v;
-              if (next) void playAdminConfirmChime();
-              return next;
-            })
-          }
-        >
-          Sound {soundOn ? "On" : "Off"}
-        </AdminButton>
-        <AdminButton variant="secondary" onClick={() => void load()}>
-          Refresh
-        </AdminButton>
-      </AdminPageHeader>
-
-      <AdminFilterTabs
-        tabs={tabs.map((t) => ({ ...t }))}
-        activeId={filter}
-        onChange={(id) => setFilter(id as FilterId)}
+    sound,
+  );
+  const pages = data ? Math.max(1, Math.ceil(data.total / size)) : null;
+  useEffect(() => {
+    const timer = setInterval(() => setToday(todayBerlin()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (!pages || page <= pages) return;
+    const timer = setTimeout(() => turn(pages), 0);
+    return () => clearTimeout(timer);
+  }, [pages, page]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => announce(""), 3500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  function reset(next: Filter = "active", pending = false) {
+    filter(next);
+    inbox(pending);
+    find("");
+    turn(1);
+    pick(undefined);
+    announce("");
+  }
+  function daily(d: string) {
+    date(d === today ? "" : d);
+    reset();
+  }
+  const caption = day === today ? "Today" : formatBerlinDayShort(day);
+  const current = data?.reservations.find((x) => x.id === selected?.id);
+  const row = selected ?? (!mobile ? data?.reservations[0] : undefined);
+  const stale =
+    !!selected && !!data && (!current || current.version !== selected.version);
+  async function update(r: AdminReservationRow, edit: Edit) {
+    if (!(await save(r, edit))) return false;
+    announce(
+      edit.status
+        ? r.customer_name + " · " + reservationStatusLabel(edit.status)
+        : "Staff note saved",
+    );
+    pick((prev) => (prev?.id === r.id ? undefined : prev));
+    return true;
+  }
+  const details =
+    row &&
+    (!stale ? (
+      <ReservationDetails
+        key={row.id + row.version}
+        row={row}
+        saving={saving}
+        onReview={() => pick(row)}
+        onSave={(edit) => update(row, edit)}
       />
-
-      {filtered.length === 0 ? (
-        <AdminEmptyState
-          title="No reservations here"
-          description="New table requests show up as soon as guests submit the form on /bestellen."
-        />
-      ) : (
-        <AdminTable
-          caption="Reservations"
-          rows={filtered}
-          getRowKey={(r) => r.id}
-          columns={columns}
-        />
-      )}
-    </div>
-  );
-}
-
-function ReservationSummary({ r }: { r: AdminReservationRow }) {
-  const whenLabel = formatAdminReservationWhen(
-    r.reservation_date,
-    r.reservation_time,
-  );
-
-  return (
-    <div className="min-w-0 space-y-3">
-      <p className="text-admin-caption font-medium uppercase tracking-wide text-ink-muted admin-tabular">
-        {r.reservation_number}
-      </p>
-
-      <p className="flex min-w-0 items-start gap-2 text-base font-semibold leading-snug text-ink sm:text-lg">
-        <IconCalendar
-          className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted"
-          aria-hidden
-        />
-        <span className="min-w-0 break-words">{whenLabel}</span>
-      </p>
-
-      <div className="space-y-1.5 border-t border-border pt-3">
-        <p className="text-admin-body font-semibold text-ink">{r.customer_name}</p>
-        <ul className="space-y-1 text-admin-body">
-          <li>
-            <a
-              href={`tel:${r.customer_phone}`}
-              className="inline-block max-w-full break-all text-admin-accent underline-offset-2 hover:underline admin-tabular"
-            >
-              {r.customer_phone}
-            </a>
-          </li>
-          {r.customer_email ? (
-            <li>
-              <a
-                href={`mailto:${r.customer_email}`}
-                className="inline-block max-w-full break-all text-admin-accent underline-offset-2 hover:underline"
-              >
-                {r.customer_email}
-              </a>
-            </li>
-          ) : null}
-        </ul>
+    ) : (
+      <div role="alert" className="space-y-3">
+        <p>
+          This booking changed or moved off this page. Review the latest
+          information before editing.
+        </p>
+        <AdminButton onClick={() => pick(current)}>Review bookings</AdminButton>
       </div>
-
-      {r.notes ? (
-        <AdminNoteBlock>
-          <span className="font-medium text-ink">Note:</span> {r.notes}
-        </AdminNoteBlock>
-      ) : null}
+    ));
+  return (
+    <div className="min-w-0 space-y-4 text-ink">
+      <div
+        className={`flex items-center justify-between gap-1 ${onClose ? "sticky top-0 z-10 bg-background py-1" : ""}`}
+      >
+        <h1 className="text-lg min-[370px]:text-2xl font-semibold tracking-tight sm:text-3xl">
+          Reservations
+        </h1>
+        <div className="flex gap-0.5 sm:gap-2">
+          <AdminButton
+            aria-label="Reservation sound"
+            aria-pressed={sound}
+            variant={sound ? "primary" : "secondary"}
+            className="min-h-11 max-sm:w-11 max-sm:!px-0"
+            onClick={() => {
+              if (!sound) void playAdminConfirmChime();
+              toggle(!sound);
+            }}
+          >
+            <IconBellAlert className="size-5" />
+            <span className="hidden sm:inline">
+              Sound {sound ? "on" : "off"}
+            </span>
+          </AdminButton>
+          <AdminButton
+            aria-label="Refresh reservations"
+            className="min-h-11 max-sm:w-11 max-sm:!px-0"
+            onClick={() => void load()}
+          >
+            <IconRefresh className="size-5" />
+            <span className="hidden sm:inline">Refresh</span>
+          </AdminButton>
+          {onClose && (
+            <AdminSheetClose title="Reservations" onClose={onClose} />
+          )}
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-4">
+        <AdminMetric
+          icon={<IconClock className="size-6" />}
+          label="Awaiting reply"
+          caption="All dates"
+          active={mode === "queue"}
+          warning
+          count={summary?.pendingCount ?? "–"}
+          onClick={() => reset("active", true)}
+        />
+        <AdminMetric
+          icon={<IconCalendar className="size-6" />}
+          label="Active bookings"
+          caption={caption}
+          active={mode === "day" && status === "active"}
+          count={summary?.active ?? "–"}
+          onClick={() => reset()}
+        />
+        <AdminMetric
+          icon={<IconUser className="size-6" />}
+          label="Confirmed guests"
+          caption={caption}
+          active={mode === "day" && status === "confirmed"}
+          count={summary?.guests ?? "–"}
+          onClick={() => reset("confirmed")}
+        />
+      </div>
+      {problem && (
+        <div
+          role="alert"
+          className="rounded-lg bg-status-danger-bg p-3 text-status-danger-text"
+        >
+          {problem}
+        </div>
+      )}
+      {notice && (
+        <div
+          role="status"
+          className="rounded-lg bg-status-success-bg p-3 text-status-success-text"
+        >
+          {notice}
+        </div>
+      )}
+      <div className="grid min-w-0 items-start gap-4 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(285px,30%)]">
+        <div
+          ref={top}
+          className="min-w-0 scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-surface"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3 sm:p-4">
+            <AdminDayPicker value={day} today={today} onChange={daily} />
+            <input
+              type="search"
+              aria-label="Search all dates"
+              maxLength={100}
+              placeholder="Name, phone, email or ID"
+              className="min-h-11 min-w-0 flex-[1_1_210px] rounded-lg border border-border-strong px-3 text-base"
+              value={search}
+              onChange={(e) => {
+                find(e.target.value);
+                turn(1);
+                pick(undefined);
+              }}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-1 p-3 sm:p-4">
+            <h2 className="font-semibold">
+              {mode === "queue"
+                ? "Awaiting reply · All dates"
+                : mode === "search"
+                  ? "Search results · All dates"
+                  : formatBerlinDayLabel(day)}
+            </h2>
+            {mode !== "day" ? (
+              <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-sm font-semibold tabular-nums">
+                {data?.total ?? "–"}
+              </span>
+            ) : (
+              <select
+                aria-label="Filter by status"
+                className="min-h-10 rounded-lg border border-border px-2 text-sm"
+                value={status}
+                onChange={(e) => reset(e.target.value as Filter)}
+              >
+                {filters.map((x) => (
+                  <option key={x} value={x}>
+                    {x === "all"
+                      ? "All statuses"
+                      : x === "active"
+                        ? "Active"
+                        : reservationStatusLabel(x)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          {!data || page > (pages ?? 0) ? (
+            <p className="p-6" role="status">
+              {problem ? "Use Refresh to try again." : "Loading bookings…"}
+            </p>
+          ) : data.total === 0 ? (
+            <div className="space-y-3 p-6 text-center">
+              <p>
+                {mode === "queue"
+                  ? "All caught up. No requests awaiting a reply."
+                  : "No matching bookings."}
+              </p>
+              <AdminButton onClick={() => daily(today)}>Show today</AdminButton>
+            </div>
+          ) : (
+            <>
+              <BookingList
+                rows={data.reservations}
+                mode={mode}
+                selected={row?.id}
+                onSelect={pick}
+              />
+              <AdminPagination
+                page={page}
+                size={size}
+                total={data.total}
+                disabled={saving}
+                onPage={(n) => {
+                  turn(n);
+                  pick(undefined);
+                  top.current?.scrollIntoView({ block: "start" });
+                }}
+              />
+            </>
+          )}
+        </div>
+        {mobile ? (
+          selected && (
+            <ReservationSheet
+              key={selected.id}
+              onDismiss={() => pick(undefined)}
+            >
+              {details}
+            </ReservationSheet>
+          )
+        ) : (
+          <aside
+            className={`rounded-2xl border border-border bg-surface p-4 ${onClose ? "" : "sticky top-4"}`}
+          >
+            {details ?? "Select a booking to view details."}
+          </aside>
+        )}
+      </div>
     </div>
   );
 }
 
-function ReservationActions({
-  r,
-  onPatch,
+function ReservationSheet({
+  children,
+  onDismiss,
 }: {
-  r: AdminReservationRow;
-  onPatch: (id: string, status: ReservationStatus) => Promise<void>;
+  children: React.ReactNode;
+  onDismiss: () => void;
 }) {
+  const [open, setOpen] = useState(true);
   return (
-    <div className="flex flex-wrap gap-2">
-      {r.status === "pending" ? (
-        <>
-          <AdminButton variant="primary" onClick={() => void onPatch(r.id, "confirmed")}>
-            Confirm
-          </AdminButton>
-          <AdminButton variant="dangerSoft" onClick={() => void onPatch(r.id, "declined")}>
-            Decline
-          </AdminButton>
-        </>
-      ) : null}
-      {r.status === "confirmed" ? (
-        <>
-          <AdminButton variant="primary" onClick={() => void onPatch(r.id, "completed")}>
-            Complete
-          </AdminButton>
-          <AdminButton variant="secondary" onClick={() => void onPatch(r.id, "cancelled")}>
-            Cancel
-          </AdminButton>
-        </>
-      ) : null}
-    </div>
+    <AdminSheet
+      title="Reservation"
+      open={open}
+      onClose={() => setOpen(false)}
+      onExitComplete={onDismiss}
+    >
+      {children}
+    </AdminSheet>
   );
 }

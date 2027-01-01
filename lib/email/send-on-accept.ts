@@ -1,3 +1,4 @@
+import type { RestaurantProfile } from "@/lib/restaurant-profile";
 import { buildOrderConfirmationEmail } from "@/lib/email/order-confirmation";
 import { buildReservationConfirmationEmail } from "@/lib/email/reservation-confirmation";
 import {
@@ -54,6 +55,7 @@ export async function sendReservationConfirmationOnAccept(params: {
   previousStatus: string;
   nextStatus: string;
   reservation: ReservationAcceptEmailRow;
+  restaurant?:RestaurantProfile;
   sendEmail?: SendEmailFn;
   markSent?: MarkConfirmationEmailSentFn;
 }): Promise<AcceptEmailOutcome> {
@@ -68,6 +70,7 @@ export async function sendReservationConfirmationOnAccept(params: {
   }
 
   const built = buildReservationConfirmationEmail({
+    restaurant:params.restaurant,
     customerName: params.reservation.customer_name,
     reservationNumber: params.reservation.reservation_number,
     reservationDate: String(params.reservation.reservation_date),
@@ -118,6 +121,7 @@ export async function sendReservationConfirmationOnAccept(params: {
  */
 export async function sendOrderConfirmationOnAccept(params: {
   order: OrderAcceptEmailRow;
+  restaurant?:RestaurantProfile;
   sendEmail?: SendEmailFn;
   markSent?: MarkConfirmationEmailSentFn;
 }): Promise<AcceptEmailOutcome> {
@@ -129,6 +133,7 @@ export async function sendOrderConfirmationOnAccept(params: {
   }
 
   const built = buildOrderConfirmationEmail({
+    restaurant:params.restaurant,
     customerName: params.order.customer_name,
     orderNumber: params.order.order_number,
     fulfillmentType: params.order.fulfillment_type,

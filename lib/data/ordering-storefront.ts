@@ -56,7 +56,7 @@ export function mapOrderingReservationRestaurant(
 ): OrderingReservationRestaurant {
   const heroPath =
     gallery.find((g) => g.storage_path.startsWith("hero/"))?.storage_path ??
-    gallery[0]?.storage_path ??
+    gallery.find(g=>!g.storage_path.startsWith("story/"))?.storage_path ??
     null;
   const coverImageUrl =
     getGalleryImageUrl(heroPath) ?? "/images/about1.jpeg";

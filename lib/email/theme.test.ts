@@ -122,3 +122,17 @@ describe("confirmation email logo asset", () => {
     }
   });
 });
+
+it("uses the supplied restaurant in both confirmation formats and escapes HTML", () => {
+  const restaurant = { name: "Roma & Co", phone: "0651 12345", email: "info@example.org", addressLine: "Testweg 7", cityLine: "54293 Trier" };
+  const shared = { restaurant, customerName:"Guest", logoUrl };
+  for (const mail of [
+    buildOrderConfirmationEmail({...shared,orderNumber:"123",fulfillmentType:"pickup",estimatedMinutes:20,subtotalCents:1000,deliveryFeeCents:0,totalCents:1000}),
+    buildReservationConfirmationEmail({...shared,reservationNumber:"R-1",reservationDate:"2027-01-01",reservationTime:"18:00",partySize:2})
+  ]) {
+    assert.ok(mail.subject.includes(restaurant.name));
+    assert.ok(mail.html.includes("Roma &amp; Co"));
+    for (const field of Object.values(restaurant)) assert.ok(mail.text.includes(field));
+    assert.doesNotMatch(mail.text,/Koblenzer/);
+  }
+});

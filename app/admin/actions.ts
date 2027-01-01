@@ -1,5 +1,6 @@
 "use server";
 
+import { aboutPhotos, carouselPath } from "@/lib/gallery-layout";
 import { revalidatePath } from "next/cache";
 import { revalidatePublicContentCache } from "@/lib/data/public-content-cache";
 import {
@@ -45,7 +46,7 @@ const ADMIN_PATHS = [
   "/bestellen",
   "/speisekarte",
   "/admin",
-  "/admin/orders",
+  "/admin/pos",
   "/admin/menu",
   "/admin/categories",
   "/admin/delivery",
@@ -191,17 +192,6 @@ async function uploadImage(
   const path = storageObjectKey(folder, validated.ext);
   await uploadObject(path, validated.bytes, validated.contentType);
   return path;
-}
-
-function galleryArea(formData: FormData) {
-  const area = text(formData, "gallery_area");
-  if (area === "hero") return "hero";
-  return area === "static" ? "static" : "slider";
-}
-
-function galleryFolderFromPath(path: string | null) {
-  if (path?.startsWith("hero/")) return "hero";
-  return path?.startsWith("static/") ? "static" : "slider";
 }
 
 export async function updateMenuPdf(formData: FormData) {
@@ -446,30 +436,27 @@ export async function copyOpeningHoursToWeek(formData: FormData) {
 
   if (!source) throw new Error("Please save the source day first.");
 
-  for (const day of [1, 2, 3, 4, 5, 6]) {
-    await sql`
-      insert into opening_hours (
-        restaurant_id, day_of_week, is_closed, open_time, close_time,
-        second_open_time, second_close_time
-      )
-      values (
-        ${restaurant.id}::uuid,
-        ${day},
-        ${source.is_closed},
-        ${source.is_closed ? null : source.open_time},
-        ${source.is_closed ? null : source.close_time},
-        ${source.is_closed ? null : source.second_open_time},
-        ${source.is_closed ? null : source.second_close_time}
-      )
-      on conflict (restaurant_id, day_of_week)
-      do update set
-        is_closed = excluded.is_closed,
-        open_time = excluded.open_time,
-        close_time = excluded.close_time,
-        second_open_time = excluded.second_open_time,
-        second_close_time = excluded.second_close_time
-    `;
-  }
+  // Monday is day zero. Write the remaining days atomically.
+  await sql`
+    insert into opening_hours (
+      restaurant_id, day_of_week, is_closed, open_time, close_time,
+      second_open_time, second_close_time
+    )
+    select ${restaurant.id}::uuid, d, ${source.is_closed}::boolean,
+      ${source.is_closed ? null : source.open_time}::time,
+      ${source.is_closed ? null : source.close_time}::time,
+      ${source.is_closed ? null : source.second_open_time}::time,
+      ${source.is_closed ? null : source.second_close_time}::time
+    from generate_series(1, 6) as days(d)
+    where d <> ${sourceDay}::int
+    on conflict (restaurant_id, day_of_week)
+    do update set
+      is_closed = excluded.is_closed,
+      open_time = excluded.open_time,
+      close_time = excluded.close_time,
+      second_open_time = excluded.second_open_time,
+      second_close_time = excluded.second_close_time
+  `;
   revalidateAdmin();
 }
 
@@ -653,60 +640,70 @@ export async function deleteReview(formData: FormData) {
   revalidateAdmin();
 }
 
+export async function saveAboutPhoto(formData: FormData) {
+  await getAdminClient();
+  const restaurant = await getRestaurant();
+  const slot = intValue(formData, "slot");
+  if (!aboutPhotos.some((photo) => photo.slot === slot))
+    throw new Error("Unknown position.");
+  const folder = `story/${slot}`;
+  const sql = requireSql();
+  const caption = nullableText(formData, "caption");
+  const id = text(formData, "id");
+  const previous = id
+    ? await galleryStoragePathForRestaurant(sql, restaurant.id, id)
+    : null;
+  if (id && !previous?.startsWith(folder + "/"))
+    throw new Error("Invalid photo.");
+  const path = await uploadImage(folder, formData.get("image"));
+  if (!path) throw new Error("Choose a photo.");
+  try {
+    const saved = previous
+      ? await sql`update gallery_image set storage_path=${path},caption=${caption}
+          where id=${id}::uuid and restaurant_id=${restaurant.id}::uuid and storage_path=${previous} returning id`
+      : await sql`insert into gallery_image (restaurant_id,storage_path,caption,sort_order)
+          values (${restaurant.id}::uuid,${path},${caption},${slot}) returning id`;
+    if (!firstRow(saved)) throw new Error("Photo changed. Refresh and retry.");
+  } catch (error) {
+    await deleteObject(path);
+    throw error;
+  }
+  if (previous) await deleteObject(previous);
+  revalidateAdmin();
+}
+
 export async function createGalleryImage(formData: FormData) {
   await getAdminClient();
   const restaurant = await getRestaurant();
   const sql = requireSql();
-  const area = galleryArea(formData);
   const images = formData
     .getAll("image")
     .filter((file): file is File => file instanceof File && file.size > 0);
-  if (images.length === 0) throw new Error("Image is required.");
-
-  const caption = nullableText(formData, "caption");
+  if (!images.length) throw new Error("Image is required.");
   const sortOrder = intValue(formData, "sort_order");
-
-  if (area === "static") {
-    const slot = Math.min(4, Math.max(1, intValue(formData, "static_slot", 1)));
-    const storage_path = await uploadImage("static", images[0]);
-    if (!storage_path) throw new Error("Image is required.");
-
-    const existing = await sql`
-      select id, storage_path
-      from gallery_image
-      where restaurant_id = ${restaurant.id}::uuid
-        and sort_order = ${slot}
-        and storage_path like 'static/%'
-    `;
-
-    const existingRows = rowsAsArray<{ id: string; storage_path: string }>(
-      existing,
-    );
-    const existingIds = existingRows.map((row) => row.id);
-    const existingPaths = existingRows.map((row) => row.storage_path);
-    if (existingIds.length > 0) {
-      await sql`delete from gallery_image where id = any(${existingIds}::uuid[])`;
+  const captions = formData.getAll("caption").map((v) => String(v).trim());
+  if (images.length !== captions.length || captions.some((c) => !c))
+    throw new Error("Caption required for each photo.");
+  const paths: string[] = [];
+  try {
+    for (const image of images) {
+      const path = await uploadImage("slider", image);
+      if (!path) throw new Error("Image required.");
+      paths.push(path);
     }
-    if (existingPaths.length > 0) {
-      await deleteObjects(existingPaths);
-    }
-
+    const records = paths.map((path, i) => ({
+      path,
+      caption: captions[i],
+      position: sortOrder + i,
+    }));
     await sql`
       insert into gallery_image (restaurant_id, storage_path, caption, sort_order)
-      values (${restaurant.id}::uuid, ${storage_path}, ${caption}, ${slot})
+      select ${restaurant.id}::uuid, path, caption, position
+      from jsonb_to_recordset(${JSON.stringify(records)}::jsonb) as photos(path text, caption text, position int)
     `;
-    revalidateAdmin();
-    return;
-  }
-
-  for (let index = 0; index < images.length; index += 1) {
-    const image = images[index];
-    const storage_path = await uploadImage(area, image);
-    if (!storage_path) throw new Error("Image is required.");
-    await sql`
-      insert into gallery_image (restaurant_id, storage_path, caption, sort_order)
-      values (${restaurant.id}::uuid, ${storage_path}, ${caption}, ${sortOrder + index})
-    `;
+  } catch (error) {
+    if (paths.length) await deleteObjects(paths);
+    throw error;
   }
   revalidateAdmin();
 }
@@ -723,8 +720,9 @@ export async function updateGalleryImage(formData: FormData) {
     id,
   );
 
+  if (!storedPath || !carouselPath(storedPath)) throw new Error("Invalid gallery image.");
   const uploadedPath = await uploadImage(
-    galleryFolderFromPath(storedPath),
+    "slider",
     formData.get("image"),
   );
   const nextPath = uploadedPath ?? storedPath;
@@ -763,52 +761,39 @@ export async function deleteGalleryImage(formData: FormData) {
 
 export async function updateRestaurantSettings(formData: FormData) {
   await getAdminClient();
-  const restaurant = await getRestaurant();
   const sql = requireSql();
-  const name = text(formData, "name");
-  if (!name) throw new Error("Restaurant name is required.");
-  const uploadedAboutImagePath = await uploadImage(
-    "about",
-    formData.get("about_image"),
-  );
-  const uploadedAboutDetailImagePath = await uploadImage(
-    "about",
-    formData.get("about_detail_image"),
-  );
-
-  await sql`
-    update restaurant
-    set
-      name = ${name},
-      tagline = ${nullableText(formData, "tagline")},
-      story = ${nullableText(formData, "story")},
-      phone = ${nullableText(formData, "phone")},
-      email = ${nullableText(formData, "email")},
-      address_line = ${nullableText(formData, "address_line")},
-      city = ${nullableText(formData, "city")},
-      postal_code = ${nullableText(formData, "postal_code")},
-      country = ${nullableText(formData, "country") ?? "Germany"},
-      maps_url = ${normalizeHttpsUrlOrNull(nullableText(formData, "maps_url"))},
-      social_instagram = ${normalizeHttpsUrlOrNull(nullableText(formData, "social_instagram"))},
-      social_facebook = ${normalizeHttpsUrlOrNull(nullableText(formData, "social_facebook"))},
-      impressum_content = ${nullableText(formData, "impressum_content")},
-      datenschutz_content = ${nullableText(formData, "datenschutz_content")},
-      agb_content = ${nullableText(formData, "agb_content")},
-      show_notices = ${selected(formData, "show_notices")},
-      show_daily_menu = ${selected(formData, "show_daily_menu")},
-      about_image_path = ${uploadedAboutImagePath ?? restaurant.about_image_path},
-      about_detail_image_path = ${
-        uploadedAboutDetailImagePath ?? restaurant.about_detail_image_path
+  const {id} = await getRestaurant();
+  const value = (key:string)=>nullableText(formData,key);
+  const url = (key:string)=>normalizeHttpsUrlOrNull(value(key));
+  const result = await (async ()=>{
+    switch(text(formData,"section")){
+      case "profile": {
+        const name=text(formData,"name");
+        if(!name||/[\r\n]/.test(name)) throw new Error("Invalid restaurant name.");
+        return sql`update restaurant set name=${name},story=${value("story")} where id=${id}::uuid returning id`;
       }
-    where id = ${restaurant.id}::uuid
-  `;
-  if (uploadedAboutImagePath && restaurant.about_image_path) {
-    await deleteObject(restaurant.about_image_path);
-  }
-  if (uploadedAboutDetailImagePath && restaurant.about_detail_image_path) {
-    await deleteObject(restaurant.about_detail_image_path);
-  }
+      case "contact":
+        return sql`update restaurant set phone=${value("phone")}, email=${value("email")},
+          address_line=${value("address_line")}, city=${value("city")}, postal_code=${value("postal_code")},
+          country=${value("country")??"Germany"},maps_url=${url("maps_url")}
+          where id=${id}::uuid returning id`;
+      case "social":
+        return sql`update restaurant set social_instagram=${url("social_instagram")},social_facebook=${url("social_facebook")}
+          where id=${id}::uuid returning id`;
+      case "visibility":
+        return sql`update restaurant set show_notices=${selected(formData,"show_notices")} where id=${id}::uuid returning id`;
+      case "legal":
+        return sql`update restaurant set impressum_content=${value("impressum_content")},
+          datenschutz_content=${value("datenschutz_content")},agb_content=${value("agb_content")}
+          where id=${id}::uuid returning id`;
+      default: throw new Error("Unknown settings section.");
+    }
+  })();
+  if(!firstRow(result))throw new Error("Restaurant not found.");
   revalidateAdmin();
+  revalidatePath("/admin","layout");
+  revalidatePath("/imprint");
+  revalidatePath("/privacy");
 }
 
 /** Server-side upload + DB insert for promo posters (no browser S3). */
@@ -869,17 +854,13 @@ export async function createPromoPoster(input: {
       : null;
 
   try {
-    for (const storage_path of parsed.paths) {
-      await sql`
-        insert into promo_poster (restaurant_id, storage_path, link_url, is_active)
-        values (
-          ${restaurant.id}::uuid,
-          ${storage_path},
-          ${linkUrl},
-          ${input.isActive === true}
-        )
-      `;
-    }
+    // Insert the batch together, preserving the previous newest-first ordering.
+    await sql`
+      insert into promo_poster (restaurant_id, storage_path, link_url, is_active, created_at)
+      select ${restaurant.id}::uuid, path, ${linkUrl}, ${input.isActive === true},
+        now() + ordinal * interval '1 microsecond'
+      from unnest(${parsed.paths}::text[]) with ordinality as batch(path, ordinal)
+    `;
   } catch (error) {
     try {
       await deleteObjects(parsed.paths);

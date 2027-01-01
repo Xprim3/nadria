@@ -1,3 +1,4 @@
+import { restaurantProfile, type RestaurantProfile } from "@/lib/restaurant-profile";
 import { escapeHtml } from "@/lib/email/escape-html";
 
 /** Hosted gold line logo for email clients that block inline SVG. */
@@ -15,12 +16,10 @@ export const EMAIL_COLORS = {
 } as const;
 
 /** Matches live site footer / approved mockups (not Digmenu). */
-export const EMAIL_RESTAURANT = {
-  name: "Pizzeria Adria",
-  addressLine: "Koblenzer Str. 1F, 54293 Trier",
-  phone: "0651 / 9664588",
-  email: "pizzeria@adriatrier.de",
-} as const;
+export function emailRestaurant(profile:RestaurantProfile=restaurantProfile()){
+ return {...profile,addressLine:[profile.addressLine,profile.cityLine].filter(Boolean).join(", ")};
+}
+export const EMAIL_RESTAURANT=emailRestaurant();
 
 export type EmailDetailRow = {
   label: string;
@@ -38,6 +37,7 @@ export type ThemedEmailShellInput = {
   /** Absolute logo URL; required for real sends. Preview may pass a file/http URL. */
   logoUrl: string;
   preheader?: string;
+  restaurant?: RestaurantProfile;
 };
 
 export function resolveConfirmationEmailLogoUrl(
@@ -51,6 +51,7 @@ export function resolveConfirmationEmailLogoUrl(
 export function buildThemedConfirmationHtml(
   input: ThemedEmailShellInput,
 ): string {
+  const contact=emailRestaurant(input.restaurant);
   const logoUrl = escapeHtml(input.logoUrl);
   const preheader = escapeHtml(
     input.preheader ?? `${input.eyebrow}: ${input.headline}`,
@@ -85,7 +86,7 @@ export function buildThemedConfirmationHtml(
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:${EMAIL_COLORS.panelBg};border:1px solid ${EMAIL_COLORS.border};border-collapse:collapse;">
           <tr>
             <td align="center" style="padding:36px 28px 8px;">
-              <img src="${logoUrl}" width="148" height="148" alt="Pizzeria Adria" style="display:block;width:148px;height:148px;margin:0 auto;border:0;outline:none;text-decoration:none;background-color:${EMAIL_COLORS.panelBg};" />
+              <img src="${logoUrl}" width="148" height="148" alt="${escapeHtml(contact.name)}" style="display:block;width:148px;height:148px;margin:0 auto;border:0;outline:none;text-decoration:none;background-color:${EMAIL_COLORS.panelBg};" />
             </td>
           </tr>
           <tr>
@@ -138,10 +139,10 @@ export function buildThemedConfirmationHtml(
           </tr>
           <tr>
             <td align="center" style="padding:18px 32px 36px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;">
-              <div style="color:${EMAIL_COLORS.gold};font-weight:700;">${escapeHtml(EMAIL_RESTAURANT.name)}</div>
-              <div style="color:${EMAIL_COLORS.body};">${escapeHtml(EMAIL_RESTAURANT.addressLine)}</div>
-              <div style="color:${EMAIL_COLORS.body};">${escapeHtml(EMAIL_RESTAURANT.phone)}</div>
-              <div style="color:${EMAIL_COLORS.body};">${escapeHtml(EMAIL_RESTAURANT.email)}</div>
+              <div style="color:${EMAIL_COLORS.gold};font-weight:700;">${escapeHtml(contact.name)}</div>
+              <div style="color:${EMAIL_COLORS.body};">${escapeHtml(contact.addressLine)}</div>
+              <div style="color:${EMAIL_COLORS.body};">${escapeHtml(contact.phone)}</div>
+              <div style="color:${EMAIL_COLORS.body};">${escapeHtml(contact.email)}</div>
             </td>
           </tr>
         </table>
@@ -152,11 +153,12 @@ export function buildThemedConfirmationHtml(
 </html>`;
 }
 
-export function buildConfirmationTextFooter(): string {
+export function buildConfirmationTextFooter(profile?:RestaurantProfile): string {
+  const contact=emailRestaurant(profile);
   return [
-    EMAIL_RESTAURANT.name,
-    EMAIL_RESTAURANT.addressLine,
-    EMAIL_RESTAURANT.phone,
-    EMAIL_RESTAURANT.email,
+    contact.name,
+    contact.addressLine,
+    contact.phone,
+    contact.email,
   ].join("\n");
 }

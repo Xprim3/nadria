@@ -53,18 +53,11 @@ describe("groupOrdersForPos", () => {
       buckets.pending.map((o) => o.id),
       ["p1"],
     );
-    assert.deepEqual(
-      buckets.inKitchen.map((o) => o.id).sort(),
-      ["k1", "k2"],
-    );
-    assert.deepEqual(
-      buckets.readyDelivery.map((o) => o.id).sort(),
-      ["r1", "r2"],
-    );
-    assert.deepEqual(
-      buckets.completedCancelledToday.map((o) => o.id).sort(),
-      ["d1", "d2"],
-    );
+    assert.deepEqual(buckets.inKitchen.map((o) => o.id).sort(), ["k1", "k2"]);
+    assert.deepEqual(buckets.readyDelivery.map((o) => o.id).sort(), [
+      "r1",
+      "r2",
+    ]);
   });
 });
 
@@ -78,15 +71,17 @@ describe("filterPosOrdersForMobile", () => {
 
   it("filters all active columns", () => {
     const active = filterPosOrdersForMobile(buckets, "all_active");
-    assert.deepEqual(
-      active.map((o) => o.id).sort(),
-      ["k1", "p1", "r1"],
-    );
+    assert.deepEqual(active.map((o) => o.id).sort(), ["k1", "p1", "r1"]);
   });
 
-  it("returns completed only for completed filter", () => {
-    const done = filterPosOrdersForMobile(buckets, "completed");
-    assert.deepEqual(done.map((o) => o.id), ["c1"]);
+  it("excludes cancelled and completed tickets from Live POS", () => {
+    const finished = groupOrdersForPos([
+      row("completed", "done"),
+      row("cancelled", "cancel"),
+    ]);
+    assert.deepEqual(filterPosOrdersForMobile(finished, "all_active"), []);
+    assert.equal(posActiveCount(finished), 0);
+    assert.equal(Object.values(finished).flat().length, 0);
   });
 });
 

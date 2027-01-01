@@ -1,3 +1,5 @@
+import {restaurantProfile,type ProfileFields} from "@/lib/restaurant-profile";
+import { transitions } from "@/lib/reservations/board";
 import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/auth/admin-api";
 import { firstRow, requireSql } from "@/lib/db";
@@ -17,6 +19,7 @@ type Params = { params: Promise<{ id: string }> };
 
 type PatchBody = {
   status?: ReservationStatus;
+  expectedVersion?: string;
   adminNote?: string | null;
 };
 
@@ -41,7 +44,7 @@ export async function PATCH(request: Request, { params }: Params) {
   }
   const body = parsedBody.value as PatchBody;
 
-  if (body.status && !RESERVATION_STATUSES.includes(body.status)) {
+  if (body.status !== undefined && !RESERVATION_STATUSES.includes(body.status)) {
     return NextResponse.json({ error: "Invalid status." }, { status: 400 });
   }
 
@@ -50,8 +53,8 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   const sql = requireSql();
-  const restaurant = firstRow<{ id: string }>(
-    await sql`select id from restaurant limit 1`,
+  const restaurant = firstRow<ProfileFields & { id: string }>(
+    await sql`select id,name,phone,email,address_line,postal_code,city from restaurant limit 1`,
   );
   if (!restaurant) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
@@ -59,7 +62,8 @@ export async function PATCH(request: Request, { params }: Params) {
 
   const existing = firstRow<{
     id: string;
-    status: string;
+    status: ReservationStatus;
+    version: string;
     customer_name: string;
     customer_email: string | null;
     reservation_number: string;
@@ -72,6 +76,7 @@ export async function PATCH(request: Request, { params }: Params) {
       select
         id,
         status,
+        updated_at::text as version,
         customer_name,
         customer_email,
         reservation_number,
@@ -89,6 +94,9 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   const previousStatus = existing.status as ReservationStatus;
+  if (body.status && !transitions[previousStatus].includes(body.status)) {
+    return NextResponse.json({error:"Reservation status changed. Refresh and review it."}, {status:409});
+  }
   const nextStatus = body.status ?? previousStatus;
   let adminNote: string | null | undefined = undefined;
   if (body.adminNote !== undefined) {
@@ -106,6 +114,11 @@ export async function PATCH(request: Request, { params }: Params) {
     }
   }
 
+  // Check the snapshot seen by the user, and guard against another write
+  // between the SELECT and UPDATE even for older clients.
+  if (body.expectedVersion !== undefined && body.expectedVersion !== existing.version) {
+    return NextResponse.json({error:"Reservation changed. Refresh and review it."},{status:409});
+  }
   const updated = firstRow<{ id: string; status: string }>(
     adminNote !== undefined
       ? await sql`
@@ -113,12 +126,14 @@ export async function PATCH(request: Request, { params }: Params) {
           set status = ${nextStatus},
             admin_note = ${adminNote}
           where id = ${id} and restaurant_id = ${restaurant.id}
+            and updated_at = ${existing.version}::timestamptz
           returning id, status
         `
       : await sql`
           update table_reservation
           set status = ${nextStatus}
           where id = ${id} and restaurant_id = ${restaurant.id}
+            and updated_at = ${existing.version}::timestamptz
           returning id, status
         `,
   );
@@ -130,6 +145,7 @@ export async function PATCH(request: Request, { params }: Params) {
   if (nextStatus === "confirmed" && previousStatus !== "confirmed") {
     try {
       const outcome = await sendReservationConfirmationOnAccept({
+        restaurant:restaurantProfile(restaurant),
         previousStatus,
         nextStatus,
         reservation: existing,

@@ -9,13 +9,6 @@ export const A4_ORDER_RECEIPT_PRINT_ROOT_ID = "a4-order-receipt";
 export const ADMIN_PRINT_RECEIPT_PORTAL_ID = "admin-print-receipt-portal";
 export const ADMIN_PRINT_RECEIPT_HOST_ID = "admin-print-receipt-host";
 
-export const RECEIPT_RESTAURANT = {
-  name: "Pizzeria Adria",
-  addressLine: "Koblenzer Str. 1F",
-  cityLine: "54293 Trier",
-  phone: "+49 651 966 45 88",
-} as const;
-
 export function formatReceiptDateTimeBerlin(iso: string): string {
   return new Date(iso).toLocaleString("de-DE", {
     timeZone: "Europe/Berlin",

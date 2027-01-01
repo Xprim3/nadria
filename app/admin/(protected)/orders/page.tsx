@@ -1,9 +1,5 @@
-import { OrdersBoard } from "@/components/admin/OrdersBoard";
-import { getAdminClient } from "@/lib/admin/data";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Order POS" };
-
-export default async function AdminOrdersPage() {
-  await getAdminClient();
-  return <OrdersBoard />;
+export default function LegacyOrdersPage() {
+  redirect("/admin/pos");
 }
