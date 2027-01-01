@@ -1,8 +1,12 @@
+import {
+  readTone,
+  duration,
+  type Tone,
+  type AlertKind,
+} from "@/lib/admin/alert-tones";
 const CONFIRM_TAIL_MS = 420;
-const KITCHEN_CHIME_TAIL_MS = 1100;
-const AUDIO_RESUME_TIMEOUT_MS = 500;
 
-const KITCHEN_NOTES_HZ = [880, 1175, 1568] as const;
+const AUDIO_RESUME_TIMEOUT_MS = 500;
 
 let sharedAudioContext: AudioContext | null = null;
 let sharedCompressor: DynamicsCompressorNode | null = null;
@@ -102,31 +106,58 @@ function scheduleKitchenBellStrike(
   triangle.stop(startAt + durationSec + 0.04);
 }
 
-function playKitchenBellSequence(
-  ctx: AudioContext,
-  destination: AudioNode,
-  sequenceStart: number,
-  peakGain: number,
-): void {
-  let t = sequenceStart;
-  const noteDuration = 0.22;
-  const noteGap = 0.06;
-  for (const hz of KITCHEN_NOTES_HZ) {
-    scheduleKitchenBellStrike(ctx, destination, t, hz, peakGain, noteDuration);
-    t += noteDuration + noteGap;
+// Each channel owns its output so stopping a preview never silences a live alert.
+const outputs = new Map<AlertKind | "preview", GainNode>();
+export async function playTone(
+  t: Tone,
+  channel: AlertKind | "preview",
+  signal?: AbortSignal,
+) {
+  const audio = await ensureSharedAudioContext();
+  if (!audio || audio.ctx.state !== "running" || signal?.aborted) return false;
+  const { ctx, destination } = audio;
+  outputs.get(channel)?.disconnect();
+  const output = ctx.createGain();
+  output.connect(destination);
+  outputs.set(channel, output);
+  function stop() {
+    output.disconnect();
+    if (outputs.get(channel) === output) outputs.delete(channel);
+    signal?.removeEventListener("abort", stop);
+    window.clearTimeout(timer);
   }
+  const timer = window.setTimeout(stop, (duration(t) + 0.1) * 1000);
+  signal?.addEventListener("abort", stop, { once: true });
+  const start = ctx.currentTime + 0.02;
+  for (let r = 0; r < t.repeats; r++) {
+    const offset = r * (t.hz.length * t.step + t.pause);
+    t.hz.forEach((hz, i) =>
+      scheduleKitchenBellStrike(
+        ctx,
+        output,
+        start + offset + i * t.step,
+        hz,
+        0.82,
+        t.ring,
+      ),
+    );
+  }
+  return true;
 }
-
-/** One crisp three-note kitchen bell for new pending orders. */
-export async function playAdminChime(): Promise<void> {
-  await withSharedAudioContext(async (ctx, destination) => {
-    const now = ctx.currentTime + 0.02;
-    const peakGain = 0.82;
-    playKitchenBellSequence(ctx, destination, now, peakGain);
-    await new Promise<void>((resolve) => {
-      window.setTimeout(resolve, KITCHEN_CHIME_TAIL_MS);
-    });
-  });
+const live = new Map<AlertKind, AbortController>();
+export function stopAdminChime(kind: AlertKind) {
+  live.get(kind)?.abort();
+  live.delete(kind);
+}
+export async function playAdminChime(kind: AlertKind = "orders") {
+  try {
+    stopAdminChime(kind);
+    const controller = new AbortController();
+    live.set(kind, controller);
+    await playTone(readTone(kind), kind, controller.signal);
+  } catch {
+    /* Alerts remain visible when audio is unavailable. */
+  }
 }
 
 /** Single confirmation strike when enabling POS alerts. */
@@ -140,6 +171,3 @@ export async function playAdminConfirmChime(): Promise<void> {
     });
   });
 }
-
-/** @internal For tests: order alert uses one bell sequence (not a repeated chorus). */
-export const ADMIN_ORDER_CHIME_SEQUENCE_COUNT = 1;

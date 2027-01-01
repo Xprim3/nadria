@@ -1,4 +1,6 @@
 "use client";
+import { AlertToneFields } from "./AlertToneFields";
+import { saveTones } from "@/lib/admin/alert-tones";
 import { useState, type FormEvent } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { updateRestaurantSettings } from "@/app/admin/actions";
@@ -13,6 +15,7 @@ import {
 } from "./ui";
 import { AdminSheet } from "./ui/AdminSheet";
 import {
+  IconBellAlert,
   IconPickup,
   IconMapPin,
   IconExternal,
@@ -24,6 +27,7 @@ import {
 const sections = [
   { id: "profile", title: "Restaurant profile", icon: IconPickup },
   { id: "contact", title: "Contact & location", icon: IconMapPin },
+  { id: "tones", title: "Alert tones", icon: IconBellAlert },
   { id: "social", title: "Social media", icon: IconExternal },
   { id: "visibility", title: "Website visibility", icon: IconNotice },
   { id: "legal", title: "Legal pages", icon: IconMenu },
@@ -147,6 +151,7 @@ export function SettingsManager({ restaurant: r }: { restaurant: Restaurant }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const summary = {
+    tones: "Orders and reservations · This browser",
     profile: r.name,
     contact:
       [r.address_line, r.city].filter(Boolean).join(", ") ||
@@ -176,7 +181,8 @@ export function SettingsManager({ restaurant: r }: { restaurant: Restaurant }) {
     setBusy(true);
     setError("");
     try {
-      await updateRestaurantSettings(data);
+      if (section.id === "tones") saveTones(data);
+      else await updateRestaurantSettings(data);
       setOpen(false);
       setNotice(section.title + " saved.");
     } catch (err) {
@@ -196,8 +202,8 @@ export function SettingsManager({ restaurant: r }: { restaurant: Restaurant }) {
       )}
       {(
         [
-          ["Restaurant", sections.slice(0, 2)],
-          ["Website", sections.slice(2)],
+          ["Restaurant", sections.slice(0, 3)],
+          ["Website", sections.slice(3)],
         ] as const
       ).map(([label, rows]) => (
         <section key={String(label)}>
@@ -275,7 +281,11 @@ export function SettingsManager({ restaurant: r }: { restaurant: Restaurant }) {
               disabled={busy}
               className="min-w-0 space-y-4 [&_p]:text-sm [&_p]:text-ink-muted"
             >
-              <Fields section={section} restaurant={r} />
+              {section.id === "tones" ? (
+                <AlertToneFields open={open} />
+              ) : (
+                <Fields section={section} restaurant={r} />
+              )}
             </fieldset>
             {error && (
               <p role="alert" className="text-sm text-red-800">

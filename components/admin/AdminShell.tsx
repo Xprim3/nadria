@@ -1,4 +1,5 @@
 "use client";
+import { DashboardCounts } from "./AdminDashboard";
 import {useRestaurantProfile} from "./RestaurantProfile";
 
 import { ReservationCountContext } from "./reservations/useReservations";
@@ -208,6 +209,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     pendingReservations: 0,
   });
 
+  const [countsReady, setCountsReady] = useState(false);
   const sectionTitle = adminPathTitle(pathname);
   const pendingAlertTotal =
     pendingCounts.pendingOrders + pendingCounts.pendingReservations;
@@ -222,11 +224,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         signal: AbortSignal.timeout(15000),
         cache: "no-store",
       });
-      if (!res.ok) return;
+      if (!res.ok) throw new Error("Counts unavailable");
       const json = (await res.json()) as PendingCounts;
+      setCountsReady(!onReservations);
       setPendingCounts(old => onReservations ? {...old, pendingOrders: json.pendingOrders} : json);
     } catch {
-      // ignore
+      setCountsReady(false);
     }
   }, [onReservations]);
 
@@ -272,11 +275,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               />
             </svg>
           </button>
-          <div className="min-w-0 lg:hidden">
+          <Link href="/admin" className="min-w-0 lg:hidden">
             <p className="truncate text-admin-body font-semibold text-ink">
               {name}
             </p>
-          </div>
+          </Link>
           <div className="hidden min-w-0 lg:block">
             <p className="text-admin-caption font-medium uppercase tracking-wide text-ink-muted">
               {sectionTitle}
@@ -384,7 +387,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             }
           >
             <ReservationCountContext.Provider value={reportReservations}>
-              {children}
+              <DashboardCounts.Provider value={countsReady ? pendingCounts : null}>
+                {children}
+              </DashboardCounts.Provider>
             </ReservationCountContext.Provider>
           </div>
         </main>

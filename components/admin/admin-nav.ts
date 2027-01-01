@@ -1,5 +1,6 @@
 import type { ComponentType, SVGProps } from "react";
 import {
+  IconDashboard,
   IconClock,
   IconGallery,
   IconDelivery,
@@ -44,7 +45,7 @@ export const adminNavCollapsibles: AdminNavCollapsible[] = [
     matchPrefix: "/admin/sales",
     children: [
       { href: "/admin/sales/orders", label: "Orders History" },
-      { href: "/admin/sales/dashboard", label: "Dashboard" },
+      { href: "/admin/sales/dashboard", label: "Sales overview" },
     ],
   },
 ];
@@ -53,6 +54,7 @@ export const adminNavGroups: AdminNavGroup[] = [
   {
     title: "Operations",
     items: [
+      { href: "/admin", label: "Dashboard", Icon: IconDashboard },
       {
         href: "/admin/pos",
         label: "Live POS",
@@ -111,19 +113,19 @@ export function adminPathTitle(pathname: string): string {
   }
   for (const group of adminNavCollapsibles) {
     const child = group.children.find(
-      (item) => item.href === pathname || pathname.startsWith(`${item.href}/`),
+      (item) => isAdminNavActive(pathname, item.href),
     );
     if (child) return child.label;
   }
   const flat = adminNavGroups.flatMap((g) => g.items);
   const exact = flat.find(
-    (item) => item.href === pathname || pathname.startsWith(`${item.href}/`),
+    (item) => isAdminNavActive(pathname, item.href),
   );
   if (exact) return exact.label;
-  if (pathname === "/admin" || pathname === "/admin/") return "Live POS";
   return "Admin";
 }
 
 export function isAdminNavActive(pathname: string, href: string) {
+  if (href === "/admin") return pathname === href || pathname === "/admin/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }

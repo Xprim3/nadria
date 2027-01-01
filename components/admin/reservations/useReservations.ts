@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import { useIntervalWhenVisible } from "@/lib/admin/use-interval-when-visible";
-import { playAdminChime } from "../admin-chime";
+import { playAdminChime, stopAdminChime } from "../admin-chime";
 import type { BoardQuery, BookingPage } from "@/lib/reservations/board";
 import type { AdminReservationRow } from "@/lib/reservations/admin-reservations";
 import type { ReservationStatus } from "@/lib/reservations/types";
@@ -37,6 +37,7 @@ export function useReservations(query: BoardQuery, sound: boolean) {
   const notify = useRef(sound);
   useEffect(() => {
     notify.current = sound;
+    return () => stopAdminChime("reservations");
   }, [sound]);
   const load = useCallback(async () => {
     if (pending.current || writing.current || document.hidden) return;
@@ -59,8 +60,9 @@ export function useReservations(query: BoardQuery, sound: boolean) {
         timestamp > latest.current &&
         notify.current
       )
-        void playAdminChime();
+        void playAdminChime("reservations");
       latest.current = Math.max(latest.current ?? 0, timestamp);
+      if (!data.pendingCount) stopAdminChime("reservations");
       publish?.(data.pendingCount);
       setSnapshot({ key, data });
       setProblem("");

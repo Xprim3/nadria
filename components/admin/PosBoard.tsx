@@ -17,6 +17,7 @@ import {
 import { AdminOrderDetailModal } from "@/components/admin/AdminOrderDetailModal";
 import {
   playAdminChime,
+  stopAdminChime,
   playAdminConfirmChime,
 } from "@/components/admin/admin-chime";
 import {
@@ -111,6 +112,9 @@ export function PosBoard() {
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const alertsOn = usePosSoundEnabled();
+  useEffect(() => {
+    if (alertsOn) return () => stopAdminChime("orders");
+  }, [alertsOn]);
   const fullscreenEnabled = useFullscreenEnabled();
   const [lastSynced, setLastSynced] = useState<Date | null>(null);
   const [pollError, setPollError] = useState(false);
@@ -199,6 +203,9 @@ export function PosBoard() {
   }, [pendingCount]);
 
   const buckets = useMemo(() => groupOrdersForPos(orders), [orders]);
+  useEffect(() => {
+    if (!buckets.pending.length) stopAdminChime("orders");
+  }, [buckets.pending.length]);
 
   const activeDisplayNumberById = useMemo(
     () => buildAdminOrderActiveDisplayNumberById(orders),
@@ -365,7 +372,7 @@ export function PosBoard() {
                 </PosCompactTool>
               ) : null}
               <Link
-                href="/admin/sales/dashboard"
+                href="/admin"
                 className={adminButtonClass(
                   "secondary",
                   "min-h-[44px] flex-col gap-0.5 px-1 py-1.5 text-[10px] font-semibold leading-tight",
@@ -417,7 +424,7 @@ export function PosBoard() {
                 {fullscreen ? "Exit fullscreen" : "Fullscreen"}
               </AdminButton>
               <Link
-                href="/admin/sales/dashboard"
+                href="/admin"
                 className={adminButtonClass("secondary")}
               >
                 <IconDashboard className="size-4" /> Admin
