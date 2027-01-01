@@ -351,7 +351,7 @@ export function ReservationStepConfirm({
 
   const summaryClass =
     tone === "dark"
-      ? "space-y-2 rounded-2xl border-2 border-brand-gold-border/45 bg-brand-gold-soft/12 px-4 py-3"
+      ? "divide-y divide-luxury-gold/15 border-y border-luxury-gold/25 [&>div]:py-2"
       : "space-y-2 rounded-xl border border-border bg-surface px-4 py-3";
   const dtClass = tone === "dark" ? "text-stone-300" : "text-ink-muted";
   const ddClass = tone === "dark" ? "font-medium text-white" : "font-medium text-ink";
@@ -363,13 +363,31 @@ export function ReservationStepConfirm({
         tone === "dark" ? "text-stone-200" : "text-ink",
       )}
     >
-      <p className={cn("text-base font-semibold", tone === "dark" ? "text-white" : "text-ink")}>
-        Anfrage eingegangen
-      </p>
-      <p>
-        Vielen Dank, {reservation.customerName}. Wir prüfen deine Reservierung und melden uns
-        bei Bedarf telefonisch.
-      </p>
+      <header className={tone === "dark" ? "text-center" : undefined}>
+        {tone === "dark" && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 40 40"
+            fill="none"
+            stroke="currentColor"
+            className="mx-auto mb-2 size-10 text-luxury-gold"
+          >
+            <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M16 32H7a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4h21a4 4 0 0 1 4 4v5M10 3v6M25 3v6M3 14h29" />
+              <path d="M10 20h2m4 0h1m-7 6h2" />
+              <circle cx="28" cy="28" r="9.5" fill="currentColor" fillOpacity=".12" />
+              <path d="M28 23v5l3 2" />
+            </g>
+          </svg>
+        )}
+        <h3 className={tone === "dark" ? "font-serif text-2xl text-luxury-cream" : "text-base font-semibold text-ink"}>
+          Anfrage eingegangen
+        </h3>
+        <p className="mt-2 [overflow-wrap:anywhere]">
+          Vielen Dank, {reservation.customerName}. Wir prüfen deine Anfrage.
+          Dein Tisch ist noch nicht bestätigt.
+        </p>
+      </header>
       <dl className={summaryClass}>
         <div className="flex justify-between gap-3">
           <dt className={dtClass}>Nummer</dt>
@@ -389,12 +407,8 @@ export function ReservationStepConfirm({
           <dt className={dtClass}>Personen</dt>
           <dd className={ddClass}>{reservation.partySize}</dd>
         </div>
-        <div className="flex justify-between gap-3">
-          <dt className={dtClass}>Status</dt>
-          <dd className={ddClass}>Anfrage eingegangen</dd>
-        </div>
       </dl>
-      <div className={tone === "dark" ? "text-stone-200" : "text-ink-secondary"}>
+      <div className={tone === "dark" ? "text-center text-stone-300" : "text-ink-secondary"}>
         <p className={cn("font-medium", tone === "dark" ? "text-white" : "text-ink")}>
           {restaurantName}
         </p>

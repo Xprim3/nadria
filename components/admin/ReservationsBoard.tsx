@@ -111,12 +111,20 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
     pick((prev) => (prev?.id === r.id ? undefined : prev));
     return true;
   }
+  function renderSheet(body: React.ReactNode, footer?: React.ReactNode) {
+    return (
+      <ReservationSheet footer={footer} onDismiss={() => pick(undefined)}>
+        {body}
+      </ReservationSheet>
+    );
+  }
   const details =
     row &&
     (!stale ? (
       <ReservationDetails
         key={row.id + row.version}
         row={row}
+        renderSheet={mobile ? renderSheet : undefined}
         saving={saving}
         onReview={() => pick(row)}
         onSave={(edit) => update(row, edit)}
@@ -298,14 +306,7 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
           )}
         </div>
         {mobile ? (
-          selected && (
-            <ReservationSheet
-              key={selected.id}
-              onDismiss={() => pick(undefined)}
-            >
-              {details}
-            </ReservationSheet>
-          )
+          selected && (stale ? renderSheet(details) : details)
         ) : (
           <aside
             className={`rounded-2xl border border-border bg-surface p-4 ${onClose ? "" : "sticky top-4"}`}
@@ -319,9 +320,11 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
 }
 
 function ReservationSheet({
+  footer,
   children,
   onDismiss,
 }: {
+  footer?: React.ReactNode;
   children: React.ReactNode;
   onDismiss: () => void;
 }) {
@@ -329,6 +332,7 @@ function ReservationSheet({
   return (
     <AdminSheet
       title="Reservation"
+      footer={footer}
       open={open}
       onClose={() => setOpen(false)}
       onExitComplete={onDismiss}

@@ -41,6 +41,12 @@ export function HomeReservationModal({
 }) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const showConfirmation = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    node.focus({ preventScroll: true });
+  }, []);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const [closing, setClosing] = useState(false);
@@ -113,13 +119,13 @@ export function HomeReservationModal({
 
   const overlay = (
     <div
-      className="public-viewport-overlay overscroll-contain"
+      className="public-viewport-overlay flex items-center justify-center overscroll-contain"
       role="presentation"
     >
       <button
         type="button"
         className={cn(
-          "absolute inset-0 touch-manipulation bg-[rgba(12,8,6,0.72)] backdrop-blur-[3px]",
+          "absolute inset-0 touch-manipulation bg-[rgba(12,8,6,0.6)] backdrop-blur-[5px]",
           closing
             ? "opacity-0 transition-opacity duration-200 motion-reduce:transition-none"
             : "animate-[home-reservation-overlay-in_200ms_ease-out_forwards] motion-reduce:animate-none motion-reduce:opacity-100",
@@ -135,6 +141,7 @@ export function HomeReservationModal({
         className={cn(
           "relative z-10 flex h-[100dvh] max-h-[100dvh] w-full flex-col",
           "bg-luxury-dark text-luxury-cream",
+          "home-reservation-panel",
           closing
             ? "translate-y-3 opacity-0 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none motion-reduce:translate-y-0"
             : "animate-[home-reservation-panel-in_200ms_ease-out_forwards] motion-reduce:animate-none motion-reduce:translate-y-0 motion-reduce:opacity-100",
@@ -166,9 +173,10 @@ export function HomeReservationModal({
           Tisch reservieren
         </h2>
         <div
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          ref={scrollRef}
+          className="min-h-0 flex-auto overflow-y-auto overscroll-contain"
           style={{
-            paddingTop: "max(3.25rem, calc(env(safe-area-inset-top, 0px) + 2.75rem))",
+            paddingTop: "var(--reservation-top, max(3.25rem, calc(env(safe-area-inset-top, 0px) + 2.75rem)))",
             paddingRight: "max(1.25rem, env(safe-area-inset-right, 0px))",
             paddingBottom: "max(1.5rem, env(safe-area-inset-bottom, 0px))",
             paddingLeft: "max(1.25rem, env(safe-area-inset-left, 0px))",
@@ -188,6 +196,7 @@ export function HomeReservationModal({
               customerEmail={customerEmail}
               setCustomerEmail={setCustomerEmail}
               embedded={false}
+              confirmationRef={showConfirmation}
               onRequestClose={handleClose}
             />
           </div>

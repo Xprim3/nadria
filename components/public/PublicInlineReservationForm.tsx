@@ -64,6 +64,7 @@ export function PublicInlineReservationForm({
   className,
   embedded = true,
   onRequestClose,
+  confirmationRef,
 }: {
   hours: HoursRow[];
   slotIntervalMinutes: number;
@@ -79,6 +80,7 @@ export function PublicInlineReservationForm({
   /** When false (modal), skip inline page scroll anchoring. */
   embedded?: boolean;
   onRequestClose?: () => void;
+  confirmationRef?: (node: HTMLDivElement | null) => void;
 }) {
   const inlineScrollAnchorRef = useRef<ReturnType<
     typeof captureInlineReservationScrollAnchor
@@ -92,7 +94,7 @@ export function PublicInlineReservationForm({
     customerPhone,
     customerEmail,
     initializeOnMount: true,
-    inlineScrollAnchorRef,
+    inlineScrollAnchorRef: embedded ? inlineScrollAnchorRef : undefined,
   });
 
   const {
@@ -173,6 +175,10 @@ export function PublicInlineReservationForm({
   if (reservationResult) {
     return (
       <div
+        ref={confirmationRef}
+        data-reservation-confirmation=""
+        role="region"
+        aria-label="Anfrage eingegangen"
         id={RESERVATION_FORM_ID}
         tabIndex={-1}
         className={cn(
@@ -192,9 +198,12 @@ export function PublicInlineReservationForm({
           telHref={telHref}
           phone={restaurant.phone}
           onDone={() => {
+            if (onRequestClose) {
+              onRequestClose();
+              return;
+            }
             setConfirmPanelMinHeight(null);
             resetForm();
-            onRequestClose?.();
           }}
           tone="dark"
         />
@@ -209,9 +218,8 @@ export function PublicInlineReservationForm({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        const panel = event.currentTarget;
-        setConfirmPanelMinHeight(panel.offsetHeight);
         if (embedded) {
+          setConfirmPanelMinHeight(event.currentTarget.offsetHeight);
           if (!inlineScrollAnchorRef.current) rememberScrollAnchor();
           const anchor = inlineScrollAnchorRef.current;
           if (anchor) scheduleInlineReservationScrollRestore(anchor);
@@ -370,7 +378,7 @@ export function PublicInlineReservationForm({
             checked={legalAccepted}
             onChange={(accepted) => setLegalAccepted(accepted)}
             tone="dark"
-            onRememberScroll={rememberScrollAnchor}
+            onRememberScroll={embedded ? rememberScrollAnchor : undefined}
             linkClassName="text-luxury-gold underline underline-offset-2"
           />
           <FieldError message={fieldErrors.legal} />

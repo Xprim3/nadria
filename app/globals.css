@@ -245,6 +245,18 @@ body > .public-viewport-overlay {
   }
 }
 
+/* A submitted request uses the same dialog, sized to its summary. */
+.home-reservation-panel:has([data-reservation-confirmation]) {
+  --reservation-top: 1.25rem;
+  width: min(28rem, calc(100% - 2rem));
+  height: auto;
+  --confirmation-lift: clamp(0px, 3dvh, 1.5rem);
+  margin-bottom: var(--confirmation-lift);
+  max-height: calc(100dvh - 2rem - var(--confirmation-lift) - env(safe-area-inset-bottom, 0px));
+  border: 1px solid rgb(232 197 142 / 25%);
+  border-radius: 1.5rem;
+}
+
 @keyframes home-reservation-panel-in {
   from {
     opacity: 0;

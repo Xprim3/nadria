@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AdminButton } from "../ui/AdminButton";
 import { AdminReservationStatusPill } from "../ui/AdminStatusPill";
 import { IconClock, IconPhone, IconUser, IconCalendar } from "../icons";
@@ -21,9 +21,11 @@ export function ReservationDetails({
   saving,
   onSave,
   onReview,
+  renderSheet,
 }: {
   row: AdminReservationRow;
   saving: boolean;
+  renderSheet?: (body: ReactNode, footer: ReactNode) => ReactNode;
   onReview: () => void;
   onSave: (edit: Edit) => Promise<boolean>;
 }) {
@@ -47,71 +49,79 @@ export function ReservationDetails({
       ask(undefined);
     }
   }
-  return (
+  const body = (
     <div
       className="space-y-4 text-sm"
       onFocus={onReview}
       onPointerDown={onReview}
     >
-      <div className="flex items-center justify-between gap-2">
-        <strong>Booking details</strong>
-        <span className="break-all text-xs text-ink-muted">
-          {r.reservation_number}
-        </span>
-      </div>
-      <div className="grid justify-items-center gap-2 border-b border-border pb-4">
-        <div
-          aria-hidden
-          className="grid size-12 place-items-center rounded-full bg-admin-accent-soft text-lg font-semibold text-admin-accent"
-        >
-          {r.customer_name
-            .trim()
-            .split(/\s+/)
-            .slice(0, 2)
-            .map((n) => n[0])
-            .join("")
-            .toUpperCase()}
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">
+            {r.customer_name}
+          </h3>
+          <p className="mt-1 break-all text-xs text-ink-muted">
+            {r.reservation_number}
+          </p>
         </div>
-        <h3 className="max-w-full break-words text-center text-xl font-semibold">
-          {r.customer_name}
-        </h3>
         <AdminReservationStatusPill status={r.status} />
       </div>
-      <div className="flex items-center gap-2">
-        <IconCalendar className="size-5" />
-        {formatBerlinDayLabel(r.reservation_date)}
-      </div>
-      <div className="flex items-center gap-2">
-        <IconClock className="size-5" />
-        {r.reservation_time.slice(0, 5)}
-        <IconUser className="ml-3 size-5" />
-        {r.party_size} {r.party_size === 1 ? "guest" : "guests"}
-      </div>
+      <dl className="grid grid-cols-[1.65fr_1fr_1fr] divide-x divide-border rounded-xl border border-border bg-surface py-3 text-center tabular-nums">
+        {(
+          [
+            ["Date", IconCalendar, formatBerlinDayLabel(r.reservation_date)],
+            ["Time", IconClock, r.reservation_time.slice(0, 5)],
+            ["Guests", IconUser, r.party_size],
+          ] as const
+        ).map(([label, Icon, value]) => (
+          <div key={label}>
+            <dt className="flex items-center justify-center gap-1 text-xs text-ink-muted">
+              <Icon className="size-4" />
+              {label}
+            </dt>
+            <dd className="mt-1 font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
       {r.notes && (
-        <div className="rounded-xl bg-amber-50 p-3 break-words text-amber-950">
-          <strong className="block">Guest request</strong>
+        <div className="rounded-xl bg-amber-50 p-3 whitespace-pre-wrap [overflow-wrap:anywhere] text-amber-950">
+          <strong className="mb-1 block">Guest request</strong>
           {r.notes}
         </div>
       )}
-      <a
-        className="flex items-center gap-2 break-all text-admin-accent"
-        href={"tel:" + r.customer_phone}
-      >
-        <IconPhone className="size-5 shrink-0" />
-        {r.customer_phone}
-      </a>
-      {r.customer_email && (
+      <div className="divide-y divide-border rounded-xl border border-border bg-surface px-3 text-admin-accent">
         <a
-          href={"mailto:" + r.customer_email}
-          className="block break-all text-admin-accent"
+          className="admin-focus-ring flex min-h-11 items-center gap-3 py-2 font-medium [overflow-wrap:anywhere]"
+          href={"tel:" + r.customer_phone}
         >
-          {r.customer_email}
+          <IconPhone className="size-4 shrink-0" />
+          {r.customer_phone}
         </a>
-      )}
-      <label className="block font-medium">
+        {r.customer_email && (
+          <a
+            className="admin-focus-ring flex min-h-11 items-center gap-3 py-2 [overflow-wrap:anywhere]"
+            href={"mailto:" + r.customer_email}
+          >
+            <svg
+              className="size-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <rect x="2" y="4" width="20" height="16" rx="3" />
+              <path d="m3 6 9 7 9-7" />
+            </svg>
+            {r.customer_email}
+          </a>
+        )}
+      </div>
+      <label className="block font-semibold">
         Staff note
         <textarea
-          className="mt-1 block w-full rounded-lg border border-border-strong bg-surface p-2 text-base font-normal"
+          rows={2}
+          className="admin-focus-ring mt-2 block w-full resize-y rounded-xl border border-border bg-surface px-3 py-2 text-base font-normal"
           placeholder="Only visible to the team"
           value={draft ?? r.admin_note ?? ""}
           maxLength={1000}
@@ -120,7 +130,11 @@ export function ReservationDetails({
         />
       </label>
       {dirty && (
-        <AdminButton disabled={saving} onClick={() => void save()}>
+        <AdminButton
+          className="min-h-11 w-full"
+          disabled={saving}
+          onClick={() => void save()}
+        >
           Save note
         </AdminButton>
       )}
@@ -129,6 +143,10 @@ export function ReservationDetails({
           {error}
         </p>
       )}
+    </div>
+  );
+  const actions = transitions[r.status].length ? (
+    <div className="w-full text-sm" onFocus={onReview} onPointerDown={onReview}>
       {decision ? (
         <div>
           <strong>{names[decision]} this reservation?</strong>
@@ -147,14 +165,18 @@ export function ReservationDetails({
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {transitions[r.status].map((s) => {
+          {[...transitions[r.status]].reverse().map((s) => {
             const danger = s === "declined" || s === "cancelled";
             return (
               <AdminButton
                 key={s}
                 size="lg"
-                className="min-h-11 flex-1"
-                variant={danger ? "dangerSoft" : "primary"}
+                className={
+                  danger
+                    ? "min-h-11 flex-1 text-admin-accent"
+                    : "min-h-11 flex-[1.4]"
+                }
+                variant={danger ? "secondary" : "primary"}
                 disabled={saving}
                 onClick={() => (danger ? ask(s) : void save(s))}
               >
@@ -164,6 +186,13 @@ export function ReservationDetails({
           })}
         </div>
       )}
+    </div>
+  ) : null;
+  if (renderSheet) return renderSheet(body, actions);
+  return (
+    <div className="space-y-4">
+      {body}
+      {actions}
     </div>
   );
 }
