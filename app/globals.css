@@ -603,6 +603,23 @@ body {
   }
 }
 
+/*
+  On very wide viewports the 16:9 frame is taller than the hero. Shift up only
+  enough that the painted logo (ornament ends ~86% down the photo) stays visible,
+  instead of pinning the full frame bottom. Laptop and 1920 keep the 91px offset.
+*/
+@media (min-width: 1921px) {
+  .hero-interior-frame {
+    --hero-interior-logo-safe-ratio: 0.86;
+    top: min(
+      91px,
+      calc(
+        100svh - 100vw * 720 / 1280 * var(--hero-interior-logo-safe-ratio)
+      )
+    );
+  }
+}
+
 @media (min-width: 1024px) and (max-width: 1279px) {
   .hero-interior-bg {
     object-position: 86% 48%;
