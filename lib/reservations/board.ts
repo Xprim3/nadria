@@ -4,7 +4,7 @@ export const filters = ["active", "all", ...RESERVATION_STATUSES] as const;
 export type Filter = (typeof filters)[number];
 export type BoardQuery = {
   date: string;
-  view: "queue" | "day" | "overview" | "history";
+  view: "queue" | "day" | "overview" | "confirmed" | "finished" | "history";
   status: Filter;
   search: string;
   page: number;
@@ -14,6 +14,8 @@ export type BookingPage = {
   reservations: AdminReservationRow[];
   total: number;
   pendingCount: number;
+  confirmedCount: number;
+  finishedCount: number;
   active: number;
   guests: number;
   latest: string | null;
@@ -35,6 +37,8 @@ export function parseBoardQuery(params: URLSearchParams): BoardQuery | null {
     (view !== "queue" &&
       view !== "day" &&
       view !== "overview" &&
+      view !== "confirmed" &&
+      view !== "finished" &&
       view !== "history") ||
     !filters.some((s) => s === status) ||
     search.length > 100 ||

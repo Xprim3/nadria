@@ -4,25 +4,15 @@ import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { AdminButton } from "./ui/AdminButton";
 import { AdminDayPicker } from "./ui/AdminDayPicker";
 import { AdminPagination } from "./ui/AdminPagination";
-import { AdminMetric } from "./ui/AdminMetric";
+
 import { AdminSheet, AdminSheetClose } from "./ui/AdminSheet";
-import {
-  IconClock,
-  IconCalendar,
-  IconUser,
-  IconRefresh,
-  IconBellAlert,
-} from "./icons";
+import { IconRefresh, IconBellAlert } from "./icons";
 import { BookingList } from "./reservations/BookingList";
 import { ReservationDetails } from "./reservations/ReservationDetails";
 import { useReservations, type Edit } from "./reservations/useReservations";
 import { playAdminConfirmChime } from "./admin-chime";
 import { getTodayYmdInZone } from "@/lib/format";
-import {
-  formatBerlinDayLabel,
-  formatBerlinDayShort,
-  SALES_BERLIN_TZ,
-} from "@/lib/admin/sales/date-range";
+import { SALES_BERLIN_TZ } from "@/lib/admin/sales/date-range";
 import {
   filters,
   type Filter,
@@ -52,7 +42,7 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
   const [today, setToday] = useState(todayBerlin);
   const [chosenDate, date] = useState("");
   const day = chosenDate || today;
-  const [view, setView] = useState<BoardQuery["view"]>("overview");
+  const [view, setView] = useState<BoardQuery["view"]>("queue");
   const [status, filter] = useState<Filter>("active");
   const [search, find] = useState("");
   const [page, turn] = useState(1);
@@ -103,7 +93,7 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
     date(d === today ? "" : d);
     reset();
   }
-  const caption = day === today ? "Today" : formatBerlinDayShort(day);
+
   const current = data?.reservations.find((x) => x.id === selected?.id);
   const row = selected ?? (!mobile ? data?.reservations[0] : undefined);
   const stale =
@@ -182,33 +172,6 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
           )}
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-1.5 sm:gap-4">
-        <AdminMetric
-          icon={<IconClock className="size-6" />}
-          label="Awaiting reply"
-          caption="All dates"
-          active={mode === "queue"}
-          warning
-          count={summary?.pendingCount ?? "–"}
-          onClick={() => reset("active", "queue")}
-        />
-        <AdminMetric
-          icon={<IconCalendar className="size-6" />}
-          label="Active bookings"
-          caption={caption}
-          active={mode === "day" && status === "active"}
-          count={summary?.active ?? "–"}
-          onClick={() => reset()}
-        />
-        <AdminMetric
-          icon={<IconUser className="size-6" />}
-          label="Confirmed guests"
-          caption={caption}
-          active={mode === "day" && status === "confirmed"}
-          count={summary?.guests ?? "–"}
-          onClick={() => reset("confirmed")}
-        />
-      </div>
       {problem && (
         <div
           role="alert"
@@ -230,33 +193,34 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
           ref={top}
           className="min-w-0 scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-surface"
         >
-          <div className="grid grid-cols-3 gap-1 border-b border-border p-2">
-            {(["overview", "day", "history"] as const).map((tab) => (
+          <div className="grid grid-cols-[1fr_1.2fr_1fr] gap-1 p-2">
+            {(
+              [
+                ["queue", "Pending", summary?.pendingCount],
+                ["confirmed", "Confirmed", summary?.confirmedCount],
+                ["finished", "Finished", summary?.finishedCount],
+              ] as const
+            ).map(([tab, label, count]) => (
               <AdminButton
                 key={tab}
                 variant={mode === tab ? "primary" : "ghost"}
                 aria-pressed={mode === tab}
-                className="min-h-11 !px-1"
+                aria-label={label}
+                className="min-h-16 flex-col !gap-0 !px-0 !text-sm"
                 onClick={() => reset("active", tab)}
               >
-                {
-                  { overview: "Overview", day: "By date", history: "History" }[
-                    tab
-                  ]
-                }
+                <span className="text-xl tabular-nums">{count ?? "–"}</span>
+                {label}
               </AdminButton>
             ))}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3 sm:p-4">
-            {view === "day" && (
-              <AdminDayPicker value={day} today={today} onChange={daily} />
-            )}
+          <div className="flex items-center gap-1 border-y border-border p-2">
             <input
               type="search"
               aria-label="Search all dates"
               maxLength={100}
-              placeholder="Name, phone, email or ID"
-              className="min-h-11 min-w-0 flex-[1_1_210px] rounded-lg border border-border-strong px-3 text-base"
+              placeholder="Search all"
+              className="min-h-11 min-w-0 flex-1 rounded-xl bg-surface-muted px-3 text-base"
               value={search}
               onChange={(e) => {
                 find(e.target.value);
@@ -264,24 +228,31 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
                 pick(undefined);
               }}
             />
+            {(["day", "history"] as const).map((tab) => (
+              <AdminButton
+                key={tab}
+                variant={mode === tab ? "primary" : "secondary"}
+                aria-pressed={mode === tab}
+                className="min-h-11 !px-2 !text-sm"
+                onClick={() => reset("active", tab)}
+              >
+                {tab === "day" ? "By date" : "History"}
+              </AdminButton>
+            ))}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-1 p-3 sm:p-4">
-            <h2 className="font-semibold">
-              {mode === "queue"
-                ? "Awaiting reply · All dates"
-                : mode === "overview"
-                  ? "Pending & upcoming"
-                  : mode === "history"
-                    ? "Booking history"
-                    : mode === "search"
-                      ? "Search results · All dates"
-                      : formatBerlinDayLabel(day)}
-            </h2>
-            {mode !== "day" ? (
-              <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-sm font-semibold tabular-nums">
-                {data?.total ?? "–"}
-              </span>
-            ) : (
+          {mode === "finished" && (
+            <p className="px-4 py-2 text-sm text-ink-muted">
+              Closed today · Moves to History at midnight
+            </p>
+          )}
+          {mode === "search" && (
+            <p className="px-4 py-2 text-sm text-ink-muted">
+              Search results · All dates
+            </p>
+          )}
+          {mode === "day" && (
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3">
+              <AdminDayPicker value={day} today={today} onChange={daily} />
               <select
                 aria-label="Filter by status"
                 className="min-h-10 rounded-lg border border-border px-2 text-sm"
@@ -298,8 +269,13 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
                   </option>
                 ))}
               </select>
-            )}
-          </div>
+              {data && (
+                <p className="text-sm text-ink-muted">
+                  {data.active} active · {data.guests} confirmed guests
+                </p>
+              )}
+            </div>
+          )}
           {!data || page > (pages ?? 0) ? (
             <p className="p-6" role="status">
               {problem ? "Use Refresh to try again." : "Loading bookings…"}
@@ -308,22 +284,23 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
             <div className="space-y-3 p-6 text-center">
               <p>
                 {mode === "queue"
-                  ? "All caught up. No requests awaiting a reply."
-                  : mode === "overview"
-                    ? "No pending or upcoming bookings."
-                    : "No matching bookings."}
+                  ? "No pending reservations."
+                  : mode === "confirmed"
+                    ? "No confirmed reservations."
+                    : mode === "finished"
+                      ? "No bookings closed today."
+                      : "No matching bookings."}
               </p>
-              <AdminButton
-                onClick={() =>
-                  reset("active", mode === "overview" ? "history" : "overview")
-                }
-              >
-                {mode === "overview" ? "View history" : "Show overview"}
-              </AdminButton>
+              {mode === "queue" && data.confirmedCount > 0 && (
+                <AdminButton onClick={() => reset("active", "confirmed")}>
+                  View confirmed ({data.confirmedCount})
+                </AdminButton>
+              )}
             </div>
           ) : (
             <>
               <BookingList
+                today={today}
                 rows={data.reservations}
                 mode={mode}
                 selected={row?.id}
