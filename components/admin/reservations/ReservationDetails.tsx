@@ -4,7 +4,10 @@ import { AdminButton } from "../ui/AdminButton";
 import { AdminReservationStatusPill } from "../ui/AdminStatusPill";
 import { IconClock, IconPhone, IconUser, IconCalendar } from "../icons";
 import { transitions } from "@/lib/reservations/board";
-import type { AdminReservationRow } from "@/lib/reservations/admin-reservations";
+import {
+  reservationStatusLabel,
+  type AdminReservationRow,
+} from "@/lib/reservations/admin-reservations";
 import type { ReservationStatus } from "@/lib/reservations/types";
 import { formatBerlinDayLabel } from "@/lib/admin/sales/date-range";
 import type { Edit } from "./useReservations";
@@ -137,6 +140,30 @@ export function ReservationDetails({
         >
           Save note
         </AdminButton>
+      )}
+      {!!r.changes?.length && (
+        <details className="border-t border-border pt-3">
+          <summary className="cursor-pointer font-semibold">
+            Status changes ({r.changes.length})
+          </summary>
+          {r.changes.map((change) => (
+            <div
+              key={change.at + change.to}
+              className="mt-3 text-xs text-ink-muted"
+            >
+              <strong className="block text-ink">
+                {reservationStatusLabel(change.from)} →{" "}
+                {reservationStatusLabel(change.to)}
+              </strong>
+              {new Date(change.at).toLocaleString("en-GB", {
+                dateStyle: "medium",
+                timeStyle: "short",
+                timeZone: "Europe/Berlin",
+              })}{" "}
+              · <span className="break-all">{change.by}</span>
+            </div>
+          ))}
+        </details>
       )}
       {error && (
         <p role="alert" className="text-status-danger-text">

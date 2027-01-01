@@ -23,7 +23,11 @@ import {
   formatBerlinDayShort,
   SALES_BERLIN_TZ,
 } from "@/lib/admin/sales/date-range";
-import { filters, type Filter } from "@/lib/reservations/board";
+import {
+  filters,
+  type Filter,
+  type BoardQuery,
+} from "@/lib/reservations/board";
 import {
   reservationStatusLabel,
   type AdminReservationRow,
@@ -48,7 +52,7 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
   const [today, setToday] = useState(todayBerlin);
   const [chosenDate, date] = useState("");
   const day = chosenDate || today;
-  const [queue, inbox] = useState(true);
+  const [view, setView] = useState<BoardQuery["view"]>("overview");
   const [status, filter] = useState<Filter>("active");
   const [search, find] = useState("");
   const [page, turn] = useState(1);
@@ -56,11 +60,11 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
   const [selected, pick] = useState<AdminReservationRow>();
   const [notice, announce] = useState("");
   const top = useRef<HTMLDivElement>(null);
-  const mode = search.trim() ? "search" : queue ? "queue" : "day";
+  const mode = search.trim() ? "search" : view;
   const size = mobile ? 5 : 10;
   const { data, summary, problem, load, saving, save } = useReservations(
     {
-      view: queue ? "queue" : "day",
+      view,
       status,
       search: search.trim(),
       date: day,
@@ -84,9 +88,12 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
     const timer = setTimeout(() => announce(""), 3500);
     return () => clearTimeout(timer);
   }, [notice]);
-  function reset(next: Filter = "active", pending = false) {
+  function reset(
+    next: Filter = "active",
+    nextView: BoardQuery["view"] = "day",
+  ) {
     filter(next);
-    inbox(pending);
+    setView(nextView);
     find("");
     turn(1);
     pick(undefined);
@@ -183,7 +190,7 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
           active={mode === "queue"}
           warning
           count={summary?.pendingCount ?? "–"}
-          onClick={() => reset("active", true)}
+          onClick={() => reset("active", "queue")}
         />
         <AdminMetric
           icon={<IconCalendar className="size-6" />}
@@ -223,8 +230,27 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
           ref={top}
           className="min-w-0 scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-surface"
         >
+          <div className="grid grid-cols-3 gap-1 border-b border-border p-2">
+            {(["overview", "day", "history"] as const).map((tab) => (
+              <AdminButton
+                key={tab}
+                variant={mode === tab ? "primary" : "ghost"}
+                aria-pressed={mode === tab}
+                className="min-h-11 !px-1"
+                onClick={() => reset("active", tab)}
+              >
+                {
+                  { overview: "Overview", day: "By date", history: "History" }[
+                    tab
+                  ]
+                }
+              </AdminButton>
+            ))}
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3 sm:p-4">
-            <AdminDayPicker value={day} today={today} onChange={daily} />
+            {view === "day" && (
+              <AdminDayPicker value={day} today={today} onChange={daily} />
+            )}
             <input
               type="search"
               aria-label="Search all dates"
@@ -243,9 +269,13 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
             <h2 className="font-semibold">
               {mode === "queue"
                 ? "Awaiting reply · All dates"
-                : mode === "search"
-                  ? "Search results · All dates"
-                  : formatBerlinDayLabel(day)}
+                : mode === "overview"
+                  ? "Pending & upcoming"
+                  : mode === "history"
+                    ? "Booking history"
+                    : mode === "search"
+                      ? "Search results · All dates"
+                      : formatBerlinDayLabel(day)}
             </h2>
             {mode !== "day" ? (
               <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-sm font-semibold tabular-nums">
@@ -279,9 +309,17 @@ export function ReservationsBoard({ onClose }: { onClose?: () => void }) {
               <p>
                 {mode === "queue"
                   ? "All caught up. No requests awaiting a reply."
-                  : "No matching bookings."}
+                  : mode === "overview"
+                    ? "No pending or upcoming bookings."
+                    : "No matching bookings."}
               </p>
-              <AdminButton onClick={() => daily(today)}>Show today</AdminButton>
+              <AdminButton
+                onClick={() =>
+                  reset("active", mode === "overview" ? "history" : "overview")
+                }
+              >
+                {mode === "overview" ? "View history" : "Show overview"}
+              </AdminButton>
             </div>
           ) : (
             <>

@@ -15,6 +15,14 @@ export type AdminReservationRow = {
   created_at: string;
   updated_at: string;
   version?: string;
+  changes?:
+    | {
+        from: ReservationStatus;
+        to: ReservationStatus;
+        at: string;
+        by: string;
+      }[]
+    | null;
 };
 
 export function reservationStatusLabel(status: ReservationStatus): string {

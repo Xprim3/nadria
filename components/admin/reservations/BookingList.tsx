@@ -1,3 +1,4 @@
+import type { BoardQuery } from "@/lib/reservations/board";
 import { AdminReservationStatusPill } from "../ui/AdminStatusPill";
 import { IconChevronRight, IconUser } from "../icons";
 import type { AdminReservationRow } from "@/lib/reservations/admin-reservations";
@@ -12,19 +13,23 @@ export function BookingList({
   rows: AdminReservationRow[];
   selected?: string;
   onSelect: (r: AdminReservationRow) => void;
-  mode: "queue" | "search" | "day";
+  mode: BoardQuery["view"] | "search";
 }) {
   const groups: { label: string; bookings: AdminReservationRow[] }[] = [];
   // A pending page is newest first. Do not regroup non-adjacent days.
   for (const row of rows) {
     const label =
-      mode === "queue"
-        ? "Newest first"
-        : mode === "day"
-          ? row.reservation_time < "16:00"
-            ? "Lunch"
-            : "Dinner"
-          : formatBerlinDayLabel(row.reservation_date);
+      mode === "overview"
+        ? row.status === "pending"
+          ? "Awaiting reply"
+          : "Confirmed · Upcoming"
+        : mode === "queue"
+          ? "Newest first"
+          : mode === "day"
+            ? row.reservation_time < "16:00"
+              ? "Lunch"
+              : "Dinner"
+            : formatBerlinDayLabel(row.reservation_date);
     if (groups.at(-1)?.label !== label) groups.push({ label, bookings: [] });
     groups[groups.length - 1].bookings.push(row);
   }
@@ -53,7 +58,7 @@ export function BookingList({
                   dateTime={r.reservation_date + "T" + r.reservation_time}
                 >
                   {r.reservation_time.slice(0, 5)}
-                  {mode === "queue" && (
+                  {(mode === "queue" || mode === "overview") && (
                     <small className="block text-xs font-normal text-ink-muted">
                       {formatBerlinDayLabel(r.reservation_date)}
                     </small>

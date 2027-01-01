@@ -120,22 +120,25 @@ export async function PATCH(request: Request, { params }: Params) {
     return NextResponse.json({error:"Reservation changed. Refresh and review it."},{status:409});
   }
   const updated = firstRow<{ id: string; status: string }>(
-    adminNote !== undefined
-      ? await sql`
-          update table_reservation
-          set status = ${nextStatus},
-            admin_note = ${adminNote}
-          where id = ${id} and restaurant_id = ${restaurant.id}
-            and updated_at = ${existing.version}::timestamptz
-          returning id, status
-        `
-      : await sql`
-          update table_reservation
-          set status = ${nextStatus}
-          where id = ${id} and restaurant_id = ${restaurant.id}
-            and updated_at = ${existing.version}::timestamptz
-          returning id, status
-        `,
+    await sql`
+      with changed as (
+        update table_reservation
+        set status = ${nextStatus},
+            admin_note = case when ${adminNote !== undefined}::boolean
+              then ${adminNote ?? null}::text else admin_note end,
+            updated_at = clock_timestamp()
+        where id = ${id} and restaurant_id = ${restaurant.id}
+          and status = ${previousStatus}
+          and updated_at = ${existing.version}::timestamptz
+        returning id, status
+      ), logged as (
+        insert into reservation_status_history
+          (reservation_id, previous_status, next_status, changed_by)
+        select id, ${previousStatus}::text, status, ${authResult.session.user.email}
+        from changed where status <> ${previousStatus}
+      )
+      select id, status from changed
+    `,
   );
 
   if (!updated) {

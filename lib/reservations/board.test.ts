@@ -14,10 +14,12 @@ const read = (extra: Record<string, string>) =>
   );
 test("reservation paging accepts only bounded queries and real calendar dates", () => {
   assert.equal(read({})?.size, 5);
+  for (const view of ["overview", "history"])
+    assert.equal(read({ view })?.view, view);
   assert.equal(read({ size: "10", search: "  Müller  " })?.search, "Müller");
   for (const [key, value] of Object.entries({
     date: "2026-02-29",
-    view: "history",
+    view: "invalid",
     status: "bogus",
     page: "1.2",
     size: "1000",
